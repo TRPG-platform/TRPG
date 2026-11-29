@@ -24,3 +24,13 @@
 .create-notebook__top {
   padding-top: 12px;
 }
+
+/* Safari 在 .portrait 用 aspect-ratio 決定高度時，照片區的 height: 100% 不會扣掉 padding，
+   會往下超出相框 54px（Chrome 正常）。改成絕對定位貼齊 .portrait 的 padding（14px 14px 40px），
+   兩邊都會是 272 × 346。只在大廳彈窗內生效；characters/CharactersPage.css 修好後可以拿掉。 */
+.create-notebook .portrait__photo {
+  position: absolute;
+  inset: 14px 14px 40px;
+  width: auto;
+  height: auto;
+}
