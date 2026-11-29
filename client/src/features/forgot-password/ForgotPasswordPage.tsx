@@ -1,32 +1,10 @@
-import { useLocation, useNavigate } from 'react-router';
 import ForgotPasswordForm from './ForgotPasswordForm';
 import './ForgotPasswordPage.css';
 
 /** 忘記密碼頁（#42）。跟登入頁一樣不放導覽列。 */
 export default function ForgotPasswordPage() {
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  // 關閉：站內有上一頁就返回；直接打開網址進來（沒有上一頁）就回登入頁。
-  function closePage() {
-    if (location.key === 'default') {
-      navigate('/login');
-    } else {
-      navigate(-1);
-    }
-  }
-
   return (
     <main className="forgot-page">
-      <button
-        type="button"
-        className="forgot-page__close"
-        aria-label="關閉忘記密碼頁"
-        onClick={closePage}
-      >
-        ✕
-      </button>
-
       {/* 左邊標語：文案跟登入頁（Figma TV-4）一樣，兩頁切換時畫面不跳 */}
       <section className="forgot-page__intro" aria-label="平台介紹">
         <p className="forgot-page__eyebrow">給冒險者的共享桌面</p>
@@ -47,9 +25,7 @@ export default function ForgotPasswordPage() {
         <h1 id="forgot-title" className="forgot-page__title">
           忘記密碼？
         </h1>
-        <p className="forgot-page__lead">
-          輸入註冊時的 Email，我們會寄一封重設密碼的連結給你。
-        </p>
+        {/* 說明文字在表單裡：送出後要藏起來，送出狀態在表單 */}
         <ForgotPasswordForm />
       </section>
     </main>
