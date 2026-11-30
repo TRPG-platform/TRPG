@@ -1,6 +1,6 @@
-import { ALL_SKILLS, type DerivedSheet } from '@takoyaki/shared';
-import { useEffect, useId, useMemo, useRef, type CSSProperties } from 'react';
-import DiceTool from '../../dice/DiceTool';
+import { type DerivedSheet } from '@takoyaki/shared';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import CharacterCreationDice from '../../character-creation-dice/CharacterCreationDice';
 import { DICE_GAP, DICE_IMAGE, DICE_WIDTH, NOTEBOOK } from './notebookDiceLayout';
 import './NotebookDice.css';
 
@@ -25,20 +25,6 @@ const layoutVars = {
 
 export default function NotebookDice({ derived }: { derived: DerivedSheet | null }) {
   const ref = useRef<HTMLElement>(null);
-  const tooltipId = useId();
-  const skills = useMemo(
-    () =>
-      derived
-        ? ALL_SKILLS.map((skill) => [skill.name, derived.skills[skill.id]?.final ?? 0] as const)
-        : [],
-    [derived],
-  );
-
-  // DiceTool 是共用元件；從外面把提示文字接到骰子按鈕上，螢幕閱讀器也會念出來。
-  useEffect(() => {
-    ref.current?.querySelector('.dice-launcher')?.setAttribute('aria-describedby', tooltipId);
-  }, [tooltipId]);
-
   // 筆記本大小、位置一變就更新兩件事：
   // 1. 骰子放在「筆記本皮面」和「彈窗右邊框」正中間（至少離皮面 DICE_GAP），寫成 --dice-shift。
   //    筆記本被高度限制而變窄時，右邊會多出空位，骰子就跟著往右移到中間。
@@ -77,10 +63,7 @@ export default function NotebookDice({ derived }: { derived: DerivedSheet | null
 
   return (
     <aside className="notebook-dice" aria-label="擲骰" ref={ref} style={layoutVars}>
-      <DiceTool skills={skills} showHistoryTab />
-      <span className="notebook-dice__tooltip" role="tooltip" id={tooltipId}>
-        點擊開啟擲骰工具
-      </span>
+      <CharacterCreationDice derived={derived} />
     </aside>
   );
 }

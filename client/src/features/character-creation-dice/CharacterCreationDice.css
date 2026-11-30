@@ -1,0 +1,40 @@
+.character-creation-dice {
+  position: relative;
+  width: min(100%, 10.25rem);
+}
+
+.character-creation-dice > h3,
+.character-creation-dice > .dice-tool__history {
+  display: none;
+}
+
+.character-creation-dice__tooltip {
+  position: absolute;
+  left: var(--creation-dice-tooltip-x, 50%);
+  bottom: var(--creation-dice-tooltip-y, calc(100% + 0.75rem));
+  width: max-content;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 2px 8px;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  font: 400 0.75rem / 1.5 var(--font-body);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.character-creation-dice:not(:has(dialog[open])):has(.dice-launcher:is(:hover, :focus-visible))
+  .character-creation-dice__tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .character-creation-dice__tooltip {
+    transition: none;
+  }
+}

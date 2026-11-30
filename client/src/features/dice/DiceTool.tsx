@@ -43,6 +43,7 @@ export interface DiceToolProps {
   onRoll?: (roll: DiceRoll) => void;
   /** 在「圖形化擲骰／指令擲骰」旁多一個「擲骰紀錄」分頁（建立角色的筆記本有開，遊戲房預設不開）。 */
   showHistoryTab?: boolean;
+  launcherDescriptionId?: string;
 }
 
 export default function DiceTool({
@@ -54,6 +55,7 @@ export default function DiceTool({
   onDismissCheck,
   onRoll,
   showHistoryTab = false,
+  launcherDescriptionId,
 }: DiceToolProps) {
   const [rolls, setRolls] = useState<DiceRoll[]>([]);
   const [animation, setAnimation] = useState<DiceRoll | null>(null);
@@ -255,6 +257,7 @@ export default function DiceTool({
         className="dice-launcher"
         type="button"
         aria-label="開啟擲骰工具"
+        aria-describedby={launcherDescriptionId}
         disabled={animation !== null}
         onClick={() => setShowTool(true)}
       >
