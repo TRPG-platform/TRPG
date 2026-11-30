@@ -1,0 +1,549 @@
+import { useCallback, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import DiceDialog from './DiceDialog';
+import DiceRollAnimation from './DiceRollAnimation';
+import diceLauncher from './dice-launcher.png';
+import { rollPreviewDice, type PreviewDie } from './previewDice';
+import './DiceTool.css';
+
+export type DiceCheckRequest = {
+  kind: 'skill' | 'sanity';
+  name: string;
+  target: number;
+  successLoss: string;
+  failureLoss: string;
+};
+type Roll = {
+  id: string;
+  value: number;
+  label: string;
+  detail: string;
+  result?: { label: string; success: boolean; name: string; target: number };
+  breakdown?: string;
+  hidden: boolean;
+};
+
+export type DiceRoll = Roll & { dice: readonly PreviewDie[] };
+
+export interface DiceToolProps {
+  skills?: readonly (readonly [string, number])[];
+  sampleRolls?: readonly string[];
+  enableEffects?: boolean;
+  initialView?: string | null;
+  requestedCheck?: DiceCheckRequest | null;
+  onDismissCheck?: () => void;
+  onRoll?: (roll: DiceRoll) => void;
+}
+
+export default function DiceTool({
+  skills = [],
+  sampleRolls = [],
+  enableEffects = true,
+  initialView,
+  requestedCheck: pending,
+  onDismissCheck,
+  onRoll,
+}: DiceToolProps) {
+  const [rolls, setRolls] = useState<Roll[]>([]);
+  const [animation, setAnimation] = useState<DiceRoll | null>(null);
+  const [expression, setExpression] = useState('CC 60 偵查');
+  const sample = initialView;
+  const [showTool, setShowTool] = useState(
+    sample === 'command' || sample === 'normal' || sample === 'skill',
+  );
+  const [result, setResult] = useState<Roll | null>(() => {
+    if (sample === 'result')
+      return {
+        id: 'sample',
+        value: 11,
+        label: '2D6+3',
+        detail: '',
+        breakdown: '4 + 4 + 3（修正值）',
+        hidden: false,
+      };
+    if (sample !== 'critical' && sample !== 'fumble') return null;
+    const success = sample === 'critical';
+    return {
+      id: 'sample',
+      value: success ? 1 : 100,
+      label: 'D100',
+      detail: '',
+      hidden: false,
+      result: { name: '偵查', target: 60, label: success ? '大成功' : '大失敗', success },
+    };
+  });
+  const [mode, setMode] = useState<'visual' | 'command'>(
+    sample === 'normal' || sample === 'skill' ? 'visual' : 'command',
+  );
+  const [rollType, setRollType] = useState<'normal' | 'skill'>(
+    sample === 'skill' && skills.length ? 'skill' : 'normal',
+  );
+  const [faces, setFaces] = useState(100);
+  const [customFaces, setCustomFaces] = useState(60);
+  const [count, setCount] = useState(1);
+  const [offset, setOffset] = useState(0);
+  const [difficulty, setDifficulty] = useState(1);
+  const [skillIndex, setSkillIndex] = useState(0);
+  const [modifier, setModifier] = useState(0);
+  const [hidden, setHidden] = useState(false);
+  const [error, setError] = useState('');
+  const history = useRef<HTMLUListElement>(null);
+  const [skillName, baseTarget] = skills[skillIndex] ?? skills[0] ?? ['', 0];
+  const target = Math.floor(baseTarget / difficulty);
+  const selectedFaces = faces === 0 ? customFaces : faces;
+  const generatedExpression = `${count}D${selectedFaces}${offset === 0 ? '' : offset > 0 ? `+${offset}` : offset}`;
+  const isSkillRoll = rollType === 'skill' && Boolean(skillName);
+  const command =
+    mode === 'command'
+      ? expression
+      : isSkillRoll
+        ? `CC ${target} ${skillName}`
+        : generatedExpression;
+
+  const completeAnimation = useCallback(() => {
+    setResult(animation);
+    setAnimation(null);
+  }, [animation]);
+
+  function record(
+    value: number,
+    label: string,
+    detail: string,
+    dice: PreviewDie[],
+    result?: Roll['result'],
+    breakdown?: string,
+  ) {
+    const roll = { id: crypto.randomUUID(), value, label, detail, dice, result, breakdown, hidden };
+    setRolls((previous) => [roll, ...previous]);
+    setShowTool(false);
+    onRoll?.(roll);
+    if (enableEffects) setAnimation(roll);
+    else setResult(roll);
+    if (history.current) history.current.scrollTop = 0;
+  }
+
+  function runCheck(name: string, target: number, adjustment: number, check?: DiceCheckRequest) {
+    const ones = rollPreviewDice('1d10') % 10;
+    const values = Array.from({ length: Math.abs(adjustment) + 1 }, () => {
+      const tens = rollPreviewDice('1d10') % 10;
+      return tens * 10 + ones || 100;
+    });
+    const value = adjustment < 0 ? Math.max(...values) : Math.min(...values);
+    const success = value <= target;
+    let detail = `${name} · 1D100 ≤ ${target} → ${value}`;
+    if (check?.kind === 'sanity') {
+      const loss = success ? check.successLoss : check.failureLoss;
+      detail += ` · SAN −${Math.min(target, Math.max(0, /^\d+$/.test(loss.trim()) ? Number(loss) : rollPreviewDice(loss)))}`;
+    }
+    let label = success ? '成功' : '失敗';
+    if (check?.kind !== 'sanity') {
+      if (value === 1) label = '大成功';
+      else if (value === 100 || (value >= 96 && target < 50)) label = '大失敗';
+      else if (value <= Math.floor(target / 5)) label = '極限成功';
+      else if (value <= Math.floor(target / 2)) label = '困難成功';
+    }
+    record(value, 'D100', detail, [{ faces: 100, value }], {
+      label,
+      name,
+      target,
+      success: label !== '大失敗' && (success || label === '大成功'),
+    });
+  }
+
+  function rollDice(event: FormEvent) {
+    event.preventDefault();
+    try {
+      setError('');
+      if (mode === 'visual' && rollType === 'skill' && skillName) {
+        runCheck(skillName, target, modifier);
+        return;
+      }
+      const check = /^cc\s*(\d+)(?:\s*(.+))?$/i.exec(command.trim());
+      if (check) {
+        const target = Number(check[1]);
+        if (target < 1 || target > 100) throw new Error('技能成功率需介於 1 到 100。');
+        runCheck(check[2]?.trim() || '技能判定', target, 0);
+        return;
+      }
+      const terms: string[] = [];
+      const dice: PreviewDie[] = [];
+      const value = rollPreviewDice(command, terms, dice);
+      record(
+        value,
+        command.toUpperCase(),
+        `${command.toUpperCase()} → ${value}`,
+        dice,
+        undefined,
+        terms.join(' '),
+      );
+    } catch (exception) {
+      setError((exception as Error).message);
+    }
+  }
+
+  return (
+    <>
+      <button
+        className="dice-launcher"
+        type="button"
+        aria-label="開啟擲骰工具"
+        disabled={animation !== null}
+        onClick={() => setShowTool(true)}
+      >
+        <img src={diceLauncher} alt="" draggable={false} />
+      </button>
+      {showTool && (
+        <DiceDialog title="擲骰工具" onClose={() => setShowTool(false)}>
+          <form className="dice-figma__form" onSubmit={rollDice}>
+            <div className="dice-figma__modes" aria-label="擲骰方式">
+              <button
+                type="button"
+                aria-pressed={mode === 'visual'}
+                onClick={() => {
+                  setMode('visual');
+                  setError('');
+                }}
+              >
+                圖形化擲骰
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === 'command'}
+                onClick={() => {
+                  setMode('command');
+                  setError('');
+                }}
+              >
+                指令擲骰
+              </button>
+            </div>
+            {mode === 'command' ? (
+              <>
+                <label>
+                  輸入擲骰指令
+                  <input
+                    maxLength={80}
+                    value={expression}
+                    onChange={(event) => setExpression(event.target.value)}
+                    required
+                  />
+                </label>
+                <section aria-label="常用指令">
+                  <p>常用指令</p>
+                  <div className="dice-figma__chips">
+                    {['1D100', '1D20', '2D6+3', 'CC 60 偵查'].map((preset) => (
+                      <button type="button" key={preset} onClick={() => setExpression(preset)}>
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              </>
+            ) : (
+              <>
+                <fieldset>
+                  <legend>擲骰類型</legend>
+                  <label>
+                    <input
+                      type="radio"
+                      name="roll-type"
+                      checked={!isSkillRoll}
+                      onChange={() => setRollType('normal')}
+                    />
+                    一般擲骰
+                  </label>
+                  {skills.length > 0 && (
+                    <label>
+                      <input
+                        type="radio"
+                        name="roll-type"
+                        checked={isSkillRoll}
+                        onChange={() => setRollType('skill')}
+                      />
+                      技能判定
+                    </label>
+                  )}
+                </fieldset>
+                {!isSkillRoll ? (
+                  <>
+                    <section aria-label="選擇骰子面數">
+                      <p>選擇骰子面數</p>
+                      <div className="dice-figma__grid">
+                        {[4, 6, 8, 10, 12, 20, 100].map((face) => (
+                          <button
+                            key={face}
+                            type="button"
+                            aria-pressed={faces === face}
+                            aria-label={`D${face}`}
+                            data-faces={face}
+                            onClick={() => setFaces(face)}
+                          >
+                            <b>{face}</b>
+                            <small>D{face}</small>
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          aria-pressed={faces === 0}
+                          data-faces="custom"
+                          onClick={() => setFaces(0)}
+                        >
+                          <b>{customFaces}</b>
+                          <small>自訂面數</small>
+                        </button>
+                      </div>
+                    </section>
+                    {faces === 0 && (
+                      <label>
+                        自訂面數
+                        <input
+                          type="number"
+                          value={customFaces}
+                          min={2}
+                          max={1000}
+                          onChange={(event) => setCustomFaces(Number(event.target.value))}
+                        />
+                      </label>
+                    )}
+                    <div className="dice-figma__columns">
+                      <label>
+                        骰子數量
+                        <input
+                          type="number"
+                          value={count}
+                          min={1}
+                          max={50}
+                          onChange={(event) => setCount(Number(event.target.value))}
+                        />
+                      </label>
+                      <label>
+                        修正值（加減數值）
+                        <input
+                          type="number"
+                          value={offset}
+                          onChange={(event) => setOffset(Number(event.target.value))}
+                        />
+                      </label>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="dice-figma__columns">
+                      <label>
+                        判定項目
+                        <select
+                          value={skillIndex}
+                          onChange={(event) => setSkillIndex(Number(event.target.value))}
+                        >
+                          {skills.map(([name], index) => (
+                            <option key={name} value={index}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        技能成功率（%）<output>{baseTarget}</output>
+                      </label>
+                    </div>
+                    <fieldset>
+                      <legend>判定難度</legend>
+                      {[
+                        ['普通', 1],
+                        ['困難', 2],
+                        ['極限', 5],
+                      ].map(([label, divisor]) => (
+                        <label key={label}>
+                          <input
+                            type="radio"
+                            name="difficulty"
+                            checked={difficulty === divisor}
+                            onChange={() => setDifficulty(Number(divisor))}
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <label>
+                      額外骰子
+                      <select
+                        value={modifier}
+                        onChange={(event) => setModifier(Number(event.target.value))}
+                      >
+                        <option value={0}>無</option>
+                        <option value={1}>獎勵骰 +1</option>
+                        <option value={2}>獎勵骰 +2</option>
+                        <option value={-1}>懲罰骰 +1</option>
+                        <option value={-2}>懲罰骰 +2</option>
+                      </select>
+                    </label>
+                  </>
+                )}
+              </>
+            )}
+            <label className="dice-figma__visibility">
+              結果可見範圍
+              <select
+                value={hidden ? 'hidden' : 'open'}
+                onChange={(event) => setHidden(event.target.value === 'hidden')}
+              >
+                <option value="open">公開擲骰</option>
+                <option value="hidden">暗骰</option>
+              </select>
+            </label>
+            <div className="dice-figma__command">
+              <small>指令預覽</small>
+              <code>{command}</code>
+            </div>
+            {error && (
+              <p role="alert" className="dice-controls__error">
+                {error}
+              </p>
+            )}
+            <footer className="dice-figma__actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setExpression('CC 60 偵查');
+                  setFaces(100);
+                  setCustomFaces(60);
+                  setCount(1);
+                  setOffset(0);
+                  setSkillIndex(0);
+                  setDifficulty(1);
+                  setModifier(0);
+                  setHidden(false);
+                }}
+              >
+                重設
+              </button>
+              <button type="submit" className="dice-figma__primary">
+                開始擲骰
+              </button>
+            </footer>
+          </form>
+        </DiceDialog>
+      )}
+      {result && (
+        <DiceDialog title="擲骰結果" onClose={() => setResult(null)}>
+          <span className="dice-figma__tag">{result.result ? '技能判定' : '一般擲骰'}</span>
+          <div className="dice-figma__result">
+            <div>
+              <small>
+                {result.result ? `CC ${result.result.target} ${result.result.name}` : result.label}
+              </small>
+              <strong>{String(result.value).padStart(result.result ? 2 : 1, '0')}</strong>
+            </div>
+            {result.result && (
+              <b
+                className={
+                  result.result.success
+                    ? 'dice-figma__grade'
+                    : 'dice-figma__grade dice-figma__grade--failure'
+                }
+              >
+                {result.result.label}
+              </b>
+            )}
+          </div>
+          <dl className="dice-figma__details">
+            {result.result ? (
+              <>
+                <div>
+                  <dt>判定項目</dt>
+                  <dd>{result.result.name}</dd>
+                </div>
+                <div>
+                  <dt>判定目標</dt>
+                  <dd>{result.result.target}%</dd>
+                </div>
+                <div>
+                  <dt>結果</dt>
+                  <dd>{result.result.label}</dd>
+                </div>
+              </>
+            ) : (
+              <div>
+                <dt>骰值</dt>
+                <dd>{result.breakdown}</dd>
+              </div>
+            )}
+          </dl>
+          <footer className="dice-figma__actions">
+            <button
+              type="button"
+              className="dice-figma__primary"
+              onClick={() => {
+                setResult(null);
+                setShowTool(true);
+              }}
+            >
+              再次擲骰
+            </button>
+          </footer>
+        </DiceDialog>
+      )}
+      <h3>擲骰紀錄</h3>
+      <ul
+        className="dice-tool__history"
+        ref={history}
+        tabIndex={0}
+        aria-label="擲骰紀錄"
+        aria-live="polite"
+      >
+        {rolls.map((roll) => (
+          <li key={roll.id}>
+            {roll.hidden && '暗骰 · '}
+            {roll.detail}{' '}
+            {roll.result && (
+              <span
+                className={`dice-result dice-result--${roll.result.success ? 'success' : 'failure'}`}
+              >
+                {roll.result.label}
+              </span>
+            )}
+          </li>
+        ))}
+        {sampleRolls.map((roll, index) => {
+          if (!/(成功|失敗)$/.test(roll)) return <li key={index}>{roll}</li>;
+          const result = roll.endsWith('成功') ? '成功' : '失敗';
+          return (
+            <li key={index}>
+              {roll.slice(0, -2)}
+              <span
+                className={`dice-result dice-result--${result === '成功' ? 'success' : 'failure'}`}
+              >
+                {result}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {pending && !showTool && !result && !animation && (
+        <ConfirmDialog
+          title={`請進行${pending.kind === 'sanity' ? '理智' : ` ${pending.name} `}檢定`}
+          confirmLabel="擲骰"
+          onCancel={() => onDismissCheck?.()}
+          onConfirm={() => {
+            runCheck(pending.name, pending.target, 0, pending);
+            onDismissCheck?.();
+          }}
+        >
+          GM 要求你進行檢定，目標值 {pending.target}。
+        </ConfirmDialog>
+      )}
+      {animation &&
+        createPortal(
+          <DiceRollAnimation
+            key={animation.id}
+            die={animation.dice[0]}
+            count={animation.dice.length}
+            onComplete={completeAnimation}
+          />,
+          document.body,
+        )}
+    </>
+  );
+}
