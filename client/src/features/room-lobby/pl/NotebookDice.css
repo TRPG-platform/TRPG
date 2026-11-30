@@ -1,0 +1,91 @@
+/* 建立新角色彈窗裡、筆記本右側的擲骰工具。擲骰視窗本身的樣式來自 dice/DiceTool.css。 */
+
+/* 彈窗外圍的暗色邊從 24px 縮成 12px，把空間讓給筆記本 */
+.create-notebook:has(.notebook-dice) {
+  padding: 12px;
+}
+
+/* 骰子與筆記本的尺寸、透明邊都寫在 notebookDiceLayout.ts，由 NotebookDice.tsx 以 CSS 變數傳進來：
+   --notebook-dice-width、--notebook-dice-gap：骰子寬度、和筆記本皮面的距離
+   --dice-ratio：骰子圖 高 / 寬；--dice-pad-*：骰子圖四邊透明的比例（左右除以寬、上下除以高）
+   --notebook-right、--notebook-bottom-gap：皮面右緣、皮面下緣到舞台底的距離（舞台 px）
+   筆記本的縮放與整排置中在 CreateCharacterNotebook.tsx 計算；--stage-scale 是筆記本目前的縮放比例。 */
+
+/* 放在 .characters__frame（筆記本外框，position: relative）裡，緊貼筆記本右側、下緣對齊 */
+.notebook-dice {
+  --notebook-dice-height: calc(var(--notebook-dice-width) * var(--dice-ratio));
+
+  position: absolute;
+  z-index: 1;
+  /* --dice-shift：讓骰子落在皮面和彈窗右邊框正中間的額外位移（NotebookDice.tsx 計算） */
+  left: calc(
+    var(--stage-scale) * var(--notebook-right) * 1px + var(--notebook-dice-gap) +
+      var(--dice-shift, 0px) - var(--notebook-dice-width) * var(--dice-pad-left)
+  );
+  bottom: calc(
+    var(--stage-scale) * var(--notebook-bottom-gap) * 1px - var(--notebook-dice-height) *
+      var(--dice-pad-bottom)
+  );
+  width: var(--notebook-dice-width);
+}
+
+.notebook-dice .dice-launcher {
+  width: var(--notebook-dice-width);
+  min-height: 0;
+  padding: 0;
+}
+
+/* 骰子比遊戲房的稍微亮一點，在筆記本旁邊比較顯眼 */
+.notebook-dice .dice-launcher img {
+  filter: brightness(1.2);
+}
+
+/* DiceTool 原本在骰子下方的「擲骰紀錄」清單不顯示，紀錄改看擲骰工具裡的「擲骰紀錄」分頁
+   （只藏骰子旁邊那份；擲骰工具視窗裡的分頁不受影響） */
+.notebook-dice > h3,
+.notebook-dice > .dice-tool__history {
+  display: none;
+}
+
+/* 滑鼠移到骰子上（或用鍵盤選到骰子）時，在骰子正上方（留 12px 距離）顯示一行小提示 */
+.notebook-dice__tooltip {
+  position: absolute;
+  left: calc(
+    (var(--dice-pad-left) + (1 - var(--dice-pad-left) - var(--dice-pad-right)) / 2) * 100%
+  ); /* 看得到的骰子中心 */
+  bottom: calc(var(--notebook-dice-height) * (1 - var(--dice-pad-top)) + 12px);
+  width: max-content;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  font: 400 0.75rem / 1.5 var(--font-body);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+/* 擲骰工具或結果視窗開著時（:not(:has(dialog[open]))）不顯示提示。
+   Safari 在視窗打開後仍保留骰子的 hover 狀態，提示會從遮罩後面透出來（Chrome 不會），這裡統一隱藏。 */
+.notebook-dice:not(:has(dialog[open])):has(.dice-launcher:is(:hover, :focus-visible))
+  .notebook-dice__tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notebook-dice__tooltip {
+    transition: none;
+  }
+}
+
+/* 擲骰動畫（DiceTool 直接放在 <body> 下的 .dice-demo）預設在整個畫面正中央；
+   筆記本開著時改到筆記本正中央（水平對齊中間的金屬環），「×N」倍數標籤也就對齊筆記本中間。
+   位置由 NotebookDice.tsx 隨筆記本大小、位置變化即時更新，寫在 <body> 上。 */
+body:has(.notebook-dice) > .dice-demo {
+  inset: var(--notebook-roll-y, 50%) auto auto var(--notebook-roll-x, 50%);
+}

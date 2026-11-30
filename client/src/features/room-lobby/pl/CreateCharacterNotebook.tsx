@@ -1,5 +1,13 @@
 import { deriveSheet, normalizeRuleData, type Character } from '@takoyaki/shared';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import notebookImage from '../../../assets/notebook.webp';
 import { createCharacter, deleteCharacter, saveCharacter } from '../../../data/characters';
@@ -9,6 +17,8 @@ import IdentityTab from '../../characters/IdentityTab';
 import SkillsTab from '../../characters/SkillsTab';
 import StatsTab from '../../characters/StatsTab';
 import { BackgroundTab, EquipmentTab, RecordTab } from '../../characters/StoryTabs';
+import NotebookDice from './NotebookDice';
+import { DICE_SIDE } from './notebookDiceLayout';
 import '../../characters/CharactersPage.css';
 import './CreateCharacterNotebook.css';
 
@@ -64,7 +74,10 @@ function useStageScale() {
         element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const height =
         element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      setScale(Math.max(0.2, Math.min(width / STAGE_WIDTH, height / STAGE_HEIGHT)));
+      // 右側要放骰子：筆記本＋骰子整排的寬度 = (STAGE_WIDTH - tuck) × scale + extra
+      // （骰子會塞進分頁下方 tuck 那段空位，只有 extra 會超出筆記本外框）
+      const byWidth = (width - DICE_SIDE.extra) / (STAGE_WIDTH - DICE_SIDE.tuck);
+      setScale(Math.max(0.2, Math.min(byWidth, height / STAGE_HEIGHT)));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -157,6 +170,8 @@ export default function CreateCharacterNotebook({
   useEffect(() => {
     if (isLeaving) return;
     const onKeyDown = (event: KeyboardEvent) => {
+      // 擲骰視窗（<dialog>）裡按 Esc 只關擲骰視窗，不取消新增
+      if (event.target instanceof Element && event.target.closest('dialog')) return;
       if (event.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKeyDown);
@@ -227,7 +242,16 @@ export default function CreateCharacterNotebook({
         <div className="characters__fit" ref={fitRef}>
           <div
             className="characters__frame"
-            style={{ width: STAGE_WIDTH * scale, height: STAGE_HEIGHT * scale }}
+            // --stage-scale 給右側的骰子對齊筆記本下緣用（NotebookDice.css）
+            style={
+              {
+                width: STAGE_WIDTH * scale,
+                height: STAGE_HEIGHT * scale,
+                '--stage-scale': scale,
+                // 筆記本＋骰子整排置中：外框往左挪「骰子超出外框寬度」的一半
+                left: -(DICE_SIDE.extra - DICE_SIDE.tuck * scale) / 2,
+              } as CSSProperties
+            }
           >
             <div className="characters__stage" style={{ transform: `scale(${scale})` }}>
               <div className="notebook" style={{ backgroundImage: `url(${notebookImage})` }}>
@@ -252,6 +276,7 @@ export default function CreateCharacterNotebook({
                 ))}
               </nav>
             </div>
+            <NotebookDice derived={derived} />
           </div>
         </div>
       </div>
