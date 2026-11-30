@@ -4,7 +4,12 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import DiceDialog from './DiceDialog';
 import DiceRollAnimation from './DiceRollAnimation';
 import diceLauncher from './dice-launcher.png';
-import { rollPreviewDice, type PreviewDie } from './previewDice';
+import {
+  rollPreviewDice,
+  rollPreviewRounds,
+  type PreviewDie,
+  type PreviewRollRound,
+} from './previewDice';
 import './DiceTool.css';
 
 export type DiceCheckRequest = {
@@ -16,11 +21,12 @@ export type DiceCheckRequest = {
 };
 type Roll = {
   id: string;
-  value: number;
+  value: number | null;
   label: string;
   detail: string;
   result?: { label: string; success: boolean; name: string; target: number };
   breakdown?: string;
+  rounds?: readonly PreviewRollRound[];
   hidden: boolean;
 };
 
@@ -101,26 +107,27 @@ export default function DiceTool({
         ? `CC ${target} ${skillName}`
         : generatedExpression;
 
-  const completeAnimation = useCallback(() => {
-    setResult(animation);
-    setAnimation(null);
-  }, [animation]);
+  const presentRoll = useCallback(
+    (roll: DiceRoll) => {
+      setResult(roll);
+      setRolls((previous) => [roll, ...previous]);
+      if (history.current) history.current.scrollTop = 0;
+      onRoll?.(roll);
+    },
+    [onRoll],
+  );
 
-  function record(
-    value: number,
-    label: string,
-    detail: string,
-    dice: PreviewDie[],
-    result?: Roll['result'],
-    breakdown?: string,
-  ) {
-    const roll = { id: crypto.randomUUID(), value, label, detail, dice, result, breakdown, hidden };
-    setRolls((previous) => [roll, ...previous]);
+  const completeAnimation = useCallback(() => {
+    if (!animation) return;
+    setAnimation(null);
+    presentRoll(animation);
+  }, [animation, presentRoll]);
+
+  function record(details: Omit<DiceRoll, 'id' | 'hidden'>) {
+    const roll = { ...details, id: crypto.randomUUID(), hidden };
     setShowTool(false);
-    onRoll?.(roll);
     if (enableEffects) setAnimation(roll);
-    else setResult(roll);
-    if (history.current) history.current.scrollTop = 0;
+    else presentRoll(roll);
   }
 
   function runCheck(name: string, target: number, adjustment: number, check?: DiceCheckRequest) {
@@ -143,11 +150,17 @@ export default function DiceTool({
       else if (value <= Math.floor(target / 5)) label = '極限成功';
       else if (value <= Math.floor(target / 2)) label = '困難成功';
     }
-    record(value, 'D100', detail, [{ faces: 100, value }], {
-      label,
-      name,
-      target,
-      success: label !== '大失敗' && (success || label === '大成功'),
+    record({
+      value,
+      label: 'D100',
+      detail,
+      dice: [{ faces: 100, value }],
+      result: {
+        label,
+        name,
+        target,
+        success: label !== '大失敗' && (success || label === '大成功'),
+      },
     });
   }
 
@@ -166,17 +179,16 @@ export default function DiceTool({
         runCheck(check[2]?.trim() || '技能判定', target, 0);
         return;
       }
-      const terms: string[] = [];
-      const dice: PreviewDie[] = [];
-      const value = rollPreviewDice(command, terms, dice);
-      record(
-        value,
-        command.toUpperCase(),
-        `${command.toUpperCase()} → ${value}`,
-        dice,
-        undefined,
-        terms.join(' '),
-      );
+      const { expression: diceExpression, rounds } = rollPreviewRounds(command);
+      const first = rounds[0];
+      record({
+        value: rounds.length === 1 ? first.value : null,
+        label: diceExpression,
+        detail: `${diceExpression} → ${rounds.map((round) => round.value).join('、')}`,
+        dice: rounds.flatMap((round) => round.dice),
+        breakdown: first.breakdown,
+        rounds,
+      });
     } catch (exception) {
       setError((exception as Error).message);
     }
@@ -232,7 +244,7 @@ export default function DiceTool({
                 <section aria-label="常用指令">
                   <p>常用指令</p>
                   <div className="dice-figma__chips">
-                    {['1D100', '1D20', '2D6+3', 'CC 60 偵查'].map((preset) => (
+                    {['1D100', '1D20', '2D6+3', '2 3D6', 'CC 60 偵查'].map((preset) => (
                       <button type="button" key={preset} onClick={() => setExpression(preset)}>
                         {preset}
                       </button>
@@ -427,14 +439,18 @@ export default function DiceTool({
         </DiceDialog>
       )}
       {result && (
-        <DiceDialog title="擲骰結果" onClose={() => setResult(null)}>
+        <DiceDialog title="擲骰結果" isWide onClose={() => setResult(null)}>
           <span className="dice-figma__tag">{result.result ? '技能判定' : '一般擲骰'}</span>
           <div className="dice-figma__result">
             <div>
               <small>
                 {result.result ? `CC ${result.result.target} ${result.result.name}` : result.label}
               </small>
-              <strong>{String(result.value).padStart(result.result ? 2 : 1, '0')}</strong>
+              <strong>
+                {result.value === null
+                  ? `${result.rounds?.length ?? 0} 次擲骰`
+                  : String(result.value).padStart(result.result ? 2 : 1, '0')}
+              </strong>
             </div>
             {result.result && (
               <b
@@ -448,29 +464,44 @@ export default function DiceTool({
               </b>
             )}
           </div>
-          <dl className="dice-figma__details">
-            {result.result ? (
-              <>
+          {result.rounds && result.rounds.length > 1 ? (
+            <section className="dice-figma__round-summary" aria-label="骰值">
+              <h3>骰值</h3>
+              <ol className="dice-figma__rounds" tabIndex={0} aria-label="各次擲骰結果">
+                {result.rounds.map((round, index) => (
+                  <li key={index}>
+                    <span>第 {index + 1} 次</span>
+                    <span>[{round.breakdown}]</span>
+                    <strong>= {round.value}</strong>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : (
+            <dl className="dice-figma__details">
+              {result.result ? (
+                <>
+                  <div>
+                    <dt>判定項目</dt>
+                    <dd>{result.result.name}</dd>
+                  </div>
+                  <div>
+                    <dt>判定目標</dt>
+                    <dd>{result.result.target}%</dd>
+                  </div>
+                  <div>
+                    <dt>結果</dt>
+                    <dd>{result.result.label}</dd>
+                  </div>
+                </>
+              ) : (
                 <div>
-                  <dt>判定項目</dt>
-                  <dd>{result.result.name}</dd>
+                  <dt>骰值</dt>
+                  <dd>{result.breakdown}</dd>
                 </div>
-                <div>
-                  <dt>判定目標</dt>
-                  <dd>{result.result.target}%</dd>
-                </div>
-                <div>
-                  <dt>結果</dt>
-                  <dd>{result.result.label}</dd>
-                </div>
-              </>
-            ) : (
-              <div>
-                <dt>骰值</dt>
-                <dd>{result.breakdown}</dd>
-              </div>
-            )}
-          </dl>
+              )}
+            </dl>
+          )}
           <footer className="dice-figma__actions">
             <button
               type="button"
@@ -496,7 +527,7 @@ export default function DiceTool({
         {rolls.map((roll) => (
           <li key={roll.id}>
             {roll.hidden && '暗骰 · '}
-            {roll.detail}{' '}
+            {roll.rounds?.length ?? 1} 次 · {roll.detail}{' '}
             {roll.result && (
               <span
                 className={`dice-result dice-result--${roll.result.success ? 'success' : 'failure'}`}
@@ -539,7 +570,7 @@ export default function DiceTool({
           <DiceRollAnimation
             key={animation.id}
             die={animation.dice[0]}
-            count={animation.dice.length}
+            count={animation.rounds?.[0].dice.length ?? animation.dice.length}
             onComplete={completeAnimation}
           />,
           document.body,

@@ -40,3 +40,26 @@ export function rollPreviewDice(expression: string, terms?: string[], rolledDice
   if (!Number.isSafeInteger(total)) throw new Error('算式結果超出可接受範圍。');
   return total;
 }
+
+export interface PreviewRollRound {
+  value: number;
+  breakdown: string;
+  dice: PreviewDie[];
+}
+
+export function rollPreviewRounds(command: string) {
+  const input = command.trim();
+  // Require an explicit count in the dice expression to keep "3 D6" as one roll.
+  const repeated = /^(\d+)\s+(?=\d+\s*d)/i.exec(input);
+  const count = repeated ? Number(repeated[1]) : 1;
+  if (count < 1 || count > 50) throw new Error('擲骰次數需介於 1 到 50 次。');
+
+  const expression = (repeated ? input.slice(repeated[0].length) : input).toUpperCase();
+  const rounds = Array.from({ length: count }, (): PreviewRollRound => {
+    const terms: string[] = [];
+    const dice: PreviewDie[] = [];
+    const value = rollPreviewDice(expression, terms, dice);
+    return { value, dice, breakdown: terms.join(' ') };
+  });
+  return { expression, rounds };
+}
