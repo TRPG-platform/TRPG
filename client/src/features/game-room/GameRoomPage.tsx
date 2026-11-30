@@ -4,7 +4,8 @@ import HeaderAccountActions from '../../components/HeaderAccountActions';
 import TopNavBackButton from '../../components/TopNavBackButton';
 import type { GameRoomPreview } from '../../data';
 import { CharacterPanel, ClueMemo, PlayerList, RoomSettings } from './GameRoomPanels';
-import DiceDemo from './DiceDemo';
+import RoomDice from './DiceDemo';
+import CheckRequestDialog from './CheckRequestDialog';
 import RoomChat, { type PrivateThread } from './RoomChat';
 import libraryPreview from './library-preview.jpg';
 import './GameRoomPage.css';
@@ -15,6 +16,7 @@ interface GameRoomPageProps {
 }
 
 export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
+  const [checkPlayer, setCheckPlayer] = useState<GameRoomPreview['players'][number] | null>(null);
   const navigate = useNavigate();
   const isGm = role === 'gm';
   const [activeChat, setActiveChat] = useState('main');
@@ -72,6 +74,7 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
           {isGm ? (
             <>
               <PlayerList
+                onRequestCheck={setCheckPlayer}
                 onPreview={showAbilityPreview}
                 onPreviewLeave={scheduleAbilityClose}
                 activePlayer={abilityPlayer?.name}
@@ -133,7 +136,7 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
           <section className="game-room__panel game-room__dice" aria-labelledby="dice-title">
             <h2 id="dice-title">擲骰</h2>
             <div className="game-room__panel-body">
-              <DiceDemo sampleRolls={preview.rolls} />
+              <RoomDice preview={preview} role={role} />
             </div>
           </section>
           {isGm ? (
@@ -171,6 +174,13 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
           <ClueMemo clues={preview.clues} />
         </aside>
       </div>
+      {checkPlayer && (
+        <CheckRequestDialog
+          player={checkPlayer}
+          room={preview.room.roomCode}
+          onClose={() => setCheckPlayer(null)}
+        />
+      )}
     </main>
   );
 }

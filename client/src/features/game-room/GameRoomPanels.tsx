@@ -4,6 +4,7 @@ type Player = GameRoomPreview['players'][number];
 
 type PlayerListProps = {
   players: Player[];
+  onRequestCheck?: (player: Player) => void;
   onWhisper?: (name: string) => void;
   onPreview?: (player: Player) => void;
   onPreviewLeave?: () => void;
@@ -13,6 +14,7 @@ type PlayerListProps = {
 
 export function PlayerList({
   players,
+  onRequestCheck,
   onWhisper,
   onPreview,
   onPreviewLeave,
@@ -72,6 +74,15 @@ export function PlayerList({
                 </button>
               )}
             </div>
+            {onRequestCheck && (
+              <button
+                className="game-room__player-options"
+                type="button"
+                onClick={() => onRequestCheck(player)}
+              >
+                要求檢定
+              </button>
+            )}
           </li>
         ))}
       </ul>

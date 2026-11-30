@@ -327,14 +327,12 @@
 }
 
 .game-room__chat-history,
-.game-room__roll-history,
 .game-room__chat-tabs {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 
-.game-room__chat-history,
-.game-room__roll-history {
+.game-room__chat-history {
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
@@ -342,39 +340,6 @@
 .game-room__chat-history {
   block-size: 14rem;
   border-bottom: 1px solid var(--color-border);
-}
-
-.game-room .game-room__roll-button {
-  justify-self: stretch;
-  border-color: var(--color-primary);
-  padding: 0.55rem 0.75rem;
-  background: var(--color-bg-panel-raised);
-  color: var(--color-accent-gold);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.game-room .game-room__roll-button:hover {
-  background: var(--color-bg-panel);
-}
-
-.game-room__roll-history {
-  block-size: 5.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-button);
-  padding: 0.2rem 0.55rem;
-  background: var(--color-bg-panel);
-  list-style: none;
-  overflow-wrap: anywhere;
-}
-
-.game-room__roll-history li {
-  padding: 0.3rem 0.15rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.game-room__roll-history li + li {
-  border-top: 1px solid var(--color-border);
 }
 
 .game-room__chat-tabs {
