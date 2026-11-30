@@ -6,6 +6,11 @@ import './script-editor.css';
 const tabs = ['劇本文本', '場景設定', 'NPC 管理', '素材管理'] as const;
 type Tab = (typeof tabs)[number];
 type Entry = { id: string; name: string; notes: string };
+const ASSET_TYPES = ['背景', '立繪', '道具'] as const;
+type AssetType = (typeof ASSET_TYPES)[number];
+type Asset = Entry & { kind?: AssetType; image?: string };
+const ASSET_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
 type Draft = {
   title: string;
   rule: string;
@@ -20,7 +25,7 @@ type Draft = {
   chapters: Entry[];
   scenes: Entry[];
   npcs: Entry[];
-  assets: Entry[];
+  assets: Asset[];
 };
 const draftKey = 'takoyaki.script-editor.draft';
 const publishedKey = 'takoyaki.script-editor.published';
@@ -90,13 +95,19 @@ export function ScriptEditorPage() {
   const [draft, setDraft] = useState(loadDraft);
   const [chapterId, setChapterId] = useState(() => draft.chapters[0].id);
   const [tab, setTab] = useState<Tab>('劇本文本');
+  const [assetType, setAssetType] = useState<AssetType>('背景');
+  const [isPlayerPreview, setIsPlayerPreview] = useState(false);
+  const [assetMessage, setAssetMessage] = useState('');
+  const assetInput = useRef<HTMLInputElement>(null);
   const [showTags, setShowTags] = useState(false);
   const [message, setMessage] = useState('');
   const text = useRef<HTMLTextAreaElement>(null);
   const preview = useRef<HTMLDialogElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const chapter = draft.chapters.find((item) => item.id === chapterId) ?? draft.chapters[0];
-  const entryKey = tab === '場景設定' ? 'scenes' : tab === 'NPC 管理' ? 'npcs' : 'assets';
+  const entryKey = tab === '場景設定' ? 'scenes' : 'npcs';
+  const assets = draft.assets.filter((asset) => (asset.kind ?? '道具') === assetType);
+  const canEditAssets = assetType !== '背景' || !isPlayerPreview;
 
   function setField<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -140,6 +151,30 @@ export function ScriptEditorPage() {
       if (typeof reader.result === 'string') setField('cover', reader.result);
     };
     reader.onerror = () => setMessage('讀取封面失敗，請重新選擇。');
+    reader.readAsDataURL(file);
+  }
+
+  function uploadAsset(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !canEditAssets || assetType === '道具') return;
+    setAssetMessage('');
+    if (!ASSET_IMAGE_TYPES.includes(file.type) || file.size > 1024 * 1024) {
+      setAssetMessage('請選擇 1 MB 以下的 JPG、PNG 或 WebP 圖片。');
+      return;
+    }
+    const asset = { ...newEntry(file.name.replace(/\.[^.]+$/, '')), kind: assetType };
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = reader.result;
+      if (typeof image === 'string') {
+        setDraft((current) => ({
+          ...current,
+          assets: [...current.assets, { ...asset, image }],
+        }));
+      }
+    };
+    reader.onerror = () => setAssetMessage('讀取素材失敗，請重新選擇。');
     reader.readAsDataURL(file);
   }
 
@@ -362,13 +397,124 @@ export function ScriptEditorPage() {
                     )}
                   </div>
                 </>
+              ) : tab === '素材管理' ? (
+                <section aria-label="素材管理" className="script-editor__assets">
+                  <div className="script-editor__asset-controls">
+                    <div role="group" aria-label="素材分類">
+                      {ASSET_TYPES.map((kind) => (
+                        <button
+                          key={kind}
+                          type="button"
+                          aria-pressed={kind === assetType}
+                          onClick={() => {
+                            setAssetType(kind);
+                            setAssetMessage('');
+                          }}
+                        >
+                          {kind}
+                        </button>
+                      ))}
+                    </div>
+                    <select
+                      aria-label="素材管理預覽身分"
+                      value={isPlayerPreview ? 'player' : 'gm'}
+                      onChange={(event) => setIsPlayerPreview(event.target.value === 'player')}
+                    >
+                      <option value="gm">GM 預覽</option>
+                      <option value="player">玩家預覽</option>
+                    </select>
+                  </div>
+                  {canEditAssets && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (assetType === '道具') {
+                          const asset = { ...newEntry(''), kind: assetType };
+                          setDraft((current) => ({
+                            ...current,
+                            assets: [...current.assets, asset],
+                          }));
+                        } else {
+                          assetInput.current?.click();
+                        }
+                      }}
+                    >
+                      ＋ {assetType === '道具' ? '新增道具' : `上傳${assetType}`}
+                    </button>
+                  )}
+                  <input
+                    ref={assetInput}
+                    hidden
+                    type="file"
+                    accept={ASSET_IMAGE_TYPES.join(',')}
+                    onChange={uploadAsset}
+                  />
+                  {assetType !== '道具' && (
+                    <p className="script-editor__asset-help">
+                      {assetType === '背景' && '背景由 GM 管理。'}
+                      {assetType === '立繪' && 'GM 和玩家都可上傳立繪。'}
+                      {canEditAssets && ' 支援 1 MB 以下的 JPG、PNG、WebP。'}
+                    </p>
+                  )}
+                  {assetMessage && <p role="status">{assetMessage}</p>}
+                  {assets.length === 0 && <p>目前沒有{assetType}。</p>}
+                  <div className="script-editor__asset-grid">
+                    {assets.map((asset) => (
+                      <div className="script-editor__panel script-editor__asset" key={asset.id}>
+                        {asset.image && (
+                          <img
+                            className={assetType === '立繪' ? 'script-editor__portrait' : undefined}
+                            src={asset.image}
+                            alt={asset.name || assetType}
+                          />
+                        )}
+                        {canEditAssets ? (
+                          <>
+                            <input
+                              aria-label={`${assetType}名稱`}
+                              placeholder={`輸入${assetType}名稱`}
+                              value={asset.name}
+                              onChange={(event) =>
+                                updateEntry('assets', asset.id, { name: event.target.value })
+                              }
+                            />
+                            {assetType === '道具' && (
+                              <textarea
+                                aria-label="道具說明"
+                                placeholder="用途或備註"
+                                value={asset.notes}
+                                onChange={(event) =>
+                                  updateEntry('assets', asset.id, { notes: event.target.value })
+                                }
+                              />
+                            )}
+                            <button
+                              type="button"
+                              aria-label={`移除${asset.name || assetType}`}
+                              onClick={() =>
+                                setDraft((current) => ({
+                                  ...current,
+                                  assets: current.assets.filter((item) => item.id !== asset.id),
+                                }))
+                              }
+                            >
+                              移除
+                            </button>
+                          </>
+                        ) : (
+                          <p>{asset.name || '未命名背景'}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
               ) : (
                 <>
                   <button
                     type="button"
                     onClick={() => setField(entryKey, [...draft[entryKey], newEntry('')])}
                   >
-                    ＋ 新增{tab === '場景設定' ? '場景' : tab === 'NPC 管理' ? ' NPC' : '素材'}
+                    ＋ 新增{tab === '場景設定' ? '場景' : ' NPC'}
                   </button>
                   {draft[entryKey].map((entry) => (
                     <div className="script-editor__panel" key={entry.id}>
@@ -382,7 +528,7 @@ export function ScriptEditorPage() {
                       />
                       <textarea
                         aria-label="內容"
-                        placeholder={entryKey === 'assets' ? '素材連結或備註' : '內容與備註'}
+                        placeholder="內容與備註"
                         value={entry.notes}
                         onChange={(event) =>
                           updateEntry(entryKey, entry.id, { notes: event.target.value })
