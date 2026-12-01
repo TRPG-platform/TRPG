@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import LoginForm from './LoginForm';
+import RegisterForm from './RegisterForm';
 import './LoginPage.css';
 
 /** 登入頁（Figma TV-4）。這頁不放導覽列。 */
 export default function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [isRegistering, setIsRegistering] = useState(false);
 
   // 關閉：站內有上一頁就返回；直接打開網址進來（沒有上一頁）就回首頁。
   function closeLoginPage() {
@@ -43,8 +46,13 @@ export default function LoginPage() {
         </p>
       </section>
 
-      <section className="login-page__panel" aria-label="登入">
-        <LoginForm />
+      {/* 登入和註冊用同一張卡片切換（#61），不另開 /register 頁 */}
+      <section className="login-page__panel" aria-label={isRegistering ? '註冊' : '登入'}>
+        {isRegistering ? (
+          <RegisterForm onSwitchToLogin={() => setIsRegistering(false)} />
+        ) : (
+          <LoginForm onSwitchToRegister={() => setIsRegistering(true)} />
+        )}
       </section>
     </main>
   );

@@ -11,8 +11,13 @@ const ERROR_MESSAGES: Record<Field, string> = {
   password: '請輸入密碼',
 };
 
+interface LoginFormProps {
+  /** 點「立即註冊」時切成註冊表單（#61）。 */
+  onSwitchToRegister: () => void;
+}
+
 /** 登入框（Figma TV-4 右側）。目前只做畫面和假登入，真的登入等後端登入票。 */
-export default function LoginForm() {
+export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
   const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
@@ -110,7 +115,10 @@ export default function LoginForm() {
       </p>
 
       <p className="login-form__register">
-        沒有帳號嗎？<a href="/register">立即註冊</a>
+        沒有帳號嗎？
+        <button type="button" className="login-form__switch" onClick={onSwitchToRegister}>
+          立即註冊
+        </button>
       </p>
     </form>
   );
