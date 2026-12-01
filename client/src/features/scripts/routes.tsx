@@ -1,0 +1,9 @@
+import type { RouteObject } from 'react-router';
+import { ScriptLibraryPage } from '../../pages/ScriptLibraryPage';
+import { ScriptEditorPage } from './ScriptEditorPage';
+import '../../pages/layout.css';
+
+export default [
+  { path: '/scripts', element: <ScriptLibraryPage /> },
+  { path: '/scripts/new', element: <ScriptEditorPage /> },
+] satisfies RouteObject[];
