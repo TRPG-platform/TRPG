@@ -1,3 +1,4 @@
+import { useId, useRef, useState } from 'react';
 import type { GameRoomPreview } from '../../data';
 
 type Player = GameRoomPreview['players'][number];
@@ -180,17 +181,118 @@ export function CharacterPanel({ character, stats }: CharacterPanelProps) {
   );
 }
 
-export function ClueMemo({ clues }: { clues: GameRoomPreview['clues'] }) {
+export function ClueMemo({
+  clues,
+  storageKey,
+}: {
+  clues: GameRoomPreview['clues'];
+  storageKey: string;
+}) {
+  const titleId = useId();
+  const bodyId = useId();
+  const editButton = useRef<HTMLButtonElement>(null);
+  const textArea = useRef<HTMLTextAreaElement>(null);
+  const [memo, setMemo] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  });
+  const [draft, setDraft] = useState<string | null>(null);
+
+  function startEditing() {
+    if (draft !== null) {
+      textArea.current?.focus();
+      return;
+    }
+    setDraft(memo ?? ['目前線索', ...clues.map((clue) => `• ${clue}`)].join('\n'));
+  }
+
+  function closeEditor() {
+    setDraft(null);
+    editButton.current?.focus();
+  }
+
+  function saveMemo(text: string) {
+    try {
+      localStorage.setItem(storageKey, text);
+    } catch {
+      // 無法使用本機儲存時，保留本次頁面中的備忘錄。
+    }
+    setMemo(text);
+    closeEditor();
+  }
+
   return (
-    <section className="game-room__panel game-room__memo">
-      <h2>備忘錄</h2>
-      <div className="game-room__panel-body">
-        <h3>目前線索</h3>
-        <ul>
-          {clues.map((clue) => (
-            <li key={clue}>{clue}</li>
-          ))}
-        </ul>
+    <section className="game-room__panel game-room__memo" aria-labelledby={titleId}>
+      <div className="game-room__memo-header">
+        <h2 id={titleId}>備忘錄</h2>
+        <button
+          ref={editButton}
+          type="button"
+          className="game-room__memo-edit"
+          aria-label="編輯備忘錄"
+          aria-controls={bodyId}
+          aria-expanded={draft !== null}
+          title="編輯備忘錄"
+          onClick={startEditing}
+        >
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m13.5 6.5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z" />
+          </svg>
+        </button>
+      </div>
+      <div className="game-room__panel-body" id={bodyId}>
+        {draft !== null ? (
+          <form
+            className="game-room__memo-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              saveMemo(draft);
+            }}
+          >
+            <textarea
+              ref={textArea}
+              aria-label="備忘錄內容"
+              rows={5}
+              autoFocus
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <div className="game-room__memo-actions">
+              <button type="button" onClick={closeEditor}>
+                取消
+              </button>
+              <button type="submit" className="game-room__memo-save">
+                儲存
+              </button>
+            </div>
+          </form>
+        ) : memo === null ? (
+          <>
+            <h3>目前線索</h3>
+            <ul>
+              {clues.map((clue) => (
+                <li key={clue}>{clue}</li>
+              ))}
+            </ul>
+          </>
+        ) : memo.trim() ? (
+          <p className="game-room__memo-text">{memo}</p>
+        ) : (
+          <p className="game-room__memo-empty">目前沒有備忘錄</p>
+        )}
       </div>
     </section>
   );

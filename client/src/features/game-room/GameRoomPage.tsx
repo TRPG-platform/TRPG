@@ -23,6 +23,7 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
   const [privateThreads, setPrivateThreads] = useState<PrivateThread[]>([]);
   const gmName = '投沒透';
   const settings = preview.room.settings;
+  const memoKey = `takoyaki.game-room.memo:${preview.room.id}:${role}`;
   const [assetCategory, setAssetCategory] = useState<'背景' | '立繪' | '道具'>('背景');
 
   const [abilityPlayer, setAbilityPlayer] = useState<GameRoomPreview['players'][number] | null>(
@@ -171,7 +172,7 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
               }
             />
           )}
-          <ClueMemo clues={preview.clues} />
+          <ClueMemo key={memoKey} storageKey={memoKey} clues={preview.clues} />
         </aside>
       </div>
       {checkPlayer && (

@@ -196,6 +196,71 @@
   padding-inline-start: 1.15rem;
 }
 
+.game-room__memo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline-end: 0.4rem;
+  background: var(--color-bg-panel-raised);
+}
+
+.game-room .game-room__memo-edit {
+  display: grid;
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+  flex: none;
+  place-items: center;
+  border-color: transparent;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.game-room .game-room__memo-edit:hover,
+.game-room .game-room__memo-edit[aria-expanded='true'] {
+  background: var(--color-bg-panel);
+}
+
+.game-room__memo-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.game-room__memo-form textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-block-size: 16rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.45rem;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  resize: vertical;
+}
+
+.game-room__memo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.game-room .game-room__memo-save {
+  background: var(--color-primary-button);
+}
+
+.game-room__memo-text {
+  max-block-size: 12rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.game-room__memo-empty {
+  color: var(--color-text-secondary);
+}
+
 .game-room__asset-controls {
   display: flex;
   gap: 0.25rem;
