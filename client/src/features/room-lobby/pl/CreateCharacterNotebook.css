@@ -34,15 +34,3 @@
   width: auto;
   height: auto;
 }
-
-/* 同 #56（characters/CharactersPage.css）：底圖封面外圍有一圈透明邊，右側分頁會從透明處露出來。
-   筆記本與紙頁本身不接收點擊，讓點擊穿過透明邊落到分頁上；紙頁內容照常可以操作。
-   只在大廳彈窗內生效；本分支合併含 #56 的 dev 後可以拿掉。 */
-.create-notebook .notebook,
-.create-notebook .sheet {
-  pointer-events: none;
-}
-
-.create-notebook .sheet > * {
-  pointer-events: auto;
-}
