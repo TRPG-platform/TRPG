@@ -1,0 +1,26 @@
+/* 擲骰工具「擲骰紀錄」分頁（DiceHistoryList）。清單本身沿用遊戲房的 .dice-tool__history 樣式，
+   這裡只把高度放大，讓視窗裡可以一次看到比較多筆。 */
+
+.dice-history.dice-tool__history {
+  block-size: auto;
+  max-block-size: min(16rem, 50vh);
+  margin-top: 0.75rem;
+}
+
+.dice-history__empty {
+  margin: 1.5rem 0 0.5rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* 紀錄分頁的內容高度固定成和「指令擲骰」一樣（DiceTool 量好後設定 block-size），
+   清單填滿剩下的空間，超過就在框內捲動 */
+.dice-figma__form--history {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.dice-figma__form--history .dice-history.dice-tool__history {
+  max-block-size: none;
+  block-size: auto;
+  min-block-size: 0;
+}

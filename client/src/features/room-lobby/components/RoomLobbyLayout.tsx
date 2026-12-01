@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
-import TopNav from '../../../components/TopNav';
+import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
+import ConfirmDialog from '../../../components/ConfirmDialog';
+import RoomTopNav from '../../../components/RoomTopNav';
 import './RoomLobbyLayout.css';
 
 // 房間大廳的版面外框，GM（TV-6）和 PL（TV-5）共用。
@@ -28,11 +30,13 @@ export default function RoomLobbyLayout({
   aside,
   footer,
 }: RoomLobbyLayoutProps) {
+  const navigate = useNavigate();
+  const [isLeaving, setIsLeaving] = useState(false);
+
   return (
     <div className="room-lobby">
-      {/* 房間內隱藏中間的頁面切換選項，標誌只顯示不能點；保留返回鍵、通知、頭像選單。
-          TODO(#6)：精簡頂欄的「離開前確認」完成後，改用 #6 的做法。 */}
-      <TopNav hasNavItems={false} hasLogoLink={false} />
+      {/* 房間內用精簡頂欄（#59）。房號已在標題區顯示，這裡不傳 roomCode。 */}
+      <RoomTopNav backLabel="離開房間" onBack={() => setIsLeaving(true)} />
       <main className="room-lobby__body">
         <div className="room-lobby__script">{scriptInfo}</div>
         <div className="room-lobby__header">{header}</div>
@@ -41,6 +45,18 @@ export default function RoomLobbyLayout({
         <div className="room-lobby__aside">{aside}</div>
       </main>
       <div className="room-lobby__footer">{footer}</div>
+
+      {isLeaving && (
+        <ConfirmDialog
+          title="確定離開房間？"
+          confirmLabel="確定離開"
+          cancelLabel="留在房間"
+          onConfirm={() => navigate('/')}
+          onCancel={() => setIsLeaving(false)}
+        >
+          離開後會回到首頁。
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import DiceDialog from './DiceDialog';
+import DiceHistoryList from './DiceHistoryList';
 import DiceRollAnimation from './DiceRollAnimation';
 import diceLauncher from './dice-launcher.png';
 import {
@@ -40,6 +41,9 @@ export interface DiceToolProps {
   requestedCheck?: DiceCheckRequest | null;
   onDismissCheck?: () => void;
   onRoll?: (roll: DiceRoll) => void;
+  /** 在「圖形化擲骰／指令擲骰」旁多一個「擲骰紀錄」分頁（建立角色的筆記本有開，遊戲房預設不開）。 */
+  showHistoryTab?: boolean;
+  launcherDescriptionId?: string;
 }
 
 export default function DiceTool({
@@ -50,8 +54,10 @@ export default function DiceTool({
   requestedCheck: pending,
   onDismissCheck,
   onRoll,
+  showHistoryTab = false,
+  launcherDescriptionId,
 }: DiceToolProps) {
-  const [rolls, setRolls] = useState<Roll[]>([]);
+  const [rolls, setRolls] = useState<DiceRoll[]>([]);
   const [animation, setAnimation] = useState<DiceRoll | null>(null);
   const [expression, setExpression] = useState('CC 60 偵查');
   const sample = initialView;
@@ -79,7 +85,7 @@ export default function DiceTool({
       result: { name: '偵查', target: 60, label: success ? '大成功' : '大失敗', success },
     };
   });
-  const [mode, setMode] = useState<'visual' | 'command'>(
+  const [mode, setMode] = useState<'visual' | 'command' | 'history'>(
     sample === 'normal' || sample === 'skill' ? 'visual' : 'command',
   );
   const [rollType, setRollType] = useState<'normal' | 'skill'>(
@@ -95,6 +101,20 @@ export default function DiceTool({
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState('');
   const history = useRef<HTMLUListElement>(null);
+  // 「擲骰紀錄」分頁和「指令擲骰」一樣高：每次顯示指令擲骰時量它的內容高度，紀錄分頁沿用。
+  const commandForm = useRef<HTMLFormElement>(null);
+  const [commandHeight, setCommandHeight] = useState<number | null>(null);
+  // 視窗剛打開時還沒顯示（高度是 0），所以用 ResizeObserver 等它真的有大小再記下來。
+  useLayoutEffect(() => {
+    const form = commandForm.current;
+    if (!showTool || mode !== 'command' || !form) return;
+    const observer = new ResizeObserver(() => {
+      const height = form.getBoundingClientRect().height;
+      if (height > 0) setCommandHeight(height);
+    });
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, [showTool, mode]);
   const [skillName, baseTarget] = skills[skillIndex] ?? skills[0] ?? ['', 0];
   const target = Math.floor(baseTarget / difficulty);
   const selectedFaces = faces === 0 ? customFaces : faces;
@@ -194,42 +214,74 @@ export default function DiceTool({
     }
   }
 
+  const modeTabs = (
+    <div className="dice-figma__modes" aria-label="擲骰方式">
+      <button
+        type="button"
+        aria-pressed={mode === 'visual'}
+        onClick={() => {
+          setMode('visual');
+          setError('');
+        }}
+      >
+        圖形化擲骰
+      </button>
+      <button
+        type="button"
+        aria-pressed={mode === 'command'}
+        onClick={() => {
+          setMode('command');
+          setError('');
+        }}
+      >
+        指令擲骰
+      </button>
+      {showHistoryTab && (
+        <button
+          type="button"
+          aria-pressed={mode === 'history'}
+          onClick={() => {
+            setMode('history');
+            setError('');
+          }}
+        >
+          擲骰紀錄{rolls.length > 0 && `（${rolls.length}）`}
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <>
       <button
         className="dice-launcher"
         type="button"
         aria-label="開啟擲骰工具"
+        aria-describedby={launcherDescriptionId}
         disabled={animation !== null}
         onClick={() => setShowTool(true)}
       >
         <img src={diceLauncher} alt="" draggable={false} />
       </button>
-      {showTool && (
+      {showTool && mode === 'history' && (
         <DiceDialog title="擲骰工具" onClose={() => setShowTool(false)}>
-          <form className="dice-figma__form" onSubmit={rollDice}>
-            <div className="dice-figma__modes" aria-label="擲骰方式">
-              <button
-                type="button"
-                aria-pressed={mode === 'visual'}
-                onClick={() => {
-                  setMode('visual');
-                  setError('');
-                }}
-              >
-                圖形化擲骰
-              </button>
-              <button
-                type="button"
-                aria-pressed={mode === 'command'}
-                onClick={() => {
-                  setMode('command');
-                  setError('');
-                }}
-              >
-                指令擲骰
-              </button>
-            </div>
+          <div
+            className="dice-figma__form dice-figma__form--history"
+            style={commandHeight === null ? undefined : { blockSize: commandHeight }}
+          >
+            {modeTabs}
+            <DiceHistoryList rolls={rolls} />
+          </div>
+        </DiceDialog>
+      )}
+      {showTool && mode !== 'history' && (
+        <DiceDialog title="擲骰工具" onClose={() => setShowTool(false)}>
+          <form
+            className="dice-figma__form"
+            ref={mode === 'command' ? commandForm : undefined}
+            onSubmit={rollDice}
+          >
+            {modeTabs}
             {mode === 'command' ? (
               <>
                 <label>
