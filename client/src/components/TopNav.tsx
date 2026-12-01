@@ -36,13 +36,22 @@ interface TopNavProps {
    * 已經在總覽時不要傳，返回鍵就回到上一頁。
    */
   onBack?: () => void;
+  /** 是否顯示中間的頁面切換選項；房間大廳等房間內頁面傳 false 隱藏。預設顯示。 */
+  hasNavItems?: boolean;
+  /** 標誌是否連回首頁；房間大廳等房間內頁面傳 false，標誌只顯示不能點。預設可以點。 */
+  hasLogoLink?: boolean;
 }
 
 // 返回鍵規則（團隊決定，規格沒有）：
 // - 在區塊的子畫面 → 回到該區塊總覽（頁面傳 onBack）
 // - 已經在總覽 → 回到上一頁
 // - 首頁 / 不顯示返回鍵（除非首頁自己傳了 onBack）
-export default function TopNav({ current, onBack }: TopNavProps) {
+export default function TopNav({
+  current,
+  onBack,
+  hasNavItems = true,
+  hasLogoLink = true,
+}: TopNavProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const section = current === undefined ? sectionFromPath(pathname) : current;
@@ -88,22 +97,28 @@ export default function TopNav({ current, onBack }: TopNavProps) {
             </svg>
           </button>
         )}
-        <Link className="top-nav__logo" to="/">
-          TAKOYAKI
-        </Link>
-      </div>
-      <nav className="top-nav__items" aria-label="網站導覽">
-        {NAV_ITEMS.map((item) => (
-          <Link
-            key={item.id}
-            className="top-nav__item"
-            to={item.href}
-            aria-current={item.id === section ? 'page' : undefined}
-          >
-            {item.label}
+        {hasLogoLink ? (
+          <Link className="top-nav__logo" to="/">
+            TAKOYAKI
           </Link>
-        ))}
-      </nav>
+        ) : (
+          <span className="top-nav__logo">TAKOYAKI</span>
+        )}
+      </div>
+      {hasNavItems && (
+        <nav className="top-nav__items" aria-label="網站導覽">
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.id}
+              className="top-nav__item"
+              to={item.href}
+              aria-current={item.id === section ? 'page' : undefined}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      )}
       {/* 未登入：鈴鐺與頭像換成登入按鈕（票 #10，團隊決定，規格沒有） */}
       {signedIn ? <SignedInIcons /> : <LoginButton />}
     </header>

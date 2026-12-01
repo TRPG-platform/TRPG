@@ -1,0 +1,520 @@
+.dice-demo {
+  position: fixed;
+  z-index: 20;
+  inset: 50% auto auto 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.dice-demo__label {
+  border: 2px solid var(--color-accent-gold);
+  border-radius: var(--radius-button);
+  min-width: 7.875rem;
+  padding: 0.3rem 0.85rem;
+  background: var(--color-bg-panel);
+  color: var(--color-accent-gold);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.dice-demo__canvas {
+  display: block;
+  width: min(94vw, 32rem);
+  height: min(56vh, 13rem);
+}
+
+.dice-controls {
+  display: grid;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.dice-controls label {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+  color: var(--color-text-secondary);
+}
+
+.dice-controls :is(input, select) {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0.42rem 0.5rem;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+}
+
+.dice-controls__actions {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.dice-controls__actions {
+  justify-content: flex-end;
+}
+
+.dice-check-dialog {
+  width: min(24rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel, 12px);
+  padding: 1.25rem;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+}
+
+.dice-check-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.dice-check-dialog .dice-controls {
+  margin: 0;
+}
+
+.dice-controls__actions button {
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0.45rem 0.75rem;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.dice-controls__error {
+  color: color-mix(in srgb, var(--color-danger) 60%, var(--color-text-primary));
+}
+
+.dice-result {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 0 0.3rem;
+  font-weight: 700;
+}
+
+.dice-result--success {
+  background: var(--color-success);
+  color: var(--color-bg-deepest);
+}
+
+.dice-result--failure {
+  background: color-mix(in srgb, var(--color-danger) 69%, var(--color-bg-deepest));
+  color: var(--color-text-primary);
+}
+
+.dice-launcher {
+  display: grid;
+  width: 100%;
+  min-height: 6.5rem;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dice-launcher img {
+  display: block;
+  width: min(10.25rem, 100%);
+  height: auto;
+  transition: transform 160ms ease;
+}
+
+.dice-launcher:is(:hover, :focus-visible):not(:disabled) img {
+  transform: translateY(-3px) scale(1.045);
+}
+
+.dice-launcher:disabled {
+  cursor: default;
+}
+
+.dice-figma {
+  width: min(25rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 1.45rem 1.75rem;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  font-size: 0.82rem;
+}
+
+.dice-figma::backdrop {
+  background: rgb(13 9 16 / 57%);
+}
+
+.dice-figma__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.dice-figma__header h2 {
+  color: var(--color-accent-gold);
+  font: 700 1.28rem / 1.15 var(--font-heading, serif);
+}
+
+.dice-figma__header small,
+.dice-figma__command small {
+  color: var(--color-text-secondary);
+  font-size: 0.67rem;
+}
+
+.dice-figma button {
+  color: inherit;
+  cursor: pointer;
+}
+
+.dice-figma__close {
+  border: 0;
+  padding: 0 0.25rem;
+  background: transparent;
+  font-size: 1.3rem;
+}
+
+.dice-figma__form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.dice-figma__form label {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.35rem;
+}
+
+.dice-figma__form :is(input:not([type='radio']), select, output) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--color-text-secondary) 35%, var(--color-border));
+  border-radius: 1rem;
+  padding: 0.35rem 0.68rem;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+}
+
+.dice-figma__form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.dice-figma__form legend {
+  margin-bottom: 0.35rem;
+}
+
+.dice-figma__form fieldset label {
+  display: flex;
+  align-items: center;
+}
+
+.dice-figma__form input[type='radio'] {
+  accent-color: var(--color-primary-light);
+}
+
+.dice-figma__modes,
+.dice-figma__chips,
+.dice-figma__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.48rem;
+}
+
+.dice-figma__modes button,
+.dice-figma__tag {
+  width: max-content;
+  border: 0;
+  border-radius: 3px;
+  padding: 0.27rem 0.5rem;
+  background: transparent;
+  font-size: 0.72rem;
+}
+
+.dice-figma__modes button[aria-pressed='true'],
+.dice-figma__tag {
+  background: var(--color-bg-page);
+}
+
+.dice-figma__chips {
+  margin-top: 0.38rem;
+}
+
+.dice-figma__chips button,
+.dice-figma__actions button {
+  border: 1px solid color-mix(in srgb, var(--color-text-secondary) 35%, var(--color-border));
+  border-radius: 1rem;
+  padding: 0.24rem 0.55rem;
+  background: transparent;
+  font-size: 0.74rem;
+}
+
+.dice-figma__grid,
+.dice-figma__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.dice-figma__grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 0.35rem;
+}
+
+.dice-figma__grid button {
+  display: grid;
+  min-height: 3.55rem;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 0.25rem;
+  background: var(--color-bg-page);
+}
+
+.dice-figma__grid button[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-border);
+}
+
+.dice-figma__grid b {
+  --die-outline: polygon(50% 0, 95% 34%, 79% 82%, 50% 100%, 21% 82%, 5% 34%);
+  position: relative;
+  display: grid;
+  width: 1.9rem;
+  aspect-ratio: 1;
+  isolation: isolate;
+  place-items: center;
+  clip-path: var(--die-outline);
+  background: var(--color-primary);
+  color: var(--color-accent-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.dice-figma__grid b::before {
+  position: absolute;
+  z-index: -1;
+  inset: 2px;
+  clip-path: var(--die-outline);
+  background: color-mix(in srgb, var(--color-primary) 30%, var(--color-bg-panel));
+  content: '';
+}
+
+.dice-figma__grid [data-faces='4'] b {
+  --die-outline: polygon(50% 4%, 100% 93%, 0 93%);
+  padding-top: 0.3rem;
+}
+
+.dice-figma__grid [data-faces='6'] b {
+  --die-outline: polygon(7% 7%, 93% 7%, 93% 93%, 7% 93%);
+}
+
+.dice-figma__grid [data-faces='8'] b {
+  --die-outline: polygon(50% 0, 97% 50%, 50% 100%, 3% 50%);
+}
+
+.dice-figma__grid :is([data-faces='12'], [data-faces='20']) b {
+  --die-outline: polygon(50% 0, 92% 25%, 92% 75%, 50% 100%, 8% 75%, 8% 25%);
+}
+
+.dice-figma__grid [data-faces='custom'] b {
+  width: min(100%, 3.2rem);
+  aspect-ratio: 2.35;
+  border: 1px solid var(--color-text-secondary);
+  border-radius: 1rem;
+  clip-path: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-weight: 400;
+}
+
+.dice-figma__grid [data-faces='custom'] b::before {
+  content: none;
+}
+
+.dice-figma__form .dice-figma__visibility {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-text-secondary) 35%, var(--color-border));
+  padding-top: 0.7rem;
+}
+
+.dice-figma__visibility select {
+  width: auto;
+}
+
+.dice-figma__command {
+  display: grid;
+  min-height: 4.4rem;
+  align-content: start;
+  gap: 0.4rem;
+  border-radius: 3px;
+  padding: 0.6rem;
+  background: var(--color-bg-page);
+}
+
+.dice-figma__command code {
+  color: var(--color-primary-light);
+  overflow-wrap: anywhere;
+}
+
+.dice-figma__actions {
+  justify-content: center;
+}
+
+.dice-figma__actions .dice-figma__primary {
+  min-width: 9rem;
+  border: 0;
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  background: var(--color-primary-button);
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.dice-figma__tag {
+  display: inline-block;
+  margin-bottom: 0.7rem;
+}
+
+.dice-figma__result {
+  display: flex;
+  min-height: 5.5rem;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--color-text-secondary) 35%, var(--color-border));
+  border-radius: 3px 3px 0 0;
+  padding: 0.65rem;
+  background: var(--color-bg-page);
+  text-align: center;
+}
+
+.dice-figma__result strong {
+  display: block;
+  font: 700 2.2rem / 1.1 var(--font-heading, serif);
+}
+
+.dice-figma__grade {
+  border-radius: 4px;
+  padding: 0.45rem 0.9rem;
+  background: var(--color-accent-gold);
+  color: var(--color-bg-panel-raised);
+}
+
+.dice-figma__grade--failure {
+  background: var(--color-text-secondary);
+}
+
+.dice-figma .dice-figma__details {
+  margin: 0 0 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-text-secondary) 35%, var(--color-border));
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  padding: 0.4rem 0.65rem;
+  background: var(--color-bg-panel);
+  font-size: 0.75rem;
+}
+
+.dice-figma__details div {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+}
+
+.dice-figma__details div + div {
+  border-top: 1px solid var(--color-border);
+}
+
+.dice-figma__details dd {
+  overflow-wrap: anywhere;
+}
+
+.dice-tool__history {
+  margin: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--color-border) transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  block-size: 5.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.2rem 0.55rem;
+  background: var(--color-bg-panel);
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.dice-tool__history li {
+  padding: 0.3rem 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dice-tool__history li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.dice-controls__actions .dice-figma__primary {
+  background: var(--color-primary-button);
+  color: var(--color-text-primary);
+}
+
+.dice-figma--wide {
+  width: min(35rem, calc(100% - 2rem));
+}
+
+.dice-figma__round-summary {
+  margin-bottom: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-text-secondary) 35%, var(--color-border));
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  padding: 0.65rem;
+  background: var(--color-bg-panel);
+}
+
+.dice-figma__round-summary h3 {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.dice-figma__rounds {
+  max-block-size: min(15rem, 37vh);
+  margin: 0.3rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--color-border) transparent;
+  list-style: none;
+}
+
+.dice-figma__rounds li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 0.45rem;
+  padding: 0.45rem 0.25rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.dice-figma__rounds li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.dice-figma__rounds strong {
+  color: var(--color-accent-gold);
+}
