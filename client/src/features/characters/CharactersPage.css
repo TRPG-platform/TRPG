@@ -153,6 +153,19 @@
   font: 16px/1.5 var(--font-paper);
 }
 
+/*
+ * 底圖封面外圍有一圈透明邊，右側分頁會從透明處露出來。
+ * 筆記本與紙頁本身不接收點擊，讓點擊穿過透明邊落到分頁上；紙頁內容照常可以操作。
+ */
+.notebook,
+.sheet {
+  pointer-events: none;
+}
+
+.sheet > * {
+  pointer-events: auto;
+}
+
 .notebook__tabs {
   position: relative;
   z-index: 0;
