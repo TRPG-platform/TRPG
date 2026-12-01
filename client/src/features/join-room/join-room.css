@@ -1,0 +1,80 @@
+.join-room button,
+.join-room input,
+.join-room select {
+  color: inherit;
+  font: inherit;
+}
+
+.join-room button,
+.join-room select {
+  cursor: pointer;
+}
+
+.join-layout {
+  min-height: calc(100vh - 50px);
+  padding: clamp(72px, 19vh, 146px) 20px 56px;
+  text-align: center;
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-bg-deepest) 35%, transparent),
+      color-mix(in srgb, var(--color-bg-deepest) 72%, transparent)
+    ),
+    url('/script-covers/library.webp') center 42% / cover;
+}
+
+.join-layout h1 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 46px);
+}
+
+.join-layout > p {
+  margin: 6px 0 36px;
+  font-size: 14px;
+}
+
+.join-panel {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  width: min(100%, 563px);
+  margin: auto;
+  padding: 52px 28px 45px;
+  background: var(--color-bg-panel-raised);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-card);
+}
+
+.join-panel label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 413px);
+  padding: 0 20px;
+  background: var(--color-bg-page);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-button);
+}
+
+.join-panel input {
+  min-width: 0;
+  width: 100%;
+  height: 50px;
+  border: 0;
+  background: transparent;
+}
+
+.join-panel button {
+  width: min(100%, 302px);
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-primary);
+  font-weight: 700;
+}
+
+.join-panel [role='status'] {
+  margin: 0;
+  color: var(--color-accent-gold);
+  font-size: 14px;
+}
