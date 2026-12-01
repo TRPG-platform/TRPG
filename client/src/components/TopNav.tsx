@@ -10,7 +10,7 @@ import './TopNav.css';
 
 const NAV_ITEMS = [
   { id: 'home', label: '首頁', href: '/' },
-  { id: 'scripts', label: '劇本管理', href: '/scripts' },
+  { id: 'scripts', label: '劇本與素材管理', href: '/scripts' },
   { id: 'characters', label: '我的角色', href: '/characters' },
   { id: 'resources', label: '教學與資源', href: '/resources' },
 ] as const;
