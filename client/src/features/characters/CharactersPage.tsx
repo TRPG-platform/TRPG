@@ -1,5 +1,13 @@
 import { deriveSheet, type Character } from '@takoyaki/shared';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { useBlocker } from 'react-router';
 import {
   createCharacter,
@@ -17,6 +25,8 @@ import StatsTab from './StatsTab';
 import { BackgroundTab, EquipmentTab, RecordTab } from './StoryTabs';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import TopNav from '../../components/TopNav';
+import NotebookDice from '../room-lobby/pl/NotebookDice';
+import { DICE_SIDE } from '../room-lobby/pl/notebookDiceLayout';
 import './CharactersPage.css';
 
 // 我的角色卡＋角色卡編輯器（character-card / character-sheet）。
@@ -50,7 +60,7 @@ const SAVE_MESSAGES: Record<SaveState, string> = {
  * 這裡只量外框本身的內容大小；上方高度改變（字型載入、換行、加導覽列）時外框跟著變，
  * ResizeObserver 會自動重算，頁面不會多出捲動。
  */
-function useStageScale() {
+function useStageScale(hasDice: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
 
@@ -63,13 +73,18 @@ function useStageScale() {
         element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const height =
         element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      setScale(Math.max(0.2, Math.min(width / STAGE_WIDTH, height / STAGE_HEIGHT)));
+      // 右側有骰子時（#65）：筆記本＋骰子整排的寬度 = (STAGE_WIDTH - tuck) × scale + extra，
+      // 和大廳建立新角色彈窗的算法相同。
+      const byWidth = hasDice
+        ? (width - DICE_SIDE.extra) / (STAGE_WIDTH - DICE_SIDE.tuck)
+        : width / STAGE_WIDTH;
+      setScale(Math.max(0.2, Math.min(byWidth, height / STAGE_HEIGHT)));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [hasDice]);
 
   return { ref, scale };
 }
@@ -91,7 +106,9 @@ export default function CharactersPage() {
   const [dirty, setDirty] = useState(false);
   // 「確定離開？」確認框（返回鍵、調查員分頁）；導覽列連結被擋下時看 blocker.state。
   const [leaving, setLeaving] = useState<'roster' | null>(null);
-  const { ref: fitRef, scale } = useStageScale();
+  // 總覽以外的分頁在筆記本右側放擲骰工具（#65，沿用 #53 的創角骰子）。
+  const hasDice = tab !== 'roster' && draft !== null;
+  const { ref: fitRef, scale } = useStageScale(hasDice);
 
   const draftRef = useRef<Draft | null>(null);
   draftRef.current = draft;
@@ -346,7 +363,16 @@ export default function CharactersPage() {
         <div className="characters__fit" ref={fitRef}>
           <div
             className="characters__frame"
-            style={{ width: STAGE_WIDTH * scale, height: STAGE_HEIGHT * scale }}
+            // --stage-scale 給右側的骰子對齊筆記本下緣用（room-lobby/pl/NotebookDice.css）
+            style={
+              {
+                width: STAGE_WIDTH * scale,
+                height: STAGE_HEIGHT * scale,
+                '--stage-scale': scale,
+                // 筆記本＋骰子整排置中：外框往左挪「骰子超出外框寬度」的一半
+                left: hasDice ? -(DICE_SIDE.extra - DICE_SIDE.tuck * scale) / 2 : 0,
+              } as CSSProperties
+            }
           >
             <div className="characters__stage" style={{ transform: `scale(${scale})` }}>
               <div className="notebook" style={{ backgroundImage: `url(${notebookImage})` }}>
@@ -371,6 +397,7 @@ export default function CharactersPage() {
                 ))}
               </nav>
             </div>
+            {hasDice && <NotebookDice derived={derived} />}
           </div>
         </div>
 

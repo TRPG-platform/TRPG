@@ -41,6 +41,20 @@ The editor SHALL present the character as an open notebook with eight side tabs 
 - **WHEN** the user adds a weapon row with skill 手槍 whose final value is 30
 - **THEN** the row shows normal/hard/extreme as 30 / 15 / 6
 
+### Requirement: Dice tool beside the notebook
+
+While a character is open on any tab other than 調查員, the editor SHALL show the shared dice tool to the right of the notebook, the same one used when creating a character in the room lobby. Its skill check list SHALL use the final skill values of the character being edited. The 調查員 tab SHALL NOT show the dice tool. Rolls here are practice rolls for character creation and SHALL NOT be saved to the character or sent to any room.
+
+#### Scenario: Dice tool on an editing tab
+
+- **WHEN** the user opens a character and switches to 數值
+- **THEN** the dice tool is shown to the right of the notebook
+
+#### Scenario: No dice tool on the overview
+
+- **WHEN** the user returns to the 調查員 tab
+- **THEN** the dice tool is not shown
+
 ### Requirement: Save with server-computed values
 
 Edits SHALL NOT be saved automatically. While editing, the top-right button SHALL read 確定新增 for a character just created from the list, and 確定修改 for an existing character; the page SHALL show 尚未儲存 while there are unsaved edits. 確定新增 SHALL save and return to the 調查員 overview. 確定修改 SHALL first ask 確定修改？ in a confirmation dialog, then save and return to the overview; with no edits it SHALL return to the overview without asking. Every save SHALL send only raw inputs; the server SHALL compute and return all derived values defined in percentile-rules, and the editor SHALL display the returned values. A rejected save SHALL keep the user's inputs and show the server's message next to the field.
