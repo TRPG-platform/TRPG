@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { getMockPreview } from '../data';
-import TopNav from '../components/TopNav';
+import { useNavigate } from 'react-router';
+import { getMockPreview } from '../../data';
+import TopNav from '../../components/TopNav';
 
 export function JoinRoomPage() {
   const [code, setCode] = useState('');
   const [feedback, setFeedback] = useState('');
+  const navigate = useNavigate();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -14,17 +16,16 @@ export function JoinRoomPage() {
     }
 
     const preview = getMockPreview();
-    setFeedback(
-      preview
-        ? code === preview.room.roomCode
-          ? `已找到房間：${preview.script.title}（預覽）`
-          : '找不到這個房號。'
-        : '房間加入功能尚未接上。',
-    );
+    if (preview && code === preview.room.roomCode) {
+      navigate(`/rooms/${encodeURIComponent(code)}`);
+      return;
+    }
+
+    setFeedback(preview ? '找不到這個房號。' : '房間加入功能尚未接上。');
   }
 
   return (
-    <div className="figma-layout">
+    <div className="join-room">
       <TopNav />
       <main className="join-layout">
         <h1>加入劇本房間</h1>

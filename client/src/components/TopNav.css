@@ -1,3 +1,10 @@
+/*
+ * 全站頂部導覽列，照 Figma TV-9（p1_TV-09.png，畫面寬 1280px）量測：
+ * 高 48px、底色與頁面相同、無下框線；返回鍵在最左、TAKOYAKI 從 x≈102 開始；
+ * 四個項目各約 118px 寬、整組置中；選取項目金字＋同寬底線；右側鈴鐺與 28px 頭像。
+ * 只用 tokens.css 的設計變數。
+ */
+
 .top-nav {
   position: relative;
   z-index: 5;
@@ -21,6 +28,7 @@
   margin-right: 56px;
 }
 
+/* 首頁沒有返回鍵時，標誌仍對齊同一個位置 */
 .top-nav__start:not(:has(.top-nav__back)) {
   padding-left: 96px;
 }
@@ -55,6 +63,7 @@
   color: var(--color-accent-gold);
 }
 
+/* 目前頁面：金字加底線（app-shell「Current page indicator」） */
 .top-nav__item[aria-current='page'] {
   border-bottom-color: var(--color-accent-gold);
   color: var(--color-accent-gold);
@@ -62,6 +71,7 @@
 
 .top-nav__icons {
   display: flex;
+  grid-column: 3; /* 隱藏中間選項（hasNavItems={false}）時仍靠右 */
   gap: 2px;
   align-items: center;
   justify-self: end;
@@ -132,6 +142,7 @@
   background: var(--color-bg-panel-raised);
 }
 
+/* 設計稿只有桌面版；窄螢幕時項目換到第二行並可左右捲動 */
 @media (max-width: 760px) {
   .top-nav {
     grid-template-areas:

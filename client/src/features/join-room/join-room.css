@@ -1,12 +1,12 @@
-.figma-layout button,
-.figma-layout input,
-.figma-layout select {
+.join-room button,
+.join-room input,
+.join-room select {
   color: inherit;
   font: inherit;
 }
 
-.figma-layout button,
-.figma-layout select {
+.join-room button,
+.join-room select {
   cursor: pointer;
 }
 

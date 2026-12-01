@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import './TopNav.css';
 
+// 全站頂部導覽列（project-foundation / app-shell「Top navigation bar」，票 #5）。
+// 房間以外的每一頁都用這一條；房間內改用精簡頂欄（票 #6，尚未實作）。
+//
+// 連結都用 React Router 的 <Link>，切換頁面不會整頁重新載入。
+// TODO(account-auth)：頭像改用登入使用者的 avatarUrl；「登出」接 POST /api/auth/logout。
+
 const NAV_ITEMS = [
   { id: 'home', label: '首頁', href: '/' },
   { id: 'scripts', label: '劇本管理', href: '/scripts' },
@@ -11,6 +17,7 @@ const NAV_ITEMS = [
 
 type NavSection = (typeof NAV_ITEMS)[number]['id'];
 
+/** 依網址判斷目前在哪個區塊；不屬於任何區塊（例如加入房間頁）時回傳 null。 */
 function sectionFromPath(pathname: string): NavSection | null {
   const match = NAV_ITEMS.find((item) =>
     item.href === '/'
@@ -21,13 +28,19 @@ function sectionFromPath(pathname: string): NavSection | null {
 }
 
 interface TopNavProps {
+  /** 目前所在區塊；不傳時依網址判斷。 */
   current?: NavSection | null;
+  /** 是否顯示中間的頁面切換選項；房間大廳等房間內頁面傳 false 隱藏。預設顯示。 */
+  hasNavItems?: boolean;
+  /** 標誌是否連回首頁；房間大廳等房間內頁面傳 false，標誌只顯示不能點。預設可以點。 */
+  hasLogoLink?: boolean;
 }
 
-export default function TopNav({ current }: TopNavProps) {
+export default function TopNav({ current, hasNavItems = true, hasLogoLink = true }: TopNavProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const section = current === undefined ? sectionFromPath(pathname) : current;
+  // 返回鍵：首頁（登入前、登入後都是 /）不顯示，其他頁面都顯示，一律回首頁。
   const showBack = pathname !== '/';
 
   return (
@@ -57,22 +70,28 @@ export default function TopNav({ current }: TopNavProps) {
             </svg>
           </button>
         )}
-        <Link className="top-nav__logo" to="/">
-          TAKOYAKI
-        </Link>
-      </div>
-      <nav className="top-nav__items" aria-label="網站導覽">
-        {NAV_ITEMS.map((item) => (
-          <Link
-            key={item.id}
-            className="top-nav__item"
-            to={item.href}
-            aria-current={item.id === section ? 'page' : undefined}
-          >
-            {item.label}
+        {hasLogoLink ? (
+          <Link className="top-nav__logo" to="/">
+            TAKOYAKI
           </Link>
-        ))}
-      </nav>
+        ) : (
+          <span className="top-nav__logo">TAKOYAKI</span>
+        )}
+      </div>
+      {hasNavItems && (
+        <nav className="top-nav__items" aria-label="網站導覽">
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.id}
+              className="top-nav__item"
+              to={item.href}
+              aria-current={item.id === section ? 'page' : undefined}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <div className="top-nav__icons">
         <button type="button" className="top-nav__icon" aria-label="通知">
           <svg
@@ -96,6 +115,7 @@ export default function TopNav({ current }: TopNavProps) {
   );
 }
 
+/** 頭像選單：帳號設定、登出（account-auth「Log out」）。 */
 function AvatarMenu() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
@@ -155,6 +175,7 @@ function AvatarMenu() {
             role="menuitem"
             className="top-nav__menu-item"
             onClick={() => {
+              // TODO(account-auth)：呼叫 POST /api/auth/logout 後回首頁。
               setOpen(false);
               navigate('/');
             }}
