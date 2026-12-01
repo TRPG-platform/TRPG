@@ -179,8 +179,22 @@
   color: var(--color-text-secondary);
 }
 
-.login-form__register a {
+/* 「立即註冊」「返回登入」是切換表單的按鈕，外觀跟文字連結一樣（#61） */
+.login-form__switch {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
   color: var(--color-primary-light);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.login-form__heading {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
 }
 
 /* 視窗太窄時，登入框排到標語下面 */
