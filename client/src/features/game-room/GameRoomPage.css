@@ -198,13 +198,14 @@
 
 .game-room__memo-header {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   padding-inline-end: 0.4rem;
   background: var(--color-bg-panel-raised);
 }
 
-.game-room .game-room__memo-edit {
+.game-room .game-room__memo-icon {
   display: grid;
   inline-size: 1.875rem;
   block-size: 1.875rem;
@@ -216,27 +217,74 @@
   cursor: pointer;
 }
 
-.game-room .game-room__memo-edit:hover,
-.game-room .game-room__memo-edit[aria-expanded='true'] {
+.game-room .game-room__memo-icon:hover,
+.game-room .game-room__memo-icon[aria-expanded='true'] {
   background: var(--color-bg-panel);
+}
+
+.game-room__memo-preview {
+  /* 保留初版「目前線索」和兩筆線索的高度。 */
+  block-size: 3.75rem;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.game-room__memo-dialog {
+  inline-size: min(34rem, calc(100% - 2rem));
+  block-size: min(26rem, calc(100% - 2rem));
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 0;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+}
+
+.game-room__memo-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-room__memo-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deepest) 70%, transparent);
+}
+
+.game-room__memo-dialog-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.game-room__memo-dialog-body,
+.game-room__memo-form {
+  min-block-size: 0;
+  flex: 1;
+  padding: 0.85rem;
+}
+
+.game-room__memo-dialog-body {
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--color-border) transparent;
 }
 
 .game-room__memo-form {
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.5rem;
 }
 
 .game-room__memo-form textarea {
-  box-sizing: border-box;
   inline-size: 100%;
   min-inline-size: 0;
-  max-block-size: 16rem;
+  min-block-size: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-button);
   padding: 0.45rem;
-  background: var(--color-bg-panel);
+  background: var(--color-bg-deepest);
   color: var(--color-text-primary);
-  resize: vertical;
+  resize: none;
+  scrollbar-color: var(--color-border) transparent;
 }
 
 .game-room__memo-actions {
@@ -251,9 +299,6 @@
 }
 
 .game-room__memo-text {
-  max-block-size: 12rem;
-  overflow: auto;
-  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
