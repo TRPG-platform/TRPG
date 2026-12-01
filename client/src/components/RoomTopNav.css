@@ -16,14 +16,6 @@
   margin-inline-end: auto;
 }
 
-.room-top-nav .top-nav__back {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-button);
-  padding: 0.35rem 0.55rem;
-  background: var(--color-bg-panel);
-  color: var(--color-text-primary);
-}
-
 @media (width <= 36rem) {
   .room-top-nav {
     flex-wrap: wrap;
