@@ -16,26 +16,6 @@
   color: inherit;
 }
 
-.game-room__header {
-  position: relative;
-  z-index: 5;
-  display: flex;
-  min-height: 3rem;
-  align-items: center;
-  gap: 1rem;
-  border-bottom: 1px solid var(--color-border);
-  padding: 0 14px 0 6px;
-  background: var(--room-surface);
-}
-
-.game-room__brand {
-  margin-inline-end: auto;
-}
-
-.game-room__brand .top-nav__logo {
-  font-family: var(--font-body);
-}
-
 .game-room__layout {
   display: grid;
   grid-template-columns: minmax(13rem, 22fr) minmax(0, 56fr) minmax(13rem, 20fr);
@@ -405,11 +385,6 @@
 
   .game-room__center {
     grid-row: 1;
-  }
-
-  .game-room__header {
-    flex-wrap: wrap;
-    gap: 0.4rem;
   }
 }
 

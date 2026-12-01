@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import HeaderAccountActions from '../../components/HeaderAccountActions';
-import TopNavBackButton from '../../components/TopNavBackButton';
+import RoomTopNav from '../../components/RoomTopNav';
 import type { GameRoomPreview } from '../../data';
 import { CharacterPanel, ClueMemo, PlayerList, RoomSettings } from './GameRoomPanels';
 import RoomDice from './DiceDemo';
@@ -61,14 +60,11 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
 
   return (
     <main className="game-room">
-      <header className="game-room__header">
-        <div className="top-nav__start game-room__brand">
-          <TopNavBackButton label="返回首頁" onClick={() => navigate('/')} />
-          <h1 className="top-nav__logo">TAKOYAKI</h1>
-        </div>
-        <span>房號 {preview.room.roomCode}</span>
-        <HeaderAccountActions />
-      </header>
+      <RoomTopNav
+        roomCode={preview.room.roomCode}
+        backLabel="返回首頁"
+        onBack={() => navigate('/')}
+      />
 
       <div className="game-room__layout">
         <aside className="game-room__sidebar" aria-label={isGm ? 'GM 控制區' : '我的角色'}>

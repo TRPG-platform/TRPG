@@ -7,7 +7,12 @@ interface TopNavBackButtonProps {
 
 export default function TopNavBackButton({ label, onClick }: TopNavBackButtonProps) {
   return (
-    <button type="button" className="top-nav__icon top-nav__back" aria-label={label} onClick={onClick}>
+    <button
+      type="button"
+      className="top-nav__icon top-nav__back"
+      aria-label={label}
+      onClick={onClick}
+    >
       <svg
         viewBox="0 0 24 24"
         width="26"
