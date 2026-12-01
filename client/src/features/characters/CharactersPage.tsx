@@ -290,7 +290,7 @@ export default function CharactersPage() {
 
   return (
     <div className="characters-layout">
-      <TopNav current="characters" />
+      <TopNav current="characters" onBack={isEditing ? backToRoster : undefined} />
       <main className="characters">
         <header className="characters__top">
           <h1 className="characters__title">
