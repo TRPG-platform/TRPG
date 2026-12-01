@@ -18,9 +18,28 @@ The home page SHALL show the headline 讓每一場冒險，都有屬於他的舞
 - **WHEN** a visitor who is not logged in clicks 搜尋團務
 - **THEN** the login page is shown, and after login the join-room page opens
 
+### Requirement: Visitor and signed-in versions
+
+The home page SHALL show the visitor version (Figma TV-1) to a visitor who is not logged in, and the signed-in version (Figma TV-2) to a logged-in user. The page SHALL switch versions as soon as the login state changes, without a page reload.
+
+#### Scenario: Visitor opens the home page
+
+- **WHEN** a visitor who is not logged in opens the home page
+- **THEN** the visitor version (TV-1) is shown, without the 近期開團 section
+
+#### Scenario: Logged-in user opens the home page
+
+- **WHEN** a logged-in user opens the home page
+- **THEN** the signed-in version (TV-2) is shown
+
+#### Scenario: Log out on the home page
+
+- **WHEN** a logged-in user logs out from the avatar menu while on the home page
+- **THEN** the visitor version (TV-1) is shown without a page reload
+
 ### Requirement: Upcoming recruiting games
 
-Below the hero, the home page SHALL show a section titled 近期開團 listing rooms whose status is waiting, whose scheduled start time is in the future, and whose GM marked the room as public. The section SHALL show every matching room with no upper limit, in one row that scrolls horizontally. A sort menu next to the title SHALL offer two orders: 遊玩時間 (scheduled start time, soonest first; the default) and 房間建立時間 (room creation time, newest first). Each card SHALL show the cover image, the script title, the rule label, play style and player range, the scheduled date and time, the recruiting count as joined/max, and one tag. When no room matches, the section SHALL show 目前沒有開團，來當第一個開團的人吧！ with the 建立房間 button.
+Below the hero, the signed-in version of the home page SHALL show a section titled 近期開團; the visitor version SHALL NOT show this section. The section SHALL list rooms whose status is waiting, whose scheduled start time is in the future, and whose GM marked the room as public. The section SHALL show every matching room with no upper limit, in one row that scrolls horizontally. A sort menu next to the title SHALL offer two orders: 遊玩時間 (scheduled start time, soonest first; the default) and 房間建立時間 (room creation time, newest first). Each card SHALL show the cover image, the script title, the rule label, play style and player range, the scheduled date and time, the recruiting count as joined/max, and one tag. When no room matches, the section SHALL show 目前沒有開團，來當第一個開團的人吧！ with the 建立房間 button.
 
 #### Scenario: Cards sorted by start time
 
