@@ -6,12 +6,12 @@ The app shell is the shared page frame every Takoyaki page renders inside: the t
 
 ### Requirement: Top navigation bar
 
-Every page outside a game room SHALL render a top navigation bar containing the TAKOYAKI logo, four navigation items in this order — 首頁, 劇本管理, 我的角色, 教學與資源 — a notification bell icon, and the signed-in user's avatar. Clicking the logo or 首頁 SHALL navigate to the home page; each other item SHALL navigate to its own page route.
+Every page outside a game room SHALL render a top navigation bar containing the TAKOYAKI logo, four navigation items in this order — 首頁, 劇本與素材管理, 我的角色, 教學與資源 — a notification bell icon, and the signed-in user's avatar. Clicking the logo or 首頁 SHALL navigate to the home page; each other item SHALL navigate to its own page route.
 
 #### Scenario: Navigation items in fixed order
 
 - **WHEN** a signed-in user opens any page outside a game room
-- **THEN** the top bar shows the items 首頁, 劇本管理, 我的角色, 教學與資源 in that order, followed by the bell icon and the user's avatar
+- **THEN** the top bar shows the items 首頁, 劇本與素材管理, 我的角色, 教學與資源 in that order, followed by the bell icon and the user's avatar
 
 #### Scenario: Navigate between sections
 
@@ -25,7 +25,7 @@ The navigation item that matches the current page SHALL be shown in its selected
 #### Scenario: Selected item follows the route
 
 - **WHEN** the user is on the script library page
-- **THEN** 劇本管理 is in the selected state and 首頁, 我的角色, 教學與資源 are in the normal state
+- **THEN** 劇本與素材管理 is in the selected state and 首頁, 我的角色, 教學與資源 are in the normal state
 
 #### Scenario: Page outside any section
 
