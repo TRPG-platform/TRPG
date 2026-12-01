@@ -33,7 +33,8 @@ export default function NotebookDice({ derived }: { derived: DerivedSheet | null
   useEffect(() => {
     const aside = ref.current;
     const frame = aside?.closest('.characters__frame');
-    const win = aside?.closest('.create-notebook__window');
+    // 大廳彈窗以彈窗為右邊界；我的角色頁（#65）沒有彈窗，改以筆記本外框區域為右邊界。
+    const win = aside?.closest('.create-notebook__window') ?? aside?.closest('.characters__fit');
     if (!aside || !frame || !win) return;
     const { style } = document.body;
     const visibleDiceWidth =
