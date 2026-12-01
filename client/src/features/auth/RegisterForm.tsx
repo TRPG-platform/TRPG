@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
+import { signIn } from '../../auth/session';
 import { isAccountTaken } from './registerMock';
 
 type Field = 'account' | 'email' | 'displayName' | 'password' | 'confirmPassword';
@@ -73,9 +74,10 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
       return;
     }
 
-    // TODO(#10)：#58 合併後在這裡呼叫 auth/session.ts 的 signIn()，註冊完就是登入狀態。
-    // TODO(後端註冊票)：改成呼叫 api/ 資料層的 POST /api/auth/register。
-    navigate('/');
+    // 假登入（#10）：註冊完就是登入狀態，依規格回首頁。
+    // TODO(後端註冊票)：改成呼叫 api/ 資料層的 POST /api/auth/register，成功後才 signIn()。
+    signIn();
+    navigate('/', { replace: true });
   }
 
   return (

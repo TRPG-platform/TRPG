@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { redirectAfterLogin, signIn } from '../../auth/session';
 import googleLogo from './google-logo.svg';
 import discordLogo from './discord-logo.svg';
 
@@ -21,6 +22,7 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
   const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
   const [errors, setErrors] = useState<Errors>({});
   const [isSocialNoticeShown, setIsSocialNoticeShown] = useState(false);
 
@@ -34,9 +36,11 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    // TODO(#10)：把假登入開關切成「已登入」，再導回原本被擋下來的頁面。
-    // TODO(後端登入票)：改成呼叫 api/ 資料存取層的登入。
-    navigate('/');
+    // 假登入（#10）：切成「已登入」，再導回原本被擋下來的頁面（網址的 ?redirect=，沒有就回首頁）。
+    // replace：登入頁不留在瀏覽紀錄裡，按上一頁不會又回到登入頁。
+    // TODO(後端登入票)：改成呼叫 api/ 資料存取層的登入，成功後才 signIn()。
+    signIn();
+    navigate(redirectAfterLogin(location.search), { replace: true });
   }
 
   return (
