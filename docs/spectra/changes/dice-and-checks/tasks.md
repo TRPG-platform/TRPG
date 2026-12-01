@@ -1,6 +1,6 @@
 ## 1. 共用計算票（純函式，放共用資料夾，前後端都用）
 
-- [ ] 1.1 依「判定與算式解析放在共用資料夾」實作 Dice expression syntax 解析器（NdM 一次最多 50 顆、khK／klK、常數、加減、上限）；驗證：單元測試涵蓋 expressions 範例表八列
+- [ ] 1.1 依「判定與算式解析放在共用資料夾」實作 Dice expression syntax 解析器（NdM 一次最多 200 顆、khK／klK、常數、加減、上限）；驗證：單元測試涵蓋 expressions 範例表八列
 - [ ] 1.2 依「規則模組回傳通用等級」實作 Skill check success levels 與 Bonus and penalty dice 的判定函式（輸入骰子點數，輸出等級與顯示文字）；驗證：單元測試涵蓋 skill check results 範例表與兩個獎懲骰情境
 - [ ] 1.3 實作 Sanity check 的結算函式（輸入目前 SAN、損失算式與點數，輸出新 SAN 與提示）；驗證：單元測試涵蓋 sanity checks 範例表四列 [after: 1.1]
 

@@ -6,7 +6,7 @@ The dice roller is the rule-independent core for rolling dice. It parses dice ex
 
 ### Requirement: Dice expression syntax
 
-The server SHALL accept expressions made of dice terms NdM (N from 1 to 50, M from 2 to 1000, N defaults to 1), an optional keep-highest suffix khK or keep-lowest suffix klK (1 ≤ K ≤ N), and integer constants, joined by + or −. Letters SHALL be case-insensitive and spaces ignored. Any other input SHALL be rejected with a message naming the problem.
+The server SHALL accept expressions made of dice terms NdM (N from 1 to 200, M from 2 to 1000, N defaults to 1), an optional keep-highest suffix khK or keep-lowest suffix klK (1 ≤ K ≤ N), and integer constants, joined by + or −. Letters SHALL be case-insensitive and spaces ignored. Any other input SHALL be rejected with a message naming the problem.
 
 #### Scenario: Parse expressions
 
@@ -21,7 +21,7 @@ The server SHALL accept expressions made of dice terms NdM (N from 1 to 50, M fr
 | 3D6 + 2 | accepted |
 | 4d6kh3 | accepted, sums the highest 3 dice |
 | d20 | accepted as 1d20 |
-| 51d6 | rejected: 單次最多擲 50 顆骰子 |
+| 201d6 | rejected: 單次最多擲 200 顆骰子 |
 | 1d1 | rejected: 骰子面數需介於 2 到 1000 |
 | 2d6kh3 | rejected: 保留數量不能超過骰子數 |
 | 1d6*2 | rejected: 算式格式錯誤 |
