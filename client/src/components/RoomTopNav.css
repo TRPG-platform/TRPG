@@ -1,0 +1,32 @@
+.room-top-nav {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 1rem;
+  border-bottom: 1px solid var(--color-border);
+  padding: 0 14px 0 6px;
+  background: var(--color-bg-deepest);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+}
+
+.room-top-nav__brand {
+  margin-inline-end: auto;
+}
+
+.room-top-nav .top-nav__back {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.35rem 0.55rem;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+}
+
+@media (width <= 36rem) {
+  .room-top-nav {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+}
