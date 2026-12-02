@@ -3,7 +3,7 @@
   gap: 24px;
   align-items: center;
   min-height: 80px;
-  padding: 12px 64px 12px 24px;
+  padding: 12px 0 12px 24px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-bg-deepest);
@@ -34,5 +34,19 @@
 }
 
 .ready-bar__action {
+  /* 和右邊公告欄同寬，按鈕放正中間 → 跟公告欄中心對齊 */
+  display: flex;
   flex: none;
+  justify-content: center;
+  width: 292px;
+}
+
+@media (width <= 1100px) {
+  .ready-bar {
+    padding-right: 24px;
+  }
+
+  .ready-bar__action {
+    width: auto;
+  }
 }

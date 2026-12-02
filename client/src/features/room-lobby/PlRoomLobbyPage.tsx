@@ -18,6 +18,7 @@ import ScriptPreviewDialog from './components/ScriptPreviewDialog';
 import { getLobbyStats } from './lobbyStats';
 import CharacterLibraryList from './pl/CharacterLibraryList';
 import CharacterPickerPanel, { type CharacterTab } from './pl/CharacterPickerPanel';
+import CharacterSheetDialog from './pl/CharacterSheetDialog';
 import CharacterSummaryCard from './pl/CharacterSummaryCard';
 import CreateCharacterNotebook from './pl/CreateCharacterNotebook';
 import ReadyButton from './pl/ReadyButton';
@@ -41,6 +42,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [isCreatingCharacter, setIsCreatingCharacter] = useState(false);
   const [isPreviewingScript, setIsPreviewingScript] = useState(false);
+  const [isViewingSheet, setIsViewingSheet] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   // 在這個大廳裡新建的角色；GM 禁止既有角色時只有這些可以選。
   const [newCharacterIds, setNewCharacterIds] = useState<string[]>([]);
@@ -153,7 +155,10 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
                 onSelect={chooseCharacter}
               />
             ) : myCharacter ? (
-              <CharacterSummaryCard character={myCharacter} />
+              <CharacterSummaryCard
+                character={myCharacter}
+                onViewSheet={() => setIsViewingSheet(true)}
+              />
             ) : (
               <div className="pl-lobby-page__empty">
                 <p>還沒有選擇本次使用的角色。</p>
@@ -194,6 +199,12 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
       />
       <LobbyNotice message={notice} onDismiss={dismissNotice} />
       {isGuideOpen && <GuideDialog guide={lobby.guide} onClose={() => setIsGuideOpen(false)} />}
+      {isViewingSheet && myCharacter && (
+        <CharacterSheetDialog
+          characterId={myCharacter.id}
+          onClose={() => setIsViewingSheet(false)}
+        />
+      )}
       {isPreviewingScript && script && (
         <ScriptPreviewDialog script={script} onClose={() => setIsPreviewingScript(false)} />
       )}

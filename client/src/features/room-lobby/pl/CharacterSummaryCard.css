@@ -52,6 +52,9 @@
 }
 
 .character-summary__profile {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   margin-top: 8px;
   padding: 8px 17px 9px;
   border: 1px solid var(--color-primary);
@@ -72,12 +75,57 @@
   white-space: pre-line;
 }
 
+.character-summary__summary--empty {
+  color: var(--color-text-secondary);
+}
+
 .character-summary__selected {
-  margin: 10px 0 0;
+  margin: auto 0 0;
   padding: 7px 0;
   border-radius: 4px;
   background: var(--color-primary);
   font-size: 11px;
   font-weight: 700;
   text-align: center;
+}
+
+/* 整張卡可以點：名字按鈕的 ::after 蓋住整張卡。
+   卡片撐滿外框高度，簡介框拉長到底，「已選擇該角色」固定在最下面 */
+.character-summary {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  border-radius: 4px;
+  transition: background-color 0.15s;
+}
+
+.character-summary:has(.character-summary__open:hover) {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.character-summary__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.character-summary__open::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  content: '';
+}
+
+.character-summary__open:focus-visible {
+  outline: none;
+}
+
+.character-summary__open:focus-visible::after {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
 }
