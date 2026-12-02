@@ -16,6 +16,23 @@
   padding: 38px 36px 0 26px;
 }
 
+/* GM：跑團設定移到左邊（窄），玩家移到右邊放大成兩排（左右各 5 位） */
+.room-lobby--wide-players {
+  --room-lobby-columns-height: 520px;
+}
+
+.room-lobby--wide-players .room-lobby__body {
+  grid-template-columns: 326px 196px minmax(0, 1fr) minmax(0, 292px);
+}
+
+.room-lobby--wide-players .room-lobby__main {
+  grid-column: 2;
+}
+
+.room-lobby--wide-players .room-lobby__players {
+  grid-column: 3;
+}
+
 .room-lobby__script {
   grid-row: 1 / 3;
   grid-column: 1;
@@ -42,7 +59,8 @@
 
 /* 窄螢幕：改成上下排列（開發注意事項第 11 節） */
 @media (width <= 1100px) {
-  .room-lobby__body {
+  .room-lobby__body,
+  .room-lobby--wide-players .room-lobby__body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     padding: 24px 16px 0;
@@ -52,7 +70,9 @@
   .room-lobby__header,
   .room-lobby__players,
   .room-lobby__main,
-  .room-lobby__aside {
+  .room-lobby__aside,
+  .room-lobby--wide-players .room-lobby__main,
+  .room-lobby--wide-players .room-lobby__players {
     grid-row: auto;
     grid-column: auto;
   }
@@ -66,7 +86,48 @@
     height: 360px;
   }
 
+  .room-lobby--wide-players .room-lobby__players {
+    height: auto;
+  }
+
   .room-lobby__footer {
     margin: 24px 16px 0;
   }
+}
+
+/* GM 窄版跑團設定：縮小內距與字級，較長的開關文字換成兩行 */
+.room-lobby--wide-players .game-settings {
+  padding: 20px 14px;
+}
+
+.room-lobby--wide-players .game-settings__rule {
+  justify-content: space-between;
+  gap: 8px;
+  /* 底線要和右邊玩家欄 GM 列下方的線對齊 */
+  margin-top: 32px;
+  padding-bottom: 26px;
+}
+
+.room-lobby--wide-players .game-settings__switches {
+  gap: 26px;
+  margin-top: 26px;
+  padding-right: 0;
+}
+
+.room-lobby--wide-players .setting-switch {
+  gap: 12px;
+}
+
+.room-lobby--wide-players .setting-switch__label {
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+/* 括號部分換到下一行 */
+.room-lobby--wide-players .setting-switch__bracket {
+  display: block;
+}
+
+.room-lobby--wide-players .rule-select {
+  width: 88px;
 }
