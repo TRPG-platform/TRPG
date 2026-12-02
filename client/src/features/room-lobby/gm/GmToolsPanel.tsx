@@ -1,28 +1,27 @@
+import { Link } from 'react-router';
 import LobbyIcon, { type LobbyIconName } from '../components/LobbyIcon';
 import './GmToolsPanel.css';
 
 // GM 工具（room-lobby「Start the game」）。
-// 預覽房間、編輯劇本、場景與素材管理的頁面都還沒做，目前只保留入口，按下去時顯示尚未開放。
+// 三個工具先連到目前已有的頁面：
+// - 預覽房間 → PL 視角的遊戲房預覽
+// - 編輯劇本 → 劇本編輯頁（目前只有新增頁，還沒有編輯既有劇本）
+// - 場景與素材管理 → 劇本與素材管理
+// TODO：遊戲房、劇本編輯接上房間與劇本 ID 後，改成帶入這個房間的資料。
 
-const TOOLS: { label: string; icon: LobbyIconName }[] = [
-  { label: '預覽房間', icon: 'monitor' },
-  { label: '編輯劇本', icon: 'edit' },
-  { label: '場景與素材管理', icon: 'folder' },
+const TOOLS: { label: string; icon: LobbyIconName; to: string }[] = [
+  { label: '預覽房間', icon: 'monitor', to: '/preview/game-room/pl' },
+  { label: '編輯劇本', icon: 'edit', to: '/scripts/new' },
+  { label: '場景與素材管理', icon: 'folder', to: '/scripts' },
 ];
 
 interface GmToolsPanelProps {
   canStart: boolean;
   isStarted: boolean;
-  onUnavailable: (feature: string) => void;
   onStart: () => void;
 }
 
-export default function GmToolsPanel({
-  canStart,
-  isStarted,
-  onUnavailable,
-  onStart,
-}: GmToolsPanelProps) {
+export default function GmToolsPanel({ canStart, isStarted, onStart }: GmToolsPanelProps) {
   let startLabel = '開始跑團';
   if (isStarted) startLabel = '跑團已開始';
   else if (!canStart) startLabel = '等待所有玩家準備';
@@ -35,17 +34,11 @@ export default function GmToolsPanel({
       </h2>
 
       <div className="gm-tools__actions">
-        {TOOLS.map(({ label, icon }) => (
-          // TODO：頁面完成後改成導向（room-lobby「Start the game」）
-          <button
-            key={label}
-            type="button"
-            className="gm-tools__button"
-            onClick={() => onUnavailable(label)}
-          >
+        {TOOLS.map(({ label, icon, to }) => (
+          <Link key={label} className="gm-tools__button" to={to}>
             <LobbyIcon name={icon} size={18} />
             {label}
-          </button>
+          </Link>
         ))}
       </div>
 

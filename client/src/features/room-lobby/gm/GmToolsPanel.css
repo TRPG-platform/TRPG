@@ -46,6 +46,7 @@
 .gm-tools__button {
   border: 1px solid var(--color-primary-light);
   background: transparent;
+  text-decoration: none; /* 工具改成 <Link>，拿掉連結底線 */
 }
 
 .gm-tools__button:hover {
