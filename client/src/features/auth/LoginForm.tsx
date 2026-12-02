@@ -1,16 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { redirectAfterLogin, signIn } from '../../auth/session';
+import { getEmailError } from './email';
+import { getPasswordError } from './password';
 import googleLogo from './google-logo.svg';
 import discordLogo from './discord-logo.svg';
 
-type Field = 'account' | 'password';
+type Field = 'email' | 'password';
 type Errors = Partial<Record<Field, string>>;
-
-const ERROR_MESSAGES: Record<Field, string> = {
-  account: '請輸入帳號',
-  password: '請輸入密碼',
-};
 
 interface LoginFormProps {
   /** 點「立即註冊」時切成註冊表單（#61）。 */
@@ -19,7 +16,7 @@ interface LoginFormProps {
 
 /** 登入框（Figma TV-4 右側）。目前只做畫面和假登入，真的登入等後端登入票。 */
 export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
-  const [account, setAccount] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
@@ -31,8 +28,10 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
     event.preventDefault();
 
     const nextErrors: Errors = {};
-    if (account.trim() === '') nextErrors.account = ERROR_MESSAGES.account;
-    if (password === '') nextErrors.password = ERROR_MESSAGES.password;
+    const emailError = getEmailError(email);
+    const passwordError = getPasswordError(password);
+    if (emailError) nextErrors.email = emailError;
+    if (passwordError) nextErrors.password = passwordError;
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -46,21 +45,21 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
   return (
     <form className="login-form" onSubmit={handleSubmit} noValidate>
       <div className="login-form__field">
-        <label htmlFor="login-account">帳號</label>
+        <label htmlFor="login-email">Email</label>
         <input
-          id="login-account"
-          name="account"
-          type="text"
+          id="login-email"
+          name="email"
+          type="email"
           autoComplete="username"
-          placeholder="請輸入帳號"
-          value={account}
-          onChange={(event) => setAccount(event.target.value)}
-          aria-invalid={errors.account ? true : undefined}
-          aria-describedby={errors.account ? 'login-account-error' : undefined}
+          placeholder="請輸入註冊時的 Email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          aria-invalid={errors.email ? true : undefined}
+          aria-describedby={errors.email ? 'login-email-error' : undefined}
         />
-        {errors.account && (
-          <p id="login-account-error" className="login-form__error">
-            ⚠ {errors.account}
+        {errors.email && (
+          <p id="login-email-error" className="login-form__error">
+            ⚠ {errors.email}
           </p>
         )}
       </div>

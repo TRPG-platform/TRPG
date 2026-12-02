@@ -1,24 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { signIn } from '../../auth/session';
-import { isAccountTaken } from './registerMock';
+import { getEmailError } from './email';
+import { getPasswordError } from './password';
+import { isEmailTaken } from './registerMock';
 
-type Field = 'account' | 'email' | 'displayName' | 'password' | 'confirmPassword';
+type Field = 'email' | 'displayName' | 'password' | 'confirmPassword';
 type Errors = Partial<Record<Field, string>>;
 
-// 規則與錯誤文字照 account-auth 規格「Register an account」。
-const ACCOUNT_PATTERN = /^[A-Za-z0-9_]{4,20}$/;
-// 只做基本格式檢查（有 @ 和網域），真的收不收得到信要等寄驗證信才知道
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 8;
+// Email 就是帳號，不另外填帳號。
+// TODO：account-auth 規格還是舊的（帳號 4–20 個字、密碼至少 8 個字元），要跟組員確認後更新。
 const MAX_DISPLAY_NAME_LENGTH = 20;
 
 const ERROR_MESSAGES = {
-  accountFormat: '帳號需為 4–20 個英數字或底線',
-  accountTaken: '此帳號已被使用',
-  email: '請輸入正確的 Email',
+  emailTaken: '此 Email 已被使用',
   displayName: '暱稱需為 1–20 個字',
-  password: '密碼至少 8 個字元',
   confirmPassword: '兩次密碼不一致',
 } as const;
 
@@ -29,7 +25,6 @@ interface RegisterFormProps {
 
 /** 註冊表單（#61）。跟登入表單放在同一張卡片裡切換；目前只做畫面和假註冊。 */
 export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
-  const [account, setAccount] = useState('');
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -39,21 +34,20 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
 
   function validate(): Errors {
     const nextErrors: Errors = {};
-    if (!ACCOUNT_PATTERN.test(account)) {
-      nextErrors.account = ERROR_MESSAGES.accountFormat;
-    } else if (isAccountTaken(account)) {
-      nextErrors.account = ERROR_MESSAGES.accountTaken;
-    }
-    if (!EMAIL_PATTERN.test(email.trim())) {
-      nextErrors.email = ERROR_MESSAGES.email;
+    const emailError = getEmailError(email);
+    if (emailError) {
+      nextErrors.email = emailError;
+    } else if (isEmailTaken(email)) {
+      nextErrors.email = ERROR_MESSAGES.emailTaken;
     }
     // 用 Array.from 算字數，表情符號之類的字才不會被算成兩個
     const nameLength = Array.from(displayName.trim()).length;
     if (nameLength < 1 || nameLength > MAX_DISPLAY_NAME_LENGTH) {
       nextErrors.displayName = ERROR_MESSAGES.displayName;
     }
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      nextErrors.password = ERROR_MESSAGES.password;
+    const passwordError = getPasswordError(password);
+    if (passwordError) {
+      nextErrors.password = passwordError;
     }
     if (confirmPassword !== password) {
       nextErrors.confirmPassword = ERROR_MESSAGES.confirmPassword;
@@ -83,26 +77,6 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   return (
     <form className="login-form" onSubmit={handleSubmit} noValidate>
       <p className="login-form__heading">建立新帳號</p>
-
-      <div className="login-form__field">
-        <label htmlFor="register-account">帳號</label>
-        <input
-          id="register-account"
-          name="account"
-          type="text"
-          autoComplete="username"
-          placeholder="4–20 個英數字或底線"
-          value={account}
-          onChange={(event) => setAccount(event.target.value)}
-          aria-invalid={errors.account ? true : undefined}
-          aria-describedby={errors.account ? 'register-account-error' : undefined}
-        />
-        {errors.account && (
-          <p id="register-account-error" className="login-form__error">
-            ⚠ {errors.account}
-          </p>
-        )}
-      </div>
 
       <div className="login-form__field">
         <label htmlFor="register-email">Email</label>
@@ -151,7 +125,7 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           name="password"
           type="password"
           autoComplete="new-password"
-          placeholder="至少 8 個字元"
+          placeholder="至少 6 個字，要有英文和數字"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           aria-invalid={errors.password ? true : undefined}

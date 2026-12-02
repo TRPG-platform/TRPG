@@ -1,10 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-
-const EMPTY_ERROR = '請輸入 Email';
-const FORMAT_ERROR = 'Email 格式不正確';
-// 只檢查「長得像 Email」：有 @、@ 後面有點、沒有空白
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { getEmailError } from '../auth/email';
 
 /**
  * 忘記密碼表單。目前只做畫面和假送出，真的寄信等後端的票。
@@ -26,13 +22,9 @@ export default function ForgotPasswordForm() {
       return;
     }
 
-    if (email.trim() === '') {
-      setError(EMPTY_ERROR);
-      return;
-    }
-
-    if (!EMAIL_PATTERN.test(email.trim())) {
-      setError(FORMAT_ERROR);
+    const emailError = getEmailError(email);
+    if (emailError) {
+      setError(emailError);
       return;
     }
 
