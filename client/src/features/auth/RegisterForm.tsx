@@ -1,21 +1,33 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { signIn } from '../../auth/session';
 import { getEmailError } from './email';
 import { getPasswordError, PASSWORD_RULE_TEXT } from './password';
-import { isEmailTaken, rememberRegisteredEmail } from './registerMock';
+import {
+  isEmailTaken,
+  MOCK_VERIFICATION_CODE,
+  normalizeEmail,
+  rememberRegisteredEmail,
+} from './registerMock';
 
-type Field = 'email' | 'displayName' | 'password' | 'confirmPassword';
+type Field = 'email' | 'displayName' | 'password' | 'confirmPassword' | 'code';
 type Errors = Partial<Record<Field, string>>;
 
 // Email 就是帳號，不另外填帳號。
 // TODO：account-auth 規格還是舊的（帳號 4–20 個字、密碼至少 8 個字元），要跟組員確認後更新。
 const MAX_DISPLAY_NAME_LENGTH = 20;
+const CODE_LENGTH = 6;
+/** 按過「獲取驗證碼」後，要等幾秒才能重寄。 */
+const RESEND_SECONDS = 60;
 
 const ERROR_MESSAGES = {
   emailTaken: '此 Email 已被使用',
   displayName: '暱稱需為 1–20 個字',
   confirmPassword: '兩次密碼不一致',
+  codeEmpty: '請輸入驗證碼',
+  codeNotSent: '請先獲取驗證碼',
+  codeEmailChanged: 'Email 已更改，請重新獲取驗證碼',
+  codeWrong: '驗證碼不正確',
 } as const;
 
 interface RegisterFormProps {
@@ -29,16 +41,53 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [code, setCode] = useState('');
+  /** 驗證碼寄到哪個 Email；還沒寄過是空字串。 */
+  const [codeSentTo, setCodeSentTo] = useState('');
+  const [secondsLeft, setSecondsLeft] = useState(0);
   const [errors, setErrors] = useState<Errors>({});
   const navigate = useNavigate();
 
+  const isCodeSent = codeSentTo !== '' && codeSentTo === normalizeEmail(email);
+  // 改了 Email 就不用等，可以馬上寄到新的 Email
+  const isWaitingResend = isCodeSent && secondsLeft > 0;
+
+  useEffect(() => {
+    if (secondsLeft === 0) return;
+    const timer = window.setTimeout(() => setSecondsLeft(secondsLeft - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [secondsLeft]);
+
+  function getAccountEmailError(): string | undefined {
+    const emailError = getEmailError(email);
+    if (emailError) return emailError;
+    return isEmailTaken(email) ? ERROR_MESSAGES.emailTaken : undefined;
+  }
+
+  function getCodeError(): string | undefined {
+    if (codeSentTo === '') return ERROR_MESSAGES.codeNotSent;
+    if (!isCodeSent) return ERROR_MESSAGES.codeEmailChanged;
+    if (code.trim() === '') return ERROR_MESSAGES.codeEmpty;
+    return code.trim() === MOCK_VERIFICATION_CODE ? undefined : ERROR_MESSAGES.codeWrong;
+  }
+
+  function sendCode() {
+    const emailError = getAccountEmailError();
+    setErrors((previous) => ({ ...previous, email: emailError, code: undefined }));
+    if (emailError) return;
+
+    // 假寄信：只記下寄到哪裡。
+    // TODO(後端註冊票)：改成呼叫 api/ 資料層寄驗證碼，重寄間隔也要由伺服器擋。
+    setCode('');
+    setCodeSentTo(normalizeEmail(email));
+    setSecondsLeft(RESEND_SECONDS);
+  }
+
   function validate(): Errors {
     const nextErrors: Errors = {};
-    const emailError = getEmailError(email);
+    const emailError = getAccountEmailError();
     if (emailError) {
       nextErrors.email = emailError;
-    } else if (isEmailTaken(email)) {
-      nextErrors.email = ERROR_MESSAGES.emailTaken;
     }
     // 用 Array.from 算字數，表情符號之類的字才不會被算成兩個
     const nameLength = Array.from(displayName.trim()).length;
@@ -51,6 +100,10 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
     }
     if (confirmPassword !== password) {
       nextErrors.confirmPassword = ERROR_MESSAGES.confirmPassword;
+    }
+    const codeError = getCodeError();
+    if (codeError) {
+      nextErrors.code = codeError;
     }
     return nextErrors;
   }
@@ -157,6 +210,42 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             ⚠ {errors.confirmPassword}
           </p>
         )}
+      </div>
+
+      <div className="login-form__field">
+        <label htmlFor="register-code">驗證碼</label>
+        <div className="login-form__code">
+          <input
+            id="register-code"
+            name="code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={CODE_LENGTH}
+            placeholder="請輸入驗證碼"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            aria-invalid={errors.code ? true : undefined}
+            aria-describedby={errors.code ? 'register-code-error' : undefined}
+          />
+          <button
+            type="button"
+            className="login-form__code-button"
+            onClick={sendCode}
+            disabled={isWaitingResend}
+          >
+            {isWaitingResend ? `${secondsLeft} 秒後可重寄` : '獲取驗證碼'}
+          </button>
+        </div>
+        {errors.code && (
+          <p id="register-code-error" className="login-form__error">
+            ⚠ {errors.code}
+          </p>
+        )}
+        <p className="login-form__code-notice" role="status">
+          {isCodeSent &&
+            `驗證碼已寄到 ${codeSentTo}（測試用，沒有真的寄信，請填 ${MOCK_VERIFICATION_CODE}）`}
+        </p>
       </div>
 
       <button type="submit" className="login-form__submit">

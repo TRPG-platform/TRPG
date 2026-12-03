@@ -123,6 +123,50 @@
   text-decoration: underline;
 }
 
+/* 驗證碼欄：「獲取驗證碼」放在輸入框裡的右邊 */
+.login-form__code {
+  position: relative;
+  display: flex;
+}
+
+.login-form__code input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding-right: 8.5rem;
+}
+
+.login-form__code-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-primary-light);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.login-form__code-button:hover:enabled {
+  text-decoration: underline;
+}
+
+.login-form__code-button:disabled {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+.login-form__code-notice {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .login-form__submit {
   margin-top: 0.5rem;
   padding: 0.625rem;
@@ -221,6 +265,6 @@
 /* 視窗太窄時，登入框排到標語下面 */
 @media (width <= 48rem) {
   .login-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -24,7 +24,13 @@ export function rememberRegisteredEmail(email: string): void {
   }
 }
 
-function normalizeEmail(email: string): string {
+/**
+ * 假的驗證碼：不會真的寄信，所以固定一組並直接顯示在畫面上，才測得下去。
+ * TODO(後端註冊票)：改成伺服器產生、寄到信箱、由伺服器比對，前端不能知道正確答案。
+ */
+export const MOCK_VERIFICATION_CODE = '123456';
+
+export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
