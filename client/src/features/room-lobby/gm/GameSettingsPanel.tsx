@@ -5,7 +5,8 @@ import SettingSwitch from './SettingSwitch';
 import './GameSettingsPanel.css';
 
 // GM 的跑團設定面板（room-lobby「GM game settings」）：規則下拉選單和四個開關。
-// 規格只列四個開關，所以 settings.enableEffects 不顯示。
+// 「禁止PL上傳素材」改成「特效」（settings.enableEffects，SAN 值畫面特效，遊戲房 atmosphere-effects 的「特效」開關，預設開）。
+// 規格（room-lobby）原本列的是禁止PL上傳素材，待組員確認；disallowPlayerUploads 不在大廳顯示，維持預設值。
 // TODO(room-lobby 3.2)：改成送出到伺服器，由即時事件 settings.updated 回來更新畫面。
 
 type RoomSettings = RoomLobbyState['room']['settings'];
@@ -14,7 +15,7 @@ const RULE_OPTIONS = ['CoC 7e', 'CoC 6e', 'CoC 5e'] as const;
 
 const SWITCHES: { key: keyof RoomSettings; label: string }[] = [
   { key: 'disallowExistingCharacters', label: '禁止PL使用既有角色' },
-  { key: 'disallowPlayerUploads', label: '禁止PL上傳素材' },
+  { key: 'enableEffects', label: '特效' },
   { key: 'allowGmToPlayerWhispers', label: '開放密語頻道（GM→指定玩家）' },
   { key: 'allowPlayerToPlayerWhispers', label: '開放密語頻道（玩家→玩家）' },
 ];

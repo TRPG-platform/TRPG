@@ -23,6 +23,7 @@ import ScriptPreviewDialog from './components/ScriptPreviewDialog';
 import GameSettingsPanel from './gm/GameSettingsPanel';
 import AnnouncementEditDialog from './gm/AnnouncementEditDialog';
 import GmToolsPanel from './gm/GmToolsPanel';
+import StartGameButton from './gm/StartGameButton';
 import ScriptPickerDialog from './gm/ScriptPickerDialog';
 import { getLobbyStats } from './lobbyStats';
 import './GmRoomLobbyPage.css';
@@ -30,7 +31,7 @@ import './GmRoomLobbyPage.css';
 // GM 房間大廳（room-lobby，設計稿 p1_TV-06.png）。
 // 目前只用本地假資料，設定只改本地狀態，不送到伺服器；開始跑團直接進 GM 遊戲房預覽。
 // 試做：房間剛建立時還沒有劇本，GM 在左欄選劇本；沒選劇本不能開始跑團。
-// 右欄上方是佈告欄（GM 公告），按編輯鍵在彈出視窗編輯。
+// 右欄上方是佈告欄（GM 公告），按編輯鍵在彈出視窗編輯；開始跑團按鈕在底部狀態列（和 PL 的準備按鈕同位置）。
 // TODO(room-lobby 3.1、3.2)：改接 API 與即時事件。
 
 type RoomSettings = RoomLobbyState['room']['settings'];
@@ -199,9 +200,6 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
             onEditAnnouncement={() => setIsEditingAnnouncement(true)}
             onOpenGuide={() => setIsGuideOpen(true)}
             hasScript={script !== null}
-            canStart={canStart}
-            isStarted={isStarted}
-            onStart={startGame}
           />
         }
         isWidePlayers
@@ -210,6 +208,15 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
             readyCount={readyCount}
             playerCount={players.length}
             message={statusMessage}
+            action={
+              <StartGameButton
+                hasScript={script !== null}
+                canStart={canStart}
+                isStarted={isStarted}
+                notReadyCount={players.length - readyCount}
+                onStart={startGame}
+              />
+            }
           />
         }
       />

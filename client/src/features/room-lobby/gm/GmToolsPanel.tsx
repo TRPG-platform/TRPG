@@ -9,7 +9,7 @@ import './GmToolsPanel.css';
 // - 同一個按鈕框切成兩半：編輯劇本｜場景管理
 //   - 編輯劇本 → 劇本與素材管理（/scripts）；還沒選劇本時停用
 //   - 場景管理 → 劇本編輯頁（/scripts/new，目前只有新增頁）
-// - 主按鈕：還沒選劇本「請先選擇劇本」（停用，從左欄劇本卡選）→「等待所有玩家準備」（停用）→ 全員準備後「開始跑團」
+// 主按鈕（開始跑團）移到底部狀態列，和 PL 的準備按鈕同位置（gm/StartGameButton）。
 // TODO：頁面可以帶入既有劇本後，改成開啟這個房間的劇本。
 
 interface GmToolsPanelProps {
@@ -17,11 +17,8 @@ interface GmToolsPanelProps {
   gmName: string;
   onEditAnnouncement: () => void;
   onOpenGuide: () => void;
-  /** 房間已經選了劇本（試做：在大廳裡選劇本）。 */
+  /** 房間已經選了劇本；還沒選時「編輯劇本」停用。 */
   hasScript: boolean;
-  canStart: boolean;
-  isStarted: boolean;
-  onStart: () => void;
 }
 
 export default function GmToolsPanel({
@@ -30,16 +27,7 @@ export default function GmToolsPanel({
   onEditAnnouncement,
   onOpenGuide,
   hasScript,
-  canStart,
-  isStarted,
-  onStart,
 }: GmToolsPanelProps) {
-  // 主按鈕三個階段：請先選擇劇本（停用）→ 等待所有玩家準備（停用）→ 開始跑團
-  let startLabel = '開始跑團';
-  if (isStarted) startLabel = '跑團已開始';
-  else if (!hasScript) startLabel = '請先選擇劇本';
-  else if (!canStart) startLabel = '等待所有玩家準備';
-
   return (
     <div className="gm-tools">
       <AnnouncementPanel
@@ -81,16 +69,6 @@ export default function GmToolsPanel({
           場景管理
         </Link>
       </div>
-
-      <button
-        type="button"
-        className="gm-tools__start"
-        disabled={!hasScript || !canStart || isStarted}
-        onClick={onStart}
-      >
-        {hasScript && canStart && !isStarted && <LobbyIcon name="play" size={18} />}
-        {startLabel}
-      </button>
     </div>
   );
 }
