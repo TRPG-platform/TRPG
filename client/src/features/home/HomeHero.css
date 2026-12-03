@@ -42,7 +42,7 @@
 .home-hero__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.375rem;
+  gap: clamp(0.75rem, 3vw, 1.375rem); /* 手機窄畫面縮小間距，兩顆按鈕維持並排 */
 }
 
 .home-hero__button {
