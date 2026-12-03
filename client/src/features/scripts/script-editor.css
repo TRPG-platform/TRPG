@@ -1,7 +1,7 @@
 .script-editor {
-  max-width: 1600px;
+  width: 100%;
   margin: auto;
-  padding: 0 16px 16px;
+  padding: 24px 20px 20px;
 }
 
 .script-editor__breadcrumb,
@@ -212,7 +212,7 @@
 .script-editor__workspace {
   grid-template-rows: auto minmax(260px, 1fr);
   align-content: stretch;
-  min-height: clamp(350px, 56vh, 620px);
+  min-height: 350px;
   background: var(--color-bg-deepest);
 }
 
@@ -324,6 +324,27 @@
 }
 
 @media (min-width: 881px) {
+  .script-editor__info {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+  }
+
+  .script-editor__info > .script-editor__panel:last-child {
+    grid-template-rows: auto minmax(90px, 1fr) auto auto;
+    align-content: stretch;
+  }
+
+  .script-editor__info > .script-editor__panel:last-child > textarea {
+    height: 100%;
+    resize: none;
+  }
+
+  .script-editor__grid {
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: max(560px, calc(100vh - 92px));
+    min-height: max(560px, calc(100dvh - 92px));
+  }
+
   .script-editor__sidebar,
   .script-editor__main {
     grid-row: 1 / span 2;
@@ -358,6 +379,10 @@
 }
 
 @media (max-width: 880px) {
+  .script-editor {
+    padding: 20px 12px 16px;
+  }
+
   .script-editor__actions {
     grid-column: 1 / -1;
   }
