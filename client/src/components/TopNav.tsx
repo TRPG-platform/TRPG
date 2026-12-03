@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { loginPath, signOut, useSignedIn } from '../auth/session';
-import AccountName from './AccountName';
 import UserAvatar from './UserAvatar';
 import './TopNav.css';
 
@@ -203,7 +202,6 @@ function AvatarMenu() {
       </button>
       {open && (
         <div className="top-nav__menu" role="menu">
-          <AccountName />
           <Link role="menuitem" className="top-nav__menu-item" to="/account">
             帳號設定
           </Link>
