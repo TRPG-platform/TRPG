@@ -123,6 +123,52 @@
   text-decoration: underline;
 }
 
+/* 密碼欄：眼睛放在輸入框裡的最右邊 */
+.login-form__password {
+  position: relative;
+}
+
+.login-form__password input {
+  box-sizing: border-box;
+  width: 100%;
+  padding-right: 3rem;
+}
+
+/* 密碼規則那句比較長，字縮小一點才放得下；真的放不下就顯示「…」 */
+.login-form__password input::placeholder {
+  font-size: 0.8125rem;
+}
+
+.login-form__password input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
+/* Edge 自己也有一顆眼睛，藏起來才不會變兩顆 */
+.login-form__password input::-ms-reveal {
+  display: none;
+}
+
+.login-form__eye {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.login-form__eye:hover {
+  color: var(--color-text-primary);
+}
+
 /* 驗證碼欄：「獲取驗證碼」放在輸入框裡的右邊 */
 .login-form__code {
   position: relative;

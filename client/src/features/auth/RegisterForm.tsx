@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { signIn } from '../../auth/session';
 import { getEmailError } from './email';
 import { getPasswordError, PASSWORD_RULE_TEXT } from './password';
+import PasswordInput from './PasswordInput';
 import {
   isEmailTaken,
   MOCK_VERIFICATION_CODE,
@@ -174,10 +175,9 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
 
       <div className="login-form__field">
         <label htmlFor="register-password">密碼</label>
-        <input
+        <PasswordInput
           id="register-password"
           name="password"
-          type="password"
           autoComplete="new-password"
           placeholder={PASSWORD_RULE_TEXT}
           value={password}
@@ -194,10 +194,9 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
 
       <div className="login-form__field">
         <label htmlFor="register-confirm-password">確認密碼</label>
-        <input
+        <PasswordInput
           id="register-confirm-password"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           placeholder="再輸入一次密碼"
           value={confirmPassword}

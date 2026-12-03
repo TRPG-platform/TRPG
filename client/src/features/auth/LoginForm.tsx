@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { redirectAfterLogin, signIn } from '../../auth/session';
 import { getEmailError } from './email';
 import { getPasswordError } from './password';
+import PasswordInput from './PasswordInput';
 import { isEmailTaken } from './registerMock';
 import googleLogo from './google-logo.svg';
 import discordLogo from './discord-logo.svg';
@@ -89,10 +90,9 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
 
       <div className="login-form__field login-form__field--with-toast">
         <label htmlFor="login-password">密碼</label>
-        <input
+        <PasswordInput
           id="login-password"
           name="password"
-          type="password"
           autoComplete="current-password"
           placeholder="請輸入密碼"
           value={password}
