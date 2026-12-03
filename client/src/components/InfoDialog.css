@@ -96,3 +96,30 @@
   outline: 2px solid var(--color-primary-light);
   outline-offset: 2px;
 }
+
+/* 視窗裡所有捲軸（內容、角色卡技能表格等）統一用深紫灰圓角細捲軸，軌道透明，和房間大廳一致。
+   用 ::-webkit-scrollbar 是因為 Safari 不支援 scrollbar-color；
+   Chrome 只要元素設了 scrollbar-color 就會忽略 ::-webkit-scrollbar，所以視窗內不要再寫 scrollbar-color。 */
+.info-dialog ::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+
+.info-dialog ::-webkit-scrollbar-track,
+.info-dialog ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.info-dialog ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--color-border) padding-box;
+}
+
+/* Firefox 沒有 ::-webkit-scrollbar，退回標準寫法 */
+@supports not selector(::-webkit-scrollbar) {
+  .info-dialog * {
+    scrollbar-color: var(--color-border) transparent;
+    scrollbar-width: thin;
+  }
+}
