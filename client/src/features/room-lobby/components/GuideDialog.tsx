@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import type { LobbyGuide } from '../../../data/roomLobby';
 import { DEFAULT_GUIDE, GUIDE_MAX_LENGTH } from '../../../data/roomGuide';
 import { formatDateTime } from '../lobbyFormat';
-import LobbyDialog from './LobbyDialog';
+import InfoDialog from '../../../components/InfoDialog';
 import './GuideDialog.css';
 
 // 團務須知視窗（試做）：大廳點「閱讀團務須知」打開。
@@ -76,17 +76,17 @@ export default function GuideDialog({ guide, onSave, onClose }: GuideDialogProps
       <>
         <button
           type="button"
-          className="lobby-dialog__button guide__reset"
+          className="info-dialog__button guide__reset"
           onClick={() => setDraft(DEFAULT_GUIDE)}
         >
           恢復預設內容
         </button>
-        <button type="button" className="lobby-dialog__button" onClick={() => setDraft(null)}>
+        <button type="button" className="info-dialog__button" onClick={() => setDraft(null)}>
           取消
         </button>
         <button
           type="button"
-          className="lobby-dialog__button lobby-dialog__button--primary"
+          className="info-dialog__button info-dialog__button--primary"
           onClick={save}
         >
           儲存
@@ -97,7 +97,7 @@ export default function GuideDialog({ guide, onSave, onClose }: GuideDialogProps
     actions = (
       <button
         type="button"
-        className="lobby-dialog__button lobby-dialog__button--primary"
+        className="info-dialog__button info-dialog__button--primary"
         onClick={() => setDraft(guide?.body ?? DEFAULT_GUIDE)}
       >
         編輯團務須知
@@ -106,7 +106,7 @@ export default function GuideDialog({ guide, onSave, onClose }: GuideDialogProps
   }
 
   return (
-    <LobbyDialog
+    <InfoDialog
       title={isEditing ? '編輯團務須知' : '團務須知'}
       onClose={isEditing ? () => setDraft(null) : onClose}
       actions={actions}
@@ -144,6 +144,6 @@ export default function GuideDialog({ guide, onSave, onClose }: GuideDialogProps
           {canEdit ? '還沒有團務須知，按「編輯團務須知」開始撰寫。' : 'GM 還沒有撰寫團務須知。'}
         </p>
       )}
-    </LobbyDialog>
+    </InfoDialog>
   );
 }

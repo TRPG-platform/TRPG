@@ -1,6 +1,6 @@
 import type { Script } from '@takoyaki/shared';
 import { formatDuration } from '../lobbyFormat';
-import LobbyDialog from './LobbyDialog';
+import InfoDialog from '../../../components/InfoDialog';
 import './ScriptPreviewDialog.css';
 
 // 劇本預覽（試做）：大廳左欄點劇本封面或標題時打開，GM 和 PL 都能看。
@@ -25,7 +25,7 @@ export default function ScriptPreviewDialog({ script, onClose }: ScriptPreviewDi
       : `${script.playerMin}–${script.playerMax} 人`;
 
   return (
-    <LobbyDialog title="劇本預覽" onClose={onClose}>
+    <InfoDialog title="劇本預覽" onClose={onClose}>
       <div className="script-preview">
         {script.coverUrl ? (
           <img
@@ -70,6 +70,6 @@ export default function ScriptPreviewDialog({ script, onClose }: ScriptPreviewDi
       </div>
       <h4 className="script-preview__heading">簡介</h4>
       <p className="script-preview__synopsis">{script.synopsis || '這本劇本還沒有簡介。'}</p>
-    </LobbyDialog>
+    </InfoDialog>
   );
 }

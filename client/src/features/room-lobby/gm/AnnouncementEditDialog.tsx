@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { LobbyAnnouncement } from '../../../data/roomLobby';
-import LobbyDialog from '../components/LobbyDialog';
+import InfoDialog from '../../../components/InfoDialog';
 import './AnnouncementEditDialog.css';
 
 // GM 編輯佈告欄（room-lobby「GM announcement」）：純文字最多 1000 字。
@@ -37,7 +37,7 @@ export default function AnnouncementEditDialog({
   }
 
   return (
-    <LobbyDialog
+    <InfoDialog
       title="編輯佈告欄"
       onClose={onClose}
       actions={
@@ -45,18 +45,18 @@ export default function AnnouncementEditDialog({
           {announcement && (
             <button
               type="button"
-              className="lobby-dialog__button announcement-edit__clear"
+              className="info-dialog__button announcement-edit__clear"
               onClick={() => onSave(null)}
             >
               清除公告
             </button>
           )}
-          <button type="button" className="lobby-dialog__button" onClick={onClose}>
+          <button type="button" className="info-dialog__button" onClick={onClose}>
             取消
           </button>
           <button
             type="button"
-            className="lobby-dialog__button lobby-dialog__button--primary"
+            className="info-dialog__button info-dialog__button--primary"
             onClick={publish}
           >
             發布
@@ -90,6 +90,6 @@ export default function AnnouncementEditDialog({
           </p>
         )}
       </div>
-    </LobbyDialog>
+    </InfoDialog>
   );
 }

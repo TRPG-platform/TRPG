@@ -1,5 +1,8 @@
+import type { Character } from '@takoyaki/shared';
 import { useCallback, useEffect, useState } from 'react';
+import CharacterSheetDialog from '../../components/CharacterSheetDialog';
 import {
+  getLobbyCharacterSheet,
   getMyLobbyCharacters,
   getRoomLobby,
   type LobbyCharacter,
@@ -18,7 +21,6 @@ import ScriptPreviewDialog from './components/ScriptPreviewDialog';
 import { getLobbyStats } from './lobbyStats';
 import CharacterLibraryList from './pl/CharacterLibraryList';
 import CharacterPickerPanel, { type CharacterTab } from './pl/CharacterPickerPanel';
-import CharacterSheetDialog from './pl/CharacterSheetDialog';
 import CharacterSummaryCard from './pl/CharacterSummaryCard';
 import CreateCharacterNotebook from './pl/CreateCharacterNotebook';
 import ReadyButton from './pl/ReadyButton';
@@ -43,6 +45,8 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   const [isCreatingCharacter, setIsCreatingCharacter] = useState(false);
   const [isPreviewingScript, setIsPreviewingScript] = useState(false);
   const [isViewingSheet, setIsViewingSheet] = useState(false);
+  const [sheetCharacter, setSheetCharacter] = useState<Character | null>(null);
+  const [hasSheetError, setHasSheetError] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   // 在這個大廳裡新建的角色；GM 禁止既有角色時只有這些可以選。
   const [newCharacterIds, setNewCharacterIds] = useState<string[]>([]);
@@ -94,6 +98,16 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
           },
         },
     );
+  }
+
+  /** 打開「我的角色」的完整角色卡：先開視窗顯示讀取中，讀到資料後交給共用的角色卡視窗顯示。 */
+  function openCharacterSheet(characterId: string) {
+    setSheetCharacter(null);
+    setHasSheetError(false);
+    setIsViewingSheet(true);
+    getLobbyCharacterSheet(characterId)
+      .then(setSheetCharacter)
+      .catch(() => setHasSheetError(true));
   }
 
   function chooseCharacter(characterId: string) {
@@ -157,7 +171,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
             ) : myCharacter ? (
               <CharacterSummaryCard
                 character={myCharacter}
-                onViewSheet={() => setIsViewingSheet(true)}
+                onViewSheet={() => openCharacterSheet(myCharacter.id)}
               />
             ) : (
               <div className="pl-lobby-page__empty">
@@ -199,9 +213,10 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
       />
       <LobbyNotice message={notice} onDismiss={dismissNotice} />
       {isGuideOpen && <GuideDialog guide={lobby.guide} onClose={() => setIsGuideOpen(false)} />}
-      {isViewingSheet && myCharacter && (
+      {isViewingSheet && (
         <CharacterSheetDialog
-          characterId={myCharacter.id}
+          character={sheetCharacter}
+          hasError={hasSheetError}
           onClose={() => setIsViewingSheet(false)}
         />
       )}

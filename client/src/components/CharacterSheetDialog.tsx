@@ -6,14 +6,23 @@ import {
   type AttributeKey,
   type Character,
 } from '@takoyaki/shared';
-import { useEffect, useState, type ReactNode } from 'react';
-import { getLobbyCharacterSheet } from '../../../data/roomLobby';
-import LobbyDialog from '../components/LobbyDialog';
+import type { ReactNode } from 'react';
+import InfoDialog from './InfoDialog';
 import './CharacterSheetDialog.css';
 
-// 大廳「查看角色卡」：本次選擇角色的完整角色卡，只能看不能改。
-// 數值用 shared 的 deriveSheet 計算（和角色卡頁同一套規則）；要修改請到「我的角色」頁。
+// 共用唯讀角色卡視窗（#98）：完整角色卡，只能看不能改（例如房間大廳的「我的角色」）。
+// 數值用 shared 的 deriveSheet 計算（和「我的角色」頁同一套規則）；要修改請到「我的角色」頁。
 // 每一區都顯示，沒填的寫「尚未填寫」；欄位名稱和「我的角色」頁的分頁一致。
+// 只負責顯示：角色資料由使用的頁面透過 client/src/data/ 讀好再傳進來。
+//
+// 用法：
+//   {isViewing && (
+//     <CharacterSheetDialog
+//       character={character}      // 還在讀取時傳 null
+//       hasError={hasLoadError}
+//       onClose={() => setIsViewing(false)}
+//     />
+//   )}
 
 const ATTRIBUTE_NAMES: Record<AttributeKey, string> = {
   STR: '力量',
@@ -30,34 +39,28 @@ const ATTRIBUTE_NAMES: Record<AttributeKey, string> = {
 const SKILL_NAMES = new Map(ALL_SKILLS.map((skill) => [skill.id, skill.name]));
 
 interface CharacterSheetDialogProps {
-  characterId: string;
+  /** 要顯示的角色；還在讀取時傳 null。 */
+  character: Character | null;
+  /** 讀取失敗。 */
+  hasError?: boolean;
   onClose: () => void;
 }
 
-export default function CharacterSheetDialog({ characterId, onClose }: CharacterSheetDialogProps) {
-  const [character, setCharacter] = useState<Character | null>(null);
-  const [hasError, setHasError] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getLobbyCharacterSheet(characterId, controller.signal)
-      .then(setCharacter)
-      .catch(() => {
-        if (!controller.signal.aborted) setHasError(true);
-      });
-    return () => controller.abort();
-  }, [characterId]);
-
+export default function CharacterSheetDialog({
+  character,
+  hasError = false,
+  onClose,
+}: CharacterSheetDialogProps) {
   return (
-    <LobbyDialog title="角色卡" onClose={onClose}>
+    <InfoDialog title="角色卡" onClose={onClose}>
       {hasError && <p className="character-sheet__message">讀取角色卡失敗，請稍後再試。</p>}
       {!hasError && !character && (
         <p className="character-sheet__message" role="status">
           讀取角色卡中…
         </p>
       )}
-      {character && <SheetBody character={character} />}
-    </LobbyDialog>
+      {!hasError && character && <SheetBody character={character} />}
+    </InfoDialog>
   );
 }
 

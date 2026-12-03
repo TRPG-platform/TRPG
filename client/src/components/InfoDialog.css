@@ -1,6 +1,6 @@
-/* 大廳資訊視窗（劇本預覽、選擇劇本）。層級和 ConfirmDialog 相同。 */
+/* 共用資訊視窗（劇本預覽、角色卡、團務須知……）。層級和 ConfirmDialog 相同。 */
 
-.lobby-dialog__backdrop {
+.info-dialog__backdrop {
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -10,7 +10,7 @@
   background: color-mix(in srgb, var(--color-bg-deepest) 75%, transparent);
 }
 
-.lobby-dialog {
+.info-dialog {
   display: flex;
   flex-direction: column;
   width: min(760px, 100%);
@@ -23,7 +23,7 @@
   font-family: var(--font-body);
 }
 
-.lobby-dialog__header {
+.info-dialog__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -32,13 +32,13 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-.lobby-dialog__title {
+.info-dialog__title {
   margin: 0;
   color: var(--color-accent-gold);
   font-size: 22px;
 }
 
-.lobby-dialog__close {
+.info-dialog__close {
   display: grid;
   place-items: center;
   width: 36px;
@@ -52,17 +52,17 @@
   cursor: pointer;
 }
 
-.lobby-dialog__close:hover {
+.info-dialog__close:hover {
   background: var(--color-bg-panel-raised);
 }
 
-.lobby-dialog__body {
+.info-dialog__body {
   min-height: 0;
   padding: 18px 24px;
   overflow-y: auto;
 }
 
-.lobby-dialog__actions {
+.info-dialog__actions {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
@@ -70,7 +70,7 @@
   border-top: 1px solid var(--color-border);
 }
 
-.lobby-dialog__button {
+.info-dialog__button {
   min-height: 40px;
   padding: 6px 16px;
   border: 1px solid var(--color-border);
@@ -81,18 +81,45 @@
   cursor: pointer;
 }
 
-.lobby-dialog__button--primary {
+.info-dialog__button--primary {
   border-color: var(--color-primary-button);
   background: var(--color-primary-button);
 }
 
-.lobby-dialog__button:disabled {
+.info-dialog__button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.lobby-dialog__close:focus-visible,
-.lobby-dialog__button:focus-visible {
+.info-dialog__close:focus-visible,
+.info-dialog__button:focus-visible {
   outline: 2px solid var(--color-primary-light);
   outline-offset: 2px;
+}
+
+/* 視窗裡所有捲軸（內容、角色卡技能表格等）統一用深紫灰圓角細捲軸，軌道透明，和房間大廳一致。
+   用 ::-webkit-scrollbar 是因為 Safari 不支援 scrollbar-color；
+   Chrome 只要元素設了 scrollbar-color 就會忽略 ::-webkit-scrollbar，所以視窗內不要再寫 scrollbar-color。 */
+.info-dialog ::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+
+.info-dialog ::-webkit-scrollbar-track,
+.info-dialog ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.info-dialog ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--color-border) padding-box;
+}
+
+/* Firefox 沒有 ::-webkit-scrollbar，退回標準寫法 */
+@supports not selector(::-webkit-scrollbar) {
+  .info-dialog * {
+    scrollbar-color: var(--color-border) transparent;
+    scrollbar-width: thin;
+  }
 }
