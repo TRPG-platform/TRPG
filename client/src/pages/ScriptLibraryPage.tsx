@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Script } from '@takoyaki/shared';
 import TopNav from '../components/TopNav';
@@ -28,14 +28,36 @@ function loadFavorites(): string[] {
 
 export function ScriptLibraryPage() {
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<Script['status'] | ''>('');
+  const [status, setStatus] = useState<Script['status'] | 'favorites' | ''>('');
   const [rule, setRule] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [list, setList] = useState(false);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(scriptSamples[0].cover);
   const [favorites, setFavorites] = useState<string[]>(loadFavorites);
+  const [sortFavorites] = useState(() => favorites);
+  const tagFilter = useRef<HTMLDetailsElement>(null);
   const [favoritesError, setFavoritesError] = useState('');
+
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !tagFilter.current?.contains(event.target)) {
+        tagFilter.current?.removeAttribute('open');
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && tagFilter.current?.open) {
+        tagFilter.current.removeAttribute('open');
+        tagFilter.current.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -51,15 +73,16 @@ export function ScriptLibraryPage() {
     const searchable = [script.title, script.rule, ...script.tags].join(' ').toLowerCase();
     return (
       searchable.includes(query.trim().toLowerCase()) &&
-      (!status || script.status === status) &&
+      (!status || (status === 'favorites' ? favorites.includes(script.cover) : script.status === status)) &&
       (!rule || script.rule === rule) &&
       selectedTags.every((tag) => script.tags.includes(tag))
     );
   });
   filtered.sort(
-    (a, b) => Number(favorites.includes(b.cover)) - Number(favorites.includes(a.cover)),
+    (a, b) => Number(sortFavorites.includes(b.cover)) - Number(sortFavorites.includes(a.cover)),
   );
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, lastPage);
 
   return (
     <div className="figma-layout">
@@ -124,6 +147,17 @@ export function ScriptLibraryPage() {
               {labels[value]} ({scriptSamples.filter((script) => script.status === value).length})
             </button>
           ))}
+          <button
+            type="button"
+            aria-pressed={status === 'favorites'}
+            onClick={() => {
+              setStatus('favorites');
+              setPage(1);
+            }}
+          >
+            我的最愛 ({scriptSamples.filter((script) => favorites.includes(script.cover)).length})
+          </button>
+          <span className="script-rule-filter">
           <select
             aria-label="規則系統"
             value={rule}
@@ -137,7 +171,8 @@ export function ScriptLibraryPage() {
               <option key={value}>{value}</option>
             ))}
           </select>
-          <details className="script-tag-filter">
+          </span>
+          <details ref={tagFilter} className="script-tag-filter">
             <summary>標籤{selectedTags.length > 0 ? `（${selectedTags.length}）` : ''}</summary>
             <div className="script-tag-filter__options" role="group" aria-label="標籤篩選（可多選）">
               <p>同時包含所有已選標籤</p>
@@ -181,7 +216,7 @@ export function ScriptLibraryPage() {
         {favoritesError && <p role="status">{favoritesError}</p>}
         {filtered.length === 0 && <p role="status">找不到符合條件的劇本。</p>}
         <div className={list ? 'script-grid script-list' : 'script-grid'}>
-          {filtered.slice((page - 1) * pageSize, page * pageSize).map((script) => (
+          {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((script) => (
             <article
               className="script-card"
               data-selected={selected === script.cover}
@@ -209,7 +244,6 @@ export function ScriptLibraryPage() {
                           ? current.filter((value) => value !== script.cover)
                           : [...current, script.cover],
                       );
-                      setPage(1);
                     }}
                   >
                     {favorites.includes(script.cover) ? '★' : '☆'}
@@ -232,8 +266,8 @@ export function ScriptLibraryPage() {
           <nav className="script-pagination" aria-label="劇本分頁">
             <button
               type="button"
-              disabled={page === 1}
-              onClick={() => setPage(page - 1)}
+              disabled={currentPage === 1}
+              onClick={() => setPage(currentPage - 1)}
               aria-label="上一頁"
             >
               ←
@@ -242,7 +276,7 @@ export function ScriptLibraryPage() {
               <button
                 key={value}
                 type="button"
-                aria-current={value === page ? 'page' : undefined}
+                aria-current={value === currentPage ? 'page' : undefined}
                 onClick={() => setPage(value)}
               >
                 {value}
@@ -250,8 +284,8 @@ export function ScriptLibraryPage() {
             ))}
             <button
               type="button"
-              disabled={page === lastPage}
-              onClick={() => setPage(page + 1)}
+              disabled={currentPage === lastPage}
+              onClick={() => setPage(currentPage + 1)}
               aria-label="下一頁"
             >
               →
