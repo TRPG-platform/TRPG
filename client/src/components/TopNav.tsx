@@ -150,10 +150,34 @@ function LoginButton() {
 
 function SignedInIcons() {
   return (
-    // 通知鈴鐺拿掉了：通知功能不在這學期範圍（#89）。
+    // 通知鈴鐺拿掉了：通知功能不在這學期範圍（#89）。原本的位置改放贊助按鈕。
     <div className="top-nav__icons">
+      <DonateLink />
       <AvatarMenu />
     </div>
+  );
+}
+
+/** 贊助按鈕（錢幣圖示），開啟贊助頁（app-shell「Donate button」）。 */
+function DonateLink() {
+  return (
+    <Link className="top-nav__icon" to="/donate" aria-label="贊助">
+      <svg
+        viewBox="0 0 24 24"
+        width="22"
+        height="22"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M14.5 9.5c-.4-.9-1.3-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.2 0-2.1-.6-2.5-1.5" />
+        <path d="M12 6.5V8M12 16v1.5" />
+      </svg>
+    </Link>
   );
 }
 
