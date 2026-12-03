@@ -34,6 +34,8 @@ A player's character panel SHALL show the character summary (portrait, name, occ
 
 ### Requirement: GM adjusts player stats
 
+In the game room, the character owner and the GM may edit the character's current HP, MP, SAN, luck, and displayed attributes. Saving updates the character panel and the GM's player list. Cancelling discards the draft. The lobby's read-only preview may not edit any character.
+
 The GM SHALL open any player's full character sheet from the player list and adjust current HP, MP, SAN, and LUCK with − and + buttons or by typing a value. The server SHALL clamp values to the limits from percentile-rules, save them to the character, and broadcast the change. Players SHALL NOT change another character's values.
 
 #### Scenario: Clamped adjustment
@@ -41,18 +43,18 @@ The GM SHALL open any player's full character sheet from the player list and adj
 - **WHEN** the GM types HP 15 for a character whose HP max is 11
 - **THEN** the stored and displayed HP is 11
 
-### Requirement: Shared clue memo
+### Requirement: Personal room memo
 
-The 備忘錄 panel SHALL show a 目前線索 list visible to every member. The GM SHALL add, edit, reorder, and remove clues of up to 200 characters each, at most 50 clues per room. Changes SHALL appear for every member within 2 seconds. Players SHALL only read the list.
+Each participant has an editable 備忘錄 for the room. Shared clues are published separately in the 線索 chat tab.
 
-#### Scenario: GM adds a clue
+#### Scenario: Players take separate notes
 
-- **WHEN** the GM adds 破損書頁（疑似儀式）
-- **THEN** every member's 目前線索 list shows it at the bottom
+- **WHEN** two players save different notes and reopen the same room
+- **THEN** each sees only their own note
 
 ### Requirement: In-game settings panel
 
-The GM's settings panel SHALL show the room's 使用規則 and the switches 特效, 禁止PL上傳素材, 開放密語頻道（GM→指定玩家）, 開放密語頻道（玩家→玩家）. Changing a switch SHALL take effect for every member immediately and SHALL be the same setting edited in the room lobby. The rule system SHALL be read-only once the game has started.
+The GM sees the read-only rule system and four lobby-style switches: 禁止 PL 使用既有角色 (locked at game start), 特效 (toggleable; effect behavior pending), GM–player whispers and player–player whispers. The two whisper permissions start with the lobby values and change independently during play. Only participants see their conversation in the room UI. Turning off a channel disables sending and replying while its history remains readable.
 
 #### Scenario: Toggle whispers during play
 

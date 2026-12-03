@@ -10,7 +10,7 @@ import './GmToolsPanel.css';
 // TODO：遊戲房、劇本編輯接上房間與劇本 ID 後，改成帶入這個房間的資料。
 
 const TOOLS: { label: string; icon: LobbyIconName; to: string }[] = [
-  { label: '預覽房間', icon: 'monitor', to: '/preview/game-room/pl' },
+  { label: '預覽房間', icon: 'monitor', to: '/preview/game-room/pl?mode=preview' },
   { label: '編輯劇本', icon: 'edit', to: '/scripts/new' },
   { label: '場景與素材管理', icon: 'folder', to: '/scripts' },
 ];
