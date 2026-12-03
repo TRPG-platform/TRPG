@@ -364,6 +364,28 @@
   gap: 0.25rem;
 }
 
+.game-room__belongings {
+  display: grid;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+}
+
+.game-room__belongings h3 {
+  margin-bottom: 0.25rem;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.game-room__belongings ul {
+  display: grid;
+  gap: 0.2rem;
+  padding-left: 1.1rem;
+}
+
+.game-room__belongings li {
+  overflow-wrap: anywhere;
+}
+
 @media (width <= 56rem) {
   .game-room__layout {
     grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);

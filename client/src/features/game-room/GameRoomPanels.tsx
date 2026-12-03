@@ -123,7 +123,58 @@ interface CharacterPanelProps {
     san: string;
     attributes: readonly (readonly [string, number])[];
     skills: readonly (readonly [string, number])[];
+    belongings?: Belongings;
   };
+}
+
+type Belongings = GameRoomPreview['stats']['belongings'];
+
+/** 角色卡的物品欄位一行一項：去掉每行前後的空格，跳過空行（#85）。 */
+function splitLines(text: string) {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/** 持有物：分武器、物品、特殊物品三段列點；沒有內容的段落不顯示（#85）。 */
+function BelongingsPanel({ belongings }: { belongings?: Belongings }) {
+  const groups: [string, string[]][] = belongings
+    ? [
+        [
+          '武器',
+          belongings.weapons.map(
+            (weapon) =>
+              `${weapon.name} · 傷害 ${weapon.damage} · ${weapon.skill} ${weapon.levels.join(' / ')}`,
+          ),
+        ],
+        ['物品', splitLines(belongings.items)],
+        ['特殊物品', splitLines(belongings.specialItems)],
+      ]
+    : [];
+  const shownGroups = groups.filter(([, items]) => items.length > 0);
+
+  return (
+    <details className="game-room__panel">
+      <summary>持有物</summary>
+      {shownGroups.length === 0 ? (
+        <p className="game-room__panel-body">目前沒有資料</p>
+      ) : (
+        <div className="game-room__panel-body game-room__belongings">
+          {shownGroups.map(([title, items]) => (
+            <section key={title}>
+              <h3>{title}</h3>
+              <ul>
+                {items.map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </details>
+  );
 }
 
 export function CharacterPanel({ character, stats }: CharacterPanelProps) {
@@ -171,7 +222,8 @@ export function CharacterPanel({ character, stats }: CharacterPanelProps) {
           ))}
         </dl>
       </details>
-      {['持有物', '背景', '備註'].map((label) => (
+      <BelongingsPanel belongings={stats.belongings} />
+      {['背景', '備註'].map((label) => (
         <details className="game-room__panel" key={label}>
           <summary>{label}</summary>
           <p className="game-room__panel-body">目前沒有資料</p>
