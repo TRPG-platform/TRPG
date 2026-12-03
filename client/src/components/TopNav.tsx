@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { loginPath, signOut, useSignedIn } from '../auth/session';
+import AccountName from './AccountName';
+import UserAvatar from './UserAvatar';
 import './TopNav.css';
 
 // 全站頂部導覽列（project-foundation / app-shell「Top navigation bar」，票 #5）。
@@ -197,23 +199,11 @@ function AvatarMenu() {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <svg
-          viewBox="0 0 28 28"
-          width="28"
-          height="28"
-          aria-hidden="true"
-          className="top-nav__avatar-svg"
-        >
-          <circle cx="14" cy="14" r="14" className="top-nav__avatar-bg" />
-          <circle cx="14" cy="11" r="4.6" className="top-nav__avatar-fg" />
-          <path
-            d="M5.6 22.6c1.9-3.6 5-5.3 8.4-5.3s6.5 1.7 8.4 5.3"
-            className="top-nav__avatar-fg"
-          />
-        </svg>
+        <UserAvatar />
       </button>
       {open && (
         <div className="top-nav__menu" role="menu">
+          <AccountName />
           <Link role="menuitem" className="top-nav__menu-item" to="/account">
             帳號設定
           </Link>
