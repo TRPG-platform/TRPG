@@ -15,7 +15,7 @@ function sample(
   return { id, ownerId: 'user-gm', coverUrl: `/script-covers/${cover}.webp`, updatedAt, ...fields };
 }
 
-const mockScripts: Script[] = [
+export const mockScripts: Script[] = [
   sample('script-night-library', 'library', {
     title: '夜行的圖書館',
     ruleSystem: 'CoC 7e',

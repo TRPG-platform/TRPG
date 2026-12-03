@@ -1,26 +1,27 @@
 /* 房間大廳版面：對照 p1_TV-05.png、p1_TV-06.png（1280×720） */
 .room-lobby {
-  --room-lobby-columns-height: 422px;
+  /* 整個大廳剛好一個視窗高、不出現整頁捲動（Safari 工具列較厚也一樣）：
+     中間四欄撐滿剩下的高度，GM、PL 一樣高；內容放不下時由各欄自己捲動。
+     視窗太矮時四欄至少保留這個高度，才會整頁捲動。 */
+  --room-lobby-columns-min: 360px;
 
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100dvh;
   padding-bottom: 26px;
 }
 
 .room-lobby__body {
   display: grid;
+  flex: 1;
   grid-template-columns: 326px 202px minmax(0, 1fr) minmax(0, 292px);
-  grid-template-rows: auto var(--room-lobby-columns-height);
+  grid-template-rows: auto minmax(var(--room-lobby-columns-min), 1fr);
   gap: 16px 24px;
+  min-height: 0;
   padding: 38px 36px 0 26px;
 }
 
 /* GM：跑團設定移到左邊（窄），玩家移到右邊放大成兩排（左右各 5 位） */
-.room-lobby--wide-players {
-  --room-lobby-columns-height: 520px;
-}
-
 .room-lobby--wide-players .room-lobby__body {
   grid-template-columns: 326px 196px minmax(0, 1fr) minmax(0, 292px);
 }
@@ -60,6 +61,11 @@
 
 /* 窄螢幕：改成上下排列（開發注意事項第 11 節） */
 @media (width <= 1100px) {
+  .room-lobby {
+    height: auto;
+    min-height: 100vh;
+  }
+
   .room-lobby__body,
   .room-lobby--wide-players .room-lobby__body {
     grid-template-columns: minmax(0, 1fr);

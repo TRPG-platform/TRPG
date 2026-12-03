@@ -1,6 +1,9 @@
 import type { Character, Room, Script, User } from '@takoyaki/shared';
 import { dataSource, readData } from './index';
+import { listMyCharacters } from './characters';
+import { mockCharacters } from './mockCharacters';
 import { DEFAULT_GUIDE } from './roomGuide';
+import { mockScripts } from './scripts';
 
 // 房間大廳（room-lobby，TV-5／TV-6）的資料。
 // 正式版由 GET /api/rooms/:id/state 回傳完整房間狀態（room-realtime「Server-authoritative state with versions」）。
@@ -181,7 +184,7 @@ const mockRoomLobby: RoomLobbyState = {
 /** 假資料模式下要模擬哪一種視角。正式版由伺服器依登入身分回傳，不需要這個參數。 */
 export type MockViewer = 'gm' | 'pl';
 
-/** PL 視角（TV-5）：目前使用者是第 4 位玩家，已經選了斯卓貝瑞但還沒準備。 */
+/** PL 視角（TV-5）：目前使用者是第 4 位玩家，剛用邀請連結進來，還沒選角色。 */
 const MOCK_PL_USER_ID = 'user-pl-4';
 
 export function getRoomLobby(
@@ -199,6 +202,14 @@ export function getRoomLobby(
         const me = lobby.room.members.find((member) => member.userId === MOCK_PL_USER_ID);
         // 剛進房間的 PL 還沒選角色
         if (me) Object.assign(me, { characterId: null, isReady: false });
+        // PL 是拿 GM 複製的邀請連結進來的，這時 GM 已經選好劇本（假資料用「白雪之下」）
+        if (!lobby.script) {
+          const script =
+            mockScripts.find((item) => item.id === 'script-under-snow') ?? mockScripts[0];
+          lobby.script = structuredClone(script);
+          lobby.room.scriptId = script.id;
+          lobby.room.ruleSystem = script.ruleSystem;
+        }
       }
       return lobby;
     },
@@ -336,6 +347,62 @@ const mockMyCharacters: LobbyCharacter[] = [
 ];
 
 /** 目前使用者的角色清單（角色庫分頁）。TODO(character-card)：確認正式 API 網址。 */
+/**
+ * 讀取一個角色的完整角色卡（大廳「查看角色卡」用，只讀）。
+ * mock：大廳的假角色沒有完整數值，借用角色卡頁的假資料（mockCharacters）的數值，
+ * 名字、職業、簡介換成大廳這個角色的。所以 mock 下摘要卡和角色卡的 HP／SAN 可能不同，
+ * 接上 API 後兩邊都來自同一個角色就會一致。
+ */
+export async function getLobbyCharacterSheet(
+  characterId: string,
+  signal?: AbortSignal,
+): Promise<Character> {
+  if (dataSource === 'mock') {
+    // 在大廳「建立新角色」做的角色存在角色卡的假資料裡，直接用玩家填的內容
+    const created = (await listMyCharacters(signal)).find(
+      (character) => character.id === characterId,
+    );
+    if (created) return created;
+  }
+  return readData(
+    `/api/characters/${encodeURIComponent(characterId)}`,
+    () => {
+      const index = Math.max(
+        mockMyCharacters.findIndex((character) => character.id === characterId),
+        0,
+      );
+      const lobbyCharacter = mockMyCharacters[index];
+      const source = structuredClone(mockCharacters[index % mockCharacters.length]);
+      // 數值（屬性、技能、HP／SAN 上限）沿用借來的假資料，彼此才對得上；
+      // 身分欄位清掉，避免和大廳角色的簡介矛盾（例如年齡、職業細節）
+      const ruleData = source.ruleData as {
+        identity?: Record<string, unknown>;
+        backstory?: { intro: string };
+      };
+      if (ruleData.identity) {
+        Object.assign(ruleData.identity, {
+          occupationDetail: '',
+          age: null,
+          gender: '',
+          birthplace: '',
+          residence: '',
+          era: '',
+          appearance: '',
+        });
+      }
+      if (ruleData.backstory) ruleData.backstory.intro = lobbyCharacter.summary;
+      return {
+        ...source,
+        id: lobbyCharacter.id,
+        name: lobbyCharacter.name,
+        occupation: lobbyCharacter.occupation,
+        portraitUrl: lobbyCharacter.portraitUrl,
+      };
+    },
+    signal,
+  );
+}
+
 export function getMyLobbyCharacters(signal?: AbortSignal): Promise<LobbyCharacter[]> {
   return readData('/api/characters', () => structuredClone(mockMyCharacters), signal);
 }
