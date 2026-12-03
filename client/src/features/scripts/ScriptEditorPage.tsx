@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { Link } from 'react-router';
+import { useBeforeUnload, useBlocker } from 'react-router';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import TopNav from '../../components/TopNav';
 import './script-editor.css';
 
@@ -93,6 +94,15 @@ function validRange(min: string, max: string, limit: number) {
 
 export function ScriptEditorPage() {
   const [draft, setDraft] = useState(loadDraft);
+  const [savedDraft, setSavedDraft] = useState(() => JSON.stringify(draft));
+  const hasUnsavedChanges = JSON.stringify(draft) !== savedDraft;
+  const blocker = useBlocker(hasUnsavedChanges);
+
+  useBeforeUnload((event) => {
+    if (!hasUnsavedChanges) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
   const [chapterId, setChapterId] = useState(() => draft.chapters[0].id);
   const [tab, setTab] = useState<Tab>('劇本文本');
   const [assetType, setAssetType] = useState<AssetType>('背景');
@@ -207,6 +217,7 @@ export function ScriptEditorPage() {
         publish ? publishedKey : draftKey,
         JSON.stringify({ ...draft, updatedAt: new Date().toISOString() }),
       );
+      setSavedDraft(JSON.stringify(draft));
       setMessage(publish ? '已儲存發布預覽，僅留在本機。' : '已儲存草稿，可重新進入此頁繼續編輯。');
     } catch {
       setMessage('儲存失敗，請確認瀏覽器是否有可用空間。');
@@ -215,13 +226,19 @@ export function ScriptEditorPage() {
 
   return (
     <>
+      {blocker.state === 'blocked' && (
+        <ConfirmDialog
+          title="確定離開劇本編輯頁？"
+          confirmLabel="不儲存並離開"
+          cancelLabel="繼續編輯"
+          onConfirm={() => blocker.proceed()}
+          onCancel={() => blocker.reset()}
+        >
+          你有尚未儲存的變更，離開後這些變更將不會保留。
+        </ConfirmDialog>
+      )}
       <TopNav />
       <main className="script-editor">
-        <nav aria-label="目前位置" className="script-editor__breadcrumb">
-          <Link to="/scripts">← 劇本管理</Link>
-          <span>›</span>
-          <span>新增劇本</span>
-        </nav>
         <div className="script-editor__grid">
           <aside className="script-editor__panel script-editor__sidebar">
             <h2>劇本章節</h2>
