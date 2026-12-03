@@ -106,6 +106,9 @@
 }
 
 .player-row {
+  /* 讓列裡的螢幕閱讀器文字（.visually-hidden，絕對定位）以這一列為準，
+     不會跑出可捲動的玩家列表、把整頁撐長 */
+  position: relative;
   display: flex;
   flex: none;
   gap: 10px;

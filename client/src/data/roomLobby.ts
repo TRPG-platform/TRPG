@@ -3,6 +3,7 @@ import { dataSource, readData } from './index';
 import { listMyCharacters } from './characters';
 import { mockCharacters } from './mockCharacters';
 import { DEFAULT_GUIDE } from './roomGuide';
+import { mockScripts } from './scripts';
 
 // 房間大廳（room-lobby，TV-5／TV-6）的資料。
 // 正式版由 GET /api/rooms/:id/state 回傳完整房間狀態（room-realtime「Server-authoritative state with versions」）。
@@ -183,7 +184,7 @@ const mockRoomLobby: RoomLobbyState = {
 /** 假資料模式下要模擬哪一種視角。正式版由伺服器依登入身分回傳，不需要這個參數。 */
 export type MockViewer = 'gm' | 'pl';
 
-/** PL 視角（TV-5）：目前使用者是第 4 位玩家，已經選了斯卓貝瑞但還沒準備。 */
+/** PL 視角（TV-5）：目前使用者是第 4 位玩家，剛用邀請連結進來，還沒選角色。 */
 const MOCK_PL_USER_ID = 'user-pl-4';
 
 export function getRoomLobby(
@@ -201,6 +202,14 @@ export function getRoomLobby(
         const me = lobby.room.members.find((member) => member.userId === MOCK_PL_USER_ID);
         // 剛進房間的 PL 還沒選角色
         if (me) Object.assign(me, { characterId: null, isReady: false });
+        // PL 是拿 GM 複製的邀請連結進來的，這時 GM 已經選好劇本（假資料用「白雪之下」）
+        if (!lobby.script) {
+          const script =
+            mockScripts.find((item) => item.id === 'script-under-snow') ?? mockScripts[0];
+          lobby.script = structuredClone(script);
+          lobby.room.scriptId = script.id;
+          lobby.room.ruleSystem = script.ruleSystem;
+        }
       }
       return lobby;
     },
