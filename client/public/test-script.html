@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>加入測試劇本《第七位乘客》</title>
+    <style>
+      /* 這頁不經過 Vite 打包，讀不到 tokens.css，所以只用瀏覽器內建的深色配色，不寫色碼。 */
+      :root {
+        color-scheme: dark;
+        font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      }
+      main {
+        max-width: 32rem;
+        margin: 10vh auto;
+        padding: 0 1.5rem;
+        line-height: 1.8;
+      }
+      img {
+        width: 100%;
+        border-radius: 12px;
+      }
+      button {
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>《第七位乘客》</h1>
+      <img src="/test-script/covers/cover-ferry.jpg" alt="《第七位乘客》封面" />
+      <p>
+        組員測試用的劇本。按下面的按鈕，會加進這個瀏覽器的劇本庫，不會動到你的其他劇本。每位組員在自己的瀏覽器按一次就好。
+      </p>
+      <button id="add" type="button">加入《第七位乘客》</button>
+      <p id="message" role="status"></p>
+    </main>
+    <script>
+      // 測試用：把劇本寫進劇本庫（client/src/data/scriptLibrary.ts，PR #97）在瀏覽器裡的資料。
+      // 那邊的 key 或格式改了，這裡要跟著改。接上後端後，這一頁就可以刪掉。
+      const STORAGE_KEY = 'takoyaki.script-library.records.v1';
+      const SCRIPT_ID = 'test-seventh-passenger';
+
+      const button = document.getElementById('add');
+      const message = document.getElementById('message');
+
+      async function addScript() {
+        const response = await fetch('/test-script/seventh-passenger.json');
+        if (!response.ok) throw new Error('讀不到劇本資料檔。');
+        const draft = await response.json();
+
+        // 原本的資料看不懂就停下來，不要蓋掉。
+        const records = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+        if (!Array.isArray(records)) throw new Error('劇本庫原本的資料格式不對，沒有寫入。');
+
+        const existing = records.find((record) => record?.id === SCRIPT_ID);
+        if (
+          existing &&
+          !existing.isDeleted &&
+          !confirm('劇本庫裡已經有這份劇本。要換回原始內容嗎？你對這份劇本的修改會不見。')
+        ) {
+          message.textContent = '沒有變更。';
+          return;
+        }
+
+        const now = new Date().toISOString();
+        const record = {
+          id: SCRIPT_ID,
+          draft,
+          status: 'draft',
+          createdAt: existing && !existing.isDeleted ? existing.createdAt : now,
+          updatedAt: now,
+        };
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify([...records.filter((item) => item?.id !== SCRIPT_ID), record]),
+        );
+        location.assign('/scripts');
+      }
+
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        message.textContent = '';
+        try {
+          await addScript();
+        } catch (error) {
+          message.textContent = `加入失敗，原本的劇本沒有變動。（${error.message}）`;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
