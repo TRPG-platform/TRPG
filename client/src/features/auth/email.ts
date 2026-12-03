@@ -1,6 +1,6 @@
 // 登入、註冊、忘記密碼三個表單共用的 Email 檢查，規則才不會各寫各的。
 
-const MIN_NAME_LENGTH = 4;
+const MIN_NAME_LENGTH = 6;
 const MAX_NAME_LENGTH = 20;
 
 const EMPTY_ERROR = '請輸入 Email';
