@@ -63,6 +63,38 @@
   position: relative;
 }
 
+.game-room__pl-conversation {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.65rem;
+}
+
+.game-room__pl-players {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.game-room__pl-players .game-room__panel {
+  min-height: 0;
+  flex: 1;
+}
+
+.game-room__pl-players .game-room__players {
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+.game-room__map-content {
+  display: grid;
+  min-height: 12rem;
+  place-items: center;
+  padding: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
 .game-room__scene {
   position: relative;
   padding: 0.2rem;
@@ -523,6 +555,9 @@
 }
 
 @media (width <= 36rem) {
+  .game-room__pl-conversation {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .game-room__layout,
   .game-room__sidebar:last-child {
     grid-template-columns: minmax(0, 1fr);
