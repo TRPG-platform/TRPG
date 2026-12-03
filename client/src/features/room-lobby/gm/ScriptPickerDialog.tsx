@@ -5,7 +5,7 @@ import { listMyScripts } from '../../../data/scripts';
 import LobbyDialog from '../components/LobbyDialog';
 import './ScriptPickerDialog.css';
 
-// GM 選劇本（試做）：列出自己的劇本，點一本選取，按「選擇這本劇本」套用到房間。
+// GM 選劇本（試做）：列出自己的劇本，點一本選取，按「選擇」套用到房間。
 // 沒有劇本時沿用規格的「你還沒有劇本」＋建立新劇本連結（room-lobby「No scripts yet」）。
 
 interface ScriptPickerDialogProps {
@@ -98,7 +98,7 @@ export default function ScriptPickerDialog({
             disabled={!isChanging}
             onClick={() => selected && onSelect(selected)}
           >
-            選擇這本劇本
+            選擇
           </button>
         </>
       }
