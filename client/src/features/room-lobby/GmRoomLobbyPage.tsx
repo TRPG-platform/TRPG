@@ -213,7 +213,6 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
                 hasScript={script !== null}
                 canStart={canStart}
                 isStarted={isStarted}
-                notReadyCount={players.length - readyCount}
                 onStart={startGame}
               />
             }
