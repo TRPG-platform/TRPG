@@ -4,7 +4,8 @@ import SearchGamesIcon from './SearchGamesIcon';
 import './HomeHero.css';
 
 const CREATE_ROOM_PATH = '/rooms/new';
-const SEARCH_GAMES_PATH = '/games/search';
+// 依 home-and-join-room design.md「搜尋團務先導向加入房間頁」，和登入後首頁相同。
+const SEARCH_GAMES_PATH = '/join';
 
 /** 首頁主視覺區（Figma TV-1） */
 export default function HomeHero() {
