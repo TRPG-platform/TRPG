@@ -2,15 +2,7 @@
 // 改成呼叫 api/ 資料層的 POST /api/auth/register，這個檔案就可以刪掉。
 
 /** 假裝已經註冊的 Email；用來測註冊的「此 Email 已被使用」，也可以直接拿來登入。 */
-const TAKEN_EMAILS = [
-  'player@takoyaki.tw',
-  // 給五位組員的測試帳號（#103），見 docs/testing/test-account.md
-  'player1@takoyaki.tw',
-  'player2@takoyaki.tw',
-  'player3@takoyaki.tw',
-  'player4@takoyaki.tw',
-  'player5@takoyaki.tw',
-];
+const TAKEN_EMAILS = ['player@takoyaki.tw'];
 
 const STORAGE_KEY = 'takoyaki.fakeRegisteredEmails';
 let registeredEmails: string[] = [];
