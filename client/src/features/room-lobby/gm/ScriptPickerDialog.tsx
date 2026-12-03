@@ -2,7 +2,7 @@ import type { Script } from '@takoyaki/shared';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { listMyScripts } from '../../../data/scripts';
-import LobbyDialog from '../components/LobbyDialog';
+import InfoDialog from '../../../components/InfoDialog';
 import './ScriptPickerDialog.css';
 
 // GM 選劇本（試做）：列出自己的劇本，點一本選取，按「選擇這本劇本」套用到房間。
@@ -45,7 +45,7 @@ export default function ScriptPickerDialog({
     content = (
       <div className="script-picker__empty">
         <p className="script-picker__message">你還沒有劇本</p>
-        <Link className="lobby-dialog__button lobby-dialog__button--primary" to="/scripts/new">
+        <Link className="info-dialog__button info-dialog__button--primary" to="/scripts/new">
           建立新劇本
         </Link>
       </div>
@@ -83,18 +83,18 @@ export default function ScriptPickerDialog({
     );
 
   return (
-    <LobbyDialog
+    <InfoDialog
       title="選擇劇本"
       onClose={onClose}
       actions={
         <>
           <p className="script-picker__warning">玩家按下準備後，就不能再更換劇本。</p>
-          <button type="button" className="lobby-dialog__button" onClick={onClose}>
+          <button type="button" className="info-dialog__button" onClick={onClose}>
             取消
           </button>
           <button
             type="button"
-            className="lobby-dialog__button lobby-dialog__button--primary"
+            className="info-dialog__button info-dialog__button--primary"
             disabled={!isChanging}
             onClick={() => selected && onSelect(selected)}
           >
@@ -104,6 +104,6 @@ export default function ScriptPickerDialog({
       }
     >
       {content}
-    </LobbyDialog>
+    </InfoDialog>
   );
 }
