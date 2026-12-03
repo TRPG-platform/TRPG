@@ -79,7 +79,7 @@ Deleting the account SHALL require typing the user's login email to confirm, and
 #### Scenario: Rename
 
 - **WHEN** the user changes the display name from 翎 to 玲 and saves
-- **THEN** the top bar and the user's future chat messages show 玲
+- **THEN** the account settings page and the user's future chat messages show 玲
 
 #### Scenario: Change password with a wrong current password
 
