@@ -2,12 +2,12 @@
 // 改成呼叫 api/ 資料層的 POST /api/auth/register，這個檔案就可以刪掉。
 
 /** 假裝已經註冊的 Email；用來測註冊的「此 Email 已被使用」，也可以直接拿來登入。 */
-const TAKEN_EMAILS = ['player@takoyaki.tw'];
+const TAKEN_EMAILS = ['123456@gmail.com'];
 
 const STORAGE_KEY = 'takoyaki.fakeRegisteredEmails';
 let registeredEmails: string[] = [];
 
-/** Email 不分大小寫，所以 PLAYER@takoyaki.tw 也算已被使用。 */
+/** Email 不分大小寫，所以 123456@GMAIL.com 也算已被使用。 */
 export function isEmailTaken(email: string): boolean {
   const normalized = normalizeEmail(email);
   return TAKEN_EMAILS.includes(normalized) || readRegisteredEmails().includes(normalized);
