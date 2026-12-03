@@ -86,6 +86,16 @@ export function createGameRoomPreview() {
         ['幸運', 70],
       ] as const,
       skills: sampleSkills,
+      // 角色卡「裝備」分頁的武器、攜帶物品、特殊物品（#85）。
+      // 物品欄位和角色卡一樣是一段文字，一行一項；武器的技能值依序是 正常／困難／極限。
+      belongings: {
+        weapons: [
+          { name: '鬥毆', damage: '1D3+DB', skill: '鬥毆', levels: [25, 12, 5] },
+          { name: '自動手槍', damage: '1D8', skill: '手槍', levels: [40, 20, 8] },
+        ] as { name: string; damage: string; skill: string; levels: [number, number, number] }[],
+        items: '懷錶（停在十一點十二分）\n樂譜夾、鋼筆、手帕\n\n旅館鑰匙 302 號房',
+        specialItems: '',
+      },
     },
     rolls: ['1D100 ≤ 75 → 34　成功', '1D100 ≤ 60 → 88　失敗'],
     clues: ['圖書館的借閱紀錄', '破損書頁（疑似儀式）'],
