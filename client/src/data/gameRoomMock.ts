@@ -13,12 +13,17 @@ export function createGameRoomPreview() {
     room: {
       ...structuredClone(sampleRoom),
       status: 'playing' as const,
-      settings: { ...sampleRoom.settings, disallowPlayerUploads: true },
+      settings: {
+        ...sampleRoom.settings,
+        disallowExistingCharacters: true,
+        disallowPlayerUploads: true,
+      },
     },
     character: structuredClone(sampleCharacter),
     scene: '夜晚的圖書館',
     players: [
       {
+        id: 'room-artist',
         name: '切裡',
         occupation: '藝術家',
         hp: '11/12',
@@ -38,6 +43,7 @@ export function createGameRoomPreview() {
         skills: sampleSkills,
       },
       {
+        id: 'room-singer',
         name: '補路貝瑞',
         occupation: '歌手',
         hp: '10/10',
@@ -50,6 +56,7 @@ export function createGameRoomPreview() {
         ] as const,
       },
       {
+        id: 'room-medic',
         name: '波太透',
         occupation: '軍醫',
         hp: '12/13',
@@ -61,10 +68,12 @@ export function createGameRoomPreview() {
           ['偵查', 50],
         ] as const,
       },
-    ].map(({ name, occupation, hp, san, values, skills }) => ({
+    ].map(({ id, name, occupation, hp, san, values, skills }) => ({
+      id,
       name,
       occupation,
       hp,
+      mp: `${Math.floor(values[5] / 5)}/${Math.floor(values[5] / 5)}`,
       san,
       skills,
       attributes: ['STR', 'DEX', 'CON', 'INT', 'APP', 'POW', 'SIZ', 'EDU', '幸運'].map(

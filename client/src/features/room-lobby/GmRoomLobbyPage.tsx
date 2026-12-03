@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { startPlaySettings } from '../../data/roomWhispers';
 import { getRoomLobby, type RoomLobbyState } from '../../data/roomLobby';
 import PlayerList from './components/PlayerList';
 import ReadyStatusBar from './components/ReadyStatusBar';
@@ -62,6 +63,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
 
   // TODO(room-lobby 3.2)：改成送出開始跑團，由即時事件通知全員後再進入這個房間的遊戲房。
   function startGame() {
+    startPlaySettings(room.roomCode, room.settings);
     navigate('/preview/game-room/gm');
   }
 
