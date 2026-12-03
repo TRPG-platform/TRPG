@@ -16,6 +16,23 @@
   padding: 38px 36px 0 26px;
 }
 
+/* GM：跑團設定移到左邊（窄），玩家移到右邊放大成兩排（左右各 5 位） */
+.room-lobby--wide-players {
+  --room-lobby-columns-height: 520px;
+}
+
+.room-lobby--wide-players .room-lobby__body {
+  grid-template-columns: 326px 196px minmax(0, 1fr) minmax(0, 292px);
+}
+
+.room-lobby--wide-players .room-lobby__main {
+  grid-column: 2;
+}
+
+.room-lobby--wide-players .room-lobby__players {
+  grid-column: 3;
+}
+
 .room-lobby__script {
   grid-row: 1 / 3;
   grid-column: 1;
@@ -37,12 +54,14 @@
 }
 
 .room-lobby__footer {
-  margin: 24px 20px 0 38px;
+  /* 右邊界和上面四欄一樣（36px），準備按鈕才能對齊公告欄正中間 */
+  margin: 24px 36px 0 26px;
 }
 
 /* 窄螢幕：改成上下排列（開發注意事項第 11 節） */
 @media (width <= 1100px) {
-  .room-lobby__body {
+  .room-lobby__body,
+  .room-lobby--wide-players .room-lobby__body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     padding: 24px 16px 0;
@@ -52,7 +71,9 @@
   .room-lobby__header,
   .room-lobby__players,
   .room-lobby__main,
-  .room-lobby__aside {
+  .room-lobby__aside,
+  .room-lobby--wide-players .room-lobby__main,
+  .room-lobby--wide-players .room-lobby__players {
     grid-row: auto;
     grid-column: auto;
   }
@@ -66,7 +87,95 @@
     height: 360px;
   }
 
+  .room-lobby--wide-players .room-lobby__players {
+    height: auto;
+  }
+
   .room-lobby__footer {
     margin: 24px 16px 0;
+  }
+}
+
+/* GM 窄版跑團設定：縮小內距與字級，較長的開關文字換成兩行 */
+.room-lobby--wide-players .game-settings {
+  padding: 20px 14px;
+}
+
+.room-lobby--wide-players .game-settings__rule {
+  justify-content: space-between;
+  gap: 8px;
+  /* 底線要和右邊玩家欄 GM 列下方的線對齊 */
+  margin-top: 32px;
+  padding-bottom: 26px;
+}
+
+.room-lobby--wide-players .game-settings__switches {
+  gap: 26px;
+  margin-top: 26px;
+  padding-right: 0;
+}
+
+.room-lobby--wide-players .setting-switch {
+  gap: 12px;
+}
+
+.room-lobby--wide-players .setting-switch__label {
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+/* 括號部分換到下一行 */
+.room-lobby--wide-players .setting-switch__bracket {
+  display: block;
+}
+
+.room-lobby--wide-players .rule-select {
+  width: 88px;
+}
+
+/* 大廳自己捲動（不讓整頁 html 捲）。position: relative 讓隱藏文字（visually-hidden）
+   留在捲動框內，不會撐出整頁捲軸 */
+.room-lobby {
+  height: 100dvh;
+  position: relative;
+  overflow-y: auto;
+}
+
+/* 大廳裡所有捲軸（整頁、各欄、佈告欄、視窗）統一用深紫灰圓角細捲軸，軌道透明。
+   用 ::-webkit-scrollbar 是因為 Safari 不支援 scrollbar-color；
+   Chrome 只要元素設了 scrollbar-color 就會忽略 ::-webkit-scrollbar，所以各檔案不要再寫 scrollbar-color。 */
+.room-lobby::-webkit-scrollbar,
+.room-lobby ::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+
+.room-lobby::-webkit-scrollbar-track,
+.room-lobby ::-webkit-scrollbar-track,
+.room-lobby::-webkit-scrollbar-corner,
+.room-lobby ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.room-lobby::-webkit-scrollbar-thumb,
+.room-lobby ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--color-border) padding-box;
+}
+
+/* Firefox 沒有 ::-webkit-scrollbar，退回標準寫法 */
+@supports not selector(::-webkit-scrollbar) {
+  .room-lobby,
+  .room-lobby * {
+    scrollbar-color: var(--color-border) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+/* 窄螢幕上下排列時，大廳一樣自己捲，中間內容不能被壓縮成一個視窗高 */
+@media (width <= 1100px) {
+  .room-lobby__body {
+    flex: none;
   }
 }

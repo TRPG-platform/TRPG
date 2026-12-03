@@ -1,5 +1,6 @@
 import type { Character, Room, Script, User } from '@takoyaki/shared';
-import { readData } from './index';
+import { dataSource, readData } from './index';
+import { DEFAULT_GUIDE } from './roomGuide';
 
 // 房間大廳（room-lobby，TV-5／TV-6）的資料。
 // 正式版由 GET /api/rooms/:id/state 回傳完整房間狀態（room-realtime「Server-authoritative state with versions」）。
@@ -10,54 +11,50 @@ type RoomMember = Room['members'][number];
 /** 大廳成員：房間成員狀態，加上顯示用的使用者名稱與頭像。 */
 export type LobbyMember = RoomMember & Pick<User, 'displayName' | 'avatarUrl'>;
 
-/** GM 公告（room-lobby「GM announcement」）：最多 1000 字純文字，加上選填的團務須知連結。 */
+/** GM 公告（room-lobby「GM announcement」）：最多 1000 字純文字。 */
 export interface LobbyAnnouncement {
   body: string;
   /** ISO 8601，最後編輯時間。 */
   updatedAt: string;
-  guideUrl: string | null;
+}
+
+/** 團務須知（試做）：GM 編輯的房間規範，內容格式見 roomGuide.ts。 */
+export interface LobbyGuide {
+  body: string;
+  /** ISO 8601，最後編輯時間。 */
+  updatedAt: string;
 }
 
 /** 房間大廳畫面需要的完整狀態。 */
 export interface RoomLobbyState {
-  room: Omit<Room, 'members'> & { members: LobbyMember[] };
-  script: Script;
+  /**
+   * scriptId：GM 還沒選劇本時是 null（在大廳裡選劇本）。
+   * TODO：shared 的 Room.scriptId 目前是 string，先在這裡放寬；要改 shared 型別需全組討論。
+   */
+  room: Omit<Room, 'members' | 'scriptId'> & { scriptId: string | null; members: LobbyMember[] };
+  /** GM 還沒選劇本時是 null。 */
+  script: Script | null;
   /** 目前登入的使用者。 */
   currentUserId: string;
   announcement: LobbyAnnouncement | null;
+  /** 團務須知；GM 清空後是 null。 */
+  guide: LobbyGuide | null;
   /** 規則全名，例如 Call of Cthulhu。TODO：之後改由規則模組提供。 */
   ruleName: string;
   /** 玩法，例如 文字團。TODO：shared 的 Script 目前沒有這個欄位，串接時確認來源。 */
   playStyle: string;
 }
 
-const updatedAt = '2026-11-12T10:32:00Z';
-
-const mockScript: Script = {
-  id: 'script-night-library',
-  ownerId: 'user-gm',
-  title: '夜行的圖書館',
-  coverUrl: null,
-  ruleSystem: 'CoC 7e',
-  playerMin: 3,
-  playerMax: 5,
-  sceneCount: 6,
-  estimatedHoursMin: 4,
-  estimatedHoursMax: 6,
-  tags: ['新手友善', '恐怖', '調查'],
-  synopsis: '在沉寂的深夜，圖書館的燈再度亮起。塵封的書頁中，究竟藏著什麼不該被翻開的真相……？',
-  status: 'completed',
-  updatedAt,
-};
-
 const mockRoomLobby: RoomLobbyState = {
   room: {
     id: 'room-a7f3k9',
     roomCode: 'A7F3K9',
     gmId: 'user-gm',
-    scriptId: mockScript.id,
-    ruleSystem: mockScript.ruleSystem,
-    maxPlayers: 5,
+    // 試做：剛建立的房間還沒選劇本，由 GM 在大廳裡選；玩家都還沒準備（沒有劇本不能準備）
+    scriptId: null,
+    ruleSystem: 'CoC 7e',
+    // 試做：一團最多 10 位玩家（GM 大廳左右各排 5 位）
+    maxPlayers: 10,
     // 台灣時間 2026-11-21（六）20:00
     scheduledAt: '2026-11-21T12:00:00Z',
     status: 'waiting',
@@ -82,7 +79,7 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '波太透',
         avatarUrl: null,
         characterId: 'character-1',
-        isReady: true,
+        isReady: false,
         isOnline: true,
       },
       {
@@ -90,7 +87,7 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '斯卓貝瑞',
         avatarUrl: null,
         characterId: 'character-2',
-        isReady: true,
+        isReady: false,
         isOnline: true,
       },
       {
@@ -98,7 +95,7 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '補路貝瑞',
         avatarUrl: null,
         characterId: 'character-3',
-        isReady: true,
+        isReady: false,
         isOnline: true,
       },
       {
@@ -106,12 +103,61 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '藍莓派',
         avatarUrl: null,
         characterId: 'character-4',
-        isReady: true,
+        isReady: false,
+        isOnline: true,
+      },
+      // 試做：補滿 10 位玩家，看 GM 大廳左右各 5 位的排版
+      {
+        userId: 'user-pl-5',
+        displayName: '草莓塔',
+        avatarUrl: null,
+        characterId: 'character-5',
+        isReady: false,
+        isOnline: true,
+      },
+      {
+        userId: 'user-pl-6',
+        displayName: '芒果冰',
+        avatarUrl: null,
+        characterId: 'character-6',
+        isReady: false,
+        isOnline: true,
+      },
+      {
+        userId: 'user-pl-7',
+        displayName: '抹茶捲',
+        avatarUrl: null,
+        characterId: 'character-7',
+        isReady: false,
+        isOnline: true,
+      },
+      {
+        userId: 'user-pl-8',
+        displayName: '焦糖布丁',
+        avatarUrl: null,
+        characterId: 'character-8',
+        isReady: false,
+        isOnline: true,
+      },
+      {
+        userId: 'user-pl-9',
+        displayName: '紅豆餅',
+        avatarUrl: null,
+        characterId: 'character-9',
+        isReady: false,
+        isOnline: false,
+      },
+      {
+        userId: 'user-pl-10',
+        displayName: '檸檬派',
+        avatarUrl: null,
+        characterId: 'character-10',
+        isReady: false,
         isOnline: true,
       },
     ],
   },
-  script: mockScript,
+  script: null,
   currentUserId: 'user-gm',
   announcement: {
     body: [
@@ -126,9 +172,8 @@ const mockRoomLobby: RoomLobbyState = {
     ].join('\n'),
     // 台灣時間 11/12 18:32
     updatedAt: '2026-11-12T10:32:00Z',
-    // TODO：團務須知頁面完成後換成實際網址
-    guideUrl: '/guide',
   },
+  guide: { body: DEFAULT_GUIDE, updatedAt: '2026-11-12T10:32:00Z' },
   ruleName: 'Call of Cthulhu',
   playStyle: '文字團',
 };
@@ -159,6 +204,72 @@ export function getRoomLobby(
     },
     signal,
   );
+}
+
+/**
+ * GM 選擇或更換房間劇本（試做）。已經有劇本、而且有玩家按了準備時不能更換。
+ * mock 模式：記在這個分頁的記憶體裡，離開大廳再回來（例如預覽房間後返回）劇本還在；重新整理會清掉。
+ * TODO(room-lobby)：寫入用的 HTTP 方式（Fetch／Axios）還在【待討論】，決定後改接 API 與即時事件，
+ * 伺服器也要做同樣的檢查。
+ */
+export async function setRoomScript(roomCode: string, script: Script): Promise<void> {
+  if (dataSource !== 'mock') {
+    throw new Error(`尚未接上更換劇本的 API（房號 ${roomCode}）。`);
+  }
+  const { room } = mockRoomLobby;
+  const hasReadyPlayers = room.members.some(
+    (member) => member.userId !== room.gmId && member.isReady,
+  );
+  if (mockRoomLobby.script && hasReadyPlayers) {
+    throw new Error('已有玩家準備，不能更換劇本。');
+  }
+  mockRoomLobby.script = structuredClone(script);
+  room.scriptId = script.id;
+  room.ruleSystem = script.ruleSystem;
+}
+
+/**
+ * GM 發布、修改或清除公告（room-lobby「GM announcement」：最多 1000 字）。
+ * 傳 null 代表清除。mock 模式記在這個分頁的記憶體裡，重新整理會回到原本的假資料。
+ * TODO(room-lobby)：寫入方式【待討論】，決定後改接 API 與即時事件 announcement.updated。
+ */
+export async function setRoomAnnouncement(
+  roomCode: string,
+  announcement: LobbyAnnouncement | null,
+): Promise<void> {
+  if (dataSource !== 'mock') {
+    throw new Error(`尚未接上編輯公告的 API（房號 ${roomCode}）。`);
+  }
+  mockRoomLobby.announcement = structuredClone(announcement);
+}
+
+/**
+ * GM 修改或清空團務須知（試做）。傳 null 代表清空。
+ * mock 模式記在這個分頁的記憶體裡，重新整理會回到預設內容。
+ * TODO(room-lobby)：寫入方式【待討論】，決定後改接 API；PL 端要能讀到同一份內容。
+ */
+export async function setRoomGuide(roomCode: string, guide: LobbyGuide | null): Promise<void> {
+  if (dataSource !== 'mock') {
+    throw new Error(`尚未接上編輯團務須知的 API（房號 ${roomCode}）。`);
+  }
+  mockRoomLobby.guide = structuredClone(guide);
+}
+
+/** 假資料模式下，是否要模擬其他玩家陸續按下準備（只有 mock 模式會用到）。 */
+export const isMockData = dataSource === 'mock';
+
+/**
+ * 只給 mock 模式用：模擬下一位還沒準備的玩家按下準備，回傳更新後的成員；全部都準備好時回傳 null。
+ * 正式版由即時事件 member.ready 通知，不需要這個函式。
+ */
+export function mockReadyNextPlayer(): RoomLobbyState['room']['members'] | null {
+  const { room } = mockRoomLobby;
+  const next = room.members.find(
+    (member) => member.userId !== room.gmId && member.characterId !== null && !member.isReady,
+  );
+  if (!next) return null;
+  next.isReady = true;
+  return structuredClone(room.members);
 }
 
 /**

@@ -61,8 +61,6 @@
   font-size: 15px;
   line-height: 1.6;
   white-space: pre-line;
-  scrollbar-color: var(--color-border) transparent;
-  scrollbar-width: thin;
 }
 
 .announcement__empty {
@@ -92,4 +90,43 @@
 .announcement__guide:focus-visible {
   outline: 2px solid var(--color-primary-light);
   outline-offset: 2px;
+}
+
+/* 標題右邊的動作（GM 的編輯鍵） */
+.announcement__action {
+  margin-left: auto;
+  padding-right: 16px;
+}
+
+/* GM 右欄內嵌：佈告欄自己一個卡片（底色＋圓角），和下面的按鈕隔開；只佔剩餘高度 */
+.announcement--embedded {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  padding: 14px 16px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-panel);
+}
+
+.announcement--embedded .announcement__title {
+  padding: 0 0 10px;
+}
+
+.announcement--embedded .announcement__action {
+  padding-right: 0;
+}
+
+.announcement--embedded .announcement__author {
+  margin-top: 12px;
+}
+
+.announcement--embedded .announcement__body,
+.announcement--embedded .announcement__empty {
+  margin-top: 10px;
+  padding-right: 10px;
+}
+
+.announcement--embedded .announcement__guide {
+  margin-top: 8px;
 }
