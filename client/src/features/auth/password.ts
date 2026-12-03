@@ -2,7 +2,8 @@
 
 const MIN_LENGTH = 6;
 const EMPTY_ERROR = '請輸入密碼';
-const FORMAT_ERROR = `密碼至少 ${MIN_LENGTH} 個字，要有英文和數字`;
+/** 密碼規則的說明：註冊欄位的提示和格式不符的紅字共用同一句。 */
+export const PASSWORD_RULE_TEXT = `密碼需至少${MIN_LENGTH}位數字、字母、英文符號組成`;
 
 /** 回傳要顯示的錯誤文字；符合規則就回傳 undefined。特殊符號可以用，但不強制。 */
 export function getPasswordError(password: string): string | undefined {
@@ -11,7 +12,7 @@ export function getPasswordError(password: string): string | undefined {
   const isLongEnough = password.length >= MIN_LENGTH;
   const hasLetter = /[A-Za-z]/.test(password);
   const hasDigit = /[0-9]/.test(password);
-  if (!isLongEnough || !hasLetter || !hasDigit) return FORMAT_ERROR;
+  if (!isLongEnough || !hasLetter || !hasDigit) return PASSWORD_RULE_TEXT;
 
   return undefined;
 }

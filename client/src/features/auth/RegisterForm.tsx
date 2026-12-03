@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { signIn } from '../../auth/session';
 import { getEmailError } from './email';
-import { getPasswordError } from './password';
+import { getPasswordError, PASSWORD_RULE_TEXT } from './password';
 import { isEmailTaken, rememberRegisteredEmail } from './registerMock';
 
 type Field = 'email' | 'displayName' | 'password' | 'confirmPassword';
@@ -126,7 +126,7 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           name="password"
           type="password"
           autoComplete="new-password"
-          placeholder="至少 6 個字，要有英文和數字"
+          placeholder={PASSWORD_RULE_TEXT}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           aria-invalid={errors.password ? true : undefined}
