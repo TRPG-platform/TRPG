@@ -110,7 +110,7 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    // 用 <form> 的 onSubmit：在任一欄按 Enter 都等於按「立即註冊」
+    // 用 <form> 的 onSubmit：在任一欄按 Enter 都等於按「註冊並登入」
     event.preventDefault();
 
     const nextErrors = validate();
@@ -248,7 +248,7 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
       </div>
 
       <button type="submit" className="login-form__submit">
-        立即註冊
+        註冊並登入
       </button>
 
       <p className="login-form__register">
