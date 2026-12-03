@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { signIn } from '../../auth/session';
 import { getEmailError } from './email';
 import { getPasswordError } from './password';
-import { isEmailTaken } from './registerMock';
+import { isEmailTaken, rememberRegisteredEmail } from './registerMock';
 
 type Field = 'email' | 'displayName' | 'password' | 'confirmPassword';
 type Errors = Partial<Record<Field, string>>;
@@ -70,6 +70,7 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
 
     // 假登入（#10）：註冊完就是登入狀態，依規格回首頁。
     // TODO(後端註冊票)：改成呼叫 api/ 資料層的 POST /api/auth/register，成功後才 signIn()。
+    rememberRegisteredEmail(email);
     signIn();
     navigate('/', { replace: true });
   }

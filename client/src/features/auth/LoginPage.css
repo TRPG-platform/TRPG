@@ -179,6 +179,27 @@
   color: var(--color-text-secondary);
 }
 
+/* 「此帳號未註冊」浮動提示：疊在密碼欄上，幾秒後自己消失，不擋點擊 */
+.login-form__field--with-toast {
+  position: relative;
+}
+
+.login-form__toast {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  margin: 0;
+  padding: 0.875rem 1.75rem;
+  border: 1px solid var(--color-primary-light);
+  border-radius: var(--radius-button);
+  background: var(--color-border);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
 /* 「立即註冊」「返回登入」是切換表單的按鈕，外觀跟文字連結一樣（#61） */
 .login-form__switch {
   padding: 0;

@@ -1,13 +1,17 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { redirectAfterLogin, signIn } from '../../auth/session';
 import { getEmailError } from './email';
 import { getPasswordError } from './password';
+import { isEmailTaken } from './registerMock';
 import googleLogo from './google-logo.svg';
 import discordLogo from './discord-logo.svg';
 
 type Field = 'email' | 'password';
 type Errors = Partial<Record<Field, string>>;
+
+/** 「此帳號未註冊」浮動提示顯示多久（毫秒）。 */
+const TOAST_DURATION = 3000;
 
 interface LoginFormProps {
   /** 點「立即註冊」時切成註冊表單（#61）。 */
@@ -22,6 +26,14 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
   const location = useLocation();
   const [errors, setErrors] = useState<Errors>({});
   const [isSocialNoticeShown, setIsSocialNoticeShown] = useState(false);
+  // 0 是不顯示；每次要顯示就換一個新的數字，連按兩次才會重新計時
+  const [toastId, setToastId] = useState(0);
+
+  useEffect(() => {
+    if (toastId === 0) return;
+    const timer = window.setTimeout(() => setToastId(0), TOAST_DURATION);
+    return () => window.clearTimeout(timer);
+  }, [toastId]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     // 用 <form> 的 onSubmit：在任一欄按 Enter 都等於按「立即登入」
@@ -33,7 +45,18 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
     if (emailError) nextErrors.email = emailError;
     if (passwordError) nextErrors.password = passwordError;
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      setToastId(0);
+      return;
+    }
+
+    // 沒註冊過的 Email：跳出提示並清空密碼，Email 留著讓使用者改。
+    // TODO(後端登入票)：改看登入 API 的回應。
+    if (!isEmailTaken(email)) {
+      setPassword('');
+      setToastId((id) => id + 1);
+      return;
+    }
 
     // 假登入（#10）：切成「已登入」，再導回原本被擋下來的頁面（網址的 ?redirect=，沒有就回首頁）。
     // replace：登入頁不留在瀏覽紀錄裡，按上一頁不會又回到登入頁。
@@ -64,7 +87,7 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
         )}
       </div>
 
-      <div className="login-form__field">
+      <div className="login-form__field login-form__field--with-toast">
         <label htmlFor="login-password">密碼</label>
         <input
           id="login-password"
@@ -88,6 +111,11 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
             忘記密碼？
           </Link>
         </div>
+        {toastId > 0 && (
+          <p key={toastId} className="login-form__toast" role="alert">
+            此帳號未註冊
+          </p>
+        )}
       </div>
 
       <button type="submit" className="login-form__submit">
