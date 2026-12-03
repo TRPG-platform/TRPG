@@ -61,9 +61,6 @@
   font-size: 15px;
   line-height: 1.6;
   white-space: pre-line;
-  /* 捲動條配深色主題，不用瀏覽器預設的白色軌道 */
-  scrollbar-color: var(--color-border) var(--color-bg-panel);
-  scrollbar-width: thin;
 }
 
 .announcement__empty {

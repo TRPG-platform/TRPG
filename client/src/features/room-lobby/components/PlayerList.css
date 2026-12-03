@@ -28,8 +28,6 @@
   padding: 10px 2px;
   overflow-y: auto;
   list-style: none;
-  scrollbar-color: var(--color-border) transparent;
-  scrollbar-width: thin;
 }
 
 .player-list__items:focus-visible {
@@ -47,8 +45,6 @@
   min-height: 0;
   padding: 10px 10px 12px;
   overflow-y: auto;
-  scrollbar-color: var(--color-border) transparent;
-  scrollbar-width: thin;
 }
 
 .player-list__body:focus-visible {

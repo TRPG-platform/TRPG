@@ -132,3 +132,50 @@
 .room-lobby--wide-players .rule-select {
   width: 88px;
 }
+
+/* 大廳自己捲動（不讓整頁 html 捲）。position: relative 讓隱藏文字（visually-hidden）
+   留在捲動框內，不會撐出整頁捲軸 */
+.room-lobby {
+  height: 100dvh;
+  position: relative;
+  overflow-y: auto;
+}
+
+/* 大廳裡所有捲軸（整頁、各欄、佈告欄、視窗）統一用深紫灰圓角細捲軸，軌道透明。
+   用 ::-webkit-scrollbar 是因為 Safari 不支援 scrollbar-color；
+   Chrome 只要元素設了 scrollbar-color 就會忽略 ::-webkit-scrollbar，所以各檔案不要再寫 scrollbar-color。 */
+.room-lobby::-webkit-scrollbar,
+.room-lobby ::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+
+.room-lobby::-webkit-scrollbar-track,
+.room-lobby ::-webkit-scrollbar-track,
+.room-lobby::-webkit-scrollbar-corner,
+.room-lobby ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.room-lobby::-webkit-scrollbar-thumb,
+.room-lobby ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--color-border) padding-box;
+}
+
+/* Firefox 沒有 ::-webkit-scrollbar，退回標準寫法 */
+@supports not selector(::-webkit-scrollbar) {
+  .room-lobby,
+  .room-lobby * {
+    scrollbar-color: var(--color-border) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+/* 窄螢幕上下排列時，大廳一樣自己捲，中間內容不能被壓縮成一個視窗高 */
+@media (width <= 1100px) {
+  .room-lobby__body {
+    flex: none;
+  }
+}
