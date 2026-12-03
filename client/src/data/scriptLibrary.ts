@@ -3,6 +3,13 @@ import { scriptSamples } from '../pages/scriptSamples';
 
 // 編輯表單使用字串保存數字輸入；不改動前後端共用的 Script 型別。
 export type ScriptEntry = { id: string; name: string; notes: string };
+export type ScriptSceneAction = { id: string; action: string; content: string };
+export type ScriptScene = ScriptEntry & {
+  parentId?: string | null;
+  image?: string;
+  actions?: ScriptSceneAction[];
+};
+export type ScriptNpc = ScriptEntry & { image?: string };
 export type ScriptAssetType = '背景' | '立繪' | '道具';
 export type ScriptAsset = ScriptEntry & { kind?: ScriptAssetType; image?: string };
 export type ScriptEditorDraft = {
@@ -17,9 +24,10 @@ export type ScriptEditorDraft = {
   playerMax: string;
   cover: string;
   chapters: ScriptEntry[];
-  scenes: ScriptEntry[];
-  npcs: ScriptEntry[];
+  scenes: ScriptScene[];
+  npcs: ScriptNpc[];
   assets: ScriptAsset[];
+  assetMigrationVersion?: 1;
 };
 type SavedScript = {
   id: string;
@@ -41,7 +49,7 @@ export function createScriptDraft(): ScriptEditorDraft {
     title: '', rule: 'CoC 7e', tags: '', category: '調查劇本', synopsis: '',
     durationMin: '', durationMax: '', playerMin: '3', playerMax: '6', cover: '',
     chapters: [{ id: crypto.randomUUID(), name: '第一章', notes: '' }],
-    scenes: [], npcs: [], assets: [],
+    scenes: [], npcs: [], assets: [], assetMigrationVersion: 1,
   };
 }
 
@@ -71,12 +79,65 @@ function parseDraft(value: unknown): ScriptEditorDraft {
     (asset.kind === undefined || ['背景', '立繪', '道具'].includes(asset.kind)))) {
     throw new Error('劇本素材資料格式不正確。');
   }
+  if (![...draft.scenes, ...draft.npcs].every((entry) =>
+    entry.image === undefined || typeof entry.image === 'string')) {
+    throw new Error('場景或 NPC 圖片資料格式不正確。');
+  }
+  if (draft.scenes.some((scene) => scene.actions !== undefined &&
+    (!Array.isArray(scene.actions) || !scene.actions.every((item: unknown) =>
+      isObject(item) && typeof item.id === 'string' && typeof item.action === 'string' &&
+      typeof item.content === 'string')))) {
+    throw new Error('PL 行動及對應內容的資料格式不正確。');
+  }
+  const scenes = [...draft.scenes];
+  const npcs = [...draft.npcs];
+  if (value.assetMigrationVersion !== 1) {
+    // 使用固定來源 ID，讀取舊資料時不重複匯入。
+    for (const asset of draft.assets) {
+      if (asset.kind === '背景' && !scenes.some((scene) => scene.id === `asset-scene-${asset.id}`)) {
+        scenes.push({ id: `asset-scene-${asset.id}`, name: asset.name, notes: asset.notes, image: asset.image });
+      }
+      if (asset.kind === '立繪' && !npcs.some((npc) => npc.id === `asset-npc-${asset.id}`)) {
+        npcs.push({ id: `asset-npc-${asset.id}`, name: asset.name, notes: asset.notes, image: asset.image });
+      }
+      if (!asset.kind || asset.kind === '道具') {
+        if (!scenes.some((scene) => scene.id === 'asset-imported-props')) {
+          scenes.push({ id: 'asset-imported-props', name: '舊道具資料', notes: '從舊版素材管理轉入的道具與調查細節。' });
+        }
+        if (!scenes.some((scene) => scene.id === `asset-prop-${asset.id}`)) {
+          scenes.push({ id: `asset-prop-${asset.id}`, parentId: 'asset-imported-props',
+            name: asset.name, notes: asset.notes, image: asset.image });
+        }
+      }
+    }
+  }
+  if (scenes.some((scene) => scene.parentId !== undefined && scene.parentId !== null &&
+    (typeof scene.parentId !== 'string' || scene.parentId === scene.id ||
+      !scenes.some((parent) => parent.id === scene.parentId && !parent.parentId)))) {
+    throw new Error('場景階層資料不正確，僅支援場景與調查處兩層。');
+  }
   return {
     ...draft,
+    scenes, npcs, assetMigrationVersion: 1,
     chapters: draft.chapters.length ? draft.chapters.map((chapter: ScriptEntry, index: number) =>
       chapter.name === `第 ${index + 1} 章` && index < 9
         ? { ...chapter, name: `第${'一二三四五六七八九'[index]}章` } : chapter) : empty.chapters,
   } as ScriptEditorDraft;
+}
+
+export function removeScriptScene(scenes: ScriptScene[], id: string): ScriptScene[] {
+  const removed = new Set([id]);
+  for (let index = 0; index < scenes.length; index += 1) {
+    let changed = false;
+    for (const scene of scenes) {
+      if (scene.parentId && removed.has(scene.parentId) && !removed.has(scene.id)) {
+        removed.add(scene.id);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return scenes.filter((scene) => !removed.has(scene.id));
 }
 
 function readSavedScripts(): SavedScript[] {
@@ -142,7 +203,8 @@ export function getScriptCards() {
     const card = {
       id: record.id, cover: record.id, coverUrl: draft.cover,
       title: draft.title || '未命名劇本', rule: draft.rule,
-      players: `${draft.playerMin}–${draft.playerMax}`, scenes: draft.scenes.length,
+      players: `${draft.playerMin}–${draft.playerMax}`,
+      scenes: draft.scenes.filter((scene) => !scene.parentId).length,
       tags: draft.tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean),
       status: record.status,
       updatedAt: record.updatedAt,
