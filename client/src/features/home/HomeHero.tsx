@@ -1,4 +1,6 @@
 import { Link } from 'react-router';
+import CreateRoomIcon from './CreateRoomIcon';
+import SearchGamesIcon from './SearchGamesIcon';
 import './HomeHero.css';
 
 const CREATE_ROOM_PATH = '/rooms/new';
@@ -24,9 +26,11 @@ export default function HomeHero() {
         <div className="home-hero__actions">
           {/* 要登入才能建立房間：#10 的登入檢查做好後，沒登入會被帶到登入頁 */}
           <Link className="home-hero__button home-hero__button--primary" to={CREATE_ROOM_PATH}>
+            <CreateRoomIcon />
             建立房間
           </Link>
           <Link className="home-hero__button home-hero__button--secondary" to={SEARCH_GAMES_PATH}>
+            <SearchGamesIcon />
             搜尋團務
           </Link>
         </div>
