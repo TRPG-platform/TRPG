@@ -123,6 +123,96 @@
   text-decoration: underline;
 }
 
+/* 密碼欄：眼睛放在輸入框裡的最右邊 */
+.login-form__password {
+  position: relative;
+}
+
+.login-form__password input {
+  box-sizing: border-box;
+  width: 100%;
+  padding-right: 3rem;
+}
+
+/* 密碼規則那句比較長，字縮小一點才放得下；真的放不下就顯示「…」 */
+.login-form__password input::placeholder {
+  font-size: 0.8125rem;
+}
+
+.login-form__password input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
+/* Edge 自己也有一顆眼睛，藏起來才不會變兩顆 */
+.login-form__password input::-ms-reveal {
+  display: none;
+}
+
+.login-form__eye {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.login-form__eye:hover {
+  color: var(--color-text-primary);
+}
+
+/* 驗證碼欄：「獲取驗證碼」放在輸入框裡的右邊 */
+.login-form__code {
+  position: relative;
+  display: flex;
+}
+
+.login-form__code input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding-right: 8.5rem;
+}
+
+.login-form__code-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-primary-light);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.login-form__code-button:hover:enabled {
+  text-decoration: underline;
+}
+
+.login-form__code-button:disabled {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+.login-form__code-notice {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .login-form__submit {
   margin-top: 0.5rem;
   padding: 0.625rem;
@@ -179,6 +269,27 @@
   color: var(--color-text-secondary);
 }
 
+/* 「此帳號未註冊」浮動提示：疊在密碼欄上，幾秒後自己消失，不擋點擊 */
+.login-form__field--with-toast {
+  position: relative;
+}
+
+.login-form__toast {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  margin: 0;
+  padding: 0.875rem 1.75rem;
+  border: 1px solid var(--color-primary-light);
+  border-radius: var(--radius-button);
+  background: var(--color-border);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
 /* 「立即註冊」「返回登入」是切換表單的按鈕，外觀跟文字連結一樣（#61） */
 .login-form__switch {
   padding: 0;
@@ -200,6 +311,6 @@
 /* 視窗太窄時，登入框排到標語下面 */
 @media (width <= 48rem) {
   .login-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
