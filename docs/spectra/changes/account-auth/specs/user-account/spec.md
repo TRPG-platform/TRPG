@@ -1,6 +1,6 @@
 ## Purpose
 
-User accounts identify who owns each script, character, and room. This capability covers registering, logging in and out, keeping the login across page reloads, renaming the display name, and deleting the account.
+User accounts identify who owns each script, character, and room. This capability covers registering, logging in and out, keeping the login across page reloads, and the account settings page: avatar, display name, password, and deleting the account.
 
 ## ADDED Requirements
 
@@ -66,16 +66,34 @@ The avatar in the top bar SHALL open a menu containing 帳號設定 and 登出. 
 
 ### Requirement: Account settings
 
-The account settings page SHALL let the user change the display name (same 1–20 character rule) and delete the account. Deleting SHALL require typing the account name to confirm, SHALL log the user out, and SHALL remove the user's characters and scripts; rooms where the user is GM SHALL be ended.
+The account settings page, opened from 帳號設定 in the avatar menu at /account, SHALL use the login page's card style and show three sections from top to bottom:
+
+1. 個人資料: the avatar and the display name. The user SHALL be able to upload a new avatar (JPG, PNG, or WebP, at most 5 MB) and change the display name (same 1–20 character rule).
+2. 帳號安全: the login email, shown read-only, and a change-password form with the current password, a new password (at least 8 characters), and its confirmation. A wrong current password SHALL be rejected with 目前密碼錯誤 without changing anything.
+3. 刪除帳號: kept apart at the bottom and marked as dangerous.
+
+The page SHALL NOT offer changing the email, linking Google or Discord, notification settings, or a donation history.
+
+Deleting the account SHALL require typing the user's login email to confirm, and SHALL log the user out. It SHALL remove the user's characters and scripts, end rooms where the user is GM, and remove the user from the members of every other room they joined, whether waiting or playing. Chat messages and dice rolls the user sent SHALL stay, shown with the sender name 已刪除的使用者 and no avatar. Copies other users made of the user's shared scripts SHALL stay, as SHALL donation records.
 
 #### Scenario: Rename
 
 - **WHEN** the user changes the display name from 翎 to 玲 and saves
 - **THEN** the top bar and the user's future chat messages show 玲
 
+#### Scenario: Change password with a wrong current password
+
+- **WHEN** the user types a wrong current password and two matching 8-character new passwords, then saves
+- **THEN** the page shows 目前密碼錯誤 and the password is not changed
+
 #### Scenario: Delete requires confirmation
 
-- **WHEN** the user clicks 刪除帳號 but types a different account name in the confirmation box
+- **WHEN** the user clicks 刪除帳號 but types a different email in the confirmation box
 - **THEN** the delete button stays disabled and nothing is deleted
+
+#### Scenario: Messages after deleting the account
+
+- **WHEN** a player who sent messages in a room deletes their account
+- **THEN** the other members still see those messages, with the sender shown as 已刪除的使用者, and the player is no longer in the room's member list
 
 

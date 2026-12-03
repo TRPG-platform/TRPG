@@ -20,7 +20,8 @@
 
 **Goals:**
 
-- 帳號密碼註冊、登入、登出、修改名稱、刪除帳號。
+- 帳號密碼註冊、登入、登出。
+- 帳號設定：上傳頭像、修改名稱、修改密碼、刪除帳號。
 - 登入狀態 7 天內有效。
 
 **Non-Goals:**
@@ -44,7 +45,7 @@
 ## Implementation Contract
 
 - **行為**：TV-4 登入頁可登入；點「立即註冊」切換為註冊表單；頭像選單有帳號設定與登出。
-- **API**：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`（未登入回 401）、`PATCH /api/users/me`（改名稱）、`DELETE /api/users/me`。
+- **API**：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`（未登入回 401）、`PATCH /api/users/me`（改名稱）、`PUT /api/users/me/avatar`（上傳頭像）、`PUT /api/users/me/password`（改密碼，目前密碼錯誤回 400）、`DELETE /api/users/me`。
 - **失敗模式**：輸入錯誤回 400 並附欄位名稱與錯誤訊息；帳密錯誤一律回 401「帳號或密碼錯誤」；帳號重複回 409。
 - **驗收**：規格中的每個情境手動走一次；後端對註冊規則表寫單元測試。
 - **範圍內**：上述 API、登入／註冊頁、頭像選單、帳號設定頁、路由守衛改接真實登入。
@@ -52,11 +53,12 @@
 
 ## Risks / Trade-offs
 
-- [刪除帳號連帶刪資料，誤刪無法復原] → 要求輸入帳號名稱確認。
+- [刪除帳號連帶刪資料，誤刪無法復原] → 要求輸入登入用的 Email 確認（登入改用 Email 見 #74）。
+- [刪除帳號後，聊天與擲骰紀錄仍指向這個使用者] → 訊息保留，發送者顯示「已刪除的使用者」；使用者資料列可以改成匿名化保留，或讓訊息的發送者欄位可為空，資料庫定案時一起決定。
 - [後端 12/16 才上完] → 12/16 前前端用 project-foundation 的 mock 資料來源做畫面。
 
 ## Open Questions
 
-無。2026-11-21 已決定：帳號設定放在右上角頭像選單，導覽列不放「設定」。
+無。2026-11-21 已決定：帳號設定放在右上角頭像選單，導覽列不放「設定」。2026-12-03 決定帳號設定頁的內容：個人資料（頭像、名稱）、帳號安全（Email 只顯示、改密碼）、刪除帳號三區；不做修改 Email、綁定 Google／Discord、通知設定、贊助紀錄。
 
 
