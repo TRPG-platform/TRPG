@@ -1,0 +1,48 @@
+import { useId, useSyncExternalStore } from 'react';
+import {
+  isSystemMotionReduced,
+  setReduceMotionSetting,
+  useReduceMotionSetting,
+} from '../../data/motionPreference';
+
+const SYSTEM_QUERY = '(prefers-reduced-motion: reduce)';
+
+/** 系統的「減少動態效果」設定改了，畫面上的說明也跟著變。 */
+function subscribeSystem(listener: () => void) {
+  const query = window.matchMedia(SYSTEM_QUERY);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+}
+
+/** 偏好設定：減少動畫（只套用在這台瀏覽器）。 */
+export default function PreferencesSection() {
+  const headingId = useId();
+  const descriptionId = useId();
+  const isOn = useReduceMotionSetting();
+  const isSystemOn = useSyncExternalStore(subscribeSystem, isSystemMotionReduced);
+
+  return (
+    <section className="account__card" aria-labelledby={headingId}>
+      <h2 id={headingId}>偏好設定</h2>
+
+      <label className="account__switch-row">
+        <span>
+          <span className="account__label">減少動畫</span>
+          <span id={descriptionId} className="account__hint account__hint--block">
+            {isSystemOn
+              ? '你的系統已開啟「減少動態效果」，網站的動畫已經省略。'
+              : '省略翻頁、噴金幣等畫面動畫。只套用在這台裝置的瀏覽器。'}
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="account__switch"
+          checked={isOn}
+          aria-describedby={descriptionId}
+          onChange={(event) => setReduceMotionSetting(event.target.checked)}
+        />
+      </label>
+    </section>
+  );
+}

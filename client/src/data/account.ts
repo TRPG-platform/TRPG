@@ -13,6 +13,15 @@ export interface MyAccount {
   createdAt: string;
 }
 
+/** 登入中的一台裝置（帳號安全的「登入中的裝置」）。 */
+export interface AccountSession {
+  id: string;
+  /** 瀏覽器與系統，例如「Safari · iPhone」。 */
+  device: string;
+  lastSeenAt: string;
+  isCurrent: boolean;
+}
+
 /** 刪除帳號時會受影響的房間：擔任 GM 的會結束，以玩家加入的會被移出。 */
 export interface AccountRoom {
   id: string;
@@ -42,6 +51,25 @@ const INITIAL_MOCK_ACCOUNT: MyAccount = {
 };
 
 let mockAccount: MyAccount = { ...INITIAL_MOCK_ACCOUNT };
+
+/** 假資料：登入中的裝置，第一台是目前這台。 */
+const INITIAL_MOCK_SESSIONS: AccountSession[] = [
+  { id: 'session-current', device: 'Chrome · Windows', lastSeenAt: '', isCurrent: true },
+  {
+    id: 'session-iphone',
+    device: 'Safari · iPhone',
+    lastSeenAt: '2026-12-03T13:40:00Z',
+    isCurrent: false,
+  },
+  {
+    id: 'session-mac',
+    device: 'Chrome · macOS',
+    lastSeenAt: '2026-11-28T02:15:00Z',
+    isCurrent: false,
+  },
+];
+
+let mockSessions: AccountSession[] = structuredClone(INITIAL_MOCK_SESSIONS);
 
 /** 假資料：目前使用者在等待中或跑團中的房間。 */
 const MOCK_ACTIVE_ROOMS: AccountRoom[] = [
@@ -151,6 +179,8 @@ export async function listMyActiveRooms(signal?: AbortSignal): Promise<AccountRo
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   if (dataSource === 'mock') {
     if (currentPassword !== MOCK_CURRENT_PASSWORD) throw new AccountError('目前密碼錯誤');
+    // 和伺服器一樣：改密碼後只留目前這台
+    mockSessions = mockSessions.filter((session) => session.isCurrent);
     return;
   }
   await request<void>('/api/users/me/password', {
@@ -159,12 +189,37 @@ export async function changePassword(currentPassword: string, newPassword: strin
   });
 }
 
+/** 登入中的裝置，目前這台排第一，其他依最後使用時間由新到舊。 */
+export async function listMySessions(signal?: AbortSignal): Promise<AccountSession[]> {
+  if (dataSource === 'mock') return structuredClone(mockSessions);
+  return request<AccountSession[]>('/api/users/me/sessions', { signal });
+}
+
+/** 登出某一台裝置（不能是目前這台；登出自己請用頭像選單的「登出」）。 */
+export async function signOutSession(id: string): Promise<void> {
+  if (dataSource === 'mock') {
+    mockSessions = mockSessions.filter((session) => session.isCurrent || session.id !== id);
+    return;
+  }
+  await request<void>(`/api/users/me/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/** 登出目前這台以外的所有裝置。 */
+export async function signOutOtherSessions(): Promise<void> {
+  if (dataSource === 'mock') {
+    mockSessions = mockSessions.filter((session) => session.isCurrent);
+    return;
+  }
+  await request<void>('/api/users/me/sessions?others=true', { method: 'DELETE' });
+}
+
 /** 刪除帳號。伺服器會連帶處理角色卡、劇本、房間與訊息（見 user-account 規格）。 */
 export async function deleteMyAccount(): Promise<void> {
   if (dataSource === 'mock') {
     // 假登入不分帳號，下次「登入」時回到初始的假使用者
     if (mockAccount.avatarUrl) URL.revokeObjectURL(mockAccount.avatarUrl);
     mockAccount = { ...INITIAL_MOCK_ACCOUNT };
+    mockSessions = structuredClone(INITIAL_MOCK_SESSIONS);
     setCurrent(mockAccount);
     return;
   }

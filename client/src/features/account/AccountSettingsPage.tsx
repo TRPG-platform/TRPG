@@ -3,12 +3,13 @@ import TopNav from '../../components/TopNav';
 import { loadMyAccount, useMyAccount } from '../../data/account';
 import DeleteAccountSection from './DeleteAccountSection';
 import SecuritySection from './SecuritySection';
+import PreferencesSection from './PreferencesSection';
 import ProfileSection from './ProfileSection';
 import './AccountSettingsPage.css';
 
 /**
  * 帳號設定頁（account-auth「Account settings」，#105）。
- * 沿用登入頁的卡片樣式，由上到下：個人資料、帳號安全、刪除帳號。
+ * 沿用登入頁的卡片樣式，四個區塊排成兩欄兩排：個人資料、帳號安全、偏好設定、刪除帳號。
  */
 export default function AccountSettingsPage() {
   const account = useMyAccount();
@@ -32,10 +33,11 @@ export default function AccountSettingsPage() {
       <main className="account__layout">
         <h1>帳號設定</h1>
         {account ? (
-          // 一個畫面放得下：上排個人資料、帳號安全並排，下排刪除帳號橫跨整排；窄螢幕改成一欄
+          // 一個畫面放得下：上排個人資料、帳號安全，下排偏好設定、刪除帳號；窄螢幕改成一欄
           <div className="account__grid">
             <ProfileSection account={account} />
             <SecuritySection email={account.email} />
+            <PreferencesSection />
             <DeleteAccountSection email={account.email} />
           </div>
         ) : (

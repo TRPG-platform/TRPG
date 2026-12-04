@@ -32,18 +32,6 @@
   gap: 20px;
 }
 
-/* 刪除帳號：橫跨兩欄，說明在左、按鈕在右 */
-.account__card--wide {
-  grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 24px;
-}
-
-.account__card--wide h2 {
-  margin-bottom: 6px;
-}
-
 .account__card {
   display: grid;
   align-content: start;
@@ -68,11 +56,6 @@
 @media (max-width: 760px) {
   .account__grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .account__card--wide {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: start;
   }
 }
 
@@ -363,4 +346,90 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 4px;
+}
+
+/* ===== 2026-12-04：登入中的裝置、偏好設定 ===== */
+
+/* 一列設定：左邊名稱與說明，右邊按鈕或開關 */
+.account__setting-row,
+.account__switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.account__switch-row {
+  cursor: pointer;
+}
+
+.account__hint--block {
+  display: block;
+  margin-top: 4px;
+}
+
+/* 開關：用原生 checkbox（role=switch），只改外觀 */
+.account__switch {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 24px;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg-page);
+  cursor: pointer;
+  appearance: none;
+  transition: background-color 0.15s;
+}
+
+.account__switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  transition: transform 0.15s;
+}
+
+.account__switch:checked {
+  border-color: var(--color-primary-button);
+  background: var(--color-primary-button);
+}
+
+.account__switch:checked::before {
+  background: var(--color-text-primary);
+  transform: translateX(20px);
+}
+
+.account__switch:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+/* 登入中的裝置清單（DevicesDialog） */
+.account__devices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account__device {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-page);
+}
+
+.account__device-name {
+  margin: 0 0 2px;
+  font-weight: 700;
 }

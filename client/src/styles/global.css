@@ -25,3 +25,19 @@ h6 {
   font-family: var(--font-heading);
   font-weight: 700;
 }
+
+/*
+ * 「減少動畫」偏好（帳號設定頁，#105）：開啟時 <html> 會有 data-reduce-motion，
+ * 所有 CSS 動畫和轉場瞬間結束，效果和系統的「減少動態效果」相同。
+ * 留 1ms 而不是 0，animationend 事件才會照常觸發（例如翻頁結束後拿掉紙張）。
+ */
+html[data-reduce-motion] *,
+html[data-reduce-motion] *::before,
+html[data-reduce-motion] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
