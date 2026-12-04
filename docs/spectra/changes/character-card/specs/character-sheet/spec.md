@@ -88,6 +88,25 @@ When the user tries to leave the editor without saving — by the 調查員 tab,
 - **WHEN** the user creates a character, then clicks 首頁 in the navigation bar and chooses 確定離開
 - **THEN** the new character is deleted and the home page opens
 
+### Requirement: Export a character
+
+While an existing character is open in the editor, a 匯出角色卡 button next to 刪除調查員 SHALL download the character as one JSON file named after the character, for example 斯卓貝瑞.json. The file SHALL contain a format name takoyaki-character, a format version, the export time, the rule system, the name, occupation, tags, every field of every tab, and the portrait embedded in the file, so that it can be kept or imported later without the server. It SHALL NOT contain the character's id or owner. The file SHALL hold the last saved version: when there are unsaved edits, the page SHALL say 已匯出上次儲存的內容，尚未儲存的修改不包含在內. A character created but not yet confirmed with 確定新增 SHALL NOT be exportable. Importing such a file is a separate change.
+
+#### Scenario: Export a saved character
+
+- **WHEN** the user opens 斯卓貝瑞 and clicks 匯出角色卡
+- **THEN** a file 斯卓貝瑞.json is downloaded with format takoyaki-character, the character's fields, and its portrait
+
+#### Scenario: Export with unsaved edits
+
+- **WHEN** the user changes the occupation of 斯卓貝瑞 without clicking 確定修改, then clicks 匯出角色卡
+- **THEN** the downloaded file has the saved occupation, and the page says the unsaved edits are not included
+
+#### Scenario: New character cannot be exported yet
+
+- **WHEN** the user creates a character and has not clicked 確定新增
+- **THEN** the 匯出角色卡 button is not shown
+
 ### Requirement: Delete a character
 
 The user SHALL be able to delete their own character after confirming. A character currently selected in a room that is waiting or playing SHALL NOT be deletable, and the page SHALL show 這個角色正在房間中使用，無法刪除.

@@ -25,6 +25,7 @@
 
 - 8 個分頁完整編輯、伺服器端計算所有衍生數值、按確定才存檔並在離開前確認。
 - 提供唯讀摘要給其他功能。
+- 匯出角色卡成一個 JSON 檔（#108）；匯入另開規格。
 
 **Non-Goals:**
 
@@ -98,3 +99,27 @@ percentile-rules 的計算（困難／極限值、HP／MP／SAN 上限、體格�
 2026-11-28 已決定：調查員總覽改為每頁 6 張拍立得（3 欄 × 2 列），先排左頁再排右頁，兩頁都滿才翻頁；名字寫在照片下方的本子上。
 
 
+
+### 匯出檔格式（#108）
+
+匯出在瀏覽器完成，不經過伺服器：拿已存檔的角色卡組成 JSON 下載。檔名用角色名稱，Windows 不允許的字元換成底線。
+
+```json
+{
+  "format": "takoyaki-character",
+  "version": 1,
+  "exportedAt": "2026-12-04T10:00:00.000Z",
+  "character": {
+    "name": "斯卓貝瑞",
+    "occupation": "考古學家",
+    "ruleSystem": "CoC 7e",
+    "tags": [],
+    "ruleData": {},
+    "portrait": "data:image/jpeg;base64,…"
+  }
+}
+```
+
+- 不放 `id`、`ownerId`、`updatedAt`：匯入時會建立新角色，屬於匯入的人。
+- 肖像直接嵌成 data URL，檔案單獨保存也看得到；讀不到肖像時填 `null`。
+- `version` 給之後的匯入判斷格式；`ruleData` 有改版時，匯入端依「角色卡資料版本」的遷移程序處理。
