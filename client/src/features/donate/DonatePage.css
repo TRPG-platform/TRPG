@@ -1,0 +1,226 @@
+/* 贊助頁：版面沿用加入房間頁的置中面板，只用 tokens.css 的設計變數。 */
+
+.donate button,
+.donate input {
+  color: inherit;
+  font: inherit;
+}
+
+.donate__layout {
+  min-height: calc(100vh - 48px);
+  padding: clamp(56px, 14vh, 120px) 20px 56px;
+  text-align: center;
+}
+
+.donate__layout h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.donate__layout > p {
+  margin: 8px 0 32px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+/* 選擇金額的框：左邊是金額與付款按鈕，右邊是小豬撲滿；窄螢幕時小豬移到框內上方 */
+.donate__panel {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 32px;
+  width: min(100%, 880px);
+  margin: auto;
+  padding: 36px 28px;
+  background: var(--color-bg-panel-raised);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-card);
+}
+
+.donate__form {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+
+.donate__piggy {
+  position: relative;
+  width: clamp(200px, 22vw, 280px);
+}
+
+.donate__piggy-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: none;
+  cursor: pointer;
+}
+
+.donate__piggy-button img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.donate__piggy-button:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+/* ===== 裝滿時噴金幣（CoinBurst） ===== */
+
+/* 金幣從投幣孔（圖片上緣中間）噴出，可以飛出框外，不擋點擊 */
+.coin-burst {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.coin-burst__coin {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  width: 22px;
+  height: 22px;
+  /* tokens 沒有濃金色，用強調金和強調橘混出來；邊緣再混一點深色當作金幣厚度 */
+  border: 2px solid color-mix(in srgb, var(--color-accent-orange) 60%, var(--color-bg-page));
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--color-accent-gold) 0 10%,
+    color-mix(in srgb, var(--color-accent-orange) 60%, var(--color-accent-gold)) 35% 65%,
+    color-mix(in srgb, var(--color-accent-orange) 75%, var(--color-bg-page)) 100%
+  );
+  opacity: 0;
+  animation-name: coin-burst-fly;
+  animation-fill-mode: both;
+}
+
+/* 先減速往上衝到最高點，再加速落下，看起來像拋物線 */
+@keyframes coin-burst-fly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.5) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+
+  40% {
+    opacity: 1;
+    transform: translate(calc(var(--coin-x) * 0.45), var(--coin-peak)) scale(1)
+      rotate(calc(var(--coin-spin) * 0.4));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--coin-x), var(--coin-fall)) scale(0.9) rotate(var(--coin-spin));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coin-burst {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .donate__panel {
+    grid-template-columns: auto;
+    width: min(100%, 563px);
+  }
+
+  .donate__piggy {
+    order: -1;
+    justify-self: center;
+    width: min(50vw, 200px);
+  }
+}
+
+.donate__panel h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.donate__amounts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.donate__amount {
+  min-width: 104px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-page);
+  cursor: pointer;
+}
+
+.donate__amount:hover {
+  background: var(--color-bg-panel);
+}
+
+/* 選取的金額：金框金字（狀態同時由 aria-checked 提供給輔助科技） */
+.donate__amount[aria-checked='true'] {
+  border-color: var(--color-accent-gold);
+  color: var(--color-accent-gold);
+  font-weight: 700;
+}
+
+.donate__custom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 302px);
+  padding: 0 16px;
+  background: var(--color-bg-page);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-button);
+}
+
+.donate__custom input {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  border: 0;
+  background: transparent;
+}
+
+.donate__pay {
+  width: min(100%, 302px);
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-primary-button);
+  font-weight: 700;
+}
+
+.donate__pay:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.donate__amount:focus-visible,
+.donate__custom:focus-within,
+.donate__pay:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+.donate__note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-accent-gold);
+}
