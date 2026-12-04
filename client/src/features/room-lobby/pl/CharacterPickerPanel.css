@@ -69,6 +69,4 @@
   overflow-y: auto;
   border-radius: 4px;
   background: var(--color-bg-page);
-  scrollbar-color: var(--color-border) transparent;
-  scrollbar-width: thin;
 }

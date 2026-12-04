@@ -1,0 +1,87 @@
+.guide {
+  line-height: 1.7;
+}
+
+.guide__heading {
+  margin: 20px 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-accent-gold);
+  font-size: 17px;
+}
+
+.guide__heading:first-child {
+  margin-top: 0;
+}
+
+.guide__list {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.guide__list li + li {
+  margin-top: 4px;
+}
+
+.guide__paragraph {
+  margin: 8px 0 0;
+}
+
+.guide__updated {
+  margin: 20px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-align: right;
+}
+
+.guide__empty {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.guide__reset {
+  margin-right: auto;
+}
+
+.guide-edit {
+  display: flex;
+  flex-direction: column;
+}
+
+.guide-edit__label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.guide-edit__hint {
+  margin: 4px 0 8px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.guide-edit__text {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.guide-edit__text:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 1px;
+}
+
+.guide-edit__count {
+  margin: 4px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-align: right;
+}

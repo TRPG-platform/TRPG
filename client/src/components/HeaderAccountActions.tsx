@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { signOut } from '../auth/session';
 import './TopNav.css';
 
 export default function HeaderAccountActions() {
@@ -86,8 +87,10 @@ function AvatarMenu() {
             role="menuitem"
             className="top-nav__menu-item"
             onClick={() => {
-              // TODO(account-auth)：呼叫 POST /api/auth/logout 後回首頁。
+              // 和全站導覽列 TopNav 的登出相同：切成未登入再回首頁（#10）。
+              // TODO(account-auth)：先呼叫 POST /api/auth/logout。
               setOpen(false);
+              signOut();
               navigate('/');
             }}
           >

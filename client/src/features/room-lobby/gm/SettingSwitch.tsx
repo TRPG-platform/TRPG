@@ -11,11 +11,16 @@ interface SettingSwitchProps {
 
 export default function SettingSwitch({ label, isChecked, onChange }: SettingSwitchProps) {
   const labelId = useId();
+  // 括號部分（例如「（GM→指定玩家）」）另外包起來，窄欄時可以整段換到下一行
+  const bracketAt = label.indexOf('（');
+  const mainText = bracketAt > 0 ? label.slice(0, bracketAt) : label;
+  const bracketText = bracketAt > 0 ? label.slice(bracketAt) : '';
 
   return (
     <div className="setting-switch">
       <span id={labelId} className="setting-switch__label">
-        {label}
+        {mainText}
+        {bracketText && <span className="setting-switch__bracket">{bracketText}</span>}
       </span>
       <button
         type="button"

@@ -84,3 +84,134 @@
   color: var(--color-text-secondary);
   font-size: 13px;
 }
+
+/* ---- 試做：沒有劇本、點封面預覽、GM 選／換劇本 ---- */
+
+.script-info__cover--placeholder {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  border-color: var(--color-border);
+  background: var(--color-bg-deepest);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.script-info__choose {
+  padding: 10px 20px;
+  border: 1px solid var(--color-accent-gold);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-accent-gold);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.script-info__choose:hover {
+  background: var(--color-bg-panel-raised);
+}
+
+.script-info__title--empty {
+  color: var(--color-text-secondary);
+}
+
+.script-info__hint {
+  color: var(--color-text-secondary);
+}
+
+.script-info__cover-button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.script-info__title-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.script-info__title-button:hover {
+  text-decoration: underline;
+}
+
+/* 封面底部漸層條：右側並排兩顆小按鈕，不佔版面高度 */
+.script-info__cover-wrap {
+  position: relative;
+}
+
+.script-info__cover-bar {
+  position: absolute;
+  inset: auto 1px 1px;
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  padding: 22px 8px 8px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--color-bg-deepest) 85%, transparent)
+  );
+  pointer-events: none;
+}
+
+.script-info__pill {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-deepest) 70%, transparent);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.script-info__pill:hover:not(:disabled) {
+  border-color: var(--color-primary-light);
+  background: var(--color-primary);
+}
+
+.script-info__pill:disabled {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+/* GM 才看得到：換劇本的限制說明 */
+.script-info__lock-note {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.script-info__lock-note--locked {
+  color: var(--color-accent-gold);
+}
+
+.script-info__choose:focus-visible,
+.script-info__cover-button:focus-visible,
+.script-info__title-button:focus-visible,
+.script-info__pill:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
