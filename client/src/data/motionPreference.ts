@@ -3,8 +3,9 @@ import { useSyncExternalStore } from 'react';
 // 「減少動畫」偏好（帳號設定頁的偏好設定，#105）。
 // 只存在這台瀏覽器（localStorage），不跟著帳號存：同一個人在手機和電腦上的需求可能不同。
 //
-// 開啟時在 <html> 加上 data-reduce-motion，global.css 會讓所有 CSS 動畫瞬間結束。
-// 用 JS 做的動畫（例如 canvas）請改用 isMotionReduced() 判斷，不要只看 prefers-reduced-motion。
+// 只控制遊戲外的頁面（翻頁、噴金幣等）；遊戲畫面（.game-room）內另有自己的動畫開關，不看這個設定。
+// 開啟時在 <html> 加上 data-reduce-motion，global.css 會讓遊戲外的 CSS 動畫瞬間結束。
+// 遊戲外用 JS 做的動畫請改用 isMotionReduced() 判斷，不要只看 prefers-reduced-motion。
 
 const STORAGE_KEY = 'takoyaki.reduceMotion';
 const ATTRIBUTE = 'data-reduce-motion';
@@ -54,7 +55,7 @@ export function isSystemMotionReduced(): boolean {
   return window.matchMedia(SYSTEM_QUERY).matches;
 }
 
-/** 要不要省略動畫：系統設定或網站的「減少動畫」任一個開啟就省略。 */
+/** 遊戲外要不要省略動畫：系統設定或網站的「減少動畫」任一個開啟就省略。遊戲內不要用這個。 */
 export function isMotionReduced(): boolean {
   return isReducedBySetting || isSystemMotionReduced();
 }

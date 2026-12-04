@@ -30,8 +30,8 @@ export default function PreferencesSection() {
           <span className="account__label">減少動畫</span>
           <span id={descriptionId} className="account__hint account__hint--block">
             {isSystemOn
-              ? '你的系統已開啟「減少動態效果」，網站的動畫已經省略。'
-              : '省略翻頁、噴金幣等畫面動畫。只套用在這台裝置的瀏覽器。'}
+              ? '你的系統已開啟「減少動態效果」，遊戲外的動畫已經省略。'
+              : '省略翻頁、噴金幣等遊戲外的動畫，遊戲內請用遊戲畫面的開關。只套用在這台裝置的瀏覽器。'}
           </span>
         </span>
         <input
