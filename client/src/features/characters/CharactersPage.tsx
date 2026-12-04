@@ -249,7 +249,7 @@ export default function CharactersPage() {
   );
 
   /**
-   * 匯出 PDF（#108）：放上列印版角色卡、打開瀏覽器的列印視窗，使用者選「另存為 PDF」存檔。
+   * 匯出角色卡（#108，目前是 PDF）：放上列印版角色卡、打開瀏覽器的列印視窗，使用者選「另存為 PDF」存檔。
    * 印的是已存檔的版本，還沒按確定的修改不算，有的話提示使用者。
    */
   const exportPdf = () => {
@@ -387,7 +387,7 @@ export default function CharactersPage() {
             {/* 匯出已存檔的角色卡成 PDF（#108）；剛建立、還沒按「確定新增」的角色還不能匯出 */}
             {isEditing && !isCreating && (
               <button type="button" className="characters__button" onClick={exportPdf}>
-                匯出 PDF
+                匯出角色卡
               </button>
             )}
             {/* 刪除的是正在編輯的角色，總覽沒有選定角色，所以只在編輯分頁顯示 */}
@@ -486,7 +486,7 @@ export default function CharactersPage() {
           </ConfirmDialog>
         )}
       </main>
-      {/* 匯出 PDF 時才放上列印版角色卡（畫面上看不到，只在列印時出現） */}
+      {/* 匯出角色卡時才放上列印版角色卡（畫面上看不到，只在列印時出現） */}
       {printing && <CharacterPrintSheet character={printing} />}
     </div>
   );

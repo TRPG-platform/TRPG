@@ -39,7 +39,7 @@ function TextFields({
 
 /**
  * 列印版角色卡（character-sheet「Export a character」，#108）。
- * 畫面上看不到；按「匯出 PDF」時才放進 <body>，配合 CharacterPrintSheet.css 的 @media print，
+ * 畫面上看不到；按「匯出角色卡」時才放進 <body>，配合 CharacterPrintSheet.css 的 @media print，
  * 列印時只印這張，使用者在列印視窗選「另存為 PDF」就能存成 PDF。
  * 印的是已存檔的角色卡，衍生數值用共用的 deriveSheet 計算，和編輯器顯示的一樣。
  */
