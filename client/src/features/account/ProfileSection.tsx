@@ -4,11 +4,22 @@ import {
   AVATAR_TYPES,
   MAX_AVATAR_BYTES,
   type MyAccount,
+  removeAvatar,
   updateDisplayName,
   uploadAvatar,
 } from '../../data/account';
 
 const MAX_DISPLAY_NAME_LENGTH = 20;
+
+/** 用 Array.from 算字數，表情符號之類的字才不會被算成兩個（和註冊表單相同）。 */
+const countCharacters = (text: string) => Array.from(text.trim()).length;
+
+/** 「2026-11-21 加入」：用使用者所在時區的日期。 */
+function formatJoinDate(iso: string) {
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
 const MESSAGES = {
   avatar: '頭像需為 JPG、PNG 或 WebP，最大 5 MB',
@@ -46,12 +57,22 @@ export default function ProfileSection({ account }: { account: MyAccount }) {
     }
   }
 
+  async function clearAvatar() {
+    setStatus('');
+    setAvatarError('');
+    try {
+      await removeAvatar();
+      setStatus('已移除頭像');
+    } catch (error) {
+      setAvatarError(error instanceof Error ? error.message : '移除失敗，請再試一次。');
+    }
+  }
+
   async function saveName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus('');
     const trimmed = displayName.trim();
-    // 用 Array.from 算字數，表情符號之類的字才不會被算成兩個（和註冊表單相同）
-    const length = Array.from(trimmed).length;
+    const length = countCharacters(trimmed);
     if (length < 1 || length > MAX_DISPLAY_NAME_LENGTH) {
       setNameError(MESSAGES.displayName);
       return;
@@ -70,21 +91,32 @@ export default function ProfileSection({ account }: { account: MyAccount }) {
   }
 
   const isNameChanged = displayName.trim() !== account.displayName;
+  const nameLength = countCharacters(displayName);
 
   return (
     <section className="account__card" aria-labelledby={headingId}>
-      <h2 id={headingId}>個人資料</h2>
+      <div className="account__card-header">
+        <h2 id={headingId}>個人資料</h2>
+        <p className="account__hint">{formatJoinDate(account.createdAt)} 加入</p>
+      </div>
 
       <div className="account__avatar-row">
         <UserAvatar size={72} />
         <div className="account__avatar-actions">
-          <button
-            type="button"
-            className="account__secondary"
-            onClick={() => fileRef.current?.click()}
-          >
-            更換頭像
-          </button>
+          <div className="account__buttons">
+            <button
+              type="button"
+              className="account__secondary"
+              onClick={() => fileRef.current?.click()}
+            >
+              更換頭像
+            </button>
+            {account.avatarUrl && (
+              <button type="button" className="account__text-button" onClick={clearAvatar}>
+                移除頭像
+              </button>
+            )}
+          </div>
           <p className="account__hint">JPG、PNG 或 WebP，最大 5 MB</p>
           {avatarError && (
             <p className="account__error" role="alert">
@@ -104,13 +136,25 @@ export default function ProfileSection({ account }: { account: MyAccount }) {
 
       <form className="account__form" onSubmit={saveName} noValidate>
         <div className="account__field">
-          <label htmlFor="account-display-name">顯示名稱</label>
+          <div className="account__label-row">
+            <label htmlFor="account-display-name">顯示名稱</label>
+            <span
+              id="account-display-name-count"
+              className={`account__count${nameLength > MAX_DISPLAY_NAME_LENGTH ? ' account__count--over' : ''}`}
+            >
+              {nameLength} / {MAX_DISPLAY_NAME_LENGTH}
+            </span>
+          </div>
           <input
             id="account-display-name"
             value={displayName}
             autoComplete="nickname"
             aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? 'account-display-name-error' : undefined}
+            aria-describedby={
+              nameError
+                ? 'account-display-name-count account-display-name-error'
+                : 'account-display-name-count'
+            }
             onChange={(event) => {
               setDisplayName(event.target.value);
               setNameError('');

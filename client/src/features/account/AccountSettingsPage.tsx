@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import TopNav from '../../components/TopNav';
 import { loadMyAccount, useMyAccount } from '../../data/account';
 import DeleteAccountSection from './DeleteAccountSection';
-import PasswordSection from './PasswordSection';
+import SecuritySection from './SecuritySection';
 import ProfileSection from './ProfileSection';
 import './AccountSettingsPage.css';
 
@@ -34,7 +34,7 @@ export default function AccountSettingsPage() {
         {account ? (
           <>
             <ProfileSection account={account} />
-            <PasswordSection email={account.email} />
+            <SecuritySection email={account.email} />
             <DeleteAccountSection email={account.email} />
           </>
         ) : (

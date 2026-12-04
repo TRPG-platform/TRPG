@@ -9,6 +9,15 @@ export interface MyAccount {
   email: string;
   displayName: string;
   avatarUrl: string | null;
+  /** 帳號建立時間（ISO 8601），顯示成「2026-11-21 加入」。 */
+  createdAt: string;
+}
+
+/** 刪除帳號時會受影響的房間：擔任 GM 的會結束，以玩家加入的會被移出。 */
+export interface AccountRoom {
+  id: string;
+  title: string;
+  role: 'gm' | 'pl';
 }
 
 /** 頭像限制：JPG、PNG、WebP，最大 5 MB。 */
@@ -29,9 +38,16 @@ const INITIAL_MOCK_ACCOUNT: MyAccount = {
   email: 'player@takoyaki.tw',
   displayName: '翎',
   avatarUrl: null,
+  createdAt: '2026-11-21T08:00:00Z',
 };
 
 let mockAccount: MyAccount = { ...INITIAL_MOCK_ACCOUNT };
+
+/** 假資料：目前使用者在等待中或跑團中的房間。 */
+const MOCK_ACTIVE_ROOMS: AccountRoom[] = [
+  { id: 'A7F3K9', title: '夜行的圖書館', role: 'gm' },
+  { id: 'Q2M8T4', title: '雪夜列車', role: 'pl' },
+];
 
 // ===== 讓導覽列頭像、帳號設定頁共用同一份資料，改了會一起更新 =====
 
@@ -109,7 +125,29 @@ export async function uploadAvatar(file: File): Promise<MyAccount> {
   return account;
 }
 
-/** 修改密碼；目前密碼錯誤時丟出 AccountError「目前密碼錯誤」。 */
+/** 移除頭像，回到預設的人形圖示。 */
+export async function removeAvatar(): Promise<MyAccount> {
+  if (dataSource === 'mock') {
+    if (mockAccount.avatarUrl) URL.revokeObjectURL(mockAccount.avatarUrl);
+    mockAccount = { ...mockAccount, avatarUrl: null };
+    setCurrent(mockAccount);
+    return mockAccount;
+  }
+  const account = await request<MyAccount>('/api/users/me/avatar', { method: 'DELETE' });
+  setCurrent(account);
+  return account;
+}
+
+/** 等待中或跑團中、目前使用者擔任 GM 或以玩家加入的房間（刪除帳號彈窗用）。 */
+export async function listMyActiveRooms(signal?: AbortSignal): Promise<AccountRoom[]> {
+  if (dataSource === 'mock') return structuredClone(MOCK_ACTIVE_ROOMS);
+  return request<AccountRoom[]>('/api/users/me/rooms', { signal });
+}
+
+/**
+ * 修改密碼；目前密碼錯誤時丟出 AccountError「目前密碼錯誤」。
+ * 成功後伺服器會登出這個使用者在其他裝置的登入，目前這個裝置不受影響。
+ */
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   if (dataSource === 'mock') {
     if (currentPassword !== MOCK_CURRENT_PASSWORD) throw new AccountError('目前密碼錯誤');

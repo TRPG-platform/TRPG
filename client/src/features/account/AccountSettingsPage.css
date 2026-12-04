@@ -192,3 +192,122 @@
     align-items: flex-start;
   }
 }
+
+/* ===== 2026-12-04：按鈕＋彈窗、移除頭像、加入時間、名稱字數 ===== */
+
+.account__card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account__description {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+/* 單獨一顆的按鈕靠左，不要撐滿整張卡片 */
+.account__start {
+  justify-self: start;
+}
+
+.account__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.account__text-button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.account__text-button:hover {
+  color: var(--color-text-primary);
+}
+
+.account__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.account__count {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.account__count--over {
+  color: var(--color-danger);
+}
+
+.account__secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.account__text-button:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+/* PasswordInput 右邊有眼睛按鈕，輸入框右側要留位置（樣式來自 LoginPage.css） */
+.account__field .login-form__password input {
+  box-sizing: border-box;
+  width: 100%;
+  padding-right: 3rem;
+}
+
+.account__field .login-form__eye:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+/* ===== 彈窗（AccountDialog），外觀比照共用的 ConfirmDialog ===== */
+
+.account-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--color-bg-deepest) 70%, transparent);
+}
+
+.account-dialog {
+  display: grid;
+  gap: 16px;
+  width: min(480px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-panel);
+}
+
+.account-dialog__title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.account-dialog__title--danger {
+  color: var(--color-danger);
+}
+
+.account-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
