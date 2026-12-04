@@ -1,35 +1,18 @@
-import { useRef, useState, type ChangeEvent } from 'react';
-import { useBeforeUnload, useBlocker } from 'react-router';
+import { useEffect, useRef, useState, type ChangeEvent, type SetStateAction } from 'react';
+import { Link, useBeforeUnload, useBlocker, useLocation, useNavigate, useParams } from 'react-router';
+import {
+  createScriptDraft, getScriptDraft, getScriptTimes, saveScript, deleteScript,
+  type ScriptEditorDraft as Draft, type ScriptEntry as Entry,
+} from '../../data/scriptLibrary';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import TopNav from '../../components/TopNav';
+import ScriptSceneManager from './ScriptSceneManager';
+import ScriptNpcManager from './ScriptNpcManager';
 import './script-editor.css';
 
-const tabs = ['劇本文本', '場景設定', 'NPC 管理', '素材管理'] as const;
+const tabs = ['劇本文本', '場景設定', 'NPC 管理'] as const;
 type Tab = (typeof tabs)[number];
-type Entry = { id: string; name: string; notes: string };
-const ASSET_TYPES = ['背景', '立繪', '道具'] as const;
-type AssetType = (typeof ASSET_TYPES)[number];
-type Asset = Entry & { kind?: AssetType; image?: string };
-const ASSET_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-type Draft = {
-  title: string;
-  rule: string;
-  tags: string;
-  category: string;
-  synopsis: string;
-  durationMin: string;
-  durationMax: string;
-  playerMin: string;
-  playerMax: string;
-  cover: string;
-  chapters: Entry[];
-  scenes: Entry[];
-  npcs: Entry[];
-  assets: Asset[];
-};
-const draftKey = 'takoyaki.script-editor.draft';
-const publishedKey = 'takoyaki.script-editor.published';
 const CHAPTER_DIGITS = '零一二三四五六七八九';
 const CHAPTER_UNITS = ['', '十', '百', '千'];
 
@@ -52,38 +35,14 @@ function chapterName(number: number) {
 function newEntry(name: string): Entry {
   return { id: crypto.randomUUID(), name, notes: '' };
 }
-function loadDraft(): Draft {
-  const empty: Draft = {
-    title: '',
-    rule: 'CoC 7e',
-    tags: '',
-    category: '調查劇本',
-    synopsis: '',
-    durationMin: '',
-    durationMax: '',
-    playerMin: '3',
-    playerMax: '6',
-    cover: '',
-    chapters: [newEntry(chapterName(1))],
-    scenes: [],
-    npcs: [],
-    assets: [],
-  };
-  try {
-    const saved: Draft = { ...empty, ...JSON.parse(localStorage.getItem(draftKey) ?? '{}') };
-    return {
-      ...saved,
-      chapters: (saved.chapters.length ? saved.chapters : empty.chapters).map((chapter, index) =>
-        chapter.name === `第 ${index + 1} 章`
-          ? { ...chapter, name: chapterName(index + 1) }
-          : chapter,
-      ),
-    };
-  } catch {
-    return empty;
-  }
-}
 
+function formatScriptTime(iso: string) {
+  if (!iso || Number.isNaN(Date.parse(iso))) return '尚未記錄';
+  return new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(iso));
+}
 function validRange(min: string, max: string, limit: number) {
   const start = Number(min);
   const end = Number(max);
@@ -93,10 +52,45 @@ function validRange(min: string, max: string, limit: number) {
 }
 
 export function ScriptEditorPage() {
-  const [draft, setDraft] = useState(loadDraft);
+  const { scriptId } = useParams();
+  const location = useLocation();
+  return (
+    <div className="script-editor-page">
+      <ScriptEditorForm key={`${scriptId ?? 'new'}:${location.key}`} scriptId={scriptId} />
+    </div>
+  );
+}
+
+function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
+  const navigate = useNavigate();
+  const [id] = useState(() => scriptId ?? crypto.randomUUID());
+  const [initial] = useState(() => {
+    const now = new Date().toISOString();
+    try {
+      const draft = scriptId ? getScriptDraft(scriptId) : createScriptDraft();
+      const times = scriptId ? getScriptTimes(scriptId) : { createdAt: now, updatedAt: now };
+      return { draft, times, error: draft ? '' : '找不到這份劇本，請返回劇本庫重新選擇。' };
+    } catch {
+      return { draft: null, times: { createdAt: '', updatedAt: '' },
+        error: '無法讀取本機劇本資料，請保留瀏覽器資料並聯絡開發人員。' };
+    }
+  });
+  const [draft, setDraftValue] = useState(() => initial.draft ?? createScriptDraft());
+  const [times, setTimes] = useState(initial.times);
+  const [pendingPath, setPendingPath] = useState('');
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [savedDraft, setSavedDraft] = useState(() => JSON.stringify(draft));
-  const hasUnsavedChanges = JSON.stringify(draft) !== savedDraft;
+  const [pendingImages, setPendingImages] = useState(0);
+  const hasUnsavedChanges = JSON.stringify(draft) !== savedDraft || pendingImages > 0;
   const blocker = useBlocker(hasUnsavedChanges);
+
+  useEffect(() => {
+    // 等儲存成功且離頁保護已解除，才把新劇本網址換成固定 ID，避免誤跳出提醒。
+    if (pendingPath && !hasUnsavedChanges) {
+      void navigate(pendingPath, { replace: true });
+    }
+  }, [pendingPath, hasUnsavedChanges, navigate]);
 
   useBeforeUnload((event) => {
     if (!hasUnsavedChanges) return;
@@ -105,26 +99,24 @@ export function ScriptEditorPage() {
   });
   const [chapterId, setChapterId] = useState(() => draft.chapters[0].id);
   const [tab, setTab] = useState<Tab>('劇本文本');
-  const [assetType, setAssetType] = useState<AssetType>('背景');
-  const [isPlayerPreview, setIsPlayerPreview] = useState(false);
-  const [assetMessage, setAssetMessage] = useState('');
-  const assetInput = useRef<HTMLInputElement>(null);
   const [showTags, setShowTags] = useState(false);
   const [message, setMessage] = useState('');
   const text = useRef<HTMLTextAreaElement>(null);
-  const preview = useRef<HTMLDialogElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const chapter = draft.chapters.find((item) => item.id === chapterId) ?? draft.chapters[0];
-  const entryKey = tab === '場景設定' ? 'scenes' : 'npcs';
-  const assets = draft.assets.filter((asset) => (asset.kind ?? '道具') === assetType);
-  const canEditAssets = assetType !== '背景' || !isPlayerPreview;
+
+  function setDraft(update: SetStateAction<Draft>) {
+    const updatedAt = new Date().toISOString();
+    setDraftValue(update);
+    setTimes((current) => ({ ...current, updatedAt }));
+  }
 
   function setField<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
   function updateEntry(
-    key: 'chapters' | 'scenes' | 'npcs' | 'assets',
+    key: 'chapters',
     id: string,
     changes: Partial<Entry>,
   ) {
@@ -164,31 +156,15 @@ export function ScriptEditorPage() {
     reader.readAsDataURL(file);
   }
 
-  function uploadAsset(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file || !canEditAssets || assetType === '道具') return;
-    setAssetMessage('');
-    if (!ASSET_IMAGE_TYPES.includes(file.type) || file.size > 1024 * 1024) {
-      setAssetMessage('請選擇 1 MB 以下的 JPG、PNG 或 WebP 圖片。');
-      return;
-    }
-    const asset = { ...newEntry(file.name.replace(/\.[^.]+$/, '')), kind: assetType };
-    const reader = new FileReader();
-    reader.onload = () => {
-      const image = reader.result;
-      if (typeof image === 'string') {
-        setDraft((current) => ({
-          ...current,
-          assets: [...current.assets, { ...asset, image }],
-        }));
-      }
-    };
-    reader.onerror = () => setAssetMessage('讀取素材失敗，請重新選擇。');
-    reader.readAsDataURL(file);
+  function imageBusyChanged(change: number) {
+    setPendingImages((current) => Math.max(0, current + change));
   }
 
   function save(publish: boolean) {
+    if (pendingImages > 0) {
+      setMessage('圖片仍在儲存中，請稍候再儲存劇本。');
+      return;
+    }
     if (!draft.title.trim()) {
       setMessage('請輸入劇本標題。');
       return;
@@ -213,19 +189,53 @@ export function ScriptEditorPage() {
       return;
     }
     try {
-      localStorage.setItem(
-        publish ? publishedKey : draftKey,
-        JSON.stringify({ ...draft, updatedAt: new Date().toISOString() }),
-      );
+      saveScript(id, draft, publish, times);
       setSavedDraft(JSON.stringify(draft));
       setMessage(publish ? '已儲存發布預覽，僅留在本機。' : '已儲存草稿，可重新進入此頁繼續編輯。');
+      if (!scriptId) setPendingPath(`/scripts/${encodeURIComponent(id)}/edit`);
     } catch {
       setMessage('儲存失敗，請確認瀏覽器是否有可用空間。');
     }
   }
 
+  function removeScript() {
+    try {
+      if (scriptId) deleteScript(id);
+      setSavedDraft(JSON.stringify(draft));
+      setIsDeleteConfirmOpen(false);
+      setPendingPath('/scripts');
+    } catch {
+      setDeleteError('刪除失敗，劇本仍保留。請確認瀏覽器是否有可用空間。');
+    }
+  }
+
+  if (initial.error) {
+    return (
+      <>
+        <TopNav />
+        <main className="script-editor">
+          <p role="alert">{initial.error}</p>
+          <Link to="/scripts">返回劇本庫</Link>
+        </main>
+      </>
+    );
+  }
+
   return (
     <>
+      {isDeleteConfirmOpen && (
+        <ConfirmDialog
+          title={`刪除「${draft.title || '未命名劇本'}」？`}
+          confirmLabel="確定刪除"
+          onConfirm={removeScript}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+          error={deleteError}
+        >
+          {scriptId
+            ? '這份劇本及尚未儲存的變更將被刪除，無法復原。'
+            : '這份新劇本尚未儲存，刪除後將捨棄目前內容並返回劇本庫。'}
+        </ConfirmDialog>
+      )}
       {blocker.state === 'blocked' && (
         <ConfirmDialog
           title="確定離開劇本編輯頁？"
@@ -312,7 +322,8 @@ export function ScriptEditorPage() {
                 />
               </label>
             )}
-            <div className="script-editor__tabs" aria-label="編輯區域">
+            <div className="script-editor__section-header">
+              <div className="script-editor__tabs" aria-label="編輯區域">
               {tabs.map((item) => (
                 <button
                   key={item}
@@ -323,6 +334,11 @@ export function ScriptEditorPage() {
                   {item}
                 </button>
               ))}
+              </div>
+              <div className="script-editor__timestamps" aria-label="劇本時間紀錄（台灣時間）">
+                <span>建立時間：<time dateTime={times.createdAt || undefined}>{formatScriptTime(times.createdAt)}</time></span>
+                <span>最後編輯：<time dateTime={times.updatedAt || undefined}>{formatScriptTime(times.updatedAt)}</time></span>
+              </div>
             </div>
             <div className="script-editor__panel script-editor__workspace">
               {tab === '劇本文本' ? (
@@ -414,157 +430,22 @@ export function ScriptEditorPage() {
                     )}
                   </div>
                 </>
-              ) : tab === '素材管理' ? (
-                <section aria-label="素材管理" className="script-editor__assets">
-                  <div className="script-editor__asset-controls">
-                    <div role="group" aria-label="素材分類">
-                      {ASSET_TYPES.map((kind) => (
-                        <button
-                          key={kind}
-                          type="button"
-                          aria-pressed={kind === assetType}
-                          onClick={() => {
-                            setAssetType(kind);
-                            setAssetMessage('');
-                          }}
-                        >
-                          {kind}
-                        </button>
-                      ))}
-                    </div>
-                    <select
-                      aria-label="素材管理預覽身分"
-                      value={isPlayerPreview ? 'player' : 'gm'}
-                      onChange={(event) => setIsPlayerPreview(event.target.value === 'player')}
-                    >
-                      <option value="gm">GM 預覽</option>
-                      <option value="player">玩家預覽</option>
-                    </select>
-                  </div>
-                  {canEditAssets && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (assetType === '道具') {
-                          const asset = { ...newEntry(''), kind: assetType };
-                          setDraft((current) => ({
-                            ...current,
-                            assets: [...current.assets, asset],
-                          }));
-                        } else {
-                          assetInput.current?.click();
-                        }
-                      }}
-                    >
-                      ＋ {assetType === '道具' ? '新增道具' : `上傳${assetType}`}
-                    </button>
-                  )}
-                  <input
-                    ref={assetInput}
-                    hidden
-                    type="file"
-                    accept={ASSET_IMAGE_TYPES.join(',')}
-                    onChange={uploadAsset}
-                  />
-                  {assetType !== '道具' && (
-                    <p className="script-editor__asset-help">
-                      {assetType === '背景' && '背景由 GM 管理。'}
-                      {assetType === '立繪' && 'GM 和玩家都可上傳立繪。'}
-                      {canEditAssets && ' 支援 1 MB 以下的 JPG、PNG、WebP。'}
-                    </p>
-                  )}
-                  {assetMessage && <p role="status">{assetMessage}</p>}
-                  {assets.length === 0 && <p>目前沒有{assetType}。</p>}
-                  <div className="script-editor__asset-grid">
-                    {assets.map((asset) => (
-                      <div className="script-editor__panel script-editor__asset" key={asset.id}>
-                        {asset.image && (
-                          <img
-                            className={assetType === '立繪' ? 'script-editor__portrait' : undefined}
-                            src={asset.image}
-                            alt={asset.name || assetType}
-                          />
-                        )}
-                        {canEditAssets ? (
-                          <>
-                            <input
-                              aria-label={`${assetType}名稱`}
-                              placeholder={`輸入${assetType}名稱`}
-                              value={asset.name}
-                              onChange={(event) =>
-                                updateEntry('assets', asset.id, { name: event.target.value })
-                              }
-                            />
-                            {assetType === '道具' && (
-                              <textarea
-                                aria-label="道具說明"
-                                placeholder="用途或備註"
-                                value={asset.notes}
-                                onChange={(event) =>
-                                  updateEntry('assets', asset.id, { notes: event.target.value })
-                                }
-                              />
-                            )}
-                            <button
-                              type="button"
-                              aria-label={`移除${asset.name || assetType}`}
-                              onClick={() =>
-                                setDraft((current) => ({
-                                  ...current,
-                                  assets: current.assets.filter((item) => item.id !== asset.id),
-                                }))
-                              }
-                            >
-                              移除
-                            </button>
-                          </>
-                        ) : (
-                          <p>{asset.name || '未命名背景'}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
+              ) : tab === '場景設定' ? (
+                <ScriptSceneManager
+                  scenes={draft.scenes}
+                  onChange={(update) => setDraft((current) => ({
+                    ...current, scenes: update(current.scenes),
+                  }))}
+                  onBusyChange={imageBusyChanged}
+                />
               ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setField(entryKey, [...draft[entryKey], newEntry('')])}
-                  >
-                    ＋ 新增{tab === '場景設定' ? '場景' : ' NPC'}
-                  </button>
-                  {draft[entryKey].map((entry) => (
-                    <div className="script-editor__panel" key={entry.id}>
-                      <input
-                        aria-label="名稱"
-                        placeholder="輸入名稱"
-                        value={entry.name}
-                        onChange={(event) =>
-                          updateEntry(entryKey, entry.id, { name: event.target.value })
-                        }
-                      />
-                      <textarea
-                        aria-label="內容"
-                        placeholder="內容與備註"
-                        value={entry.notes}
-                        onChange={(event) =>
-                          updateEntry(entryKey, entry.id, { notes: event.target.value })
-                        }
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setField(
-                            entryKey,
-                            draft[entryKey].filter((item) => item.id !== entry.id),
-                          )
-                        }
-                      >
-                        移除
-                      </button>
-                    </div>
-                  ))}
-                </>
+                <ScriptNpcManager
+                  npcs={draft.npcs}
+                  onChange={(update) => setDraft((current) => ({
+                    ...current, npcs: update(current.npcs),
+                  }))}
+                  onBusyChange={imageBusyChanged}
+                />
               )}
             </div>
           </section>
@@ -678,35 +559,39 @@ export function ScriptEditorPage() {
           </aside>
           <footer className="script-editor__actions">
             <span role="status">{message}</span>
-            <button type="button" onClick={() => preview.current?.showModal()}>
-              預覽劇本
+            <button
+              type="button"
+              className="script-editor__delete"
+              disabled={pendingImages > 0}
+              aria-label="刪除劇本"
+              title="刪除劇本"
+              onClick={() => {
+                setDeleteError('');
+                setIsDeleteConfirmOpen(true);
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" />
+              </svg>
             </button>
-            <button type="button" onClick={() => save(false)}>
+            <button type="button" disabled={pendingImages > 0} onClick={() => save(false)}>
               儲存草稿
             </button>
-            <button className="script-editor__primary" type="button" onClick={() => save(true)}>
+            <button className="script-editor__primary" type="button" disabled={pendingImages > 0} onClick={() => save(true)}>
               發布劇本
             </button>
           </footer>
         </div>
-        <dialog ref={preview} className="script-editor__panel" aria-label="預覽劇本">
-          <form method="dialog">
-            <button>關閉預覽</button>
-          </form>
-          <p>此處以純文字顯示正文。</p>
-          <h2>{draft.title || '未命名劇本'}</h2>
-          {draft.cover && <img src={draft.cover} alt="劇本封面" />}
-          <p>
-            {draft.rule} · {draft.playerMin}–{draft.playerMax} 人
-          </p>
-          <p>{draft.synopsis}</p>
-          {draft.chapters.map((item) => (
-            <section key={item.id}>
-              <h3>{item.name}</h3>
-              <div className="script-editor__preview-text">{item.notes}</div>
-            </section>
-          ))}
-        </dialog>
       </main>
     </>
   );
