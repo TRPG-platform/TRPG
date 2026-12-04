@@ -24,6 +24,8 @@ import SkillsTab from './SkillsTab';
 import StatsTab from './StatsTab';
 import { BackgroundTab, EquipmentTab, RecordTab } from './StoryTabs';
 import CharacterPrintSheet from './CharacterPrintSheet';
+import ExportMenu, { type ExportFormat } from './ExportMenu';
+import { downloadCharacterXlsx } from './characterWorkbook';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import TopNav from '../../components/TopNav';
 import NotebookDice from '../room-lobby/pl/NotebookDice';
@@ -105,7 +107,7 @@ export default function CharactersPage() {
   const [creatingId, setCreatingId] = useState<string | null>(null);
   // 有沒有還沒按確定的修改。
   const [dirty, setDirty] = useState(false);
-  // 匯出 PDF 後的提示（#108），編輯或換角色時清掉。
+  // 匯出後的提示（#108），編輯或換角色時清掉。
   const [exportMessage, setExportMessage] = useState('');
   // 正在列印（匯出 PDF）的角色卡：已存檔的版本，列印視窗關掉後清掉。
   const [printing, setPrinting] = useState<Character | null>(null);
@@ -249,17 +251,21 @@ export default function CharactersPage() {
   );
 
   /**
-   * 匯出角色卡（#108，目前是 PDF）：放上列印版角色卡、打開瀏覽器的列印視窗，使用者選「另存為 PDF」存檔。
-   * 印的是已存檔的版本，還沒按確定的修改不算，有的話提示使用者。
+   * 匯出角色卡（#108）：選 PDF 或 Excel。
+   * - PDF：放上列印版角色卡、打開瀏覽器的列印視窗，使用者選「另存為 PDF」存檔。
+   * - Excel：直接下載 .xlsx 檔。
+   * 匯出的是已存檔的版本，還沒按確定的修改不算，有的話提示使用者。
    */
-  const exportPdf = () => {
+  const exportCharacter = (format: ExportFormat) => {
     const saved = characters?.find((item) => item.id === draft?.id);
     if (!saved) return;
-    setExportMessage(
-      dirty
-        ? '匯出的是上次儲存的內容，尚未儲存的修改不包含在內'
-        : '在列印視窗選「另存為 PDF」即可存檔',
-    );
+    if (dirty) setExportMessage('匯出的是上次儲存的內容，尚未儲存的修改不包含在內');
+    if (format === 'xlsx') {
+      if (!dirty) setExportMessage('已下載 Excel 檔');
+      downloadCharacterXlsx(saved);
+      return;
+    }
+    if (!dirty) setExportMessage('在列印視窗選「另存為 PDF」即可存檔');
     setPrinting(saved);
   };
 
@@ -384,12 +390,8 @@ export default function CharactersPage() {
                 新增調查員
               </button>
             )}
-            {/* 匯出已存檔的角色卡成 PDF（#108）；剛建立、還沒按「確定新增」的角色還不能匯出 */}
-            {isEditing && !isCreating && (
-              <button type="button" className="characters__button" onClick={exportPdf}>
-                匯出角色卡
-              </button>
-            )}
+            {/* 匯出已存檔的角色卡成 PDF 或 Excel（#108）；剛建立、還沒按「確定新增」的角色還不能匯出 */}
+            {isEditing && !isCreating && <ExportMenu onExport={exportCharacter} />}
             {/* 刪除的是正在編輯的角色，總覽沒有選定角色，所以只在編輯分頁顯示 */}
             {isEditing && (
               <button
