@@ -10,26 +10,70 @@
   font: inherit;
 }
 
+/* 整頁放進一個畫面：左邊個人資料，右邊帳號安全和刪除帳號上下排 */
 .account__layout {
   display: grid;
+  align-content: start;
   gap: 20px;
-  width: min(100% - 40px, 560px);
+  width: min(100% - 40px, 960px);
   margin: 0 auto;
-  padding: 40px 0 64px;
+  padding: 32px 0;
 }
 
 .account__layout h1 {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: clamp(26px, 3vw, 32px);
+  font-size: clamp(24px, 2.5vw, 30px);
+}
+
+.account__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+/* 刪除帳號：橫跨兩欄，說明在左、按鈕在右 */
+.account__card--wide {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.account__card--wide h2 {
+  margin-bottom: 6px;
 }
 
 .account__card {
   display: grid;
+  align-content: start;
   gap: 16px;
-  padding: 28px 32px;
+  padding: 24px 28px;
   border-radius: var(--radius-card);
   background: var(--color-bg-panel-raised);
+}
+
+/* 輸入框和按鈕排同一列 */
+.account__input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.account__input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 窄螢幕：改成一欄，由上到下 */
+@media (max-width: 760px) {
+  .account__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account__card--wide {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
 }
 
 .account__card h2 {
@@ -42,9 +86,8 @@
   font-size: 15px;
 }
 
-/* 刪除帳號：和上面的區塊分開，紅框警示 */
+/* 刪除帳號：紅框警示，和其他區塊分開 */
 .account__card--danger {
-  margin-top: 16px;
   border: 1px solid var(--color-danger);
 }
 
@@ -182,14 +225,24 @@
   outline-offset: 2px;
 }
 
+/* 手機：縮小間距，頭像和按鈕仍排同一列，盡量一個畫面放得下 */
 @media (max-width: 520px) {
+  .account__layout {
+    gap: 14px;
+    padding: 20px 0;
+  }
+
+  .account__grid {
+    gap: 14px;
+  }
+
   .account__card {
-    padding: 24px 20px;
+    gap: 12px;
+    padding: 18px 18px;
   }
 
   .account__avatar-row {
-    flex-direction: column;
-    align-items: flex-start;
+    gap: 14px;
   }
 }
 

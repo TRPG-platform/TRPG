@@ -145,31 +145,38 @@ export default function ProfileSection({ account }: { account: MyAccount }) {
               {nameLength} / {MAX_DISPLAY_NAME_LENGTH}
             </span>
           </div>
-          <input
-            id="account-display-name"
-            value={displayName}
-            autoComplete="nickname"
-            aria-invalid={nameError ? true : undefined}
-            aria-describedby={
-              nameError
-                ? 'account-display-name-count account-display-name-error'
-                : 'account-display-name-count'
-            }
-            onChange={(event) => {
-              setDisplayName(event.target.value);
-              setNameError('');
-              setStatus('');
-            }}
-          />
+          {/* 輸入框和儲存按鈕排同一列，整頁才放得進一個畫面 */}
+          <div className="account__input-row">
+            <input
+              id="account-display-name"
+              value={displayName}
+              autoComplete="nickname"
+              aria-invalid={nameError ? true : undefined}
+              aria-describedby={
+                nameError
+                  ? 'account-display-name-count account-display-name-error'
+                  : 'account-display-name-count'
+              }
+              onChange={(event) => {
+                setDisplayName(event.target.value);
+                setNameError('');
+                setStatus('');
+              }}
+            />
+            <button
+              type="submit"
+              className="account__primary"
+              disabled={!isNameChanged || isSaving}
+            >
+              {isSaving ? '儲存中…' : '儲存'}
+            </button>
+          </div>
           {nameError && (
             <p id="account-display-name-error" className="account__error">
               {nameError}
             </p>
           )}
         </div>
-        <button type="submit" className="account__primary" disabled={!isNameChanged || isSaving}>
-          {isSaving ? '儲存中…' : '儲存名稱'}
-        </button>
       </form>
 
       <p className="account__status" role="status">

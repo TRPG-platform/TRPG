@@ -32,11 +32,12 @@ export default function AccountSettingsPage() {
       <main className="account__layout">
         <h1>帳號設定</h1>
         {account ? (
-          <>
+          // 一個畫面放得下：上排個人資料、帳號安全並排，下排刪除帳號橫跨整排；窄螢幕改成一欄
+          <div className="account__grid">
             <ProfileSection account={account} />
             <SecuritySection email={account.email} />
             <DeleteAccountSection email={account.email} />
-          </>
+          </div>
         ) : (
           <p role="status" className="account__status">
             {loadError || '讀取中…'}
