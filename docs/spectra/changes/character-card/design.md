@@ -25,7 +25,7 @@
 
 - 8 個分頁完整編輯、伺服器端計算所有衍生數值、按確定才存檔並在離開前確認。
 - 提供唯讀摘要給其他功能。
-- 匯出角色卡成一個 JSON 檔（#108）；匯入另開規格。
+- 匯出角色卡成 PDF（#108）；匯入用的檔案格式另開規格。
 
 **Non-Goals:**
 
@@ -99,27 +99,12 @@ percentile-rules 的計算（困難／極限值、HP／MP／SAN 上限、體格�
 2026-11-28 已決定：調查員總覽改為每頁 6 張拍立得（3 欄 × 2 列），先排左頁再排右頁，兩頁都滿才翻頁；名字寫在照片下方的本子上。
 
 
+### 匯出 PDF 用瀏覽器列印（#108）
 
-### 匯出檔格式（#108）
+「匯出 PDF」不產生 PDF 檔，而是放上一張列印版角色卡、打開瀏覽器的列印視窗，使用者選「另存為 PDF」存檔，也可以直接印成紙本。
 
-匯出在瀏覽器完成，不經過伺服器：拿已存檔的角色卡組成 JSON 下載。檔名用角色名稱，Windows 不允許的字元換成底線。
-
-```json
-{
-  "format": "takoyaki-character",
-  "version": 1,
-  "exportedAt": "2026-12-04T10:00:00.000Z",
-  "character": {
-    "name": "斯卓貝瑞",
-    "occupation": "考古學家",
-    "ruleSystem": "CoC 7e",
-    "tags": [],
-    "ruleData": {},
-    "portrait": "data:image/jpeg;base64,…"
-  }
-}
-```
-
-- 不放 `id`、`ownerId`、`updatedAt`：匯入時會建立新角色，屬於匯入的人。
-- 肖像直接嵌成 data URL，檔案單獨保存也看得到；讀不到肖像時填 `null`。
-- `version` 給之後的匯入判斷格式；`ruleData` 有改版時，匯入端依「角色卡資料版本」的遷移程序處理。
+- 不用新增套件：直接產生 PDF 要用 jsPDF 之類的套件，依 AGENTS.md 要先在 DC 提出；瀏覽器內建的列印就能存成 PDF，中文字型也不用另外處理。
+- 列印版角色卡（`CharacterPrintSheet`）平常不顯示，按下按鈕時才用 portal 放進 `<body>`；`@media print` 只印這張，其他畫面全部藏起來，所以列印時頁面看起來不變。
+- 紙本要白底黑字，但 tokens.css 只有深色主題的顏色，所以列印版用 CSS 系統顏色 `Canvas`、`CanvasText`、`GrayText` 加上 `color-scheme: light`，不寫死色碼。
+- PDF 預設檔名取自網頁標題，列印時暫時把 `document.title` 改成角色名稱，列印視窗關閉（`afterprint`）後改回來。
+- 印的是已存檔的角色卡，衍生數值用共用的 `deriveSheet` 計算，和編輯器一樣。

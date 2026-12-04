@@ -90,22 +90,22 @@ When the user tries to leave the editor without saving — by the 調查員 tab,
 
 ### Requirement: Export a character
 
-While an existing character is open in the editor, a 匯出角色卡 button next to 刪除調查員 SHALL download the character as one JSON file named after the character, for example 斯卓貝瑞.json. The file SHALL contain a format name takoyaki-character, a format version, the export time, the rule system, the name, occupation, tags, every field of every tab, and the portrait embedded in the file, so that it can be kept or imported later without the server. It SHALL NOT contain the character's id or owner. The file SHALL hold the last saved version: when there are unsaved edits, the page SHALL say 已匯出上次儲存的內容，尚未儲存的修改不包含在內. A character created but not yet confirmed with 確定新增 SHALL NOT be exportable. Importing such a file is a separate change.
+While an existing character is open in the editor, a 匯出 PDF button next to 刪除調查員 SHALL open the browser's print dialog with a printable character sheet, so the user can choose 另存為 PDF or print it on paper. The suggested file name SHALL be the character's name, for example 斯卓貝瑞.pdf. The sheet SHALL be black text on white A4 pages and contain: the name, occupation, player, rule system, tags, and portrait; every identity field; the nine attributes with their hard and extreme values; current and maximum HP, MP, SAN, and LUCK, Build, Damage Bonus, MOV, injury and insanity states; every skill with its final, half, and fifth values, grouped as on the skill tabs, with trained skills in bold; weapons, belongings, and special items; and the filled background and record fields. The page itself SHALL look unchanged while printing. The sheet SHALL show the last saved version: when there are unsaved edits, the page SHALL say 匯出的是上次儲存的內容，尚未儲存的修改不包含在內. A character created but not yet confirmed with 確定新增 SHALL NOT be exportable. A file format for importing characters is a separate change.
 
-#### Scenario: Export a saved character
+#### Scenario: Export a saved character as PDF
 
-- **WHEN** the user opens 斯卓貝瑞 and clicks 匯出角色卡
-- **THEN** a file 斯卓貝瑞.json is downloaded with format takoyaki-character, the character's fields, and its portrait
+- **WHEN** the user opens 斯卓貝瑞 and clicks 匯出 PDF, then chooses 另存為 PDF
+- **THEN** a file named 斯卓貝瑞.pdf is offered, showing the character's fields, attributes, skills, and portrait
 
 #### Scenario: Export with unsaved edits
 
-- **WHEN** the user changes the occupation of 斯卓貝瑞 without clicking 確定修改, then clicks 匯出角色卡
-- **THEN** the downloaded file has the saved occupation, and the page says the unsaved edits are not included
+- **WHEN** the user changes the occupation of 斯卓貝瑞 without clicking 確定修改, then clicks 匯出 PDF
+- **THEN** the sheet shows the saved occupation, and the page says the unsaved edits are not included
 
 #### Scenario: New character cannot be exported yet
 
 - **WHEN** the user creates a character and has not clicked 確定新增
-- **THEN** the 匯出角色卡 button is not shown
+- **THEN** the 匯出 PDF button is not shown
 
 ### Requirement: Delete a character
 
