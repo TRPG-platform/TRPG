@@ -75,7 +75,7 @@ The account settings page, opened from 帳號設定 in the avatar menu at /accou
 
 管理 SHALL open a dialog listing every device logged in to the account, each with its browser and system (for example Safari · iPhone) and its last use time; the current device SHALL be marked 這台裝置. The user SHALL be able to log out any other device, or all other devices at once, without logging out the current one.
 
-The 減少動畫 switch SHALL apply to this browser only and SHALL stay after a reload. While it is on, the site SHALL behave as when the user's system asks for reduced motion: page turns, coin bursts, and other animations SHALL be skipped or end at once. When the system already asks for reduced motion, the page SHALL say so beside the switch.
+The 減少動畫 switch SHALL apply to this browser only and SHALL stay after a reload. While it is on, pages outside the game room SHALL behave as when the user's system asks for reduced motion: page turns, coin bursts, and other animations SHALL be skipped or end at once. The switch SHALL NOT affect the game room, which has its own animation control. When the system already asks for reduced motion, the page SHALL say so beside the switch.
 
 The page SHALL NOT offer changing the email, linking Google or Discord, notification settings, or a donation history.
 
@@ -119,6 +119,11 @@ Deleting the account SHALL log the user out and return them to the home page. It
 
 - **WHEN** the user turns on 減少動畫 and then switches tabs in the my-characters notebook
 - **THEN** the tab changes at once without a page turn, and the switch is still on after a reload
+
+#### Scenario: Reduce motion does not affect the game room
+
+- **WHEN** the user turns on 減少動畫 and then enters a playing room
+- **THEN** the game room's animations follow the game room's own control, not this switch
 
 #### Scenario: Remove the avatar
 
