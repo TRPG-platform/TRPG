@@ -6,17 +6,31 @@ The app shell is the shared page frame every Takoyaki page renders inside: the t
 
 ### Requirement: Top navigation bar
 
-Every page outside a game room SHALL render a top navigation bar containing the TAKOYAKI logo, four navigation items in this order — 首頁, 劇本與素材管理, 我的角色, 教學與資源 — a notification bell icon, and the signed-in user's avatar. Clicking the logo or 首頁 SHALL navigate to the home page; each other item SHALL navigate to its own page route.
+Every page outside a game room SHALL render a top navigation bar containing the TAKOYAKI logo, four navigation items in this order — 首頁, 劇本與素材管理, 我的角色, 教學與資源 — and the signed-in user's avatar. The bar SHALL NOT show a notification bell, because notifications are out of scope. Clicking the logo or 首頁 SHALL navigate to the home page; each other item SHALL navigate to its own page route.
 
 #### Scenario: Navigation items in fixed order
 
 - **WHEN** a signed-in user opens any page outside a game room
-- **THEN** the top bar shows the items 首頁, 劇本與素材管理, 我的角色, 教學與資源 in that order, followed by the bell icon and the user's avatar
+- **THEN** the top bar shows the items 首頁, 劇本與素材管理, 我的角色, 教學與資源 in that order, followed by the user's avatar, with no bell icon
 
 #### Scenario: Navigate between sections
 
 - **WHEN** the user clicks 我的角色 in the top bar
 - **THEN** the browser navigates to the my-characters page without a full page reload
+
+### Requirement: Back button
+
+Every page except the home page SHALL show a back button at the left of the top navigation bar. On the top level of a navigation section (劇本與素材管理, 我的角色, 教學與資源), the back button SHALL go to the home page, whatever page the user came from. On a sub-screen of a section (for example, editing a character), it SHALL return to that section's top level. On any other page, it SHALL go to the previous page in the site, or to the home page when there is none.
+
+#### Scenario: Back from a section's top level
+
+- **WHEN** the user opens the join-room page, clicks 我的角色, and then clicks the back button
+- **THEN** the home page is shown, not the join-room page
+
+#### Scenario: Back from a sub-screen
+
+- **WHEN** the user is editing a character and clicks the back button
+- **THEN** the my-characters list is shown
 
 ### Requirement: Current page indicator
 
@@ -34,7 +48,7 @@ The navigation item that matches the current page SHALL be shown in its selected
 
 ### Requirement: Compact game room header
 
-Pages inside a room (room lobby and game room) SHALL replace the top navigation bar with a compact header containing a leave button on the left, the TAKOYAKI logo, the bell icon, and the user's avatar. Clicking the leave button SHALL ask for confirmation and, when confirmed, return the user to the home page.
+Pages inside a room (room lobby and game room) SHALL replace the top navigation bar with a compact header containing a leave button on the left, the TAKOYAKI logo, and the user's avatar, with no bell icon. Clicking the leave button SHALL ask for confirmation and, when confirmed, return the user to the home page.
 
 #### Scenario: Leave a room from the header
 
