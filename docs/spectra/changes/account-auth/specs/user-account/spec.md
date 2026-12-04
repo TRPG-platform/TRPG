@@ -66,11 +66,16 @@ The avatar in the top bar SHALL open a menu containing 帳號設定 and 登出. 
 
 ### Requirement: Account settings
 
-The account settings page, opened from 帳號設定 in the avatar menu at /account, SHALL use the login page's card style and show three sections from top to bottom:
+The account settings page, opened from 帳號設定 in the avatar menu at /account, SHALL use the login page's card style and show four sections, fitting in one screen at 1280 × 720 without scrolling:
 
 1. 個人資料: the avatar, the display name, and the date the account was created (for example 2026-11-21 加入). The user SHALL be able to upload a new avatar (JPG, PNG, or WebP, at most 5 MB), remove it to go back to the default avatar, and change the display name (same 1–20 character rule) with a character count such as 2 / 20 beside it.
-2. 帳號安全: the login email, shown read-only, and a 修改密碼 button.
-3. 刪除帳號: kept apart at the bottom and marked as dangerous, with a 刪除帳號 button.
+2. 帳號安全: the login email, shown read-only, a 修改密碼 button, and the number of devices logged in with a 管理 button.
+3. 偏好設定: a 減少動畫 switch.
+4. 刪除帳號: marked as dangerous, with a 刪除帳號 button.
+
+管理 SHALL open a dialog listing every device logged in to the account, each with its browser and system (for example Safari · iPhone) and its last use time; the current device SHALL be marked 這台裝置. The user SHALL be able to log out any other device, or all other devices at once, without logging out the current one.
+
+The 減少動畫 switch SHALL apply to this browser only and SHALL stay after a reload. While it is on, the site SHALL behave as when the user's system asks for reduced motion: page turns, coin bursts, and other animations SHALL be skipped or end at once. When the system already asks for reduced motion, the page SHALL say so beside the switch.
 
 The page SHALL NOT offer changing the email, linking Google or Discord, notification settings, or a donation history.
 
@@ -104,6 +109,16 @@ Deleting the account SHALL log the user out and return them to the home page. It
 
 - **WHEN** the user opens the delete dialog but types a different email in the confirmation box
 - **THEN** the delete button stays disabled and nothing is deleted
+
+#### Scenario: Log out another device
+
+- **WHEN** the user opens 管理, sees Safari · iPhone in the list, and clicks its 登出
+- **THEN** the iPhone disappears from the list, its next request is sent to the login page, and the current device stays logged in
+
+#### Scenario: Reduce motion on this browser
+
+- **WHEN** the user turns on 減少動畫 and then switches tabs in the my-characters notebook
+- **THEN** the tab changes at once without a page turn, and the switch is still on after a reload
 
 #### Scenario: Remove the avatar
 

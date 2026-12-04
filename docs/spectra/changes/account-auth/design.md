@@ -45,7 +45,7 @@
 ## Implementation Contract
 
 - **行為**：TV-4 登入頁可登入；點「立即註冊」切換為註冊表單；頭像選單有帳號設定與登出。
-- **API**：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`（未登入回 401）、`PATCH /api/users/me`（改名稱）、`PUT /api/users/me/avatar`（上傳頭像）、`DELETE /api/users/me/avatar`（移除頭像）、`PUT /api/users/me/password`（改密碼，目前密碼錯誤回 400；成功後結束這個使用者在其他裝置的 session，保留目前這個）、`GET /api/users/me/rooms`（刪除帳號彈窗用：列出擔任 GM 與以玩家加入、狀態為等待中或跑團中的房間）、`DELETE /api/users/me`。`GET /api/auth/me` 的回傳要包含 `createdAt`，給「加入時間」用。
+- **API**：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`（未登入回 401）、`PATCH /api/users/me`（改名稱）、`PUT /api/users/me/avatar`（上傳頭像）、`DELETE /api/users/me/avatar`（移除頭像）、`PUT /api/users/me/password`（改密碼，目前密碼錯誤回 400；成功後結束這個使用者在其他裝置的 session，保留目前這個）、`GET /api/users/me/sessions`（登入中的裝置：瀏覽器與系統、最後使用時間、是否為目前這台）、`DELETE /api/users/me/sessions/:id`（登出某一台）、`DELETE /api/users/me/sessions?others=true`（登出其他所有裝置）、`GET /api/users/me/rooms`（刪除帳號彈窗用：列出擔任 GM 與以玩家加入、狀態為等待中或跑團中的房間）、`DELETE /api/users/me`。`GET /api/auth/me` 的回傳要包含 `createdAt`，給「加入時間」用。
 - **失敗模式**：輸入錯誤回 400 並附欄位名稱與錯誤訊息；帳密錯誤一律回 401「帳號或密碼錯誤」；帳號重複回 409。
 - **驗收**：規格中的每個情境手動走一次；後端對註冊規則表寫單元測試。
 - **範圍內**：上述 API、登入／註冊頁、頭像選單、帳號設定頁、路由守衛改接真實登入。
@@ -59,6 +59,6 @@
 
 ## Open Questions
 
-無。2026-11-21 已決定：帳號設定放在右上角頭像選單，導覽列不放「設定」。2026-12-03 決定帳號設定頁的內容：個人資料（頭像、名稱）、帳號安全（Email 只顯示、改密碼）、刪除帳號三區；不做修改 Email、綁定 Google／Discord、通知設定、贊助紀錄。2026-12-04 決定：改密碼和刪除帳號改成按鈕＋彈窗；刪除彈窗列出受影響的房間；改密碼後登出其他裝置；密碼欄位有顯示／隱藏（沿用 #74 的 PasswordInput）；可以移除頭像；顯示加入時間與名稱字數。
+無。2026-11-21 已決定：帳號設定放在右上角頭像選單，導覽列不放「設定」。2026-12-03 決定帳號設定頁的內容：個人資料（頭像、名稱）、帳號安全（Email 只顯示、改密碼）、刪除帳號三區；不做修改 Email、綁定 Google／Discord、通知設定、贊助紀錄。2026-12-04 決定：改密碼和刪除帳號改成按鈕＋彈窗；刪除彈窗列出受影響的房間；改密碼後登出其他裝置；密碼欄位有顯示／隱藏（沿用 #74 的 PasswordInput）；可以移除頭像；顯示加入時間與名稱字數。同日也決定加入「登入中的裝置」與「減少動畫」：減少動畫只存在這台瀏覽器（localStorage），不跟著帳號存，因為同一個人在手機和電腦上的需求可能不同；開啟時在 `<html>` 加上 `data-reduce-motion`，由 global.css 讓所有 CSS 動畫瞬間結束，JS 動畫改用 `isMotionReduced()` 判斷。
 
 
