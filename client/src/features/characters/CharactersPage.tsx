@@ -23,6 +23,7 @@ import RosterTab from './RosterTab';
 import SkillsTab from './SkillsTab';
 import StatsTab from './StatsTab';
 import { BackgroundTab, EquipmentTab, RecordTab } from './StoryTabs';
+import { exportCharacter } from './exportCharacter';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import TopNav from '../../components/TopNav';
 import NotebookDice from '../room-lobby/pl/NotebookDice';
@@ -104,6 +105,8 @@ export default function CharactersPage() {
   const [creatingId, setCreatingId] = useState<string | null>(null);
   // 有沒有還沒按確定的修改。
   const [dirty, setDirty] = useState(false);
+  // 匯出角色卡後的提示（#108），編輯或換角色時清掉。
+  const [exportMessage, setExportMessage] = useState('');
   // 「確定離開？」確認框（返回鍵、調查員分頁）；導覽列連結被擋下時看 blocker.state。
   const [leaving, setLeaving] = useState<'roster' | null>(null);
   // 總覽以外的分頁在筆記本右側放擲骰工具（#65，沿用 #53 的創角骰子）。
@@ -126,6 +129,7 @@ export default function CharactersPage() {
 
   const update: UpdateDraft = useCallback((recipe) => {
     setDirty(true);
+    setExportMessage('');
     setDraft((current) => {
       if (!current) return current;
       const next = structuredClone(current);
@@ -154,6 +158,7 @@ export default function CharactersPage() {
   const open = (character: Character) => {
     setSaveState('idle');
     setDirty(false);
+    setExportMessage('');
     setDraft(toDraft(character));
     setTab('identity');
     setCreatingId(null);
@@ -240,6 +245,22 @@ export default function CharactersPage() {
     },
     [],
   );
+
+  /** 匯出已存檔的版本（#108）：還沒按確定的修改不算，有的話提示使用者。 */
+  const exportSaved = async () => {
+    const saved = characters?.find((item) => item.id === draft?.id);
+    if (!saved) return;
+    try {
+      const { isPortraitMissing } = await exportCharacter(saved);
+      const notes = [
+        dirty ? '已匯出上次儲存的內容，尚未儲存的修改不包含在內' : '已匯出角色卡',
+        isPortraitMissing ? '肖像讀取失敗，沒有放進檔案' : '',
+      ];
+      setExportMessage(notes.filter(Boolean).join('；'));
+    } catch {
+      setExportMessage('匯出失敗，請再試一次');
+    }
+  };
 
   const remove = async () => {
     if (!draft) return;
@@ -328,7 +349,9 @@ export default function CharactersPage() {
               />
             ) : (
               <span className="characters__save-state" role="status">
-                {saveState !== 'idle' ? SAVE_MESSAGES[saveState] : dirty ? '尚未儲存' : ''}
+                {saveState !== 'idle'
+                  ? SAVE_MESSAGES[saveState]
+                  : exportMessage || (dirty ? '尚未儲存' : '')}
               </span>
             )}
             {isEditing ? (
@@ -342,6 +365,16 @@ export default function CharactersPage() {
             ) : (
               <button type="button" className="characters__button" onClick={() => void create()}>
                 新增調查員
+              </button>
+            )}
+            {/* 匯出已存檔的角色卡（#108）；剛建立、還沒按「確定新增」的角色還不能匯出 */}
+            {isEditing && !isCreating && (
+              <button
+                type="button"
+                className="characters__button"
+                onClick={() => void exportSaved()}
+              >
+                匯出角色卡
               </button>
             )}
             {/* 刪除的是正在編輯的角色，總覽沒有選定角色，所以只在編輯分頁顯示 */}
