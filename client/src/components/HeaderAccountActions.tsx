@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { signOut } from '../auth/session';
+import UserAvatar from './UserAvatar';
 import './TopNav.css';
 
 export default function HeaderAccountActions() {
@@ -62,20 +63,7 @@ function AvatarMenu() {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <svg
-          viewBox="0 0 28 28"
-          width="28"
-          height="28"
-          aria-hidden="true"
-          className="top-nav__avatar-svg"
-        >
-          <circle cx="14" cy="14" r="14" className="top-nav__avatar-bg" />
-          <circle cx="14" cy="11" r="4.6" className="top-nav__avatar-fg" />
-          <path
-            d="M5.6 22.6c1.9-3.6 5-5.3 8.4-5.3s6.5 1.7 8.4 5.3"
-            className="top-nav__avatar-fg"
-          />
-        </svg>
+        <UserAvatar />
       </button>
       {open && (
         <div className="top-nav__menu" role="menu">
