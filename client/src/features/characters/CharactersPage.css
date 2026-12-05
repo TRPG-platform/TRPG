@@ -107,6 +107,40 @@
   cursor: not-allowed;
 }
 
+/* 匯出角色卡：按下後選 PDF 或 Excel（#108） */
+.characters__export {
+  position: relative;
+}
+
+.characters__export-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+}
+
+.characters__export-item {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.characters__export-item:hover {
+  background: var(--color-bg-panel-raised);
+}
+
 .characters__button--primary {
   border-color: var(--color-primary-button);
   background: var(--color-primary-button);

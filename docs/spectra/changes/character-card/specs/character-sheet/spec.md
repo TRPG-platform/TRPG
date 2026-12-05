@@ -88,6 +88,36 @@ When the user tries to leave the editor without saving — by the 調查員 tab,
 - **WHEN** the user creates a character, then clicks 首頁 in the navigation bar and chooses 確定離開
 - **THEN** the new character is deleted and the home page opens
 
+### Requirement: Export a character
+
+While an existing character is open in the editor, a 匯出角色卡 button next to 刪除調查員 SHALL open a menu to choose the format: PDF（列印） or Excel（.xlsx）. Both formats SHALL use the character's name as the file name, for example 斯卓貝瑞.pdf or 斯卓貝瑞.xlsx.
+
+PDF SHALL open the browser's print dialog with a printable character sheet, so the user can choose 另存為 PDF or print it on paper. The sheet SHALL be black text on white A4 pages and contain: the name, occupation, player, rule system, tags, and portrait; every identity field; the nine attributes with their hard and extreme values; current and maximum HP, MP, SAN, and LUCK, Build, Damage Bonus, MOV, injury and insanity states; every skill with its final, half, and fifth values, grouped as on the skill tabs, with trained skills in bold; weapons, belongings, and special items; and the filled background and record fields. The page itself SHALL look unchanged while printing.
+
+Excel SHALL download an .xlsx file at once, with five worksheets: 身分 (every identity field, name, occupation, player, tags, rule system), 數值 (each attribute's initial, adjustment, current, hard, and extreme values; current and maximum HP, MP, SAN, and LUCK; Build, Damage Bonus, MOV, injury and insanity states), 技能 (every skill with its group, custom name, base, occupation, interest, growth, final, half, and fifth values, and whether it was used this session), 裝備 (weapons, belongings, special items), and 背景與紀錄 (background and record fields, and relations). Numbers SHALL be stored as numbers so the user can calculate with them. The portrait SHALL NOT be included.
+
+Both formats SHALL export the last saved version: when there are unsaved edits, the page SHALL say 匯出的是上次儲存的內容，尚未儲存的修改不包含在內. A character created but not yet confirmed with 確定新增 SHALL NOT be exportable. A file format for importing characters is a separate change.
+
+#### Scenario: Export a saved character as PDF
+
+- **WHEN** the user opens 斯卓貝瑞, clicks 匯出角色卡, chooses PDF（列印）, and then 另存為 PDF
+- **THEN** a file named 斯卓貝瑞.pdf is offered, showing the character's fields, attributes, skills, and portrait
+
+#### Scenario: Export a saved character as Excel
+
+- **WHEN** the user opens 斯卓貝瑞, clicks 匯出角色卡, and chooses Excel（.xlsx）
+- **THEN** a file named 斯卓貝瑞.xlsx is downloaded, and its 技能 worksheet lists every skill with its points and final values
+
+#### Scenario: Export with unsaved edits
+
+- **WHEN** the user changes the occupation of 斯卓貝瑞 without clicking 確定修改, then exports it in either format
+- **THEN** the exported file shows the saved occupation, and the page says the unsaved edits are not included
+
+#### Scenario: New character cannot be exported yet
+
+- **WHEN** the user creates a character and has not clicked 確定新增
+- **THEN** the 匯出角色卡 button is not shown
+
 ### Requirement: Delete a character
 
 The user SHALL be able to delete their own character after confirming. A character currently selected in a room that is waiting or playing SHALL NOT be deletable, and the page SHALL show 這個角色正在房間中使用，無法刪除.
