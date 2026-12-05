@@ -107,7 +107,12 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
               ⚠ {errors.password}
             </p>
           )}
-          <Link to="/forgot-password" className="login-form__forgot">
+          {/* 帶 fromLogin：忘記密碼頁的「返回登入」就能回上一頁，不會多疊一頁登入頁（#115） */}
+          <Link
+            to="/forgot-password"
+            state={{ fromLogin: true }}
+            className="login-form__forgot"
+          >
             忘記密碼？
           </Link>
         </div>
