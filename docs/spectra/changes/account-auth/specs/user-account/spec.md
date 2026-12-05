@@ -70,10 +70,12 @@ The account settings page, opened from 帳號設定 in the avatar menu at /accou
 
 1. 個人資料: the avatar, the display name, and the date the account was created (for example 2026-11-21 加入). The user SHALL be able to upload a new avatar (JPG, PNG, or WebP, at most 5 MB), remove it to go back to the default avatar, and change the display name (same 1–20 character rule) with a character count such as 2 / 20 beside it.
 2. 帳號安全: the login email, shown read-only, a 修改密碼 button, and the number of devices logged in with a 管理 button.
-3. 偏好設定: a 減少動畫 switch.
+3. 偏好設定: a 背景音樂 switch and a 減少動畫 switch.
 4. 刪除帳號: marked as dangerous, with a 刪除帳號 button.
 
 管理 SHALL open a dialog listing every device logged in to the account, each with its browser and system (for example Safari · iPhone) and its last use time; the current device SHALL be marked 這台裝置. The user SHALL be able to log out any other device, or all other devices at once, without logging out the current one.
+
+The 背景音樂 switch SHALL be on by default, SHALL apply to this browser only, and SHALL stay after a reload. While it is off, pages outside the game room SHALL NOT play background music. It SHALL NOT affect the game room, which has its own music control. The background music itself is not chosen yet; until it is, the switch only stores the choice.
 
 The 減少動畫 switch SHALL apply to this browser only and SHALL stay after a reload. While it is on, pages outside the game room SHALL behave as when the user's system asks for reduced motion: page turns, coin bursts, and other animations SHALL be skipped or end at once. The switch SHALL NOT affect the game room, which has its own animation control. When the system already asks for reduced motion, the page SHALL say so beside the switch.
 
@@ -114,6 +116,11 @@ Deleting the account SHALL log the user out and return them to the home page. It
 
 - **WHEN** the user opens 管理, sees Safari · iPhone in the list, and clicks its 登出
 - **THEN** the iPhone disappears from the list, its next request is sent to the login page, and the current device stays logged in
+
+#### Scenario: Turn off background music
+
+- **WHEN** the user turns off 背景音樂 and reloads the page
+- **THEN** the switch is still off, and pages outside the game room play no background music
 
 #### Scenario: Reduce motion on this browser
 
