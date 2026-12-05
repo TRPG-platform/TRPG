@@ -2,7 +2,10 @@ import {
   deriveSheet,
   normalizeRuleData,
   type Character,
-  type DerivedSheet,
+  type CharacterApiError,
+  type CharacterDetail,
+  type CharacterListItem,
+  type CharacterSummary,
 } from '@takoyaki/shared';
 import { Router, type Request, type Response } from 'express';
 import { db } from '../db.js';
@@ -26,29 +29,6 @@ import {
 //
 // 錯誤：輸入不合規則 400 { field, message }；沒登入 401；不是擁有者 403；找不到 404；在別處被改過 409。
 // 還沒做：肖像上傳（PUT /:id/portrait）、房間相關的權限與「使用中不能刪」（等房間大廳組）。
-
-// TODO(shared)：下面三個回傳型別之後要搬到 shared/，前端才能共用（改 shared 要先問人）。
-
-/** 列表用的摘要：不含 ruleData。 */
-type CharacterListItem = Pick<
-  Character,
-  'id' | 'name' | 'occupation' | 'portraitUrl' | 'tags' | 'updatedAt'
->;
-
-/** 整張卡：存的原始輸入＋伺服器算好的衍生數值。 */
-type CharacterDetail = Character & { derived: DerivedSheet };
-
-/** 房間用的唯讀摘要（character-sheet「Read-only character summary」）。 */
-interface CharacterSummary {
-  id: string;
-  name: string;
-  occupation: string;
-  portraitUrl: string | null;
-  hp: { current: number; max: number };
-  san: { current: number; max: number };
-  /** 外表或背景故事的前 200 字。 */
-  excerpt: string;
-}
 
 const SUMMARY_EXCERPT_LENGTH = 200;
 
@@ -98,7 +78,8 @@ function toColumns(input: CharacterInput) {
 }
 
 function sendError(res: Response, status: number, message: string, field?: string) {
-  res.status(status).json(field ? { field, message } : { message });
+  const body: CharacterApiError = field ? { field, message } : { message };
+  res.status(status).json(body);
 }
 
 /** 找出自己的角色；找不到或不是自己的就回錯誤並傳回 null。 */
@@ -190,10 +171,11 @@ characterRouter.put('/:id', async (req, res) => {
   });
   if (count === 0) {
     const latest = await db.character.findUnique({ where: { id: row.id } });
-    return res.status(409).json({
+    const conflict: CharacterApiError = {
       message: '角色卡已在別處更新',
       ...(latest ? { character: toDetail(latest) } : {}),
-    });
+    };
+    return res.status(409).json(conflict);
   }
   const saved = await db.character.findUniqueOrThrow({ where: { id: row.id } });
   res.json(toDetail(saved));
