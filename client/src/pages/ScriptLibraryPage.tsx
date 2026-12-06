@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import type { Script } from '@takoyaki/shared';
 import TopNav from '../components/TopNav';
-import { getScriptCards, sortScriptCards, type ScriptLibrarySort } from '../data/scriptLibrary';
+import { getScriptCards, sortScriptCards, type ScriptLibrarySort, type ScriptLibraryStatus } from '../data/scriptLibrary';
 
-const labels: Record<Script['status'], string> = {
+const labels: Record<Exclude<ScriptLibraryStatus, 'published'>, string> = {
   'in-progress': '進行中',
   draft: '草稿',
   completed: '已完成',
 };
-const statuses = Object.keys(labels) as Script['status'][];
+const statuses = Object.keys(labels) as Exclude<ScriptLibraryStatus, 'published'>[];
 const pageSize = 4;
 const favoritesKey = 'takoyaki.script-library.favorites';
 
@@ -36,7 +35,7 @@ export function ScriptLibraryPage() {
   const rules = [...new Set(scripts.map((script) => script.rule))];
   const tags = [...new Set(scripts.flatMap((script) => script.tags))];
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<Script['status'] | 'favorites' | ''>('');
+  const [status, setStatus] = useState<Exclude<ScriptLibraryStatus, 'published'> | 'favorites' | ''>('');
   const [rule, setRule] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [list, setList] = useState(false);
@@ -253,7 +252,9 @@ export function ScriptLibraryPage() {
                 ) : (
                   <div className="script-cover__placeholder" aria-label="尚未上傳封面">▤</div>
                 )}
-                <span className={`script-badge ${script.status}`}>{labels[script.status]}</span>
+                {script.status !== 'published' && (
+                  <span className={`script-badge ${script.status}`}>{labels[script.status]}</span>
+                )}
               </div>
               <div className="script-card-body">
                 <div className="script-card-heading">

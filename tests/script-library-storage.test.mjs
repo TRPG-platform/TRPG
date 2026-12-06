@@ -165,3 +165,34 @@ blockedWrite = false;
 
 
 });
+
+// Publication and gameplay progress are separate transitions.
+test('publishing does not complete a game and later saves preserve progress', () => {
+  const sampleSource = fs.readFileSync(new URL('../client/src/pages/scriptSamples.ts', import.meta.url), 'utf8');
+  const scriptSamples = vm.runInNewContext('(' + sampleSource.slice(sampleSource.indexOf('= [') + 2).trim().replace(/;$/, '') + ')');
+  const moduleSource = fs.readFileSync(new URL('../client/src/data/scriptLibrary.ts', import.meta.url), 'utf8');
+  const source = stripTypeScriptTypes(moduleSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, ''));
+  const values = new Map();
+  const context = vm.createContext({ scriptSamples, crypto: webcrypto, localStorage: {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  }});
+  vm.runInContext(source, context);
+  const run = code => vm.runInContext(code, context);
+  run('var draft = createScriptDraft(); saveScript("fresh", draft, false);');
+  const status = id => run('getScriptCards().find(card => card.id === ' + JSON.stringify(id) + ').status');
+  assert.equal(status('fresh'), 'draft');
+  run('saveScript("fresh", draft, true);');
+  assert.equal(status('fresh'), 'published');
+  run('saveScript("fresh", draft, false); saveScript("fresh", draft, true);');
+  assert.equal(status('fresh'), 'published');
+  assert.equal(run('getScriptCards().filter(card => card.id === "fresh").length'), 1);
+  for (const [id, expected] of [['library', 'in-progress'], ['snow', 'completed']]) {
+    run('saveScript(' + JSON.stringify(id) + ', draft, true);');
+    assert.equal(status(id), expected);
+    run('saveScript(' + JSON.stringify(id) + ', draft, false);');
+    assert.equal(status(id), expected);
+  }
+  values.set('takoyaki.script-editor.published', run('JSON.stringify(draft)'));
+  assert.equal(status('legacy-published'), 'published');
+});

@@ -1,7 +1,7 @@
-import type { Script } from '@takoyaki/shared';
 import { scriptSamples } from '../pages/scriptSamples';
 
 // 編輯表單使用字串保存數字輸入；不改動前後端共用的 Script 型別。
+export type ScriptLibraryStatus = 'draft' | 'published' | 'in-progress' | 'completed';
 export type ScriptEntry = { id: string; name: string; notes: string };
 export type ScriptSceneAction = { id: string; action: string; content: string };
 export type ScriptScene = ScriptEntry & {
@@ -32,7 +32,7 @@ export type ScriptEditorDraft = {
 type SavedScript = {
   id: string;
   draft: ScriptEditorDraft;
-  status: Script['status'];
+  status: ScriptLibraryStatus;
   updatedAt: string;
   createdAt: string;
   isDeleted?: boolean;
@@ -41,7 +41,7 @@ export type ScriptLibrarySort = 'updated' | 'created';
 const storageKey = 'takoyaki.script-library.records.v1';
 const legacyKeys = [
   { id: 'legacy-draft', key: 'takoyaki.script-editor.draft', status: 'draft' },
-  { id: 'legacy-published', key: 'takoyaki.script-editor.published', status: 'completed' },
+  { id: 'legacy-published', key: 'takoyaki.script-editor.published', status: 'published' },
 ] as const;
 
 export function createScriptDraft(): ScriptEditorDraft {
@@ -145,11 +145,11 @@ function readSavedScripts(): SavedScript[] {
   if (!Array.isArray(raw)) throw new Error('劇本庫資料格式不正確，暫停儲存以保護原資料。');
   const records = raw.map((record: unknown): SavedScript => {
     if (!isObject(record) || typeof record.id !== 'string' || typeof record.updatedAt !== 'string' ||
-      !['draft', 'in-progress', 'completed'].includes(String(record.status))) {
+      !['draft', 'published', 'in-progress', 'completed'].includes(String(record.status))) {
       throw new Error('劇本庫資料格式不正確，暫停儲存以保護原資料。');
     }
     return { id: record.id, draft: parseDraft(record.draft),
-      status: record.status as Script['status'], updatedAt: record.updatedAt,
+      status: record.status as ScriptLibraryStatus, updatedAt: record.updatedAt,
       createdAt: typeof record.createdAt === 'string' ? record.createdAt : record.updatedAt,
       isDeleted: record.isDeleted === true };
   });
@@ -253,7 +253,11 @@ export function saveScript(
   const record: SavedScript = {
     id, draft: parseDraft(draft), updatedAt: times?.updatedAt || now,
     createdAt: existing?.createdAt ?? (sample ? '' : times?.createdAt || now),
-    status: publish ? 'completed' : existing?.status ?? sample?.status ?? 'draft',
+    status: (() => {
+      const current = existing?.status ?? sample?.status ?? 'draft';
+      // Publishing does not start or finish a game; saving preserves its current state.
+      return publish && current === 'draft' ? 'published' : current;
+    })(),
   };
   const updated = records.filter((item) => item.id !== id);
   updated.push(record);
