@@ -6,12 +6,12 @@ The character sheet lets a player create, view, edit, and delete their investiga
 
 ### Requirement: My characters list
 
-The 我的角色卡 page SHALL show the current user's characters as cards with portrait (or a placeholder silhouette), name, occupation, and up to three tags, 6 cards per notebook page (3 columns × 2 rows) with the name written on the page below each portrait. Cards SHALL fill the left page first, then the right page from top left to bottom right; previous/next page controls SHALL appear only when both pages are full. A search box SHALL filter by name, occupation, or tag. The first card slot SHALL be 點此新增調查員檔案, which creates a new character and opens the editor.
+The 我的角色卡 page SHALL show the current user's characters as cards with portrait (or a placeholder silhouette), name, occupation, and up to three tags, 6 cards per notebook page (3 columns × 2 rows) with the name written on the page below each portrait. Cards SHALL fill the left page first, then the right page from top left to bottom right; previous/next page controls SHALL appear only when both pages are full. A search box SHALL filter by name, occupation, or tag. The first card slot SHALL be 點此新增調查員檔案, which opens the editor for a new character named 未命名調查員. The new character SHALL NOT be stored until it is saved with 確定新增. The list SHALL load only each character's summary (portrait, name, occupation, tags, last edit time) and SHALL page and search on the page itself; the full sheet SHALL be loaded when a character is opened.
 
 #### Scenario: Create from the list
 
 - **WHEN** the user clicks 點此新增調查員檔案
-- **THEN** a new character named 未命名調查員 is created and the editor opens on the 身分 tab
+- **THEN** the editor opens on the 身分 tab with the name 未命名調查員 and the button 確定新增, and nothing is stored yet
 
 #### Scenario: Search characters
 
@@ -85,7 +85,9 @@ While a character is open on any tab other than 調查員, the editor SHALL show
 
 ### Requirement: Save with server-computed values
 
-Edits SHALL NOT be saved automatically. While editing, the top-right button SHALL read 確定新增 for a character just created from the list, and 確定修改 for an existing character; the page SHALL show 尚未儲存 while there are unsaved edits. 確定新增 SHALL save and return to the 調查員 overview. 確定修改 SHALL first ask 確定修改？ in a confirmation dialog, then save and return to the overview; with no edits it SHALL return to the overview without asking. Every save SHALL send only raw inputs; the server SHALL compute and return all derived values defined in percentile-rules, and the editor SHALL display the returned values. A rejected save SHALL keep the user's inputs and show the server's message next to the field.
+Edits SHALL NOT be saved automatically. While editing, the top-right button SHALL read 確定新增 for a new character that has not been saved yet, and 確定修改 for an existing character; the page SHALL show 尚未儲存 while there are unsaved edits. 確定新增 SHALL create the character and return to the 調查員 overview. 確定修改 SHALL first ask 確定修改？ in a confirmation dialog, then save and return to the overview; with no edits it SHALL return to the overview without asking. Every save SHALL send the whole character with only raw inputs; derived values SHALL NOT be stored, and the server SHALL compute and return all derived values defined in percentile-rules, which the editor SHALL display. A rejected save SHALL keep the user's inputs and show the server's message next to the field.
+
+A save with 確定修改 SHALL include the last-edit time the editor loaded. If the character was saved elsewhere since then (for example in another browser tab), the server SHALL refuse the save; the editor SHALL keep the user's inputs and show 角色卡已在別處更新 with a 重新載入 button that discards the edits and loads the latest version.
 
 #### Scenario: Save with 確定修改
 
@@ -102,9 +104,14 @@ Edits SHALL NOT be saved automatically. While editing, the top-right button SHAL
 - **WHEN** a save is rejected with 職業點數超出上限
 - **THEN** the typed skill points remain on screen and the message appears above the skill table
 
+#### Scenario: Saved in another tab
+
+- **WHEN** the user opens 沈映月 in two tabs, saves a change in the first, then changes STR in the second and clicks 確定修改 and confirms
+- **THEN** the second tab keeps the typed STR and shows 角色卡已在別處更新 with a 重新載入 button
+
 ### Requirement: Leave with unsaved edits
 
-When the user tries to leave the editor without saving — by the 調查員 tab, the navigation bar's back button, a navigation bar link, or the browser's back button — and the character is newly created or has unsaved edits, the page SHALL ask 確定離開？ in a confirmation dialog. 取消 SHALL keep the user on the editor with the edits intact. 確定離開 SHALL discard the edits; for a character created but not yet confirmed with 確定新增, it SHALL also delete that character.
+When the user tries to leave the editor without saving — by the 調查員 tab, the navigation bar's back button, a navigation bar link, or the browser's back button — and the character is new or has unsaved edits, the page SHALL ask 確定離開？ in a confirmation dialog. 取消 SHALL keep the user on the editor with the edits intact. 確定離開 SHALL discard the edits; a new character that was never saved with 確定新增 SHALL simply not be stored.
 
 #### Scenario: Cancel leaving
 
@@ -113,8 +120,8 @@ When the user tries to leave the editor without saving — by the 調查員 tab,
 
 #### Scenario: Leave a new character
 
-- **WHEN** the user creates a character, then clicks 首頁 in the navigation bar and chooses 確定離開
-- **THEN** the new character is deleted and the home page opens
+- **WHEN** the user clicks 點此新增調查員檔案, types a name, then clicks 首頁 in the navigation bar and chooses 確定離開
+- **THEN** the home page opens and no new character appears in the list
 
 ### Requirement: Delete a character
 

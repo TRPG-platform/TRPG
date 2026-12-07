@@ -48,15 +48,25 @@
 
 ### ruleData 結構
 
-`Character.ruleData` 存 `{ version: 1, attributes: { STR: { initial, adjustment }, ... }, status: { hp, mp, san, luck, injury, insanity, insanitySymptoms }, skills: [{ id, occupation, interest, growth, usedThisSession, customName? }], weapons: [...], belongings, specialItems, backstory: {...}, record: {...}, identity: {...} }`；衍生數值不存，讀取時計算後一併回傳。`version` 供日後欄位遷移。
+`Character.ruleData` 存 `{ attributes: { STR: { initial, adjustment }, ... }, status: { hp, mp, san, luck, injury, insanity, insanitySymptoms }, skills: [{ id, occupation, interest, growth, usedThisSession, customName? }], weapons: [...], belongings, specialItems, backstory: {...}, record: {...}, identity: {...} }`；衍生數值不存，讀取時計算後一併回傳。資料格式的版本號只存在資料表的 `data_version` 欄位，供日後欄位遷移，不放進 ruleData（2026-12-05 決定）。
 
 ### 按確定才存檔
 
-2026-11-27 決定，取代原本的「自動存檔防抖 2 秒」與「存檔」印章。不自動存檔，只有按右上角「確定新增」（剛新增的角色）或「確定修改」（原有角色，先跳「確定修改？」）才存檔，存完回到調查員總覽。有未存修改時顯示「尚未儲存」；沒按確定就要離開編輯分頁時跳「確定離開？」，確定後放棄修改，剛新增還沒確定的角色則一併刪除。確認視窗一律用共用元件 ConfirmDialog（#43）。
+2026-11-27 決定，取代原本的「自動存檔防抖 2 秒」與「存檔」印章。不自動存檔，只有按右上角「確定新增」（剛新增的角色）或「確定修改」（原有角色，先跳「確定修改？」）才存檔，存完回到調查員總覽。有未存修改時顯示「尚未儲存」；沒按確定就要離開編輯分頁時跳「確定離開？」，確定後放棄修改。新角色要按「確定新增」才建立（2026-12-05 決定），所以離開時直接丟掉草稿，不用刪除任何資料。確認視窗一律用共用元件 ConfirmDialog（#43）。
 
 理由：自動存檔讓使用者不確定修改是否已生效，也無法放棄改到一半的內容；改成明確按確定，並在離開前確認，避免誤存與誤丟。已知限制：關掉分頁或重新整理不會跳確認。
 
-多分頁同時開同一張卡時，以最後送達的為準並在另一頁提示「角色卡已在別處更新」。
+多分頁同時開同一張卡時，先存的成功；後存的那頁因為帶的 `updatedAt` 已經過期，伺服器回 409，畫面保留輸入並提示「角色卡已在別處更新」，按「重新載入」才放棄修改、讀最新版（2026-12-05 決定，取代原本的「以最後送達的為準」）。
+
+### 角色卡 API
+
+2026-12-05 決定（詳見「Takoyaki 資料表草案」）：
+
+- 按「確定新增」才 `POST` 建立，資料表不需要「是否已確定」欄位。
+- 列表 `GET /api/characters` 只回摘要（id、name、occupation、portraitUrl、tags、updatedAt），最後編輯的在前面；分頁與搜尋在前端做，伺服器不做。打開角色才用 `GET /api/characters/:id` 讀整張卡。
+- 存檔用 `PUT /api/characters/:id` 送整張卡（只有原始輸入），並帶上次讀到的 `updatedAt`；和資料庫不一樣時回 409。
+- 衍生數值不存，每次讀取都用共用的計算函式算好再回傳。
+
 
 ### 分兩階段交付
 
@@ -89,8 +99,8 @@ percentile-rules 的計算（困難／極限值、HP／MP／SAN 上限、體格�
 ## Implementation Contract
 
 - **行為**：如兩份規格所述；所有 Example 表的數值由伺服器算出。
-- **API**：`GET /api/characters`（自己的，支援 `q`、`page`）、`POST /api/characters`、`GET /api/characters/:id`（依 Field visibility 回完整或摘要）、`PATCH /api/characters/:id`（只收原始輸入，回傳含衍生數值的完整卡）、`DELETE /api/characters/:id`（使用中回 409）、`GET /api/characters/:id/summary`。肖像：`PUT /api/characters/:id/portrait`（multipart，欄位名 `portrait`，2 MB 以內的 JPEG／PNG／WebP，依檔案內容判斷格式，回傳完整卡）；移除肖像用 `PUT /api/characters/:id` 送 `portraitUrl: null`。
-- **失敗模式**：超出範圍或點數超支回 400 並附欄位與訊息；非擁有者修改回 403；肖像格式不對回 400、超過 2 MB 回 413（都附 `field: "portrait"`）。
+- **API**：`GET /api/characters`（自己的角色摘要，不分頁、不搜尋）、`POST /api/characters`（按確定新增時建立，回傳含衍生數值的完整卡）、`GET /api/characters/:id`（依 Field visibility 回完整或摘要）、`PUT /api/characters/:id`（送整張卡的原始輸入與上次讀到的 `updatedAt`，回傳含衍生數值的完整卡）、`DELETE /api/characters/:id`（使用中回 409）、`GET /api/characters/:id/summary`。肖像：`PUT /api/characters/:id/portrait`（multipart，欄位名 `portrait`，2 MB 以內的 JPEG／PNG／WebP，依檔案內容判斷格式，回傳完整卡）；移除肖像用 `PUT /api/characters/:id` 送 `portraitUrl: null`。
+- **失敗模式**：超出範圍或點數超支回 400 並附欄位與訊息；非擁有者修改回 403；`PUT` 帶的 `updatedAt` 已過期回 409「角色卡已在別處更新」並附上最新的整張卡；肖像格式不對回 400、超過 2 MB 回 413（都附 `field: "portrait"`）。
 - **驗收**：percentile-rules 每個 Example 表寫成伺服器單元測試；8 個分頁手動比對 char_0 至 char_7 設計圖。
 - **範圍內**：列表、8 分頁編輯器、刪除、摘要、規則計算與資料檔。
 - **範圍外**：擲骰、成長檢定、立繪以外的圖片管理、其他規則。
@@ -110,6 +120,8 @@ percentile-rules 的計算（困難／極限值、HP／MP／SAN 上限、體格�
 - 採 8 分頁版、分兩階段；「15 書籤緞帶」只當外觀參考。
 
 2026-11-27 已決定：拿掉自動存檔與「存檔」印章，改為按確定才存檔並在離開前確認（見「按確定才存檔」）。
+
+2026-12-05 已決定：角色卡 API 的建立時機、列表內容、PUT 整張卡與 409、衍生數值不存、版本號只放 `data_version`（見「角色卡 API」）。
 
 2026-11-28 已決定：調查員總覽改為每頁 6 張拍立得（3 欄 × 2 列），先排左頁再排右頁，兩頁都滿才翻頁；名字寫在照片下方的本子上。
 
