@@ -41,6 +41,20 @@ The editor SHALL present the character as an open notebook with eight side tabs 
 - **WHEN** the user adds a weapon row with skill 手槍 whose final value is 30
 - **THEN** the row shows normal/hard/extreme as 30 / 15 / 6
 
+### Requirement: Character portrait
+
+The 身分 tab SHALL let the owner choose a portrait image in JPEG, PNG, or WebP format of at most 2 MB. The chosen image SHALL be shown as a preview right away and SHALL be uploaded only when the character is saved with 確定新增 or 確定修改. The server SHALL check the file content, not only the file name, and SHALL reject other formats with 肖像只接受 JPG、PNG、WebP and larger files with 肖像檔案不能超過 2 MB. Uploading a new portrait or removing the portrait SHALL delete the previous image file, and deleting the character SHALL delete its portrait file.
+
+#### Scenario: Upload a portrait on save
+
+- **WHEN** the user chooses a 1 MB PNG on 身分, clicks 確定修改, and confirms
+- **THEN** the portrait is saved and shown on the overview and in the character list
+
+#### Scenario: Portrait too large
+
+- **WHEN** the user chooses a 3 MB JPG
+- **THEN** the portrait is not changed and 肖像檔案不能超過 2 MB is shown
+
 ### Requirement: Dice tool beside the notebook
 
 While a character is open on any tab other than 調查員, the editor SHALL show the shared dice tool to the right of the notebook, the same one used when creating a character in the room lobby. Its skill check list SHALL use the final skill values of the character being edited. The 調查員 tab SHALL NOT show the dice tool. Rolls here are practice rolls for character creation and SHALL NOT be saved to the character or sent to any room.
