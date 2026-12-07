@@ -1,0 +1,125 @@
+/* 「調整肖像」視窗（PortraitCropDialog）。外觀比照共用確認視窗，只用 tokens.css 的設計變數。 */
+
+.portrait-crop {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 20px 24px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-panel);
+  font-family: var(--font-body);
+  color: var(--color-text-primary);
+}
+
+.portrait-crop::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deepest) 70%, transparent);
+}
+
+.portrait-crop__title {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.portrait-crop__hint {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+/* 固定 3:4 的框；窄螢幕時跟著視窗高度縮小，按鈕才不會被擠出畫面 */
+.portrait-crop__frame {
+  position: relative;
+  width: min(100%, 300px, calc((100vh - 320px) * 3 / 4));
+  aspect-ratio: 3 / 4;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-deepest);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.portrait-crop__frame:active {
+  cursor: grabbing;
+}
+
+.portrait-crop__frame:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.portrait-crop__image {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.portrait-crop__loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--color-text-secondary);
+}
+
+.portrait-crop__zoom {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.portrait-crop__zoom input {
+  flex: 1;
+  accent-color: var(--color-primary-button);
+}
+
+.portrait-crop__zoom output {
+  min-width: 3em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.portrait-crop__error {
+  margin: 12px 0 0;
+  font-weight: 700;
+  color: var(--color-accent-gold);
+}
+
+.portrait-crop__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.portrait-crop__button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel-raised);
+  font: inherit;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.portrait-crop__button:hover:not(:disabled) {
+  border-color: var(--color-accent-gold);
+}
+
+.portrait-crop__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.portrait-crop__button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.portrait-crop__button--primary {
+  border-color: var(--color-primary-button);
+  background: var(--color-primary-button);
+}

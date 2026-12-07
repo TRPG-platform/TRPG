@@ -590,6 +590,15 @@
   color: var(--paper-accent);
 }
 
+/* 選的肖像格式或大小不對 */
+.portrait__error {
+  margin: -8px 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--paper-accent-strong);
+}
+
 .id-card {
   position: relative;
   margin-left: 72px;

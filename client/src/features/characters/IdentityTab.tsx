@@ -2,34 +2,19 @@ import { OCCUPATIONS } from '@takoyaki/shared';
 import { useRef, useState } from 'react';
 import type { Draft, UpdateDraft } from './draft';
 import { NumberInput, PageHeading, TextArea, TextField } from './fields';
+import PortraitCropDialog from './PortraitCropDialog';
 
 // 身分分頁：立繪、姓名、玩家、檔案編號、建檔日期，以及基本資料。
 
-const MAX_PORTRAIT_SIDE = 480;
+// 肖像：選圖先檢查格式與大小，再開「調整肖像」裁切；裁好的圖按確定存檔時才上傳。
+const PORTRAIT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+/** 原圖上限 20 MB，只是避免瀏覽器讀太大的檔案；裁好的圖才是真正上傳的。 */
+const MAX_PORTRAIT_FILE_BYTES = 20 * 1024 * 1024;
 
-/**
- * 把圖片縮到最長邊 480px 再轉成 JPEG，按確定存檔時才上傳。
- * TODO(character-card 4.3)：改成先開「調整肖像」裁切視窗。
- */
-function readPortrait(file: File): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => {
-      const scale = Math.min(1, MAX_PORTRAIT_SIDE / Math.max(image.width, image.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(image.width * scale);
-      canvas.height = Math.round(image.height * scale);
-      canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(image.src);
-      canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error('無法讀取這張圖片'))),
-        'image/jpeg',
-        0.82,
-      );
-    };
-    image.onerror = () => reject(new Error('無法讀取這張圖片'));
-    image.src = URL.createObjectURL(file);
-  });
+function checkPortraitFile(file: File): string {
+  if (!PORTRAIT_TYPES.includes(file.type)) return '肖像只接受 JPG、PNG、WebP';
+  if (file.size > MAX_PORTRAIT_FILE_BYTES) return '圖片檔案不能超過 20 MB';
+  return '';
 }
 
 /** 標籤輸入：編輯時保留原文字（才打得出結尾的逗號），存成去空白的陣列。 */
@@ -65,6 +50,9 @@ function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string
 
 export default function IdentityTab({ draft, update }: { draft: Draft; update: UpdateDraft }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  // 選好、正在「調整肖像」的原圖
+  const [cropping, setCropping] = useState<File | null>(null);
+  const [portraitError, setPortraitError] = useState('');
   const identity = draft.data.identity;
   const setIdentity = <K extends keyof typeof identity>(key: K, value: (typeof identity)[K]) =>
     update((d) => {
@@ -91,18 +79,34 @@ export default function IdentityTab({ draft, update }: { draft: Draft; update: U
           type="file"
           accept="image/jpeg,image/png,image/webp"
           hidden
-          onChange={async (event) => {
+          onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = '';
             if (!file) return;
-            const image = await readPortrait(file);
-            const preview = URL.createObjectURL(image);
-            update((d) => {
-              d.portraitUrl = preview;
-              d.portraitImage = image;
-            });
+            const message = checkPortraitFile(file);
+            setPortraitError(message);
+            if (!message) setCropping(file);
           }}
         />
+        {portraitError && (
+          <p className="portrait__error" role="alert">
+            {portraitError}
+          </p>
+        )}
+        {cropping && (
+          <PortraitCropDialog
+            file={cropping}
+            onCancel={() => setCropping(null)}
+            onConfirm={(image) => {
+              setCropping(null);
+              const preview = URL.createObjectURL(image);
+              update((d) => {
+                d.portraitUrl = preview;
+                d.portraitImage = image;
+              });
+            }}
+          />
+        )}
 
         <div className="id-card">
           <div className="id-card__head">
