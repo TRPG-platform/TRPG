@@ -1,3 +1,4 @@
+import { scriptImageRouter } from './script-image-api.js';
 import { config } from 'dotenv';
 import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -21,6 +22,7 @@ if (localScripts) {
   if (!process.env.DATABASE_URL || !process.env.SCRIPT_LOCAL_USER_ID) {
     throw new Error('Local script API requires DATABASE_URL and SCRIPT_LOCAL_USER_ID');
   }
+  app.use('/api/script-images', scriptImageRouter(fileURLToPath(new URL('../uploads/script-images/', import.meta.url)), process.env.SCRIPT_LOCAL_USER_ID));
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   app.use('/api/scripts', express.json({ limit: '1mb' }), scriptRouter(prisma, process.env.SCRIPT_LOCAL_USER_ID));
   console.log('Local script API enabled with a fixed development identity');

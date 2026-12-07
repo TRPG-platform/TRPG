@@ -1,3 +1,5 @@
+import { dataSource } from './index';
+import { uploadScriptImage } from './scriptImageUpload';
 const databaseName = 'takoyaki-script-images';
 const storeName = 'images';
 export const SCRIPT_IMAGE_PREFIX = 'script-image:';
@@ -38,6 +40,7 @@ function openImageDatabase(): Promise<IDBDatabase> {
 
 export async function storeScriptImage(file: File): Promise<string> {
   validateScriptImage(file);
+  if (dataSource === 'api') return uploadScriptImage(file, 'entry');
   const db = await openImageDatabase();
   const key = `${SCRIPT_IMAGE_PREFIX}${crypto.randomUUID()}`;
   try {

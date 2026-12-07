@@ -1,3 +1,4 @@
+import { uploadScriptImage } from '../../data/scriptImageUpload';
 import { useScriptApi, loadApiDraft, saveApiDraft, deleteApiScript } from '../../data/scriptApi';
 import { useEffect, useRef, useState, type ChangeEvent, type SetStateAction } from 'react';
 import { Link, useBeforeUnload, useBlocker, useLocation, useNavigate, useParams } from 'react-router';
@@ -161,12 +162,19 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
     );
   }
 
-  function uploadCover(event: ChangeEvent<HTMLInputElement>) {
+  async function uploadCover(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     event.target.value = '';
     if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
       setMessage('請選擇 5 MB 以下的 JPG 或 PNG 圖片。');
+      return;
+    }
+    if (useScriptApi) {
+      setPendingImages(current => current + 1);
+      try { setField('cover', await uploadScriptImage(file, 'cover')); }
+      catch (reason) { setMessage(reason instanceof Error ? reason.message : '封面上傳失敗，原圖仍保留。'); }
+      finally { setPendingImages(current => Math.max(0, current - 1)); }
       return;
     }
     const reader = new FileReader();
@@ -246,7 +254,7 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
     return (
       <>
         <TopNav />
-        <main className="script-editor" inert={saving}>
+        <main className="script-editor" inert={saving || pendingImages > 0}>
           <p role="alert">{initial.error}</p>
           <Link to="/scripts">返回劇本庫</Link>
         </main>
