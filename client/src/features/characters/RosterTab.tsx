@@ -4,7 +4,7 @@ import { PageHeading, Silhouette } from './fields';
 import { SLOTS_PER_PAGE, SLOTS_PER_SPREAD, pageCount } from './roster';
 
 // 調查員分頁（總覽）：照桌面「調查員檔案」原型的拍立得照片牆。
-// 每頁 3 欄 × 2 列拍立得（上下置中），名字寫在照片下方的本子上，最後一格是「新增」。
+// 每頁 3 欄 × 2 列拍立得（上下置中），名字寫在照片下方的本子上，第一格是「新增」（character-sheet「My characters list」）。
 // 先擺左頁；超過 6 格時接著擺右頁；左右兩頁都滿了才翻到下一頁。
 
 const ADD_SLOT = 'add' as const;
@@ -30,7 +30,7 @@ export default function RosterTab({
   onPick,
   onCreate,
 }: RosterTabProps) {
-  const slots: Slot[] = [...characters, ADD_SLOT];
+  const slots: Slot[] = [ADD_SLOT, ...characters];
   const total = pageCount(characters.length);
   const visible = slots.slice(page * SLOTS_PER_SPREAD, (page + 1) * SLOTS_PER_SPREAD);
   const left = visible.slice(0, SLOTS_PER_PAGE);
