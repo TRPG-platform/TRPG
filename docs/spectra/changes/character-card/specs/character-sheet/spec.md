@@ -43,17 +43,31 @@ The editor SHALL present the character as an open notebook with eight side tabs 
 
 ### Requirement: Character portrait
 
-The 身分 tab SHALL let the owner choose a portrait image in JPEG, PNG, or WebP format of at most 2 MB. The chosen image SHALL be shown as a preview right away and SHALL be uploaded only when the character is saved with 確定新增 or 確定修改. The server SHALL check the file content, not only the file name, and SHALL reject other formats with 肖像只接受 JPG、PNG、WebP and larger files with 肖像檔案不能超過 2 MB. Uploading a new portrait or removing the portrait SHALL delete the previous image file, and deleting the character SHALL delete its portrait file.
+The 身分 tab SHALL let the owner choose a portrait image in JPEG, PNG, or WebP format of at most 20 MB; other formats SHALL be refused with 肖像只接受 JPG、PNG、WebP and larger files with 圖片檔案不能超過 20 MB, without opening the crop dialog.
+
+After a file is chosen, a 調整肖像 dialog SHALL show the image behind a fixed 3:4 frame, the same shape as the portrait on 身分 and in the character list. The image SHALL start scaled to just cover the frame and centered. The user SHALL be able to move the image by dragging or with the arrow keys, and zoom from 1× to 4× with a slider or the mouse wheel; the image SHALL always cover the whole frame. 確定 SHALL crop the framed area to a 600 × 800 JPEG and show it as the preview; 取消 SHALL close the dialog and keep the previous portrait.
+
+The cropped image SHALL be uploaded only when the character is saved with 確定新增 or 確定修改. The server SHALL accept JPEG, PNG, or WebP of at most 2 MB, check the file content, not only the file name, and reject other formats with 肖像只接受 JPG、PNG、WebP and larger files with 肖像檔案不能超過 2 MB. Uploading a new portrait or removing the portrait SHALL delete the previous image file, and deleting the character SHALL delete its portrait file.
+
+#### Scenario: Crop a portrait
+
+- **WHEN** the user chooses a landscape photo on 身分, drags it so the face is inside the frame, zooms to 2×, and clicks 確定
+- **THEN** the portrait preview shows exactly the framed area
+
+#### Scenario: Cancel cropping
+
+- **WHEN** the character already has a portrait and the user chooses a new photo, then clicks 取消 in 調整肖像
+- **THEN** the previous portrait is still shown and nothing is marked 尚未儲存
 
 #### Scenario: Upload a portrait on save
 
-- **WHEN** the user chooses a 1 MB PNG on 身分, clicks 確定修改, and confirms
-- **THEN** the portrait is saved and shown on the overview and in the character list
+- **WHEN** the user crops a portrait on 身分, clicks 確定修改, and confirms
+- **THEN** the cropped portrait is saved and shown on the overview and in the character list
 
-#### Scenario: Portrait too large
+#### Scenario: Portrait file too large
 
-- **WHEN** the user chooses a 3 MB JPG
-- **THEN** the portrait is not changed and 肖像檔案不能超過 2 MB is shown
+- **WHEN** the user chooses a 25 MB JPG
+- **THEN** 調整肖像 does not open, the portrait is not changed, and 圖片檔案不能超過 20 MB is shown
 
 ### Requirement: Dice tool beside the notebook
 

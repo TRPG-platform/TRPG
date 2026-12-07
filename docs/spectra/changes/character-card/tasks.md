@@ -22,6 +22,7 @@
 
 - [ ] 4.1 列表、編輯器、確定新增／確定修改存檔改接 API，以伺服器回傳的衍生數值為準；離開時取消新增的角色要呼叫 DELETE；驗證：`VITE_DATA_SOURCE=api` 時手動走過 Save with 確定修改、Leave a new character 與 Rejected save [after: 2.5, 3.1]
 - [ ] 4.2 刪除與角色摘要改接 API；驗證：使用中角色刪除時顯示拒絕訊息，摘要在房間大廳顯示 HP、SAN 與簡介開頭 [after: 4.1, 3.2]
+- [ ] 4.3 依「上傳前在瀏覽器裁切肖像」做 Character portrait 的前端：選圖檢查格式與 20 MB、調整肖像視窗（3:4 框、拖曳與方向鍵移動、1×–4× 縮放、圖片永遠蓋滿框）、確定後輸出 600 × 800 JPEG 預覽，確定新增／確定修改存好整張卡後才呼叫上傳 API，並改用上傳回傳的 updatedAt；驗證：手動走過 Crop a portrait、Cancel cropping、Upload a portrait on save、Portrait file too large，Chrome 與 Safari 都測 [after: 4.1, 3.3]
 
 ## 5. 第二階段（12/24 之後）
 
