@@ -1,0 +1,61 @@
+// Takoyaki 資料庫結構（PostgreSQL + Prisma）。
+// 資料表依「Takoyaki 資料表草案」分成五組，各組把 model 寫在自己的段落裡，減少多人同時改同一段的衝突。
+// 改完執行 npm run db:migrate -w server，會產生 prisma/migrations/ 下的遷移檔並更新資料庫；遷移檔要一起 commit。
+//
+// Prisma 產生的型別（src/generated/prisma）只在 server 內部使用；
+// API 回傳前轉成 shared/ 的共用型別，共用型別只放 shared/（AGENTS.md 第 3 節）。
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ===== 帳號 =====
+
+// ===== 角色 =====
+
+// ===== 劇本素材 =====
+
+// ===== 房間大廳 =====
+
+// 對應本機既有資料表；帳號、劇本、角色的 ID 格式與關聯待組員整合。
+model Room {
+  id                    String       @id @db.Uuid
+  roomCode              String       @unique @map("room_code") @db.VarChar(6)
+  gmId                  String       @map("gm_id")
+  scriptId              String       @map("script_id")
+  ruleSystem            String       @map("rule_system")
+  maxPlayers            Int          @map("max_players")
+  scheduledAt           DateTime?    @map("scheduled_at") @db.Timestamptz(6)
+  isPublic              Boolean      @default(false) @map("is_public")
+  status                String       @default("waiting")
+  settings              Json
+  announcement          String?
+  announcementUpdatedAt DateTime?    @map("announcement_updated_at") @db.Timestamptz(6)
+  guide                 String?
+  version               Int          @default(1)
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  members               RoomMember[]
+
+  @@map("rooms")
+}
+
+model RoomMember {
+  roomId      String   @map("room_id") @db.Uuid
+  userId      String   @map("user_id")
+  characterId String?  @map("character_id")
+  isReady     Boolean  @default(false) @map("is_ready")
+  joinedAt    DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([roomId, userId])
+  @@map("room_members")
+}
+
+// ===== 遊戲互動 =====

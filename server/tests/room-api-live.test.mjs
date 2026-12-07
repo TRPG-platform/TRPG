@@ -1,0 +1,91 @@
+/* global fetch, process */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+
+// 僅對已啟用本機測試身分的開發伺服器執行；建立標記為測試的房間，結束後解散。
+const origin = process.env.ROOM_TEST_ORIGIN || 'http://127.0.0.1:3001';
+const suffix = randomUUID();
+const gm = `test-gm-${suffix}`, pl = `test-pl-${suffix}`, other = `test-other-${suffix}`;
+async function call(method, path, actor, body) {
+  const response = await fetch(`${origin}/api/rooms${path}`, {
+    method,
+    headers: { ...(actor ? { 'x-dev-user-id': actor } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const result = await response.json();
+  return { status: response.status, body: result };
+}
+const expectStatus = (response, status) => assert.equal(response.status, status, JSON.stringify(response.body));
+
+test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解散', async () => {
+  const created = await call('POST', '', gm, { scriptId: `test-script-${suffix}`, ruleSystem: 'CoC 7e', maxPlayers: 1, isPublic: true });
+  expectStatus(created, 201);
+  const code = created.body.roomCode;
+  assert.match(code, /^[A-Z0-9]{6}$/);
+  const room = `/${code}`;
+  let disbanded = false;
+  try {
+    const state = () => call('GET', `${room}/state`, gm);
+    let s = await state(); expectStatus(s, 200);
+    assert.equal(s.body.room.status, 'waiting');
+    assert.equal(s.body.members.length, 1);
+    const initialVersion = s.body.version;
+    expectStatus(await call('GET', `${room}/state`, other), 403);
+    expectStatus(await call('POST', `${room}/start`, gm), 409);
+    expectStatus(await call('PATCH', `${room}/settings`, other, { settings: { enableEffects: false } }), 403);
+    s = await state(); assert.equal(s.body.version, initialVersion);
+    expectStatus(await call('PATCH', `${room}/settings`, gm, { settings: { enableEffects: false, allowPlayerToPlayerWhispers: false } }), 200);
+    expectStatus(await call('PATCH', `${room}/announcement`, gm, { body: '自動測試公告' }), 200);
+    expectStatus(await call('PATCH', `${room}/announcement`, pl, { body: '未授權' }), 403);
+    expectStatus(await call('PATCH', `${room}/guide`, gm, { body: '自動測試團務須知' }), 200);
+    expectStatus(await call('PATCH', `${room}/script`, gm, { scriptId: `test-script-new-${suffix}` }), 200);
+    s = await state();
+    assert.equal(s.body.room.settings.enableEffects, false);
+    assert.equal(s.body.room.announcement, '自動測試公告');
+    assert.equal(s.body.room.guide, '自動測試團務須知');
+    expectStatus(await call('PATCH', `${room}/announcement`, gm, { body: null }), 200);
+    s = await state(); assert.equal(s.body.room.announcement, null);
+    const list = await call('GET', '/recruiting', null); expectStatus(list, 200);
+    assert.ok(list.body.some((item) => item.room_code === code));
+    expectStatus(await call('POST', `${room}/join`, pl), 200);
+    const rejoin = await call('POST', `${room}/join`, pl); expectStatus(rejoin, 200); assert.equal(rejoin.body.alreadyMember, true);
+    expectStatus(await call('POST', `${room}/join`, other), 409);
+    expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 409);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: `test-character-${suffix}` }), 200);
+    expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 200);
+    expectStatus(await call('PATCH', `${room}/script`, gm, { scriptId: 'test-blocked' }), 409);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: `test-character-2-${suffix}` }), 200);
+    s = await state(); assert.equal(s.body.members.find((m) => m.user_id === pl).is_ready, false);
+    expectStatus(await call('POST', `${room}/leave`, pl), 200);
+    expectStatus(await call('POST', `${room}/join`, pl), 200);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: `test-character-${suffix}` }), 200);
+    expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 200);
+    expectStatus(await call('POST', `${room}/start`, pl), 403);
+    expectStatus(await call('POST', `${room}/start`, gm), 200);
+    expectStatus(await call('POST', `${room}/join`, other), 409);
+    expectStatus(await call('PATCH', `${room}/settings`, gm, { settings: { disallowExistingCharacters: true } }), 409);
+    expectStatus(await call('PATCH', `${room}/settings`, gm, { settings: { enableEffects: true } }), 200);
+    s = await state(); assert.equal(s.body.room.status, 'playing');
+    expectStatus(await call('POST', `${room}/disband`, gm), 200); disbanded = true;
+    expectStatus(await call('POST', `${room}/join`, other), 409);
+    s = await state(); assert.equal(s.body.room.status, 'ended');
+  } finally {
+    if (!disbanded) await call('POST', `${room}/disband`, gm);
+  }
+});
+
+test('最後一個空位：多人同時加入只能一人成功', async () => {
+  const created = await call('POST', '', gm, { scriptId: `test-race-${suffix}`, ruleSystem: 'CoC 7e', maxPlayers: 1 });
+  expectStatus(created, 201);
+  const room = `/${created.body.roomCode}`;
+  try {
+    const results = await Promise.all([call('POST', `${room}/join`, pl), call('POST', `${room}/join`, other)]);
+    assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
+    const state = await call('GET', `${room}/state`, gm);
+    expectStatus(state, 200);
+    assert.equal(state.body.members.length, 2);
+  } finally {
+    expectStatus(await call('POST', `${room}/disband`, gm), 200);
+  }
+});

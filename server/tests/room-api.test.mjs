@@ -1,0 +1,34 @@
+/* global process, fetch */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import { roomRouter } from '../dist/room-api.js';
+
+test('本機測試身分與輸入驗證不會在不合法請求中碰觸資料庫', async () => {
+  process.env.ROOM_DEV_AUTH = 'true';
+  let connections = 0;
+  const pool = { connect() { connections++; throw new Error('意外連線'); } };
+  const app = express(); app.use(express.json()); app.use('/api/rooms', roomRouter(pool));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/api/rooms`;
+  try {
+    const send = (path, options = {}) => fetch(base + path, options);
+    let response = await send('/A7F3K9/ready', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ isReady: true }) });
+    assert.equal(response.status, 401);
+    response = await send('/short/ready', { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-dev-user-id': 'pl-test' }, body: JSON.stringify({ isReady: true }) });
+    assert.equal(response.status, 400);
+    response = await send('/A7F3K9/ready', { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-dev-user-id': 'pl-test' }, body: JSON.stringify({ isReady: 'yes' }) });
+    assert.equal(response.status, 400);
+    response = await send('/', { method: 'POST', headers: { 'content-type': 'application/json', 'x-dev-user-id': 'gm-test' }, body: JSON.stringify({ scriptId: 'script', ruleSystem: 'CoC 7e', maxPlayers: 9 }) });
+    assert.equal(response.status, 400);
+    assert.equal(connections, 0);
+    process.env.NODE_ENV = 'production';
+    response = await send('/A7F3K9/state', { headers: { 'x-dev-user-id': 'gm-test' } });
+    assert.equal(response.status, 503);
+  } finally {
+    delete process.env.NODE_ENV;
+    delete process.env.ROOM_DEV_AUTH;
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});
