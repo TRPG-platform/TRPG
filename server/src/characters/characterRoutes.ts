@@ -8,6 +8,7 @@ import {
   type CharacterSummary,
 } from '@takoyaki/shared';
 import { Router, type Request, type Response } from 'express';
+import multer from 'multer';
 import { db } from '../db.js';
 import { getCurrentUserId, isUuid } from '../currentUser.js';
 import type { Character as CharacterRow, Prisma } from '../generated/prisma/client.js';
@@ -17,6 +18,12 @@ import {
   parseCharacterInput,
   type CharacterInput,
 } from './characterInput.js';
+import {
+  MAX_PORTRAIT_BYTES,
+  deletePortrait,
+  detectPortraitType,
+  savePortrait,
+} from './portraitStorage.js';
 
 // 角色卡 API（character-card；2026-12-05 決定的介面，見「Takoyaki 資料表草案」）。
 //
@@ -26,11 +33,20 @@ import {
 //   PUT    /api/characters/:id          存整張卡；帶上次讀到的 updatedAt，不一樣回 409
 //   DELETE /api/characters/:id          刪除（204）
 //   GET    /api/characters/:id/summary  給房間用的唯讀摘要
+//   PUT    /api/characters/:id/portrait 上傳肖像（multipart，欄位 portrait），回傳整張卡（含新的 updatedAt）
 //
-// 錯誤：輸入不合規則 400 { field, message }；沒登入 401；不是擁有者 403；找不到 404；在別處被改過 409。
-// 還沒做：肖像上傳（PUT /:id/portrait）、房間相關的權限與「使用中不能刪」（等房間大廳組）。
+// 錯誤：輸入不合規則 400 { field, message }；沒登入 401；不是擁有者 403；找不到 404；在別處被改過 409；
+// 肖像超過 2 MB 413。
+// 移除肖像：PUT /:id 送 portraitUrl: null。換新、移除肖像或刪除角色時，舊的肖像檔會一起刪掉。
+// 還沒做：房間相關的權限與「使用中不能刪」（等房間大廳組）。
 
 const SUMMARY_EXCERPT_LENGTH = 200;
+
+// 檔案先放記憶體（最多 2 MB），檢查過格式才寫進硬碟
+const readPortraitUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_PORTRAIT_BYTES, files: 1 },
+}).single('portrait');
 
 function toCharacter(row: CharacterRow): Character {
   return {
@@ -177,7 +193,32 @@ characterRouter.put('/:id', async (req, res) => {
     };
     return res.status(409).json(conflict);
   }
+  if (portraitUrl === null) await deletePortrait(row.portraitUrl);
   const saved = await db.character.findUniqueOrThrow({ where: { id: row.id } });
+  res.json(toDetail(saved));
+});
+
+characterRouter.put('/:id/portrait', async (req, res) => {
+  const row = await findOwnCharacter(req, res);
+  if (!row) return;
+
+  await new Promise<void>((resolve, reject) => {
+    readPortraitUpload(req, res, (error: unknown) => (error ? reject(error) : resolve()));
+  });
+  if (!req.file) return sendError(res, 400, '請選擇肖像圖片', 'portrait');
+  const extension = detectPortraitType(req.file.buffer);
+  if (!extension) return sendError(res, 400, '肖像只接受 JPG、PNG、WebP', 'portrait');
+
+  const portraitUrl = await savePortrait(req.file.buffer, extension);
+  let saved: CharacterRow;
+  try {
+    saved = await db.character.update({ where: { id: row.id }, data: { portraitUrl } });
+  } catch (error) {
+    // 資料庫沒存成功，剛寫的檔案就沒人用了
+    await deletePortrait(portraitUrl);
+    throw error;
+  }
+  await deletePortrait(row.portraitUrl);
   res.json(toDetail(saved));
 });
 
@@ -186,10 +227,11 @@ characterRouter.delete('/:id', async (req, res) => {
   if (!row) return;
   // TODO(room-lobby)：角色正在等待中或遊戲中的房間使用時回 409「這個角色正在房間中使用，無法刪除」
   await db.character.delete({ where: { id: row.id } });
+  await deletePortrait(row.portraitUrl);
   res.status(204).end();
 });
 
-/** 把 CharacterInputError 轉成 400；其他錯誤交給 Express 預設處理（500）。 */
+/** 把 CharacterInputError 和上傳錯誤轉成 400／413；其他錯誤交給 Express 預設處理（500）。 */
 export function characterErrorHandler(
   error: unknown,
   _req: Request,
@@ -198,6 +240,12 @@ export function characterErrorHandler(
 ) {
   if (error instanceof CharacterInputError) {
     return sendError(res, 400, error.message, error.field);
+  }
+  if (error instanceof multer.MulterError) {
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      return sendError(res, 413, '肖像檔案不能超過 2 MB', 'portrait');
+    }
+    return sendError(res, 400, '請用 portrait 欄位上傳一張圖片', 'portrait');
   }
   next(error);
 }
