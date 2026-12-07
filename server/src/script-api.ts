@@ -61,6 +61,33 @@ function wire<T extends { status: string }>(value: T) {
 
 export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   const router = Router();
+  router.get('/favorites', async (_req, res) => {
+    const items = await prisma.scriptFavorite.findMany({
+      where: { userId: ownerId, script: { ownerId } }, select: { scriptId: true },
+    });
+    res.json({ ids: items.map(item => item.scriptId) });
+  });
+  router.put('/:id/favorite', async (req, res) => {
+    const scriptId = String(req.params.id);
+    await prisma.$transaction(async tx => {
+      const script = await tx.script.findUnique({ where: { id: scriptId } });
+      if (!script) throw new ApiError(404, 'Script not found');
+      if (script.ownerId !== ownerId) throw new ApiError(403, 'Forbidden');
+      await tx.scriptFavorite.upsert({ where: { userId_scriptId: { userId: ownerId, scriptId } },
+        create: { userId: ownerId, scriptId }, update: {} });
+    });
+    res.status(204).end();
+  });
+  router.delete('/:id/favorite', async (req, res) => {
+    const scriptId = String(req.params.id);
+    await prisma.$transaction(async tx => {
+      const script = await tx.script.findUnique({ where: { id: scriptId } });
+      if (!script) throw new ApiError(404, 'Script not found');
+      if (script.ownerId !== ownerId) throw new ApiError(403, 'Forbidden');
+      await tx.scriptFavorite.deleteMany({ where: { userId: ownerId, scriptId } });
+    });
+    res.status(204).end();
+  });
   router.get('/', async (req, res) => {
     const query = req.query;
     const scalar = (key: string) => {

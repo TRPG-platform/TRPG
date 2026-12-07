@@ -1,4 +1,4 @@
-import { useScriptApi, loadApiCards } from '../data/scriptApi';
+import { useScriptApi, loadApiCards, loadApiFavorites, saveApiFavorite } from '../data/scriptApi';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import TopNav from '../components/TopNav';
@@ -37,8 +37,8 @@ export function ScriptLibraryPage() {
   useEffect(() => {
     if (!useScriptApi) return;
     const controller = new AbortController();
-    loadApiCards(controller.signal).then(cards => {
-      if (!controller.signal.aborted) { setLibrary({ cards, error: '' }); setLoading(false); }
+    Promise.all([loadApiCards(controller.signal), loadApiFavorites(controller.signal)]).then(([cards, favoriteIds]) => {
+      if (!controller.signal.aborted) { setLibrary({ cards, error: '' }); setFavorites(favoriteIds); setSortFavorites(favoriteIds); setLoading(false); }
     }).catch(error => {
       if (!controller.signal.aborted) { setLibrary({ cards: [], error: error instanceof Error ? error.message : '讀取劇本失敗' }); setLoading(false); }
     });
@@ -54,8 +54,10 @@ export function ScriptLibraryPage() {
   const [list, setList] = useState(false);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<ScriptLibrarySort>('updated');
-  const [favorites, setFavorites] = useState<string[]>(loadFavorites);
-  const [sortFavorites] = useState(() => favorites);
+  const [favorites, setFavorites] = useState<string[]>(() => useScriptApi ? [] : loadFavorites());
+  const [sortFavorites, setSortFavorites] = useState(() => favorites);
+  const favoriteRequests = useRef(new Set<string>());
+  const [pendingFavorites, setPendingFavorites] = useState<string[]>([]);
   const tagFilter = useRef<HTMLDetailsElement>(null);
   const [favoritesError, setFavoritesError] = useState('');
 
@@ -81,12 +83,33 @@ export function ScriptLibraryPage() {
 
   useEffect(() => {
     try {
+      if (useScriptApi) return;
       localStorage.setItem(favoritesKey, JSON.stringify(favorites));
       setFavoritesError('');
     } catch {
       setFavoritesError('收藏暫時無法保存，重新整理後可能不會保留。');
     }
   }, [favorites]);
+  async function toggleFavorite(id: string) {
+    if (favoriteRequests.current.has(id)) return;
+    const wasFavorite = favorites.includes(id);
+    const nextFavorite = !wasFavorite;
+    const setMembership = (enabled: boolean) => setFavorites(current =>
+      enabled ? [...new Set([...current, id])] : current.filter(value => value !== id));
+    setMembership(nextFavorite);
+    if (!useScriptApi) return;
+    favoriteRequests.current.add(id);
+    setPendingFavorites(current => [...current, id]);
+    setFavoritesError('');
+    try { await saveApiFavorite(id, nextFavorite); }
+    catch (reason) {
+      setMembership(wasFavorite);
+      setFavoritesError(reason instanceof Error ? reason.message : '收藏儲存失敗，已復原。');
+    } finally {
+      favoriteRequests.current.delete(id);
+      setPendingFavorites(current => current.filter(value => value !== id));
+    }
+  }
   const navigate = useNavigate();
 
   const filtered = sortScriptCards(scripts.filter((script) => {
@@ -281,13 +304,10 @@ export function ScriptLibraryPage() {
                     type="button"
                     aria-label={`收藏「${script.title}」`}
                     aria-pressed={favorites.includes(script.id)}
+                    disabled={pendingFavorites.includes(script.id)}
                     onClick={(event) => {
                       event.stopPropagation();
-                      setFavorites((current) =>
-                        current.includes(script.id)
-                          ? current.filter((value) => value !== script.id)
-                          : [...current, script.id],
-                      );
+                      void toggleFavorite(script.id);
                     }}
                   >
                     {favorites.includes(script.id) ? '★' : '☆'}

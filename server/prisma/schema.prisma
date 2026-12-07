@@ -37,7 +37,19 @@ model Script {
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
 
+  favorites ScriptFavorite[]
+
   @@index([ownerId, updatedAt])
   @@index([ownerId, createdAt])
   @@index([ownerId, status])
+}
+
+model ScriptFavorite {
+  userId String
+  scriptId String
+  script Script @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, scriptId])
+  @@index([scriptId])
 }
