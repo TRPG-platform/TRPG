@@ -1,3 +1,4 @@
+import { validateScriptFields } from './script-fields.js';
 import { Router } from 'express';
 import type { Prisma, PrismaClient } from './generated/prisma/client.js';
 import { validateScriptContent, resolveScriptStatus } from './script-validation.js';
@@ -33,7 +34,7 @@ function bodyData(body: unknown, create: boolean) {
     if (!Array.isArray(input.tags) || input.tags.some((tag: unknown) => typeof tag !== 'string' || !tag.trim())) {
       throw new ApiError(400, 'tags must contain nonempty strings');
     }
-    data.tags = [...new Set(input.tags as string[])];
+    data.tags = input.tags as string[];
   }
   if (input.coverUrl !== undefined) {
     if (input.coverUrl !== null && typeof input.coverUrl !== 'string') throw new ApiError(400, 'Invalid coverUrl');
@@ -48,11 +49,11 @@ function bodyData(body: unknown, create: boolean) {
   return { input, data };
 }
 
-function ranges(value: { playerMin: number | null; playerMax: number | null; estimatedHoursMin: number | null; estimatedHoursMax: number | null }) {
-  if ((value.playerMin !== null && value.playerMax !== null && value.playerMin > value.playerMax) ||
-    (value.estimatedHoursMin !== null && value.estimatedHoursMax !== null && value.estimatedHoursMin > value.estimatedHoursMax)) {
-    throw new ApiError(400, 'Minimum cannot exceed maximum');
-  }
+const defaults = { title: '', synopsis: '', ruleSystem: 'CoC 7e', category: '', tags: [],
+  playerMin: null, playerMax: null, estimatedHoursMin: null, estimatedHoursMax: null };
+function validateFields(value: Record<string, unknown>) {
+  try { validateScriptFields(value); }
+  catch (reason) { throw new ApiError(400, reason instanceof Error ? reason.message : 'Invalid script fields'); }
 }
 
 function wire<T extends { status: string }>(value: T) {
@@ -133,8 +134,7 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   router.post('/', async (req, res) => {
     const { input, data } = bodyData(req.body, true);
     const create = { ...data, ownerId, status: resolveScriptStatus(undefined, input.publish) } as Prisma.ScriptCreateInput;
-    ranges({ playerMin: (input.playerMin as number | null) ?? null, playerMax: (input.playerMax as number | null) ?? null,
-      estimatedHoursMin: (input.estimatedHoursMin as number | null) ?? null, estimatedHoursMax: (input.estimatedHoursMax as number | null) ?? null });
+    validateFields({ ...defaults, ...input });
     const item = await prisma.script.create({ data: create });
     res.status(201).location(`/api/scripts/${item.id}`).json(wire(item));
   });
@@ -144,9 +144,7 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
       const current = await tx.script.findUnique({ where: { id: String(req.params.id) } });
       if (!current) throw new ApiError(404, 'Script not found');
       if (current.ownerId !== ownerId) throw new ApiError(403, 'Forbidden');
-      const range = { ...current };
-      for (const key of numberFields) if (input[key] !== undefined) range[key] = input[key] as number | null;
-      ranges(range);
+      validateFields({ ...defaults, ...current, ...input });
       const status = resolveScriptStatus(current.status === 'in_progress' ? 'in-progress' : current.status, input.publish);
       return tx.script.update({ where: { id: current.id }, data: { ...data, status: status === 'in-progress' ? 'in_progress' : status as 'draft' | 'published' | 'completed' } });
     });

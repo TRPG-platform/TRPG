@@ -38,6 +38,11 @@ test('HTTP CRUD validates bodies, preserves publication and isolates owners', as
     assert.equal(created.status, 201);
     const row = await created.json();
     assert.equal(row.ownerId, 'local-a'); assert.equal(row.status, 'draft');
+    for (const invalid of [{ title: 'x'.repeat(21) }, { playerMin: 9, playerMax: 2 },
+      { synopsis: 'x'.repeat(501) }, { tags: Array(6).fill('test') }]) {
+      assert.equal((await send(`/${row.id}`, 'PATCH', invalid)).status, 400);
+      assert.equal((await (await send(`/${row.id}`, 'GET')).json()).title, row.title);
+    }
     assert.equal((await (await send(`/${row.id}`, 'PATCH', { publish: true })).json()).status, 'published');
     assert.equal((await (await send(`/${row.id}`, 'PATCH', { title: 'Edited' })).json()).status, 'published');
     assert.equal((await send(`/${row.id}`, 'PATCH', { status: 'completed' })).status, 400);
