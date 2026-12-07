@@ -1,3 +1,4 @@
+import { useScriptApi, loadApiCards } from '../data/scriptApi';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import TopNav from '../components/TopNav';
@@ -24,13 +25,25 @@ function loadFavorites(): string[] {
 }
 
 export function ScriptLibraryPage() {
-  const [library] = useState(() => {
+  const [loading, setLoading] = useState(useScriptApi);
+  const [library, setLibrary] = useState<{ cards: ReturnType<typeof getScriptCards>; error: string }>(() => {
+    if (useScriptApi) return { cards: [], error: "" };
     try {
       return { cards: getScriptCards(), error: '' };
     } catch {
       return { cards: [], error: '無法讀取本機劇本庫，請保留瀏覽器資料並聯絡開發人員。' };
     }
   });
+  useEffect(() => {
+    if (!useScriptApi) return;
+    const controller = new AbortController();
+    loadApiCards(controller.signal).then(cards => {
+      if (!controller.signal.aborted) { setLibrary({ cards, error: '' }); setLoading(false); }
+    }).catch(error => {
+      if (!controller.signal.aborted) { setLibrary({ cards: [], error: error instanceof Error ? error.message : '讀取劇本失敗' }); setLoading(false); }
+    });
+    return () => controller.abort();
+  }, []);
   const scripts = library.cards;
   const rules = [...new Set(scripts.map((script) => script.rule))];
   const tags = [...new Set(scripts.flatMap((script) => script.tags))];
@@ -232,9 +245,10 @@ export function ScriptLibraryPage() {
           </label>
         </div>
 
+        {loading && <p role="status">載入劇本中…</p>}
         {library.error && <p role="alert">{library.error}</p>}
         {favoritesError && <p role="status">{favoritesError}</p>}
-        {filtered.length === 0 && <p role="status">找不到符合條件的劇本。</p>}
+        {!loading && !library.error && filtered.length === 0 && <p role="status">找不到符合條件的劇本。</p>}
         <div className={list ? 'script-grid script-list' : 'script-grid'}>
           {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((script) => (
             <article

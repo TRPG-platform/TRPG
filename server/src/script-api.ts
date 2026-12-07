@@ -87,10 +87,15 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
       ...(q ? { OR: [{ title: { contains: q, mode: 'insensitive' } }, { ruleSystem: { contains: q, mode: 'insensitive' } }, { tags: { has: q } }] } : {}),
     };
     const [items, total] = await prisma.$transaction([
-      prisma.script.findMany({ where, omit: { content: true }, orderBy: [{ [sort]: 'desc' }, { id: 'asc' }], skip: (page - 1) * 4, take: 4 }),
+      prisma.script.findMany({ where, orderBy: [{ [sort]: 'desc' }, { id: 'asc' }], skip: (page - 1) * 4, take: 4 }),
       prisma.script.count({ where }),
     ]);
-    res.json({ items: items.map(wire), page, pageSize: 4, total });
+    res.json({ items: items.map(({ content, ...item }) => {
+      const scenes = content && typeof content === 'object' && !Array.isArray(content) ? content.scenes : undefined;
+      const sceneCount = Array.isArray(scenes) ? scenes.filter(scene =>
+        scene && typeof scene === 'object' && !Array.isArray(scene) && !scene.parentId).length : 0;
+      return { ...wire(item), sceneCount };
+    }), page, pageSize: 4, total });
   });
   router.get('/:id', async (req, res) => {
     const item = await prisma.script.findUnique({ where: { id: String(req.params.id) } });

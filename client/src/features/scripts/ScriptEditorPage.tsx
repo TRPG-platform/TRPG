@@ -1,3 +1,4 @@
+import { useScriptApi, loadApiDraft, saveApiDraft, deleteApiScript } from '../../data/scriptApi';
 import { useEffect, useRef, useState, type ChangeEvent, type SetStateAction } from 'react';
 import { Link, useBeforeUnload, useBlocker, useLocation, useNavigate, useParams } from 'react-router';
 import {
@@ -56,15 +57,35 @@ export function ScriptEditorPage() {
   const location = useLocation();
   return (
     <div className="script-editor-page">
-      <ScriptEditorForm key={`${scriptId ?? 'new'}:${location.key}`} scriptId={scriptId} />
+      <EditorLoader key={`${scriptId ?? 'new'}:${location.key}`} scriptId={scriptId} />
     </div>
   );
 }
 
-function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
+function EditorLoader({ scriptId }: { scriptId?: string }) {
+  const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadApiDraft>> | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!useScriptApi || !scriptId) return;
+    const controller = new AbortController();
+    loadApiDraft(scriptId, controller.signal).then(value => {
+      if (!controller.signal.aborted) setLoaded(value);
+    }).catch(reason => {
+      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : '讀取失敗');
+    });
+    return () => controller.abort();
+  }, [scriptId]);
+  if (useScriptApi && scriptId && !loaded) return <><TopNav /><main><p role={error ? 'alert' : 'status'}>{error || '載入劇本中…'}</p><Link to="/scripts">返回劇本庫</Link></main></>;
+  return <ScriptEditorForm scriptId={scriptId} remote={loaded ?? undefined} />;
+}
+
+function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Awaited<ReturnType<typeof loadApiDraft>> }) {
   const navigate = useNavigate();
-  const [id] = useState(() => scriptId ?? crypto.randomUUID());
+  const [id, setId] = useState(() => scriptId ?? crypto.randomUUID());
+  const [saving, setSaving] = useState(false);
+  const operation = useRef(false);
   const [initial] = useState(() => {
+    if (remote) return remote;
     const now = new Date().toISOString();
     try {
       const draft = scriptId ? getScriptDraft(scriptId) : createScriptDraft();
@@ -82,7 +103,7 @@ function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
   const [deleteError, setDeleteError] = useState('');
   const [savedDraft, setSavedDraft] = useState(() => JSON.stringify(draft));
   const [pendingImages, setPendingImages] = useState(0);
-  const hasUnsavedChanges = JSON.stringify(draft) !== savedDraft || pendingImages > 0;
+  const hasUnsavedChanges = JSON.stringify(draft) !== savedDraft || pendingImages > 0 || saving;
   const blocker = useBlocker(hasUnsavedChanges);
 
   useEffect(() => {
@@ -160,7 +181,8 @@ function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
     setPendingImages((current) => Math.max(0, current + change));
   }
 
-  function save(publish: boolean) {
+  async function save(publish: boolean) {
+    if (operation.current) return;
     if (pendingImages > 0) {
       setMessage('圖片仍在儲存中，請稍候再儲存劇本。');
       return;
@@ -189,31 +211,42 @@ function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
       return;
     }
     try {
-      saveScript(id, draft, publish, times);
+      operation.current = true;
+      setSaving(true);
+      let savedId = id;
+      if (useScriptApi) {
+        const result = await saveApiDraft(scriptId ? id : undefined, draft, publish);
+        savedId = result.id;
+        setId(result.id);
+        setTimes({ createdAt: result.createdAt, updatedAt: result.updatedAt });
+      } else { saveScript(id, draft, publish, times); }
       setSavedDraft(JSON.stringify(draft));
-      setMessage(publish ? '已儲存發布預覽，僅留在本機。' : '已儲存草稿，可重新進入此頁繼續編輯。');
-      if (!scriptId) setPendingPath(`/scripts/${encodeURIComponent(id)}/edit`);
-    } catch {
-      setMessage('儲存失敗，請確認瀏覽器是否有可用空間。');
-    }
+      setMessage(useScriptApi ? '已儲存至資料庫。' : '已儲存至本機瀏覽器。');
+      if (!scriptId) setPendingPath(`/scripts/${encodeURIComponent(savedId)}/edit`);
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : '儲存失敗，內容仍保留。');
+    } finally { operation.current = false; setSaving(false); }
   }
 
-  function removeScript() {
+  async function removeScript() {
+    if (operation.current) return;
+    operation.current = true;
+    setSaving(true);
     try {
-      if (scriptId) deleteScript(id);
+      if (scriptId) { if (useScriptApi) await deleteApiScript(id); else deleteScript(id); }
       setSavedDraft(JSON.stringify(draft));
       setIsDeleteConfirmOpen(false);
       setPendingPath('/scripts');
-    } catch {
-      setDeleteError('刪除失敗，劇本仍保留。請確認瀏覽器是否有可用空間。');
-    }
+    } catch (reason) {
+      setDeleteError(reason instanceof Error ? reason.message : '刪除失敗，內容仍保留。');
+    } finally { operation.current = false; setSaving(false); }
   }
 
   if (initial.error) {
     return (
       <>
         <TopNav />
-        <main className="script-editor">
+        <main className="script-editor" inert={saving}>
           <p role="alert">{initial.error}</p>
           <Link to="/scripts">返回劇本庫</Link>
         </main>
