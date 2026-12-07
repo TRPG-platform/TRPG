@@ -67,3 +67,12 @@ export async function saveApiDraft(id: string | undefined, draft: ScriptEditorDr
 }
 
 export async function deleteApiScript(id: string) { await request(`/${encodeURIComponent(id)}`, 'DELETE'); }
+
+export async function loadApiFavorites(signal?: AbortSignal): Promise<string[]> {
+  const result = await request('/favorites', 'GET', undefined, signal) as { ids: unknown };
+  if (!Array.isArray(result.ids) || result.ids.some(id => typeof id !== 'string')) throw new Error('收藏資料格式不正確');
+  return result.ids as string[];
+}
+export async function saveApiFavorite(id: string, favorite: boolean): Promise<void> {
+  await request('/' + encodeURIComponent(id) + '/favorite', favorite ? 'PUT' : 'DELETE');
+}
