@@ -11,6 +11,7 @@
 - [ ] 2.3 做數值分頁（九項屬性、HP／MP／SAN／LUCK 的 −/+、體格、傷害加成、移動力、傷勢、瘋狂狀態），試算值用 1.2 的共用函式；驗證：比對 char_2-stats.png，STR 45→50 時困難值顯示 25 [after: 2.2, 1.2]
 - [ ] 2.4 做技能一、技能二分頁（分組、搜尋、只看有加點、其他／其他語言自訂列、點數使用量），試算值用 1.3 的共用函式；驗證：比對 char_3-skills1.png、char_4-skills2.png，「只看有加點」只剩有加點的列 [after: 2.2, 1.3]
 - [ ] 2.5 依「按確定才存檔」做 Save with server-computed values 與 Leave with unsaved edits 的前端：確定新增／確定修改按鈕、「確定修改？」與「確定離開？」視窗（用 ConfirmDialog）、尚未儲存提示、被拒時保留輸入並顯示訊息（假資料層模擬成功與被拒）；驗證：手動走過 Save with 確定修改、No automatic save、Cancel leaving、Leave a new character、Rejected save 情境 [after: 2.3, 2.4]
+- [ ] 2.6 做 Sort my characters：搜尋框旁加排序切換按鈕（「⇅ 最新」↔「⇅ 最早」），存檔後馬上換位置，新增格固定第一格，選擇記在瀏覽器；驗證：手動走過 Oldest first、Edited character moves to the front，重新整理後排序不變 [after: 2.1]
 
 ## 3. 後端票
 
