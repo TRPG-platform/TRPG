@@ -7,8 +7,11 @@ import { NumberInput, PageHeading, TextArea, TextField } from './fields';
 
 const MAX_PORTRAIT_SIDE = 480;
 
-/** 把圖片縮到最長邊 480px 再轉成 data URL（假資料階段直接存在角色上）。 */
-function readPortrait(file: File): Promise<string> {
+/**
+ * 把圖片縮到最長邊 480px 再轉成 JPEG，按確定存檔時才上傳。
+ * TODO(character-card 4.3)：改成先開「調整肖像」裁切視窗。
+ */
+function readPortrait(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => {
@@ -18,7 +21,11 @@ function readPortrait(file: File): Promise<string> {
       canvas.height = Math.round(image.height * scale);
       canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(image.src);
-      resolve(canvas.toDataURL('image/jpeg', 0.82));
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('無法讀取這張圖片'))),
+        'image/jpeg',
+        0.82,
+      );
     };
     image.onerror = () => reject(new Error('無法讀取這張圖片'));
     image.src = URL.createObjectURL(file);
@@ -88,9 +95,11 @@ export default function IdentityTab({ draft, update }: { draft: Draft; update: U
             const file = event.target.files?.[0];
             event.target.value = '';
             if (!file) return;
-            const url = await readPortrait(file);
+            const image = await readPortrait(file);
+            const preview = URL.createObjectURL(image);
             update((d) => {
-              d.portraitUrl = url;
+              d.portraitUrl = preview;
+              d.portraitImage = image;
             });
           }}
         />

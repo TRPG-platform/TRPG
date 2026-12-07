@@ -1,4 +1,4 @@
-import type { Character } from '@takoyaki/shared';
+import type { CharacterListItem } from '@takoyaki/shared';
 import type { CSSProperties } from 'react';
 import { PageHeading, Silhouette } from './fields';
 import { SLOTS_PER_PAGE, SLOTS_PER_SPREAD, pageCount } from './roster';
@@ -8,13 +8,13 @@ import { SLOTS_PER_PAGE, SLOTS_PER_SPREAD, pageCount } from './roster';
 // 先擺左頁；超過 6 格時接著擺右頁；左右兩頁都滿了才翻到下一頁。
 
 const ADD_SLOT = 'add' as const;
-type Slot = Character | typeof ADD_SLOT;
+type Slot = CharacterListItem | typeof ADD_SLOT;
 
 /** 每張拍立得的傾斜角度，依位置輪流套用。 */
 const TILTS = [-2.2, 1.8, -1, 2.4, -1.6];
 
 interface RosterTabProps {
-  characters: Character[];
+  characters: CharacterListItem[];
   selectedId: string | null;
   page: number;
   onPageChange: (page: number) => void;
