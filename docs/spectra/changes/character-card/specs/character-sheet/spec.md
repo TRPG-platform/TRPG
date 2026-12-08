@@ -151,11 +151,16 @@ The capability SHALL provide a read-only summary of a character — portrait, na
 
 ### Requirement: Field visibility
 
-Only the owner SHALL be able to edit a character. Inside a room, the GM SHALL be able to view the whole sheet, and other players SHALL see only the read-only summary. Outside rooms, nobody except the owner SHALL be able to view the character.
+On the character page only the owner SHALL be able to edit a character, and not while it is in use. Inside a room, the GM SHALL be able to view the whole sheet and, in the game room, adjust any value of that room's characters, attributes included; the player SHALL be able to adjust only their own character's current HP, MP, SAN, and LUCK there. Other players SHALL see only the read-only summary. Outside rooms, nobody except the owner SHALL be able to view the character.
 
 #### Scenario: Other player cannot read the backstory
 
 - **WHEN** a player in the same room requests another player's full sheet
 - **THEN** the server returns only the summary fields
+
+#### Scenario: Player cannot change their own attributes in the game room
+
+- **WHEN** a player sends a change to their own character's STR during play
+- **THEN** the server refuses it and STR is unchanged, while the GM's change to the same STR is saved
 
 
