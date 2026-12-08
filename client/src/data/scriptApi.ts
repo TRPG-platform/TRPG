@@ -9,7 +9,7 @@ type ApiScript = Omit<Script, 'status'> & {
 };
 
 async function request(path: string, method = 'GET', body?: unknown, signal?: AbortSignal) {
-  const response = await fetch(`/api/scripts${path}`, { method, signal,
+  const response = await fetch(`/api/v1/scripts${path}`, { method, signal,
     ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
   if (!response.ok) {
     const problem = await response.json().catch(() => null);

@@ -1,6 +1,6 @@
 # 本機前端 API 串接
 
-VITE_DATA_SOURCE=mock 使用原有本機劇本庫；api 使用 /api/scripts。
+VITE_DATA_SOURCE=mock 使用原有本機劇本庫；api 使用 /api/v1/scripts。
 需重啟 Vite 才能切換。登入畫面仍為既有 mock 行為，不代表後端正式驗證已完成。
 後端本機 API 開關與固定身分設定沿用 local-api.md。
 

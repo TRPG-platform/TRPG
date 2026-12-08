@@ -18,11 +18,11 @@
 
 | 方法 | 路徑 | 成功 | 回傳 |
 | --- | --- | --- | --- |
-| GET | /api/scripts | 200 | `{ items, page, pageSize, total, counts }` |
-| GET | /api/scripts/:id | 200 | 完整劇本 |
-| POST | /api/scripts | 201 | 新建後完整劇本 |
-| PATCH | /api/scripts/:id | 200 | 更新後完整劇本 |
-| DELETE | /api/scripts/:id | 204 | 無本文 |
+| GET | /api/v1/scripts | 200 | `{ items, page, pageSize, total, counts }` |
+| GET | /api/v1/scripts/:id | 200 | 完整劇本 |
+| POST | /api/v1/scripts | 201 | 新建後完整劇本 |
+| PATCH | /api/v1/scripts/:id | 200 | 更新後完整劇本 |
+| DELETE | /api/v1/scripts/:id | 204 | 無本文 |
 
 列表只回傳目前登入使用者的劇本。items 為卡片摘要，不包含章節正文、NPC 或 PL 行動等完整內容。
 讀取單份、新增、更新回傳摘要欄位與完整 content。

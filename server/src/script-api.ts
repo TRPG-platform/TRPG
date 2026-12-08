@@ -1,3 +1,4 @@
+import { versionedImageUrl, versionedContent } from './script-image-url.js';
 import { validateScriptFields } from './script-fields.js';
 import { Router } from 'express';
 import type { Prisma, PrismaClient } from './generated/prisma/client.js';
@@ -56,8 +57,10 @@ function validateFields(value: Record<string, unknown>) {
   catch (reason) { throw new ApiError(400, reason instanceof Error ? reason.message : 'Invalid script fields'); }
 }
 
-function wire<T extends { status: string }>(value: T) {
-  return { ...value, status: value.status === 'in_progress' ? 'in-progress' : value.status };
+function wire<T extends { status: string; coverUrl?: string | null; content?: Prisma.JsonValue }>(value: T) {
+  return { ...value, status: value.status === 'in_progress' ? 'in-progress' : value.status,
+    ...(typeof value.coverUrl === 'string' ? { coverUrl: versionedImageUrl(value.coverUrl) } : {}),
+    ...(value.content !== undefined ? { content: versionedContent(value.content) } : {}) };
 }
 
 export function scriptRouter(prisma: PrismaClient, ownerId: string) {
@@ -136,7 +139,7 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
     const create = { ...data, ownerId, status: resolveScriptStatus(undefined, input.publish) } as Prisma.ScriptCreateInput;
     validateFields({ ...defaults, ...input });
     const item = await prisma.script.create({ data: create });
-    res.status(201).location(`/api/scripts/${item.id}`).json(wire(item));
+    res.status(201).location(`/api/v1/scripts/${item.id}`).json(wire(item));
   });
   router.patch('/:id', async (req, res) => {
     const { input, data } = bodyData(req.body, false);

@@ -16,13 +16,13 @@ SCRIPT_LOCAL_USER_ID=fuyumi-local
 
 ## 已實作
 
-- GET /api/scripts：每頁 4 筆、page、q、status、ruleSystem、tags、sort；tags 支援重複參數且採 AND。
+- GET /api/v1/scripts：每頁 4 筆、page、q、status、ruleSystem、tags、sort；tags 支援重複參數且採 AND。
 - q 對名稱及規則採不分大小寫的部分比對，對標籤採完整比對。
 - sort 為 updatedAt 或 createdAt；同時間依 id 固定排序。
-- GET /api/scripts/:id：完整內容。
-- POST /api/scripts：可用 title、ruleSystem、category、synopsis、coverUrl、tags、playerMin、playerMax、estimatedHoursMin、estimatedHoursMax、content、publish。
-- PATCH /api/scripts/:id：只更新出現的欄位，content 出現則整份替換。
-- DELETE /api/scripts/:id：刪除本人資料，in-progress 狀態先回 409。
+- GET /api/v1/scripts/:id：完整內容。
+- POST /api/v1/scripts：可用 title、ruleSystem、category、synopsis、coverUrl、tags、playerMin、playerMax、estimatedHoursMin、estimatedHoursMax、content、publish。
+- PATCH /api/v1/scripts/:id：只更新出現的欄位，content 出現則整份替換。
+- DELETE /api/v1/scripts/:id：刪除本人資料，in-progress 狀態先回 409。
 - 列表不含正文 content，回傳 items、page、pageSize、total，尚未提供狀態 counts。
 - API status 對外使用 in-progress，Prisma Client 內部使用 in_progress。
 - JSON 請求上限 1 MB。圖片上傳尚未提供，不能把 IndexedDB 的本機圖片 ID 當成可用網址。

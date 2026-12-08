@@ -37,7 +37,7 @@ export function scriptImageRouter(root: string, ownerId: string) {
     await mkdir(directory, { recursive: true });
     const filename = `${randomUUID()}.${extension}`;
     await writeFile(join(directory, filename), req.body, { flag: 'wx' });
-    res.status(201).json({ url: `/api/script-images/${filename}` });
+    res.status(201).json({ url: `/api/v1/script-images/${filename}` });
   });
   router.get('/:filename', async (req, res) => {
     const filename = String(req.params.filename);

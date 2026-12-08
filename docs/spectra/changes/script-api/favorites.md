@@ -2,8 +2,8 @@
 
 新增 ScriptFavorite，以 userId + scriptId 為複合主鍵，避免重複收藏。
 與 Script 建立外鍵，刪除劇本時級聯刪除收藏；userId 暫無帳號外鍵，待團隊登入整合。
-GET /api/scripts/favorites 回傳 { ids }，僅列出目前本人且可存取的劇本。
-PUT /api/scripts/:id/favorite 收藏，DELETE 同路徑取消，兩者冪等並回 204。
+GET /api/v1/scripts/favorites 回傳 { ids }，僅列出目前本人且可存取的劇本。
+PUT /api/v1/scripts/:id/favorite 收藏，DELETE 同路徑取消，兩者冪等並回 204。
 檢查劇本存在及擁有者權限；正式分享未整合，暫時只支援自己的劇本。
 收藏不更新劇本 updatedAt，也不改變發布或遊玩狀態。
 
