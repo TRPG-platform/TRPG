@@ -4,18 +4,18 @@ import type { DerivedSheet } from './rules/percentile/calc.js';
 // 角色卡 API 的回傳型別（character-card；2026-12-05 決定的介面）。
 // 前端 client/src/data/ 和後端 server/src/characters/ 共用。
 
-/** GET /api/characters：列表用的摘要，不含 ruleData，打開編輯器時再讀整張卡。 */
+/** GET /api/v1/characters：列表用的摘要，不含 ruleData，打開編輯器時再讀整張卡。 */
 export type CharacterListItem = Pick<
   Character,
   'id' | 'name' | 'occupation' | 'portraitUrl' | 'tags' | 'updatedAt'
 >;
 
-/** GET、POST、PUT /api/characters/:id：存的原始輸入＋伺服器算好的衍生數值。 */
+/** GET、POST、PUT /api/v1/characters/:id：存的原始輸入＋伺服器算好的衍生數值。 */
 export interface CharacterDetail extends Character {
   derived: DerivedSheet;
 }
 
-/** GET /api/characters/:id/summary：房間用的唯讀摘要（character-sheet「Read-only character summary」）。 */
+/** GET /api/v1/characters/:id/summary：房間用的唯讀摘要（character-sheet「Read-only character summary」）。 */
 export interface CharacterSummary {
   id: string;
   name: string;

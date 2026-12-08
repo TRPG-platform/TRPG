@@ -7,7 +7,7 @@ import {
   type CharacterListItem,
   type CharacterSummary,
 } from '@takoyaki/shared';
-import { Router, type Request, type Response } from 'express';
+import express, { Router, type Request, type Response } from 'express';
 import multer from 'multer';
 import { db } from '../db.js';
 import { getCurrentUserId, isUuid } from '../currentUser.js';
@@ -27,15 +27,15 @@ import {
 
 // 角色卡 API（character-card；2026-12-05 決定的介面，見「Takoyaki 資料表草案」）。
 //
-//   GET    /api/characters              自己的角色列表（只回摘要，最後編輯的在前面）
-//   POST   /api/characters              按「確定新增」時建立，回傳整張卡（201）
-//   GET    /api/characters/:id          整張卡，含伺服器算好的衍生數值
-//   PUT    /api/characters/:id          存整張卡；帶上次讀到的 updatedAt，不一樣回 409
-//   DELETE /api/characters/:id          刪除（204）
-//   GET    /api/characters/:id/summary  給房間用的唯讀摘要
-//   PUT    /api/characters/:id/portrait 上傳肖像（multipart，欄位 portrait），回傳整張卡（含新的 updatedAt）
+//   GET    /api/v1/characters              自己的角色列表（只回摘要，最後編輯的在前面）
+//   POST   /api/v1/characters              按「確定新增」時建立，回傳整張卡（201）
+//   GET    /api/v1/characters/:id          整張卡，含伺服器算好的衍生數值
+//   PUT    /api/v1/characters/:id          存整張卡；帶上次讀到的 updatedAt，不一樣回 409
+//   DELETE /api/v1/characters/:id          刪除（204）
+//   GET    /api/v1/characters/:id/summary  給房間用的唯讀摘要
+//   PUT    /api/v1/characters/:id/portrait 上傳肖像（multipart，欄位 portrait），回傳整張卡（含新的 updatedAt）
 //
-// 錯誤：輸入不合規則 400 { field, message }；沒登入 401；不是擁有者 403；找不到 404；在別處被改過 409；
+// 錯誤：輸入不合規則 400 { field, message }；沒登入 401；找不到或不是自己的 404（不讓人知道有這個角色）；在別處被改過 409；
 // 肖像超過 2 MB 413。
 // 移除肖像：PUT /:id 送 portraitUrl: null。換新、移除肖像或刪除角色時，舊的肖像檔會一起刪掉。
 // 還沒做：房間相關的權限與「使用中不能刪」（等房間大廳組）。
@@ -112,14 +112,18 @@ async function findOwnCharacter(req: Request, res: Response): Promise<CharacterR
     return null;
   }
   if (row.ownerId !== userId) {
+    // 別人的角色和不存在一樣回 404，不讓人知道有這個角色（後端共用規格 四-4）。
     // TODO(room-lobby)：同房間的 GM 可以看整張卡、其他成員只能看摘要（character-sheet「Field visibility」）
-    sendError(res, 403, '只能查看或修改自己的角色');
+    sendError(res, 404, '找不到這個角色');
     return null;
   }
   return row;
 }
 
 export const characterRouter = Router();
+
+// 整張卡比全站預設的 100 KB 大，這個路由自己用 1 MB 上限解析 JSON（後端共用規格 五-3）
+characterRouter.use(express.json({ limit: '1mb' }));
 
 characterRouter.get('/', async (req, res) => {
   const userId = getCurrentUserId(req);

@@ -4,7 +4,7 @@ import type { Request } from 'express';
 //
 // TODO(account-auth)：帳號組做好登入後，改成從登入 cookie 找出使用者，沒登入時回 null（API 回 401）。
 // 在那之前先用固定的開發用使用者，讓各功能的 API 可以先寫、先測。
-// 開發時可以在請求加上 X-Dev-User-Id 標頭，假裝成別的使用者（例如測「不是擁有者回 403」）；
+// 開發時可以在請求加上 X-Dev-User-Id 標頭，假裝成別的使用者（例如測「看別人的角色回 404」）；
 // 正式環境（NODE_ENV=production）不接受這個標頭。
 
 /** 開發用的固定使用者 ID。 */
