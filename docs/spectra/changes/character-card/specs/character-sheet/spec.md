@@ -69,6 +69,25 @@ While a character is open on any tab other than 調查員, the editor SHALL show
 - **WHEN** the user returns to the 調查員 tab
 - **THEN** the dice tool is not shown
 
+### Requirement: Page turn animation
+
+Every switch between notebook tabs SHALL play a page turn: a blank paper page turns over the notebook's spine, and the tab content changes while the page is edge-on, so only one copy of the tab's fields is ever on screen. Switching to a later tab in the tab order SHALL turn the page from right to left; switching to an earlier tab SHALL turn it from left to right. The turn SHALL take at most 0.7 seconds and SHALL NOT block clicks on the tabs; a new switch during a turn SHALL start a new turn toward the newly chosen tab. When the user's system asks for reduced motion, the tab SHALL change at once without a page turn.
+
+#### Scenario: Turn forward
+
+- **WHEN** the user is on 身分 and clicks 數值
+- **THEN** a page turns from right to left and the 數值 tab is shown when it lands
+
+#### Scenario: Turn backward
+
+- **WHEN** the user is on 數值 and clicks 身分
+- **THEN** a page turns from left to right and the 身分 tab is shown when it lands
+
+#### Scenario: Reduced motion
+
+- **WHEN** the user's system has reduced motion turned on and the user clicks 數值
+- **THEN** the 數值 tab is shown at once with no page turn
+
 ### Requirement: Save with server-computed values
 
 Edits SHALL NOT be saved automatically. While editing, the top-right button SHALL read 確定新增 for a character just created from the list, and 確定修改 for an existing character; the page SHALL show 尚未儲存 while there are unsaved edits. 確定新增 SHALL save and return to the 調查員 overview. 確定修改 SHALL first ask 確定修改？ in a confirmation dialog, then save and return to the overview; with no edits it SHALL return to the overview without asking. Every save SHALL send only raw inputs; the server SHALL compute and return all derived values defined in percentile-rules, and the editor SHALL display the returned values. A rejected save SHALL keep the user's inputs and show the server's message next to the field.
