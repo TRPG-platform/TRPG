@@ -31,6 +31,9 @@ import RosterTab from './RosterTab';
 import SkillsTab from './SkillsTab';
 import StatsTab from './StatsTab';
 import { BackgroundTab, EquipmentTab, RecordTab } from './StoryTabs';
+import CharacterPrintSheet from './CharacterPrintSheet';
+import ExportMenu, { type ExportFormat } from './ExportMenu';
+import { downloadCharacterXlsx } from './characterWorkbook';
 import PageLeaf from './PageLeaf';
 import { usePageFlip } from './usePageFlip';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -119,6 +122,10 @@ export default function CharactersPage() {
   const [creatingId, setCreatingId] = useState<string | null>(null);
   // 有沒有還沒按確定的修改。
   const [dirty, setDirty] = useState(false);
+  // 匯出後的提示（#108），編輯或換角色時清掉。
+  const [exportMessage, setExportMessage] = useState('');
+  // 正在列印（匯出 PDF）的角色卡：已存檔的版本，列印視窗關掉後清掉。
+  const [printing, setPrinting] = useState<Character | null>(null);
   // 「確定離開？」確認框（返回鍵、調查員分頁）；導覽列連結被擋下時看 blocker.state。
   const [leaving, setLeaving] = useState<'roster' | null>(null);
   // 總覽以外的分頁在筆記本右側放擲骰工具（#65，沿用 #53 的創角骰子）。
@@ -141,6 +148,7 @@ export default function CharactersPage() {
 
   const update: UpdateDraft = useCallback((recipe) => {
     setDirty(true);
+    setExportMessage('');
     setDraft((current) => {
       if (!current) return current;
       const next = structuredClone(current);
@@ -169,6 +177,7 @@ export default function CharactersPage() {
   const open = (character: Character) => {
     setSaveState('idle');
     setDirty(false);
+    setExportMessage('');
     setDraft(toDraft(character));
     setTab('identity');
     setCreatingId(null);
@@ -255,6 +264,41 @@ export default function CharactersPage() {
     },
     [],
   );
+
+  /**
+   * 匯出角色卡（#108）：選 PDF 或 Excel。
+   * - PDF：放上列印版角色卡、打開瀏覽器的列印視窗，使用者選「另存為 PDF」存檔。
+   * - Excel：直接下載 .xlsx 檔。
+   * 匯出的是已存檔的版本，還沒按確定的修改不算，有的話提示使用者。
+   */
+  const exportCharacter = (format: ExportFormat) => {
+    const saved = characters?.find((item) => item.id === draft?.id);
+    if (!saved) return;
+    if (dirty) setExportMessage('匯出的是上次儲存的內容，尚未儲存的修改不包含在內');
+    if (format === 'xlsx') {
+      if (!dirty) setExportMessage('已下載 Excel 檔');
+      downloadCharacterXlsx(saved);
+      return;
+    }
+    if (!dirty) setExportMessage('在列印視窗選「另存為 PDF」即可存檔');
+    setPrinting(saved);
+  };
+
+  // 列印版角色卡放上去之後才列印；PDF 預設檔名取自網頁標題，所以暫時改成角色名稱
+  useEffect(() => {
+    if (!printing) return;
+    const originalTitle = document.title;
+    document.title = printing.name.trim() || '未命名調查員';
+    const finish = () => setPrinting(null);
+    window.addEventListener('afterprint', finish);
+    // 等肖像圖片排好版再開列印視窗
+    const frame = window.requestAnimationFrame(() => window.print());
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('afterprint', finish);
+      document.title = originalTitle;
+    };
+  }, [printing]);
 
   const remove = async () => {
     if (!draft) return;
@@ -363,7 +407,9 @@ export default function CharactersPage() {
               />
             ) : (
               <span className="characters__save-state" role="status">
-                {saveState !== 'idle' ? SAVE_MESSAGES[saveState] : dirty ? '尚未儲存' : ''}
+                {saveState !== 'idle'
+                  ? SAVE_MESSAGES[saveState]
+                  : exportMessage || (dirty ? '尚未儲存' : '')}
               </span>
             )}
             {isEditing ? (
@@ -379,6 +425,8 @@ export default function CharactersPage() {
                 新增調查員
               </button>
             )}
+            {/* 匯出已存檔的角色卡成 PDF 或 Excel（#108）；剛建立、還沒按「確定新增」的角色還不能匯出 */}
+            {isEditing && !isCreating && <ExportMenu onExport={exportCharacter} />}
             {/* 刪除的是正在編輯的角色，總覽沒有選定角色，所以只在編輯分頁顯示 */}
             {isEditing && (
               <button
@@ -484,6 +532,8 @@ export default function CharactersPage() {
           </ConfirmDialog>
         )}
       </main>
+      {/* 匯出角色卡時才放上列印版角色卡（畫面上看不到，只在列印時出現） */}
+      {printing && <CharacterPrintSheet character={printing} />}
     </div>
   );
 }
