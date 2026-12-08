@@ -1,16 +1,26 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Takoyaki 資料庫結構（PostgreSQL + Prisma）。
+// 資料表依「Takoyaki 資料表草案」分成五組，各組把 model 寫在自己的段落裡，減少多人同時改同一段的衝突。
+// 改完執行 npm run db:migrate -w server，會產生 prisma/migrations/ 下的遷移檔並更新資料庫；遷移檔要一起 commit。
+//
+// Prisma 產生的型別（src/generated/prisma）只在 server 內部使用；
+// API 回傳前轉成 shared/ 的共用型別，共用型別只放 shared/（AGENTS.md 第 3 節）。
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
   provider = "postgresql"
 }
+
+// ===== 帳號 =====
+
+// ===== 角色 =====
+
+// ===== 劇本素材 =====
 
 enum ScriptStatus {
   draft
@@ -53,3 +63,7 @@ model ScriptFavorite {
   @@id([userId, scriptId])
   @@index([scriptId])
 }
+
+// ===== 房間大廳 =====
+
+// ===== 遊戲互動 =====

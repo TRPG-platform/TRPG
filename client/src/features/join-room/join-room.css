@@ -56,12 +56,18 @@
   border-radius: var(--radius-button);
 }
 
+/* 輸入框本身不畫焦點外框，改由整個房號框加亮，鍵盤使用者仍看得到焦點位置 */
+.join-panel label:focus-within {
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
 .join-panel input {
   min-width: 0;
   width: 100%;
   height: 50px;
   border: 0;
   background: transparent;
+  outline: none;
 }
 
 .join-panel button {

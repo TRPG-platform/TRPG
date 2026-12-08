@@ -6,7 +6,7 @@ import './SettingSwitch.css';
 interface SettingSwitchProps {
   label: string;
   isChecked: boolean;
-  onChange: (isChecked: boolean) => void;
+  onChange?: (isChecked: boolean) => void;
 }
 
 export default function SettingSwitch({ label, isChecked, onChange }: SettingSwitchProps) {
@@ -28,7 +28,8 @@ export default function SettingSwitch({ label, isChecked, onChange }: SettingSwi
         aria-checked={isChecked}
         aria-labelledby={labelId}
         className="setting-switch__track"
-        onClick={() => onChange(!isChecked)}
+        disabled={!onChange}
+        onClick={() => onChange?.(!isChecked)}
       >
         <span className="setting-switch__knob" />
       </button>
