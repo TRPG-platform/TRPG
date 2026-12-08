@@ -38,7 +38,10 @@ export interface TutorialStep {
   image: string;
   /** 圖片替代文字：描述截圖裡看得到的重點。 */
   imageAlt: string;
-  /** 截圖上框起來標示的特殊功能按鈕。 */
+  /**
+   * 截圖上框起來標示的按鈕：只標看外觀看不出用途的（圖示按鈕、文字沒寫出用途的按鈕），
+   * 寫著「建立房間」「確定新增」這類一看就懂的按鈕不標。
+   */
   highlights?: TutorialHighlight[];
 }
 
@@ -70,7 +73,6 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: homeCreateRoom,
         imageAlt: '首頁主視覺區，左下方有「建立房間」和「搜尋團務」兩個按鈕。',
-        highlights: [{ label: '建立房間', x: 102, y: 313, width: 150, height: 41 }],
       },
       {
         title: '選擇這次要跑的劇本',
@@ -80,10 +82,6 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         tips: ['有玩家按下準備後，就不能再更換劇本。', '還沒選劇本時不能開始跑團。'],
         image: gmLobbyPickScript,
         imageAlt: '「選擇劇本」視窗，列出六本劇本的封面、規則、人數與場景數。',
-        highlights: [
-          { label: '點選劇本', x: 285, y: 205, width: 227, height: 186 },
-          { label: '選擇', x: 929, y: 622, width: 66, height: 40 },
-        ],
       },
       {
         title: '調整跑團設定、邀請玩家',
@@ -94,7 +92,6 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         image: gmLobby,
         imageAlt: 'GM 大廳：左側劇本欄、中間跑團設定與玩家列表、右側佈告欄，右上角是房號 A7F3K9。',
         highlights: [
-          { label: '跑團設定', x: 376, y: 170, width: 196, height: 500 },
           { label: '編輯佈告欄', x: 1172, y: 210, width: 34, height: 34 },
           { label: '複製房號', x: 1057, y: 99, width: 136, height: 31, labelSide: 'left' },
           { label: '邀請連結', x: 1211, y: 99, width: 33, height: 31 },
@@ -108,10 +105,6 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         tips: ['房號是 6 碼英文字母或數字，輸入時會自動轉成大寫。'],
         image: joinRoom,
         imageAlt: '「加入劇本房間」頁，房號欄填入 A7F3K9，下方是「加入房間」按鈕。',
-        highlights: [
-          { label: '輸入房號', x: 434, y: 375, width: 413, height: 52 },
-          { label: '加入房間', x: 489, y: 447, width: 302, height: 40, labelSide: 'bottom' },
-        ],
       },
       {
         title: '選角色並按下準備',
@@ -121,10 +114,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         tips: ['GM 開啟「禁止 PL 使用既有角色」時，只能用「建立新角色」新增這次的角色。'],
         image: plLobby,
         imageAlt: '玩家大廳：左側是劇本「白雪之下」，中間是玩家列表與角色選擇，右側是 GM 公告欄。',
-        highlights: [
-          { label: '建立新角色', x: 799, y: 220, width: 112, height: 30 },
-          { label: '準備按鈕', x: 985, y: 707, width: 224, height: 54 },
-        ],
+        highlights: [{ label: '準備按鈕', x: 985, y: 707, width: 224, height: 54 }],
       },
     ],
   },
@@ -142,11 +132,6 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: charactersRoster,
         imageAlt: '調查員檔案夾的總覽頁，左右兩頁排著調查員的拍立得照片，最後一格是「新增」。',
-        highlights: [
-          { label: '搜尋', x: 804, y: 60, width: 320, height: 40, labelSide: 'left' },
-          { label: '新增調查員', x: 1132, y: 60, width: 110, height: 40 },
-          { label: '新增格', x: 851, y: 486, width: 115, height: 189 },
-        ],
       },
       {
         title: '新增調查員、決定數值',
@@ -157,11 +142,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         image: charactersNewStats,
         imageAlt:
           '新角色的「數值」分頁：左頁是九項屬性，右頁是 HP、MP、SAN、LUCK 等目前狀態，右下角有骰子按鈕。',
-        highlights: [
-          { label: '確定新增', x: 1030, y: 60, width: 94, height: 40 },
-          { label: '數值分頁', x: 1159, y: 327, width: 38, height: 45 },
-          { label: '擲骰工具', x: 1166, y: 668, width: 112, height: 86 },
-        ],
+        highlights: [{ label: '擲骰工具', x: 1166, y: 668, width: 112, height: 86 }],
       },
       {
         title: '編輯角色資料',
@@ -171,11 +152,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         image: charactersIdentity,
         imageAlt:
           '沈映月的「身分」分頁：左頁是肖像與姓名卡，右頁是職業、學歷、年齡與外表特徵等基本資料。',
-        highlights: [
-          { label: '確定修改', x: 1030, y: 60, width: 94, height: 40, labelSide: 'left' },
-          { label: '刪除調查員', x: 1132, y: 60, width: 110, height: 40 },
-          { label: '分頁', x: 1157, y: 212, width: 44, height: 432 },
-        ],
+        highlights: [{ label: '分頁', x: 1157, y: 212, width: 44, height: 432 }],
       },
     ],
   },
@@ -194,9 +171,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         imageAlt:
           '劇本庫管理頁：上方是搜尋框與分類篩選，下方四張劇本卡片，右上有「建立新劇本」按鈕。',
         highlights: [
-          { label: '篩選', x: 56, y: 172, width: 590, height: 40 },
           { label: '切換檢視', x: 1142, y: 86, width: 82, height: 40 },
-          { label: '建立新劇本', x: 984, y: 248, width: 240, height: 55 },
           { label: '收藏', x: 299, y: 482, width: 24, height: 35 },
         ],
       },
@@ -209,11 +184,6 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         tips: ['還沒儲存就離開編輯頁時，會先跳出提醒。'],
         image: scriptsEditor,
         imageAlt: '劇本編輯頁：左側章節列表，中間是文字編輯區，右側是劇本資訊、簡介與封面圖片。',
-        highlights: [
-          { label: '分頁', x: 250, y: 126, width: 624, height: 42 },
-          { label: '儲存草稿', x: 1174, y: 688, width: 86, height: 42, labelSide: 'left' },
-          { label: '發布劇本', x: 1174, y: 738, width: 86, height: 42, labelSide: 'left' },
-        ],
       },
       {
         title: '遊戲房',
@@ -223,12 +193,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         image: gameRoomGm,
         imageAlt:
           'GM 的遊戲房：左側玩家列表與遊戲設定，中間是「夜晚的圖書館」場景與聊天室，右側是擲骰、素材庫與備忘錄。',
-        highlights: [
-          { label: '私訊', x: 231, y: 132, width: 48, height: 33 },
-          { label: '要求檢定', x: 43, y: 186, width: 76, height: 33 },
-          { label: '頻道', x: 316, y: 400, width: 112, height: 34 },
-          { label: '擲骰', x: 1022, y: 108, width: 219, height: 131 },
-        ],
+        highlights: [{ label: '擲骰', x: 1022, y: 108, width: 219, height: 131 }],
       },
       {
         title: '擲骰',
@@ -239,12 +204,6 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         image: gameRoomDice,
         imageAlt:
           '擲骰工具視窗：指令欄輸入「CC 60 偵查」，下方是常用指令、結果可見範圍與「開始擲骰」按鈕。',
-        highlights: [
-          { label: '指令擲骰', x: 562, y: 247, width: 72, height: 32 },
-          { label: '常用指令', x: 469, y: 386, width: 342, height: 32, labelSide: 'left' },
-          { label: '結果可見範圍', x: 539, y: 445, width: 272, height: 34, labelSide: 'right' },
-          { label: '開始擲骰', x: 595, y: 577, width: 144, height: 35 },
-        ],
       },
     ],
   },
