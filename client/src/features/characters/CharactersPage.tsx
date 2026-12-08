@@ -26,6 +26,8 @@ import { BackgroundTab, EquipmentTab, RecordTab } from './StoryTabs';
 import CharacterPrintSheet from './CharacterPrintSheet';
 import ExportMenu, { type ExportFormat } from './ExportMenu';
 import { downloadCharacterXlsx } from './characterWorkbook';
+import PageLeaf from './PageLeaf';
+import { usePageFlip } from './usePageFlip';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import TopNav from '../../components/TopNav';
 import NotebookDice from '../room-lobby/pl/NotebookDice';
@@ -49,6 +51,7 @@ const TABS = [
   { id: 'record', label: '紀錄' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
+const TAB_ORDER = TABS.map(({ id }) => id);
 
 // 不自動存檔：只有按「確定新增／確定修改」才存。
 type SaveState = 'idle' | 'saving' | 'error';
@@ -62,8 +65,11 @@ const SAVE_MESSAGES: Record<SaveState, string> = {
  * 筆記本的縮放比例。外框（.characters__fit）用 flex 撐滿導覽列與標題列以外的剩餘空間，
  * 這裡只量外框本身的內容大小；上方高度改變（字型載入、換行、加導覽列）時外框跟著變，
  * ResizeObserver 會自動重算，頁面不會多出捲動。
+ *
+ * 不管目前有沒有顯示骰子，都先留好右側骰子的位置：否則從總覽進編輯時，
+ * 筆記本會在翻頁到一半時縮放、往左挪，看起來像書跟著翻頁移動。
  */
-function useStageScale(hasDice: boolean) {
+function useStageScale() {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
 
@@ -76,18 +82,16 @@ function useStageScale(hasDice: boolean) {
         element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const height =
         element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      // 右側有骰子時（#65）：筆記本＋骰子整排的寬度 = (STAGE_WIDTH - tuck) × scale + extra，
+      // 右側骰子（#65）：筆記本＋骰子整排的寬度 = (STAGE_WIDTH - tuck) × scale + extra，
       // 和大廳建立新角色彈窗的算法相同。
-      const byWidth = hasDice
-        ? (width - DICE_SIDE.extra) / (STAGE_WIDTH - DICE_SIDE.tuck)
-        : width / STAGE_WIDTH;
+      const byWidth = (width - DICE_SIDE.extra) / (STAGE_WIDTH - DICE_SIDE.tuck);
       setScale(Math.max(0.2, Math.min(byWidth, height / STAGE_HEIGHT)));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [hasDice]);
+  }, []);
 
   return { ref, scale };
 }
@@ -96,7 +100,9 @@ export default function CharactersPage() {
   const [characters, setCharacters] = useState<Character[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [tab, setTab] = useState<TabId>('roster');
+  const [tab, setTabNow] = useState<TabId>('roster');
+  // 換分頁一律翻頁：setTab 先翻紙，翻到一半才真的換（usePageFlip）。
+  const { flip, turnTo: setTab, endFlip } = usePageFlip(TAB_ORDER, 'roster', setTabNow);
   const [query, setQuery] = useState('');
   const [rosterPage, setRosterPage] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>('idle');
@@ -115,7 +121,7 @@ export default function CharactersPage() {
   const [leaving, setLeaving] = useState<'roster' | null>(null);
   // 總覽以外的分頁在筆記本右側放擲骰工具（#65，沿用 #53 的創角骰子）。
   const hasDice = tab !== 'roster' && draft !== null;
-  const { ref: fitRef, scale } = useStageScale(hasDice);
+  const { ref: fitRef, scale } = useStageScale();
 
   const draftRef = useRef<Draft | null>(null);
   draftRef.current = draft;
@@ -418,7 +424,8 @@ export default function CharactersPage() {
                 height: STAGE_HEIGHT * scale,
                 '--stage-scale': scale,
                 // 筆記本＋骰子整排置中：外框往左挪「骰子超出外框寬度」的一半
-                left: hasDice ? -(DICE_SIDE.extra - DICE_SIDE.tuck * scale) / 2 : 0,
+                // 總覽沒有骰子也一樣留位置，筆記本才不會在翻頁時移動（useStageScale）
+                left: -(DICE_SIDE.extra - DICE_SIDE.tuck * scale) / 2,
               } as CSSProperties
             }
           >
@@ -427,6 +434,14 @@ export default function CharactersPage() {
                 <div className="sheet" role="tabpanel" id={`characters-panel-${tab}`}>
                   {renderTab()}
                 </div>
+                {flip && (
+                  <PageLeaf
+                    key={flip.id}
+                    direction={flip.direction}
+                    image={notebookImage}
+                    onDone={endFlip}
+                  />
+                )}
               </div>
               <nav className="notebook__tabs" role="tablist" aria-label="檔案分頁">
                 {TABS.map(({ id, label }) => (
