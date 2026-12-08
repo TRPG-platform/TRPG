@@ -78,7 +78,7 @@ The frontend SHALL define the colors, fonts, and corner radii from the Figma des
 
 ### Requirement: Tutorials and resources page
 
-The 教學與資源 navigation item SHALL open a tutorials page at `/resources` that renders the top navigation bar with 教學與資源 in the selected state. The page SHALL teach the platform's features with screenshots of the actual pages, each paired with written steps, grouped into these sections in this order: 建立與加入房間, 角色卡, 劇本與遊戲房. The page SHALL show a table of contents that links to each section, and each section SHALL link to its feature page. Every screenshot SHALL have alternative text that describes what it shows. The page SHALL NOT start or stop the site-wide background music itself; it plays wherever the shared background music rule allows.
+The 教學與資源 navigation item SHALL open a tutorials page at `/resources` that renders the top navigation bar with 教學與資源 in the selected state. The page SHALL teach the platform's features with screenshots of the actual pages, each paired with written steps, grouped into these sections in this order: 建立與加入房間, 角色卡, 劇本與遊戲房. The page SHALL show a table of contents that links to each section, and each section SHALL link to its feature page. Every screenshot SHALL have alternative text that describes what it shows. On each screenshot, the buttons and areas the step refers to SHALL be outlined with a gold frame and labelled with the same name the step text uses; labels SHALL NOT cover one another. The page SHALL NOT start or stop the site-wide background music itself; it plays wherever the shared background music rule allows.
 
 #### Scenario: Open the tutorials page
 
@@ -89,6 +89,11 @@ The 教學與資源 navigation item SHALL open a tutorials page at `/resources` 
 
 - **WHEN** the user clicks 角色卡 in the table of contents, or opens `/resources#characters` directly
 - **THEN** the page scrolls to the 角色卡 section
+
+#### Scenario: Function buttons are outlined
+
+- **WHEN** the user reads the step 在首頁建立房間
+- **THEN** the 建立房間 button in its screenshot is outlined with a gold frame labelled 建立房間
 
 #### Scenario: Read a step on a narrow screen
 
