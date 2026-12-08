@@ -8,7 +8,7 @@ test('HTTP CRUD validates bodies, preserves publication and isolates owners', as
   const records = new Map();
   const script = {
     create: async ({ data }) => {
-      const row = { id: String(records.size + 1), playerMin: null, playerMax: null,
+      const row = { id: String(records.size + 1), ruleSystem: 'CoC 7e', category: '', synopsis: '', coverUrl: null, tags: [], createdAt: new Date(), updatedAt: new Date(), playerMin: null, playerMax: null,
         estimatedHoursMin: null, estimatedHoursMax: null, ...data };
       records.set(row.id, row); return row;
     },

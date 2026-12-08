@@ -1,4 +1,5 @@
-import { versionedImageUrl, versionedContent } from './script-image-url.js';
+import { scriptSummary, scriptDetail } from './script-serializer.js';
+import type { ScriptApiList, ScriptApiFavorites } from '@takoyaki/shared';
 import { validateScriptFields } from './script-fields.js';
 import { Router } from 'express';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
@@ -57,11 +58,6 @@ function validateFields(value: Record<string, unknown>) {
   catch (reason) { throw new ApiError(400, reason instanceof Error ? reason.message : 'Invalid script fields'); }
 }
 
-function wire<T extends { status: string; coverUrl?: string | null; content?: Prisma.JsonValue }>(value: T) {
-  return { ...value, status: value.status === 'in_progress' ? 'in-progress' : value.status,
-    ...(typeof value.coverUrl === 'string' ? { coverUrl: versionedImageUrl(value.coverUrl) } : {}),
-    ...(value.content !== undefined ? { content: versionedContent(value.content) } : {}) };
-}
 
 export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   const router = Router();
@@ -69,7 +65,7 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
     const items = await prisma.scriptFavorite.findMany({
       where: { userId: ownerId, script: { ownerId } }, select: { scriptId: true },
     });
-    res.json({ ids: items.map(item => item.scriptId) });
+    res.json({ ids: items.map(item => item.scriptId) } satisfies ScriptApiFavorites);
   });
   router.put('/:id/favorite', async (req, res) => {
     const scriptId = String(req.params.id);
@@ -121,25 +117,20 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
       prisma.script.findMany({ where, orderBy: [{ [sort]: 'desc' }, { id: 'asc' }], skip: (page - 1) * 4, take: 4 }),
       prisma.script.count({ where }),
     ]);
-    res.json({ items: items.map(({ content, ...item }) => {
-      const scenes = content && typeof content === 'object' && !Array.isArray(content) ? content.scenes : undefined;
-      const sceneCount = Array.isArray(scenes) ? scenes.filter(scene =>
-        scene && typeof scene === 'object' && !Array.isArray(scene) && !scene.parentId).length : 0;
-      return { ...wire(item), sceneCount };
-    }), page, pageSize: 4, total });
+    res.json({ items: items.map(scriptSummary), page, pageSize: 4, total } satisfies ScriptApiList);
   });
   router.get('/:id', async (req, res) => {
     const item = await prisma.script.findUnique({ where: { id: String(req.params.id) } });
     if (!item) throw new ApiError(404, 'Script not found');
     if (item.ownerId !== ownerId) throw new ApiError(403, 'Forbidden');
-    res.json(wire(item));
+    res.json(scriptDetail(item));
   });
   router.post('/', async (req, res) => {
     const { input, data } = bodyData(req.body, true);
     const create = { ...data, ownerId, status: resolveScriptStatus(undefined, input.publish) } as Prisma.ScriptCreateInput;
     validateFields({ ...defaults, ...input });
     const item = await prisma.script.create({ data: create });
-    res.status(201).location(`/api/v1/scripts/${item.id}`).json(wire(item));
+    res.status(201).location(`/api/v1/scripts/${item.id}`).json(scriptDetail(item));
   });
   router.patch('/:id', async (req, res) => {
     const { input, data } = bodyData(req.body, false);
@@ -151,7 +142,7 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
       const status = resolveScriptStatus(current.status === 'in_progress' ? 'in-progress' : current.status, input.publish);
       return tx.script.update({ where: { id: current.id }, data: { ...data, status: status === 'in-progress' ? 'in_progress' : status as 'draft' | 'published' | 'completed' } });
     });
-    res.json(wire(item));
+    res.json(scriptDetail(item));
   });
   router.delete('/:id', async (req, res) => {
     await prisma.$transaction(async (tx) => {

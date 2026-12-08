@@ -1,12 +1,8 @@
 import { dataSource } from './index';
-import { createScriptDraft, type ScriptEditorDraft, type ScriptLibraryStatus, type ScriptScene, type ScriptNpc } from './scriptLibrary';
-import type { Script } from '@takoyaki/shared';
+import { createScriptDraft, type ScriptEditorDraft, type ScriptScene, type ScriptNpc } from './scriptLibrary';
+import type { ScriptApiSummary, ScriptApiDetail, ScriptApiList, ScriptApiFavorites } from '@takoyaki/shared';
 
 export const useScriptApi = dataSource === 'api';
-type ApiScript = Omit<Script, 'status'> & {
-  status: ScriptLibraryStatus; category: string; createdAt: string;
-  content?: { chapters: ScriptEditorDraft['chapters']; scenes: (ScriptScene & { imageUrl?: string })[]; npcs: (ScriptNpc & { imageUrl?: string })[] };
-};
 
 async function request(path: string, method = 'GET', body?: unknown, signal?: AbortSignal) {
   const response = await fetch(`/api/v1/scripts${path}`, { method, signal,
@@ -21,10 +17,10 @@ async function request(path: string, method = 'GET', body?: unknown, signal?: Ab
 export async function loadApiCards(signal?: AbortSignal) {
   // Transitional adapter: retrieve all server pages so existing combined filters,
   // status counts and reload-only favorite ordering remain consistent.
-  const items: ApiScript[] = [];
+  const items: ScriptApiSummary[] = [];
   let page = 1;
   while (true) {
-    const result = await request(`?page=${page}`, 'GET', undefined, signal) as { items: ApiScript[]; total: number };
+    const result = await request(`?page=${page}`, 'GET', undefined, signal) as ScriptApiList;
     items.push(...result.items);
     if (items.length >= result.total || result.items.length === 0) break;
     page += 1;
@@ -36,7 +32,7 @@ export async function loadApiCards(signal?: AbortSignal) {
 }
 
 export async function loadApiDraft(id: string, signal?: AbortSignal) {
-  const item = await request(`/${encodeURIComponent(id)}`, 'GET', undefined, signal) as ApiScript;
+  const item = await request(`/${encodeURIComponent(id)}`, 'GET', undefined, signal) as ScriptApiDetail;
   if (!item.content) throw new Error('劇本缺少完整內容');
   const empty = createScriptDraft();
   const draft: ScriptEditorDraft = { ...empty, title: item.title, rule: item.ruleSystem,
@@ -63,13 +59,13 @@ export async function saveApiDraft(id: string | undefined, draft: ScriptEditorDr
     estimatedHoursMin: draft.durationMin ? Number(draft.durationMin) : null,
     estimatedHoursMax: draft.durationMax ? Number(draft.durationMax) : null,
     content: { chapters: draft.chapters, scenes: draft.scenes.map(imageEntry), npcs: draft.npcs.map(imageEntry) }, publish,
-  }) as ApiScript;
+  }) as ScriptApiDetail;
 }
 
 export async function deleteApiScript(id: string) { await request(`/${encodeURIComponent(id)}`, 'DELETE'); }
 
 export async function loadApiFavorites(signal?: AbortSignal): Promise<string[]> {
-  const result = await request('/favorites', 'GET', undefined, signal) as { ids: unknown };
+  const result = await request('/favorites', 'GET', undefined, signal) as ScriptApiFavorites;
   if (!Array.isArray(result.ids) || result.ids.some(id => typeof id !== 'string')) throw new Error('收藏資料格式不正確');
   return result.ids as string[];
 }
