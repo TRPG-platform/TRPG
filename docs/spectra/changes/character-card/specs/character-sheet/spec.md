@@ -116,6 +116,30 @@ The user SHALL be able to delete their own character after confirming. A charact
 - **WHEN** the user deletes 斯卓貝瑞 while it is selected in a playing room
 - **THEN** the character is kept and the refusal message is shown
 
+### Requirement: Character in use
+
+A character SHALL be in use while it is selected in a room that is waiting or playing. A character in use SHALL NOT be selectable in any other room; the server SHALL refuse such a selection. In 我的角色 the owner SHALL still be able to open a character in use and switch its tabs, but every field SHALL be read-only, 確定修改 and 刪除調查員 SHALL NOT be available, and the page SHALL show 這個角色正在房間中使用，無法編輯. The server SHALL refuse saves from the character page while the character is in use. Changes made in the game room — GM stat adjustments, sanity checks, and the player's own current HP, MP, SAN, and LUCK — SHALL still be saved to the character. When the room ends or the player leaves it or selects another character, the character SHALL no longer be in use.
+
+#### Scenario: Open a character in use
+
+- **WHEN** the owner opens 斯卓貝瑞 in 我的角色 while it is selected in waiting room A7F3K9
+- **THEN** the sheet opens read-only with 這個角色正在房間中使用，無法編輯, and no 確定修改 or 刪除調查員 button is shown
+
+#### Scenario: Save refused while in use
+
+- **WHEN** a save request for 斯卓貝瑞 arrives from the character page while it is selected in a playing room
+- **THEN** the server refuses it and the stored character is unchanged
+
+#### Scenario: Game room changes still saved
+
+- **WHEN** the GM lowers 斯卓貝瑞's HP from 50 to 40 during play
+- **THEN** the character's stored current HP is 40
+
+#### Scenario: Editable again after the room ends
+
+- **WHEN** the room that uses 斯卓貝瑞 ends
+- **THEN** the owner can edit and delete 斯卓貝瑞 again
+
 ### Requirement: Read-only character summary
 
 The capability SHALL provide a read-only summary of a character — portrait, name, occupation, HP current/max, SAN current/max, and the first 200 characters of the appearance or backstory — for use by room-lobby and the game room. The owner SHALL be able to open the full sheet from the summary.
