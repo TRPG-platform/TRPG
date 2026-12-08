@@ -111,12 +111,12 @@ The frontend SHALL define the colors, fonts, and corner radii from the Figma des
 
 ### Requirement: Tutorials and resources page
 
-The 教學與資源 navigation item SHALL open a tutorials page at `/resources` that renders the top navigation bar with 教學與資源 in the selected state. The page SHALL teach the platform's features with screenshots of the actual pages, each paired with written steps, grouped into these sections in this order: 建立與加入房間, 角色卡, 劇本與遊戲房. The page SHALL show a table of contents that links to each section, and each section SHALL link to its feature page. Every screenshot SHALL have alternative text that describes what it shows. On each screenshot, buttons whose purpose is not clear from their look (icon-only buttons, or buttons whose text does not say what they do) SHALL be outlined with a gold frame and labelled with a short name; buttons whose text already says what they do SHALL NOT be outlined, and labels SHALL NOT cover one another. The page SHALL NOT start or stop the site-wide background music itself; it plays wherever the shared background music rule allows.
+The 教學與資源 navigation item SHALL open a tutorials page at `/resources` that renders the top navigation bar with 教學與資源 in the selected state. The page SHALL teach the platform's features with screenshots of the actual pages, each paired with written steps, grouped into these sections in this order: 建立與加入房間, 角色卡, 劇本與遊戲房, 贊助章魚燒. The 贊助章魚燒 section SHALL briefly and playfully introduce the 贊助 coin button and the donate page, including that payment is not open yet. The page SHALL show a table of contents that links to each section, and each section SHALL link to its feature page. Every screenshot SHALL have alternative text that describes what it shows. On each screenshot, buttons whose purpose is not clear from their look (icon-only buttons, or buttons whose text does not say what they do) SHALL be outlined with a gold frame and labelled with a short name; buttons whose text already says what they do SHALL NOT be outlined, and labels SHALL NOT cover one another. The page SHALL NOT start or stop the site-wide background music itself; it plays wherever the shared background music rule allows.
 
 #### Scenario: Open the tutorials page
 
 - **WHEN** a signed-in user clicks 教學與資源 in the top bar
-- **THEN** the browser navigates to `/resources`, 教學與資源 is in the selected state, and the page shows the sections 建立與加入房間, 角色卡, 劇本與遊戲房 in that order
+- **THEN** the browser navigates to `/resources`, 教學與資源 is in the selected state, and the page shows the sections 建立與加入房間, 角色卡, 劇本與遊戲房, 贊助章魚燒 in that order
 
 #### Scenario: Jump to a section
 
@@ -128,7 +128,7 @@ The 教學與資源 navigation item SHALL open a tutorials page at `/resources` 
 - **WHEN** the user scrolls until the 角色卡 section heading reaches the top of the window
 - **THEN** 角色卡 in the table of contents shows a vertical line on its left and a lighter background and text color, and the other items show their normal state
 - **WHEN** the user scrolls to the bottom of the page
-- **THEN** the last section, 劇本與遊戲房, is the selected item
+- **THEN** the last section, 贊助章魚燒, is the selected item
 
 #### Scenario: Only unclear buttons are outlined
 
