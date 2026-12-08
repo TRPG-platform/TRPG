@@ -6,7 +6,7 @@ Scene assets are the images a room uses during play — backgrounds, character p
 
 ### Requirement: Asset library
 
-Each room SHALL have an asset library with three categories shown as tabs: 背景, 立繪, 道具. Each tab SHALL show thumbnails of that category's assets in upload order. Assets SHALL be JPG, PNG, or WebP files of at most 5 MB, and each room SHALL hold at most 40 assets in total across the three categories. The library SHALL be reachable from the game room side panel and from 場景與素材管理 in the room lobby.
+The lobby asset manager SHALL show three categories: 背景, 立繪, 道具. The GM game room sidebar SHALL show two tabs: 背景 for backgrounds and NPC for portraits. Each tab SHALL show thumbnails of that category's assets in upload order. Assets SHALL be JPG, PNG, or WebP files of at most 5 MB, and each room SHALL hold at most 40 assets in total across the three categories. The library SHALL be reachable from the game room side panel and from 場景與素材管理 in the room lobby.
 
 #### Scenario: Upload rules
 

@@ -25,7 +25,9 @@
   gap: 8px;
   min-height: 0;
   margin: 0;
-  padding: 10px 2px;
+  /* 捲軸滑塊左側有 2px 透明邊（RoomLobbyLayout.css），右邊 4px + 2px = 左邊 6px，
+     列到面板左緣、列到捲軸滑塊的距離一樣 */
+  padding: 10px 4px 10px 6px;
   overflow-y: auto;
   list-style: none;
 }
@@ -115,6 +117,11 @@
   background: var(--color-bg-page);
 }
 
+.player-row--self {
+  /* 目前使用者自己：主色紫底（螢幕閱讀器另外會讀到「（你）」） */
+  background: color-mix(in srgb, var(--color-primary) 45%, var(--color-bg-page));
+}
+
 .player-row__avatar-wrap {
   position: relative;
   flex: none;
@@ -178,6 +185,48 @@
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.player-row__name--medium,
+.player-row__name--long {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+}
+
+/* 7–12 字：縮小、最多兩行 */
+.player-row__name--medium {
+  font-size: 13px;
+  line-height: 17px;
+  -webkit-line-clamp: 2;
+}
+
+/* 13–20 字：再縮小、最多兩行，放不下的顯示「…」 */
+.player-row__name--long {
+  font-size: 12px;
+  line-height: 15px;
+  -webkit-line-clamp: 2;
+}
+
+/* PL 還沒選角色：頭像改成虛線圓框加問號，「未選擇角色」用 13px 次要文字色、一般字重，跟角色名字區分 */
+.player-row__avatar--choosing {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--color-text-secondary);
+  background: transparent;
+}
+
+.player-row__avatar-mark {
+  color: var(--color-text-secondary);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.player-row__name--choosing {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .player-row__ready {
