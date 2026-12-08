@@ -63,6 +63,7 @@ export default function RoomStatEditor({ player, onSave, onClose }: Props) {
             inputMode="numeric"
             step="1"
             required
+            disabled={!hasSteps}
             value={current}
             onChange={(event) => change(event.target.value)}
           />
@@ -106,7 +107,7 @@ export default function RoomStatEditor({ player, onSave, onClose }: Props) {
             </div>
           </fieldset>
           <fieldset>
-            <legend>角色屬性（1–99）</legend>
+            <legend>角色屬性（僅供查看）</legend>
             <div className="room-stat-editor__attributes">
               {attributes.map((field) => fieldInput(field, false))}
             </div>
