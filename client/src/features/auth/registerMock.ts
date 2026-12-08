@@ -1,8 +1,11 @@
 // 註冊和登入共用的假資料（#61、#74）。後端註冊票（account-auth 任務 2.1）完成後，
 // 改成呼叫 api/ 資料層的 POST /api/auth/register，這個檔案就可以刪掉。
 
-/** 假裝已經註冊的 Email；用來測註冊的「此 Email 已被使用」，也可以直接拿來登入。 */
-const TAKEN_EMAILS = ['123456@gmail.com'];
+/**
+ * 假裝已經註冊的 Email；用來測註冊的「此 Email 已被使用」，也可以直接拿來登入。
+ * 第一個是一般測試帳號（#103），第二個是管理員測試帳號（#137）。
+ */
+const TAKEN_EMAILS = ['123456@gmail.com', 'takoyaki@gmail.com'];
 
 const STORAGE_KEY = 'takoyaki.fakeRegisteredEmails';
 let registeredEmails: string[] = [];

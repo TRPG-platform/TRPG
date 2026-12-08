@@ -1,0 +1,38 @@
+/* 玩家名字的名牌（NameTooltip.tsx）：PL／GM 標籤加完整名字，放在玩家列右邊。
+   left 和 top（玩家列的垂直中心）由元件算好。 */
+.name-tooltip {
+  --name-tooltip-accent: var(--color-primary);
+
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px 10px 7px;
+  border: 1px solid var(--name-tooltip-accent);
+  border-radius: 4px;
+  background: var(--color-bg-panel-raised);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-bg-deepest) 70%, transparent);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  pointer-events: auto;
+  transform: translateY(-50%);
+}
+
+.name-tooltip--gm {
+  --name-tooltip-accent: var(--color-accent-gold);
+}
+
+.name-tooltip__name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.player-row__name:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}

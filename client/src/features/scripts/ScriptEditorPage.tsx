@@ -1,35 +1,19 @@
-import { useRef, useState, type ChangeEvent } from 'react';
-import { useBeforeUnload, useBlocker } from 'react-router';
+import { useEffect, useRef, useState, type ChangeEvent, type SetStateAction } from 'react';
+import { Link, useBeforeUnload, useBlocker, useLocation, useNavigate, useParams } from 'react-router';
+import {
+  createScriptDraft, getScriptDraft, getScriptTimes, saveScript, deleteScript,
+  type ScriptEditorDraft as Draft, type ScriptEntry as Entry,
+  type ScriptAssetType as AssetType,
+} from '../../data/scriptLibrary';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import TopNav from '../../components/TopNav';
 import './script-editor.css';
 
 const tabs = ['劇本文本', '場景設定', 'NPC 管理', '素材管理'] as const;
 type Tab = (typeof tabs)[number];
-type Entry = { id: string; name: string; notes: string };
 const ASSET_TYPES = ['背景', '立繪', '道具'] as const;
-type AssetType = (typeof ASSET_TYPES)[number];
-type Asset = Entry & { kind?: AssetType; image?: string };
 const ASSET_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-type Draft = {
-  title: string;
-  rule: string;
-  tags: string;
-  category: string;
-  synopsis: string;
-  durationMin: string;
-  durationMax: string;
-  playerMin: string;
-  playerMax: string;
-  cover: string;
-  chapters: Entry[];
-  scenes: Entry[];
-  npcs: Entry[];
-  assets: Asset[];
-};
-const draftKey = 'takoyaki.script-editor.draft';
-const publishedKey = 'takoyaki.script-editor.published';
 const CHAPTER_DIGITS = '零一二三四五六七八九';
 const CHAPTER_UNITS = ['', '十', '百', '千'];
 
@@ -52,38 +36,14 @@ function chapterName(number: number) {
 function newEntry(name: string): Entry {
   return { id: crypto.randomUUID(), name, notes: '' };
 }
-function loadDraft(): Draft {
-  const empty: Draft = {
-    title: '',
-    rule: 'CoC 7e',
-    tags: '',
-    category: '調查劇本',
-    synopsis: '',
-    durationMin: '',
-    durationMax: '',
-    playerMin: '3',
-    playerMax: '6',
-    cover: '',
-    chapters: [newEntry(chapterName(1))],
-    scenes: [],
-    npcs: [],
-    assets: [],
-  };
-  try {
-    const saved: Draft = { ...empty, ...JSON.parse(localStorage.getItem(draftKey) ?? '{}') };
-    return {
-      ...saved,
-      chapters: (saved.chapters.length ? saved.chapters : empty.chapters).map((chapter, index) =>
-        chapter.name === `第 ${index + 1} 章`
-          ? { ...chapter, name: chapterName(index + 1) }
-          : chapter,
-      ),
-    };
-  } catch {
-    return empty;
-  }
-}
 
+function formatScriptTime(iso: string) {
+  if (!iso || Number.isNaN(Date.parse(iso))) return '尚未記錄';
+  return new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(iso));
+}
 function validRange(min: string, max: string, limit: number) {
   const start = Number(min);
   const end = Number(max);
@@ -93,10 +53,40 @@ function validRange(min: string, max: string, limit: number) {
 }
 
 export function ScriptEditorPage() {
-  const [draft, setDraft] = useState(loadDraft);
+  const { scriptId } = useParams();
+  const location = useLocation();
+  return <ScriptEditorForm key={`${scriptId ?? 'new'}:${location.key}`} scriptId={scriptId} />;
+}
+
+function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
+  const navigate = useNavigate();
+  const [id] = useState(() => scriptId ?? crypto.randomUUID());
+  const [initial] = useState(() => {
+    const now = new Date().toISOString();
+    try {
+      const draft = scriptId ? getScriptDraft(scriptId) : createScriptDraft();
+      const times = scriptId ? getScriptTimes(scriptId) : { createdAt: now, updatedAt: now };
+      return { draft, times, error: draft ? '' : '找不到這份劇本，請返回劇本庫重新選擇。' };
+    } catch {
+      return { draft: null, times: { createdAt: '', updatedAt: '' },
+        error: '無法讀取本機劇本資料，請保留瀏覽器資料並聯絡開發人員。' };
+    }
+  });
+  const [draft, setDraftValue] = useState(() => initial.draft ?? createScriptDraft());
+  const [times, setTimes] = useState(initial.times);
+  const [pendingPath, setPendingPath] = useState('');
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [savedDraft, setSavedDraft] = useState(() => JSON.stringify(draft));
   const hasUnsavedChanges = JSON.stringify(draft) !== savedDraft;
   const blocker = useBlocker(hasUnsavedChanges);
+
+  useEffect(() => {
+    // 等儲存成功且離頁保護已解除，才把新劇本網址換成固定 ID，避免誤跳出提醒。
+    if (pendingPath && !hasUnsavedChanges) {
+      void navigate(pendingPath, { replace: true });
+    }
+  }, [pendingPath, hasUnsavedChanges, navigate]);
 
   useBeforeUnload((event) => {
     if (!hasUnsavedChanges) return;
@@ -112,12 +102,17 @@ export function ScriptEditorPage() {
   const [showTags, setShowTags] = useState(false);
   const [message, setMessage] = useState('');
   const text = useRef<HTMLTextAreaElement>(null);
-  const preview = useRef<HTMLDialogElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const chapter = draft.chapters.find((item) => item.id === chapterId) ?? draft.chapters[0];
   const entryKey = tab === '場景設定' ? 'scenes' : 'npcs';
   const assets = draft.assets.filter((asset) => (asset.kind ?? '道具') === assetType);
   const canEditAssets = assetType !== '背景' || !isPlayerPreview;
+
+  function setDraft(update: SetStateAction<Draft>) {
+    const updatedAt = new Date().toISOString();
+    setDraftValue(update);
+    setTimes((current) => ({ ...current, updatedAt }));
+  }
 
   function setField<Key extends keyof Draft>(key: Key, value: Draft[Key]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -213,19 +208,53 @@ export function ScriptEditorPage() {
       return;
     }
     try {
-      localStorage.setItem(
-        publish ? publishedKey : draftKey,
-        JSON.stringify({ ...draft, updatedAt: new Date().toISOString() }),
-      );
+      saveScript(id, draft, publish, times);
       setSavedDraft(JSON.stringify(draft));
       setMessage(publish ? '已儲存發布預覽，僅留在本機。' : '已儲存草稿，可重新進入此頁繼續編輯。');
+      if (!scriptId) setPendingPath(`/scripts/${encodeURIComponent(id)}/edit`);
     } catch {
       setMessage('儲存失敗，請確認瀏覽器是否有可用空間。');
     }
   }
 
+  function removeScript() {
+    try {
+      if (scriptId) deleteScript(id);
+      setSavedDraft(JSON.stringify(draft));
+      setIsDeleteConfirmOpen(false);
+      setPendingPath('/scripts');
+    } catch {
+      setDeleteError('刪除失敗，劇本仍保留。請確認瀏覽器是否有可用空間。');
+    }
+  }
+
+  if (initial.error) {
+    return (
+      <>
+        <TopNav />
+        <main className="script-editor">
+          <p role="alert">{initial.error}</p>
+          <Link to="/scripts">返回劇本庫</Link>
+        </main>
+      </>
+    );
+  }
+
   return (
     <>
+      {isDeleteConfirmOpen && (
+        <ConfirmDialog
+          title={`刪除「${draft.title || '未命名劇本'}」？`}
+          confirmLabel="確定刪除"
+          onConfirm={removeScript}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+          error={deleteError}
+        >
+          {scriptId
+            ? '這份劇本及尚未儲存的變更將被刪除，無法復原。'
+            : '這份新劇本尚未儲存，刪除後將捨棄目前內容並返回劇本庫。'}
+        </ConfirmDialog>
+      )}
       {blocker.state === 'blocked' && (
         <ConfirmDialog
           title="確定離開劇本編輯頁？"
@@ -312,7 +341,8 @@ export function ScriptEditorPage() {
                 />
               </label>
             )}
-            <div className="script-editor__tabs" aria-label="編輯區域">
+            <div className="script-editor__section-header">
+              <div className="script-editor__tabs" aria-label="編輯區域">
               {tabs.map((item) => (
                 <button
                   key={item}
@@ -323,6 +353,11 @@ export function ScriptEditorPage() {
                   {item}
                 </button>
               ))}
+              </div>
+              <div className="script-editor__timestamps" aria-label="劇本時間紀錄（台灣時間）">
+                <span>建立時間：<time dateTime={times.createdAt || undefined}>{formatScriptTime(times.createdAt)}</time></span>
+                <span>最後編輯：<time dateTime={times.updatedAt || undefined}>{formatScriptTime(times.updatedAt)}</time></span>
+              </div>
             </div>
             <div className="script-editor__panel script-editor__workspace">
               {tab === '劇本文本' ? (
@@ -678,8 +713,29 @@ export function ScriptEditorPage() {
           </aside>
           <footer className="script-editor__actions">
             <span role="status">{message}</span>
-            <button type="button" onClick={() => preview.current?.showModal()}>
-              預覽劇本
+            <button
+              type="button"
+              className="script-editor__delete"
+              aria-label="刪除劇本"
+              title="刪除劇本"
+              onClick={() => {
+                setDeleteError('');
+                setIsDeleteConfirmOpen(true);
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" />
+              </svg>
             </button>
             <button type="button" onClick={() => save(false)}>
               儲存草稿
@@ -689,24 +745,6 @@ export function ScriptEditorPage() {
             </button>
           </footer>
         </div>
-        <dialog ref={preview} className="script-editor__panel" aria-label="預覽劇本">
-          <form method="dialog">
-            <button>關閉預覽</button>
-          </form>
-          <p>此處以純文字顯示正文。</p>
-          <h2>{draft.title || '未命名劇本'}</h2>
-          {draft.cover && <img src={draft.cover} alt="劇本封面" />}
-          <p>
-            {draft.rule} · {draft.playerMin}–{draft.playerMax} 人
-          </p>
-          <p>{draft.synopsis}</p>
-          {draft.chapters.map((item) => (
-            <section key={item.id}>
-              <h3>{item.name}</h3>
-              <div className="script-editor__preview-text">{item.notes}</div>
-            </section>
-          ))}
-        </dialog>
       </main>
     </>
   );

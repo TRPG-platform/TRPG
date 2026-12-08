@@ -13,6 +13,10 @@ interface PlayerListProps {
   playerCount: number;
   maxPlayers: number;
   isTwoColumns?: boolean;
+  /** 有傳時，這位成員那一列會標示成「我自己」（PL 大廳用）。 */
+  currentUserId?: string;
+  /** PL 大廳：玩家列顯示選的角色名字，還沒選顯示「未選擇角色」；GM 那列照樣顯示暱稱和大頭貼。 */
+  isShowingCharacterNames?: boolean;
 }
 
 export default function PlayerList({
@@ -21,6 +25,8 @@ export default function PlayerList({
   playerCount,
   maxPlayers,
   isTwoColumns = false,
+  currentUserId,
+  isShowingCharacterNames = false,
 }: PlayerListProps) {
   if (isTwoColumns) {
     const gm = members.find((member) => member.userId === gmId);
@@ -59,7 +65,13 @@ export default function PlayerList({
       </h2>
       <ul className="player-list__items" tabIndex={0} aria-label="房間成員">
         {members.map((member) => (
-          <PlayerRow key={member.userId} member={member} isGm={member.userId === gmId} />
+          <PlayerRow
+            key={member.userId}
+            member={member}
+            isGm={member.userId === gmId}
+            isCurrentUser={member.userId === currentUserId}
+            isShowingCharacterName={isShowingCharacterNames}
+          />
         ))}
       </ul>
     </section>

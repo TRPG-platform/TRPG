@@ -84,6 +84,20 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   const { gm, players, sortedMembers, readyCount, canStart } = getLobbyStats(room);
   const me = room.members.find((member) => member.userId === lobby.currentUserId);
   const myCharacter = characters.find((character) => character.id === me?.characterId) ?? null;
+  // PL 大廳的列表順序：GM → 我自己 → 其他玩家（照加入順序）。
+  // 我自己的角色名字和立繪用「我的角色」裡的資料，剛選、剛建立的角色才會馬上顯示。
+  const listedMembers =
+    me && me.userId !== room.gmId
+      ? [
+          ...(gm ? [gm] : []),
+          {
+            ...me,
+            characterName: myCharacter ? myCharacter.name || '未命名調查員' : null,
+            characterPortraitUrl: myCharacter?.portraitUrl ?? null,
+          },
+          ...players.filter((player) => player.userId !== me.userId),
+        ]
+      : sortedMembers;
 
   function updateMe(patch: Partial<LobbyMember>) {
     setLobby(
@@ -148,10 +162,12 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
         header={<RoomLobbyHeader roomCode={room.roomCode} />}
         players={
           <PlayerList
-            members={sortedMembers}
+            members={listedMembers}
             gmId={room.gmId}
             playerCount={players.length}
             maxPlayers={room.maxPlayers}
+            currentUserId={lobby.currentUserId}
+            isShowingCharacterNames
           />
         }
         main={
