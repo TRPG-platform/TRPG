@@ -12,7 +12,16 @@ import { mockScripts } from './scripts';
 type RoomMember = Room['members'][number];
 
 /** 大廳成員：房間成員狀態，加上顯示用的使用者名稱與頭像。 */
-export type LobbyMember = RoomMember & Pick<User, 'displayName' | 'avatarUrl'>;
+export type LobbyMember = RoomMember &
+  Pick<User, 'displayName' | 'avatarUrl'> & {
+    /**
+     * 這位成員選的角色名字，PL 大廳玩家列表顯示用；還沒選角色是 null。
+     * TODO（試做）：大廳 API（/api/rooms/:roomCode/state）要多回傳這個欄位，串接前跟後端確認。
+     */
+    characterName: string | null;
+    /** 這位成員選的角色立繪，PL 大廳玩家列表的頭像；還沒選角色或沒有立繪是 null。TODO 同上。 */
+    characterPortraitUrl: string | null;
+  };
 
 /** GM 公告（room-lobby「GM announcement」）：最多 1000 字純文字。 */
 export interface LobbyAnnouncement {
@@ -74,6 +83,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '投沒透',
         avatarUrl: null,
         characterId: null,
+        characterName: null,
+        characterPortraitUrl: null,
         isReady: false,
         isOnline: true,
       },
@@ -82,6 +93,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '波太透',
         avatarUrl: null,
         characterId: 'character-1',
+        characterName: '艾德溫',
+        characterPortraitUrl: '/mock-portraits/a.svg',
         isReady: false,
         isOnline: true,
       },
@@ -90,6 +103,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '斯卓貝瑞',
         avatarUrl: null,
         characterId: 'character-2',
+        characterName: '莉莉安',
+        characterPortraitUrl: '/mock-portraits/b.svg',
         isReady: false,
         isOnline: true,
       },
@@ -98,6 +113,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '補路貝瑞',
         avatarUrl: null,
         characterId: 'character-3',
+        characterName: '老約翰',
+        characterPortraitUrl: '/mock-portraits/c.svg',
         isReady: false,
         isOnline: true,
       },
@@ -106,6 +123,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '藍莓派',
         avatarUrl: null,
         characterId: 'character-4',
+        characterName: '湯瑪斯',
+        characterPortraitUrl: '/mock-portraits/d.svg',
         isReady: false,
         isOnline: true,
       },
@@ -115,6 +134,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '草莓塔',
         avatarUrl: null,
         characterId: 'character-5',
+        characterName: '來自阿卡姆的私家偵探兼業餘考古學家亞瑟',
+        characterPortraitUrl: '/mock-portraits/e.svg',
         isReady: false,
         isOnline: true,
       },
@@ -123,6 +144,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '芒果冰',
         avatarUrl: null,
         characterId: 'character-6',
+        characterName: 'Professor Montgomery',
+        characterPortraitUrl: '/mock-portraits/f.svg',
         isReady: false,
         isOnline: true,
       },
@@ -130,7 +153,9 @@ const mockRoomLobby: RoomLobbyState = {
         userId: 'user-pl-7',
         displayName: '抹茶捲',
         avatarUrl: null,
-        characterId: 'character-7',
+        characterId: null,
+        characterName: null,
+        characterPortraitUrl: null,
         isReady: false,
         isOnline: true,
       },
@@ -139,6 +164,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '焦糖布丁',
         avatarUrl: null,
         characterId: 'character-8',
+        characterName: '瑪格麗特',
+        characterPortraitUrl: '/mock-portraits/a.svg',
         isReady: false,
         isOnline: true,
       },
@@ -147,6 +174,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '紅豆餅',
         avatarUrl: null,
         characterId: 'character-9',
+        characterName: '陳警探',
+        characterPortraitUrl: '/mock-portraits/b.svg',
         isReady: false,
         isOnline: false,
       },
@@ -155,6 +184,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '檸檬派',
         avatarUrl: null,
         characterId: 'character-10',
+        characterName: '桃樂絲',
+        characterPortraitUrl: null,
         isReady: false,
         isOnline: true,
       },
@@ -201,7 +232,13 @@ export function getRoomLobby(
         lobby.currentUserId = MOCK_PL_USER_ID;
         const me = lobby.room.members.find((member) => member.userId === MOCK_PL_USER_ID);
         // 剛進房間的 PL 還沒選角色
-        if (me) Object.assign(me, { characterId: null, isReady: false });
+        if (me)
+          Object.assign(me, {
+            characterId: null,
+            characterName: null,
+            characterPortraitUrl: null,
+            isReady: false,
+          });
         // PL 是拿 GM 複製的邀請連結進來的，這時 GM 已經選好劇本（假資料用「白雪之下」）
         if (!lobby.script) {
           const script =
@@ -300,7 +337,7 @@ const mockMyCharacters: LobbyCharacter[] = [
     id: 'character-strawberry',
     name: '斯卓貝瑞',
     occupation: '考古學家',
-    portraitUrl: null,
+    portraitUrl: '/mock-portraits/d.svg',
     hp: 50,
     hpMax: 50,
     san: 70,
@@ -312,7 +349,7 @@ const mockMyCharacters: LobbyCharacter[] = [
     id: 'character-banana',
     name: '芭娜娜',
     occupation: '傭兵',
-    portraitUrl: null,
+    portraitUrl: '/mock-portraits/c.svg',
     hp: 73,
     hpMax: 82,
     san: 63,
@@ -324,7 +361,7 @@ const mockMyCharacters: LobbyCharacter[] = [
     id: 'character-granny',
     name: '阿婆',
     occupation: '小說家',
-    portraitUrl: null,
+    portraitUrl: '/mock-portraits/f.svg',
     hp: 49,
     hpMax: 54,
     san: 71,
@@ -336,7 +373,7 @@ const mockMyCharacters: LobbyCharacter[] = [
     id: 'character-crawler',
     name: '爬爬牙',
     occupation: '警察',
-    portraitUrl: null,
+    portraitUrl: '/mock-portraits/e.svg',
     hp: 65,
     hpMax: 65,
     san: 40,
