@@ -1,6 +1,7 @@
 import express from 'express';
 import type { HealthResponse } from '@takoyaki/shared';
 import { characterErrorHandler, characterRouter } from './characters/characterRoutes.js';
+import { errorHandler } from './errors.js';
 import { UPLOADS_DIR, UPLOADS_URL } from './uploads.js';
 
 const app = express();
@@ -26,6 +27,9 @@ app.use(
     setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
   }),
 );
+
+// 所有錯誤最後都交給共用的 errorHandler，回 { error: { code, message, fields? } }（後端共用規格 四-1）
+app.use(errorHandler);
 
 app.listen(PORT, () => {
   console.log(`後端已啟動：http://localhost:${PORT}`);

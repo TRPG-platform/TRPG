@@ -9,13 +9,23 @@ let mockStore: Character[] = structuredClone(mockCharacters);
 
 const now = () => new Date().toISOString();
 
+/** 讀出後端共用錯誤格式 { error: { code, message, fields? } } 的訊息；讀不到就用 fallback。 */
+async function errorMessage(response: Response, fallback: string): Promise<string> {
+  const body = (await response.json().catch(() => null)) as {
+    error?: { message?: string };
+  } | null;
+  return body?.error?.message ?? fallback;
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init.headers },
   });
-  if (!response.ok)
-    throw new Error(`${init.method ?? 'GET'} ${path} 失敗（HTTP ${response.status}）。`);
+  if (!response.ok) {
+    const fallback = `${init.method ?? 'GET'} ${path} 失敗（HTTP ${response.status}）。`;
+    throw new Error(await errorMessage(response, fallback));
+  }
   return (await response.json()) as T;
 }
 
@@ -78,6 +88,12 @@ export async function deleteCharacter(id: string): Promise<void> {
   const response = await fetch(`/api/v1/characters/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
-  if (response.status === 409) throw new Error('這個角色正在房間中使用，無法刪除');
-  if (!response.ok) throw new Error(`刪除失敗（HTTP ${response.status}）。`);
+  if (!response.ok) {
+    // 409：角色正在房間中使用（房間大廳組接上後才會出現）
+    const fallback =
+      response.status === 409
+        ? '這個角色正在房間中使用，無法刪除'
+        : `刪除失敗（HTTP ${response.status}）。`;
+    throw new Error(await errorMessage(response, fallback));
+  }
 }

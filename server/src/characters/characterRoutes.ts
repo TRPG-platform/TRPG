@@ -2,15 +2,15 @@ import {
   deriveSheet,
   normalizeRuleData,
   type Character,
-  type CharacterApiError,
   type CharacterDetail,
   type CharacterListItem,
   type CharacterSummary,
 } from '@takoyaki/shared';
-import express, { Router, type Request, type Response } from 'express';
+import express, { Router, type ErrorRequestHandler, type Request } from 'express';
 import multer from 'multer';
 import { db } from '../db.js';
 import { getCurrentUserId, isUuid } from '../currentUser.js';
+import { ApiError } from '../errors.js';
 import type { Character as CharacterRow, Prisma } from '../generated/prisma/client.js';
 import {
   CharacterInputError,
@@ -35,8 +35,12 @@ import {
 //   GET    /api/v1/characters/:id/summary  給房間用的唯讀摘要
 //   PUT    /api/v1/characters/:id/portrait 上傳肖像（multipart，欄位 portrait），回傳整張卡（含新的 updatedAt）
 //
-// 錯誤：輸入不合規則 400 { field, message }；沒登入 401；找不到、已刪除或不是自己的 404（不讓人知道有這個角色）；
-// 在別處被改過 409；肖像格式不對或超過 2 MB 400。
+// 錯誤一律丟 ApiError，由全站的 errorHandler 回 { error: { code, message, fields? } }（後端共用規格 四）：
+//   400 validation：輸入不合規則、肖像格式不對或超過 2 MB；fields 寫是哪個欄位
+//   401 unauthorized：沒登入
+//   404 not-found：找不到、已刪除或不是自己的（不讓人知道有這個角色）
+//   409 conflict：在別處被改過
+//   413 payload-too-large：整張卡超過 1 MB
 // 移除肖像：PUT /:id 送 portraitUrl: null。換新或移除肖像時，舊的肖像檔會一起刪掉；刪除角色是軟刪除，肖像檔留著。
 // 還沒做：房間相關的權限與「使用中不能刪」（等房間大廳組）。
 
@@ -93,29 +97,30 @@ function toColumns(input: CharacterInput) {
   };
 }
 
-function sendError(res: Response, status: number, message: string, field?: string) {
-  const body: CharacterApiError = field ? { field, message } : { message };
-  res.status(status).json(body);
+/** 某個欄位填錯：400 validation，fields 寫是哪個欄位。 */
+function fieldError(field: string, message: string) {
+  return new ApiError(400, 'validation', message, { [field]: message });
 }
 
-/** 找出自己的角色；找不到或不是自己的就回錯誤並傳回 null。 */
-async function findOwnCharacter(req: Request, res: Response): Promise<CharacterRow | null> {
+const notFoundError = () => new ApiError(404, 'not-found', '找不到這個角色');
+
+/** 目前使用者；沒登入丟 401。 */
+function requireUserId(req: Request): string {
   const userId = getCurrentUserId(req);
-  if (!userId) {
-    sendError(res, 401, '請先登入');
-    return null;
-  }
+  if (!userId) throw new ApiError(401, 'unauthorized', '請先登入');
+  return userId;
+}
+
+/** 找出自己的角色；找不到、已刪除或不是自己的丟 404。 */
+async function findOwnCharacter(req: Request): Promise<CharacterRow> {
+  const userId = requireUserId(req);
   const id = String(req.params.id);
   const row = isUuid(id) ? await db.character.findUnique({ where: { id } }) : null;
-  if (!row || row.deletedAt) {
-    sendError(res, 404, '找不到這個角色');
-    return null;
-  }
+  if (!row || row.deletedAt) throw notFoundError();
   if (row.ownerId !== userId) {
     // 別人的角色和不存在一樣回 404，不讓人知道有這個角色（後端共用規格 四-4）。
     // TODO(room-lobby)：同房間的 GM 可以看整張卡、其他成員只能看摘要（character-sheet「Field visibility」）
-    sendError(res, 404, '找不到這個角色');
-    return null;
+    throw notFoundError();
   }
   return row;
 }
@@ -126,8 +131,7 @@ export const characterRouter = Router();
 characterRouter.use(express.json({ limit: '1mb' }));
 
 characterRouter.get('/', async (req, res) => {
-  const userId = getCurrentUserId(req);
-  if (!userId) return sendError(res, 401, '請先登入');
+  const userId = requireUserId(req);
   const rows = await db.character.findMany({
     where: { ownerId: userId, deletedAt: null },
     orderBy: { updatedAt: 'desc' },
@@ -148,8 +152,7 @@ characterRouter.get('/', async (req, res) => {
 });
 
 characterRouter.post('/', async (req, res) => {
-  const userId = getCurrentUserId(req);
-  if (!userId) return sendError(res, 401, '請先登入');
+  const userId = requireUserId(req);
   const input = parseCharacterInput(req.body);
   // 肖像要用上傳 API，建立時一律沒有肖像
   const row = await db.character.create({
@@ -159,28 +162,27 @@ characterRouter.post('/', async (req, res) => {
 });
 
 characterRouter.get('/:id', async (req, res) => {
-  const row = await findOwnCharacter(req, res);
-  if (row) res.json(toDetail(row));
+  const row = await findOwnCharacter(req);
+  res.json(toDetail(row));
 });
 
 characterRouter.get('/:id/summary', async (req, res) => {
-  const row = await findOwnCharacter(req, res);
-  if (row) res.json(toSummary(row));
+  const row = await findOwnCharacter(req);
+  res.json(toSummary(row));
 });
 
 characterRouter.put('/:id', async (req, res) => {
-  const row = await findOwnCharacter(req, res);
-  if (!row) return;
+  const row = await findOwnCharacter(req);
 
   const body = req.body as Record<string, unknown> | undefined;
   const baseUpdatedAt = typeof body?.updatedAt === 'string' ? new Date(body.updatedAt) : null;
   if (!baseUpdatedAt || Number.isNaN(baseUpdatedAt.getTime())) {
-    return sendError(res, 400, '缺少上次讀取的 updatedAt', 'updatedAt');
+    throw fieldError('updatedAt', '缺少上次讀取的 updatedAt');
   }
   // 肖像只能用上傳 API 換；這裡只接受不變或移除（null）
   const portraitUrl = body?.portraitUrl === undefined ? row.portraitUrl : body.portraitUrl;
   if (portraitUrl !== null && portraitUrl !== row.portraitUrl) {
-    return sendError(res, 400, '肖像請用上傳功能更換', 'portraitUrl');
+    throw fieldError('portraitUrl', '肖像請用上傳功能更換');
   }
   const input = parseCharacterInput(body);
 
@@ -191,7 +193,7 @@ characterRouter.put('/:id', async (req, res) => {
   });
   if (count === 0) {
     // 只回錯誤，不附最新的卡（後端共用規格的錯誤格式放不下）；前端收到 409 後用 GET /:id 重讀
-    return sendError(res, 409, '角色卡已在別處更新');
+    throw new ApiError(409, 'conflict', '角色卡已在別處更新');
   }
   if (portraitUrl === null) await deletePortrait(row.portraitUrl);
   const saved = await db.character.findUniqueOrThrow({ where: { id: row.id } });
@@ -199,15 +201,14 @@ characterRouter.put('/:id', async (req, res) => {
 });
 
 characterRouter.put('/:id/portrait', async (req, res) => {
-  const row = await findOwnCharacter(req, res);
-  if (!row) return;
+  const row = await findOwnCharacter(req);
 
   await new Promise<void>((resolve, reject) => {
     readPortraitUpload(req, res, (error: unknown) => (error ? reject(error) : resolve()));
   });
-  if (!req.file) return sendError(res, 400, '請選擇肖像圖片', 'portrait');
+  if (!req.file) throw fieldError('portrait', '請選擇肖像圖片');
   const extension = detectPortraitType(req.file.buffer);
-  if (!extension) return sendError(res, 400, '肖像只接受 JPG、PNG、WebP', 'portrait');
+  if (!extension) throw fieldError('portrait', '肖像只接受 JPG、PNG、WebP');
 
   const portraitUrl = await savePortrait(req.file.buffer, extension);
   let saved: CharacterRow;
@@ -223,29 +224,31 @@ characterRouter.put('/:id/portrait', async (req, res) => {
 });
 
 characterRouter.delete('/:id', async (req, res) => {
-  const row = await findOwnCharacter(req, res);
-  if (!row) return;
+  const row = await findOwnCharacter(req);
   // TODO(room-lobby)：角色正在等待中或遊戲中的房間使用時回 409「這個角色正在房間中使用，無法刪除」
   // 軟刪除：只填 deletedAt，之後所有查詢都當作不存在
   await db.character.update({ where: { id: row.id }, data: { deletedAt: new Date() } });
   res.status(204).end();
 });
 
-/** 把 CharacterInputError 和上傳錯誤轉成 400；其他錯誤交給 Express 預設處理（500）。 */
-export function characterErrorHandler(
-  error: unknown,
-  _req: Request,
-  res: Response,
-  next: (error: unknown) => void,
-) {
+/**
+ * 把角色卡自己的錯誤轉成 ApiError，再交給全站的 errorHandler 回傳。
+ * 輸入不合規則、上傳錯誤 → 400；整張卡超過 1 MB → 413。
+ */
+export const characterErrorHandler: ErrorRequestHandler = (error, _req, _res, next) => {
   if (error instanceof CharacterInputError) {
-    return sendError(res, 400, error.message, error.field);
+    return next(fieldError(error.field, error.message));
   }
   if (error instanceof multer.MulterError) {
     if (error.code === 'LIMIT_FILE_SIZE') {
-      return sendError(res, 400, '肖像檔案不能超過 2 MB', 'portrait');
+      return next(fieldError('portrait', '肖像檔案不能超過 2 MB'));
     }
-    return sendError(res, 400, '請用 portrait 欄位上傳一張圖片', 'portrait');
+    return next(fieldError('portrait', '請用 portrait 欄位上傳一張圖片'));
+  }
+  // TODO(#128)：共用的 errorHandler 還不認得 express.json() 的「資料太大」錯誤，會回 500；
+  // 帳號組在 errorHandler 補上後，這段就拿掉
+  if (error?.type === 'entity.too.large') {
+    return next(new ApiError(413, 'payload-too-large', '角色卡資料太大（上限 1 MB）'));
   }
   next(error);
-}
+};

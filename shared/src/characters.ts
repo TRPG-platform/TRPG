@@ -26,9 +26,3 @@ export interface CharacterSummary {
   /** 外表或背景故事的前 200 字。 */
   excerpt: string;
 }
-
-/** 角色卡 API 的錯誤：400 會附上欄位（例如 occupationPoints）；409 不附資料，前端要自己重讀整張卡。 */
-export interface CharacterApiError {
-  message: string;
-  field?: string;
-}
