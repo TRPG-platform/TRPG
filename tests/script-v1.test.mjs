@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { versionedImageUrl, versionedContent } from '../server/src/script-image-url.ts';
+import { versionedImageUrl, versionedContent } from '../server/src/scripts/script-image-url.ts';
 
 test('legacy image references upgrade without mutating stored content or external URLs', () => {
   const old = '/api/script-images/00000000-0000-4000-8000-000000000001.png';

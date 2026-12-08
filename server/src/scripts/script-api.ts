@@ -1,7 +1,7 @@
 import { versionedImageUrl, versionedContent } from './script-image-url.js';
 import { validateScriptFields } from './script-fields.js';
 import { Router } from 'express';
-import type { Prisma, PrismaClient } from './generated/prisma/client.js';
+import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { validateScriptContent, resolveScriptStatus } from './script-validation.js';
 
 class ApiError extends Error {

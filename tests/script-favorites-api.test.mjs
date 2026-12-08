@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { once } from 'node:events';
-import { scriptRouter, scriptError } from '../server/src/script-api.ts';
+import { scriptRouter, scriptError } from '../server/src/scripts/script-api.ts';
 
 test('favorites are idempotent, owner scoped and do not edit scripts', async () => {
   const records = new Map([['seventh', { id: 'seventh', ownerId: 'a', updatedAt: 'unchanged' }],

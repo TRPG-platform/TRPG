@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { once } from 'node:events';
-import { scriptRouter, scriptError } from '../server/src/script-api.ts';
+import { scriptRouter, scriptError } from '../server/src/scripts/script-api.ts';
 
 test('HTTP CRUD validates bodies, preserves publication and isolates owners', async () => {
   const records = new Map();

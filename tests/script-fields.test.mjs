@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { URL } from 'node:url';
-import { validateScriptFields } from '../server/src/script-fields.ts';
+import { validateScriptFields } from '../server/src/scripts/script-fields.ts';
 
 const fixture = JSON.parse(fs.readFileSync(new URL('./fixtures/seventh-passenger.json', import.meta.url), 'utf8'));
 

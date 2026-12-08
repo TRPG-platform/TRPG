@@ -1,9 +1,9 @@
-import { scriptImageRouter } from './script-image-api.js';
+import { scriptImageRouter } from './scripts/script-image-api.js';
 import { config } from 'dotenv';
 import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from './generated/prisma/client.js';
-import { scriptRouter, scriptError } from './script-api.js';
+import { scriptRouter, scriptError } from './scripts/script-api.js';
 import type { ErrorRequestHandler } from 'express';
 config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 import express from 'express';

@@ -5,7 +5,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const source = fs.readFileSync(new URL('../server/src/script-validation.ts', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../server/src/scripts/script-validation.ts', import.meta.url), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(stripTypeScriptTypes(source.replace(/^export /gm, '')), context);
 const { resolveScriptStatus, validateScriptContent } = context;
