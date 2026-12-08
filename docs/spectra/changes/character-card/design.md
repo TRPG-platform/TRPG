@@ -80,8 +80,8 @@ percentile-rules 的計算（困難／極限值、HP／MP／SAN 上限、體格�
 ## Implementation Contract
 
 - **行為**：如兩份規格所述；所有 Example 表的數值由伺服器算出。
-- **API**：`GET /api/v1/characters`（自己的，支援 `q`、`page`）、`POST /api/v1/characters`、`GET /api/v1/characters/:id`（依 Field visibility 回完整或摘要）、`PATCH /api/v1/characters/:id`（只收原始輸入，回傳含衍生數值的完整卡）、`DELETE /api/v1/characters/:id`（使用中回 409）、`GET /api/v1/characters/:id/summary`。肖像：`PUT /api/v1/characters/:id/portrait`（multipart，欄位名 `portrait`，2 MB 以內的 JPEG／PNG／WebP，依檔案內容判斷格式，回傳完整卡）；移除肖像用 `PUT /api/v1/characters/:id` 送 `portraitUrl: null`。
-- **失敗模式**：錯誤一律用後端共用格式 `{ error: { code, message, fields? } }`（`server/src/errors.ts` 的 `ApiError`）。超出範圍或點數超支回 400 `validation`，`fields` 寫是哪個欄位；讀取或修改別人的角色回 404 `not-found`（和不存在一樣，不透露有這個角色）；存檔時 updatedAt 和資料庫不一樣回 409 `conflict`，不附資料，前端重新讀取整張卡；肖像格式不對回 400、超過 2 MB 也回 400（`fields` 都是 `portrait`）；整張卡超過 1 MB 回 413 `payload-too-large`。
+- **API**：`GET /api/v1/characters`（自己的，支援 `q`、`page`）、`POST /api/v1/characters`、`GET /api/v1/characters/:id`（依 Field visibility 回完整或摘要）、`PATCH /api/v1/characters/:id`（只收原始輸入，回傳含衍生數值的完整卡）、`DELETE /api/v1/characters/:id`（使用中回 409）、`GET /api/v1/characters/:id/summary`。肖像：`PUT /api/v1/characters/:id/portrait`（multipart，欄位名 `portrait`，3 MB 以內的 JPEG／PNG／WebP，依檔案內容判斷格式，回傳完整卡）；移除肖像用 `PUT /api/v1/characters/:id` 送 `portraitUrl: null`。
+- **失敗模式**：錯誤一律用後端共用格式 `{ error: { code, message, fields? } }`（`server/src/errors.ts` 的 `ApiError`）。超出範圍或點數超支回 400 `validation`，`fields` 寫是哪個欄位；讀取或修改別人的角色回 404 `not-found`（和不存在一樣，不透露有這個角色）；存檔時 updatedAt 和資料庫不一樣回 409 `conflict`，不附資料，前端重新讀取整張卡；肖像格式不對回 400、超過 3 MB 也回 400（`fields` 都是 `portrait`）；整張卡超過 1 MB 回 413 `payload-too-large`。
 - **驗收**：percentile-rules 每個 Example 表寫成伺服器單元測試；8 個分頁手動比對 char_0 至 char_7 設計圖。
 - **範圍內**：列表、8 分頁編輯器、刪除、摘要、規則計算與資料檔。
 - **範圍外**：擲骰、成長檢定、立繪以外的圖片管理、其他規則。

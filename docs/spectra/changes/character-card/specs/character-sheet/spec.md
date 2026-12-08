@@ -62,7 +62,7 @@ The editor SHALL present the character as an open notebook with eight side tabs 
 
 ### Requirement: Character portrait
 
-The 身分 tab SHALL let the owner choose a portrait image in JPEG, PNG, or WebP format of at most 2 MB. The chosen image SHALL be shown as a preview right away and SHALL be uploaded only when the character is saved with 確定新增 or 確定修改. The server SHALL check the file content, not only the file name, and SHALL reject other formats with 肖像只接受 JPG、PNG、WebP and larger files with 肖像檔案不能超過 2 MB. Uploading a new portrait or removing the portrait SHALL delete the previous image file, and deleting the character SHALL delete its portrait file.
+The 身分 tab SHALL let the owner choose a portrait image in JPEG, PNG, or WebP format of at most 3 MB. The chosen image SHALL be shown as a preview right away and SHALL be uploaded only when the character is saved with 確定新增 or 確定修改. The server SHALL check the file content, not only the file name, and SHALL reject other formats with 肖像只接受 JPG、PNG、WebP and larger files with 肖像檔案不能超過 3 MB. Uploading a new portrait or removing the portrait SHALL delete the previous image file, and deleting the character SHALL delete its portrait file.
 
 #### Scenario: Upload a portrait on save
 
@@ -71,8 +71,8 @@ The 身分 tab SHALL let the owner choose a portrait image in JPEG, PNG, or WebP
 
 #### Scenario: Portrait too large
 
-- **WHEN** the user chooses a 3 MB JPG
-- **THEN** the portrait is not changed and 肖像檔案不能超過 2 MB is shown
+- **WHEN** the user chooses a 4 MB JPG
+- **THEN** the portrait is not changed and 肖像檔案不能超過 3 MB is shown
 
 ### Requirement: Dice tool beside the notebook
 
