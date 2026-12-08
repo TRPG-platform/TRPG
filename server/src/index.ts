@@ -1,12 +1,11 @@
 import { scriptImageRouter } from './scripts/script-image-api.js';
-import { config } from 'dotenv';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from './generated/prisma/client.js';
 import { scriptRouter } from './scripts/script-api.js';
 import { ApiError, errorHandler, notFound } from './errors.js';
 import { scriptBodyError } from './scripts/script-body-error.js';
-config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
+const envFile = fileURLToPath(new URL('../.env', import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 import express from 'express';
 import type { HealthResponse } from '@takoyaki/shared';
 
@@ -24,8 +23,8 @@ if (localScripts) {
     throw new Error('Local script API requires DATABASE_URL and SCRIPT_LOCAL_USER_ID');
   }
   app.use('/api/v1/script-images', scriptImageRouter(fileURLToPath(new URL('../uploads/script-images/', import.meta.url)), process.env.SCRIPT_LOCAL_USER_ID));
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
-  app.use('/api/v1/scripts', express.json({ limit: '1mb' }), scriptRouter(prisma, process.env.SCRIPT_LOCAL_USER_ID));
+  const { db } = await import('./db.js');
+  app.use('/api/v1/scripts', express.json({ limit: '1mb' }), scriptRouter(db, process.env.SCRIPT_LOCAL_USER_ID));
   console.log('Local script API enabled with a fixed development identity');
 } else {
   app.use('/api/v1/scripts', () => {
