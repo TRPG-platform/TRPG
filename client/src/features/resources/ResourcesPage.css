@@ -1,0 +1,266 @@
+/*
+ * 教學與資源頁。沒有設計稿，版面沿用全站深色系：
+ * 左側固定目錄、右側每個功能一段，每個步驟是「截圖＋說明」左右並排，偶數步驟左右對調。
+ * 只用 tokens.css 的設計變數。
+ */
+
+.resources {
+  min-height: 100vh;
+}
+
+.resources__main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 40px 80px;
+}
+
+.resources__header {
+  margin-bottom: 32px;
+}
+
+.resources__title {
+  margin: 0 0 8px;
+  font-size: 32px;
+  color: var(--color-accent-gold);
+}
+
+.resources__lead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.resources__layout {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+
+/* ===== 目錄 ===== */
+
+.resources__toc {
+  position: sticky;
+  top: 24px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-panel);
+}
+
+.resources__toc-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--color-text-secondary);
+}
+
+.resources__toc ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resources__toc a {
+  display: block;
+  padding: 6px 8px;
+  border-radius: var(--radius-button);
+  font-size: 15px;
+  text-decoration: none;
+  color: var(--color-text-primary);
+}
+
+.resources__toc a:hover {
+  background: var(--color-bg-panel-raised);
+  color: var(--color-accent-gold);
+}
+
+/* ===== 功能段落 ===== */
+
+.resources__sections {
+  display: grid;
+  gap: 56px;
+}
+
+.resources__section {
+  /* 點目錄跳過來時，標題不要貼齊視窗頂端 */
+  scroll-margin-top: 24px;
+}
+
+.resources__section-head {
+  display: flex;
+  gap: 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.resources__section-title {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin: 0 0 8px;
+  font-size: 24px;
+  color: var(--color-text-primary);
+}
+
+.resources__section-number {
+  font-size: 18px;
+  color: var(--color-accent-gold);
+}
+
+.resources__section-summary {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.resources__section-link {
+  flex: none;
+  padding: 8px 16px;
+  border: 1px solid var(--color-accent-gold);
+  border-radius: var(--radius-button);
+  font-size: 14px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--color-accent-gold);
+}
+
+.resources__section-link:hover {
+  background: var(--color-bg-panel);
+}
+
+/* ===== 步驟：截圖＋說明 ===== */
+
+.resources__steps {
+  display: grid;
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resources__step {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 28px;
+  align-items: center;
+}
+
+/* 偶數步驟截圖放右邊，閱讀時左右交錯；截圖仍佔較寬的那一欄 */
+.resources__step:nth-child(even) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.resources__step:nth-child(even) .resources__shot {
+  order: 2;
+}
+
+.resources__shot {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-deepest);
+  transition: border-color 0.2s;
+}
+
+.resources__shot:hover {
+  border-color: var(--color-accent-gold);
+}
+
+.resources__shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.resources__step-label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--color-primary-light);
+}
+
+.resources__step-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  color: var(--color-accent-gold);
+}
+
+.resources__step-body {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--color-text-primary);
+}
+
+.resources__tips {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 12px 16px 12px 32px;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.resources__toc a:focus-visible,
+.resources__section-link:focus-visible,
+.resources__shot:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resources__shot {
+    transition: none;
+  }
+}
+
+/* ===== 窄螢幕：目錄改成橫排、截圖和說明上下排 ===== */
+
+@media (max-width: 900px) {
+  .resources__main {
+    padding: 24px 16px 64px;
+  }
+
+  .resources__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .resources__toc {
+    position: static;
+    padding: 12px;
+  }
+
+  .resources__toc ol {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .resources__step,
+  .resources__step:nth-child(even) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .resources__step:nth-child(even) .resources__shot {
+    order: 0;
+  }
+
+  .resources__section-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
