@@ -3,8 +3,9 @@ import { config } from 'dotenv';
 import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from './generated/prisma/client.js';
-import { scriptRouter, scriptError } from './scripts/script-api.js';
-import type { ErrorRequestHandler } from 'express';
+import { scriptRouter } from './scripts/script-api.js';
+import { ApiError, errorHandler, notFound } from './errors.js';
+import { scriptBodyError } from './scripts/script-body-error.js';
 config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 import express from 'express';
 import type { HealthResponse } from '@takoyaki/shared';
@@ -27,16 +28,13 @@ if (localScripts) {
   app.use('/api/v1/scripts', express.json({ limit: '1mb' }), scriptRouter(prisma, process.env.SCRIPT_LOCAL_USER_ID));
   console.log('Local script API enabled with a fixed development identity');
 } else {
-  app.use('/api/v1/scripts', (_req, res) => {
-    res.status(503).json({ error: { message: 'Script API authentication is not integrated' } });
+  app.use('/api/v1/scripts', () => {
+    throw new ApiError(503, 'authentication-unavailable', 'Script API authentication is not integrated');
   });
 }
-const errors: ErrorRequestHandler = (error, _req, res, _next) => {
-  void _next;
-  const result = scriptError(error);
-  res.status(result.status).json({ error: { message: result.message } });
-};
-app.use(errors);
+app.use(notFound);
+app.use(scriptBodyError);
+app.use(errorHandler);
 app.listen(PORT, localScripts ? '127.0.0.1' : '0.0.0.0', () => {
   console.log(`後端已啟動：http://localhost:${PORT}`);
 });

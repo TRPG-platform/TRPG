@@ -1,12 +1,14 @@
+import { errorHandler } from '../server/src/errors.ts';
+import { scriptBodyError } from '../server/src/scripts/script-body-error.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { once } from 'node:events';
-import { scriptRouter, scriptError } from '../server/src/scripts/script-api.ts';
+import { scriptRouter } from '../server/src/scripts/script-api.ts';
 
 test('favorites are idempotent, owner scoped and do not edit scripts', async () => {
-  const records = new Map([['seventh', { id: 'seventh', ownerId: 'a', updatedAt: 'unchanged' }],
-    ['foreign', { id: 'foreign', ownerId: 'b' }]]);
+  const records = new Map([['00000000-0000-4000-8000-000000000001', { id: '00000000-0000-4000-8000-000000000001', ownerId: 'a', updatedAt: 'unchanged' }],
+    ['00000000-0000-4000-8000-000000000002', { id: '00000000-0000-4000-8000-000000000002', ownerId: 'b' }]]);
   const favorites = new Set();
   const prisma = {
     script: { findUnique: async ({ where }) => records.get(where.id) ?? null },
@@ -22,24 +24,24 @@ test('favorites are idempotent, owner scoped and do not edit scripts', async () 
   const app = express();
   app.use('/a', scriptRouter(prisma, 'a'));
   app.use('/b', scriptRouter(prisma, 'b'));
-  app.use((error, _req, res, next) => { void next; const result = scriptError(error); res.status(result.status).json({ error: result.message }); });
+  app.use(scriptBodyError, errorHandler);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
   const send = (path, method = 'GET') => globalThis.fetch(base + path, { method });
   try {
     assert.deepEqual(await (await send('/a/favorites')).json(), { ids: [] });
-    assert.equal((await send('/a/seventh/favorite', 'PUT')).status, 204);
-    assert.equal((await send('/a/seventh/favorite', 'PUT')).status, 204);
-    assert.deepEqual(await (await send('/a/favorites')).json(), { ids: ['seventh'] });
+    assert.equal((await send('/a/00000000-0000-4000-8000-000000000001/favorite', 'PUT')).status, 204);
+    assert.equal((await send('/a/00000000-0000-4000-8000-000000000001/favorite', 'PUT')).status, 204);
+    assert.deepEqual(await (await send('/a/favorites')).json(), { ids: ['00000000-0000-4000-8000-000000000001'] });
     assert.deepEqual(await (await send('/b/favorites')).json(), { ids: [] });
     for (const method of ['PUT', 'DELETE']) {
-      assert.equal((await send('/b/seventh/favorite', method)).status, 403);
-      assert.equal((await send('/a/missing/favorite', method)).status, 404);
+      assert.equal((await send('/b/00000000-0000-4000-8000-000000000001/favorite', method)).status, 404);
+      assert.equal((await send('/a/00000000-0000-4000-8000-000000000003/favorite', method)).status, 404);
     }
-    assert.equal((await send('/a/seventh/favorite', 'DELETE')).status, 204);
-    assert.equal((await send('/a/seventh/favorite', 'DELETE')).status, 204);
+    assert.equal((await send('/a/00000000-0000-4000-8000-000000000001/favorite', 'DELETE')).status, 204);
+    assert.equal((await send('/a/00000000-0000-4000-8000-000000000001/favorite', 'DELETE')).status, 204);
     assert.deepEqual(await (await send('/a/favorites')).json(), { ids: [] });
-    assert.equal(records.get('seventh').updatedAt, 'unchanged');
+    assert.equal(records.get('00000000-0000-4000-8000-000000000001').updatedAt, 'unchanged');
   } finally { await new Promise(resolve => server.close(resolve)); }
 });

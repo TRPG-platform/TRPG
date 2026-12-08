@@ -1,3 +1,5 @@
+import { errorHandler, notFound } from '../server/src/errors.ts';
+import { scriptBodyError } from '../server/src/scripts/script-body-error.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
@@ -15,7 +17,9 @@ test('image upload validates bytes, persists files and separates owners', async 
   const app = express();
   app.use('/api/v1/script-images', scriptImageRouter(directory, 'test-a'));
   app.use('/other', scriptImageRouter(directory, 'test-b'));
-  app.use((error, _req, res, next) => { void next; res.status(error.status ?? 500).end(); });
+
+  app.use('/reload', scriptImageRouter(directory, 'test-a'));
+  app.use(notFound, scriptBodyError, errorHandler);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -23,7 +27,9 @@ test('image upload validates bytes, persists files and separates owners', async 
     method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: bytes,
   });
   try {
-    assert.equal((await upload(Buffer.from('<svg/>'))).status, 415);
+    const invalid = await upload(Buffer.from('<svg/>'));
+    assert.equal(invalid.status, 415);
+    assert.equal((await invalid.json()).error.code, 'unsupported-image');
     assert.equal((await upload(Buffer.alloc(0))).status, 400);
     assert.equal((await upload(Buffer.alloc(2 * 1024 * 1024 + 1))).status, 413);
     assert.equal((await upload(png, 'unknown')).status, 400);
@@ -36,7 +42,6 @@ test('image upload validates bytes, persists files and separates owners', async 
     assert.deepEqual(Buffer.from(await read.arrayBuffer()), png);
     assert.equal((await globalThis.fetch(base + url.replace('/api/v1/script-images', '/other'))).status, 404);
     // A new router instance reads the same persisted file (not process memory).
-    app.use('/reload', scriptImageRouter(directory, 'test-a'));
     assert.equal((await globalThis.fetch(base + url.replace('/api/v1/script-images', '/reload'))).status, 200);
     assert.equal((await globalThis.fetch(base + '/api/v1/script-images/not-a-valid-name.png')).status, 404);
   } finally {

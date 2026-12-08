@@ -1,3 +1,4 @@
+import { ApiError } from '../errors.js';
 import { scriptSummary, scriptDetail } from './script-serializer.js';
 import type { ScriptApiList, ScriptApiFavorites } from '@takoyaki/shared';
 import { validateScriptFields } from './script-fields.js';
@@ -5,49 +6,46 @@ import { Router } from 'express';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { validateScriptContent, resolveScriptStatus } from './script-validation.js';
 
-class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
-}
 
 const emptyContent = { chapters: [], scenes: [], npcs: [] };
 const textFields = ['title', 'ruleSystem', 'category', 'synopsis'] as const;
 const numberFields = ['playerMin', 'playerMax', 'estimatedHoursMin', 'estimatedHoursMax'] as const;
 
 function bodyData(body: unknown, create: boolean) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'Expected an object');
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'validation', 'Expected an object');
   const input = body as Record<string, unknown>;
   const allowed = new Set<string>([...textFields, ...numberFields, 'tags', 'coverUrl', 'content', 'publish']);
-  if (Object.keys(input).some((key) => !allowed.has(key))) throw new ApiError(400, 'Unknown or read-only field');
+  if (Object.keys(input).some((key) => !allowed.has(key))) throw new ApiError(400, 'validation', 'Unknown or read-only field');
   const data: Prisma.ScriptUpdateInput = {};
   for (const key of textFields) {
     if (input[key] === undefined) continue;
-    if (typeof input[key] !== 'string') throw new ApiError(400, `${key} must be text`);
+    if (typeof input[key] !== 'string') throw new ApiError(400, 'validation', `${key} must be text`);
     data[key] = input[key];
   }
   for (const key of numberFields) {
     const value = input[key];
     if (value === undefined) continue;
     if (value !== null && (typeof value !== 'number' || !Number.isInteger(value) || value < 1)) {
-      throw new ApiError(400, `${key} must be a positive integer or null`);
+      throw new ApiError(400, 'validation', `${key} must be a positive integer or null`);
     }
     data[key] = value as number | null;
   }
   if (input.tags !== undefined) {
     if (!Array.isArray(input.tags) || input.tags.some((tag: unknown) => typeof tag !== 'string' || !tag.trim())) {
-      throw new ApiError(400, 'tags must contain nonempty strings');
+      throw new ApiError(400, 'validation', 'tags must contain nonempty strings');
     }
     data.tags = input.tags as string[];
   }
   if (input.coverUrl !== undefined) {
-    if (input.coverUrl !== null && typeof input.coverUrl !== 'string') throw new ApiError(400, 'Invalid coverUrl');
+    if (input.coverUrl !== null && typeof input.coverUrl !== 'string') throw new ApiError(400, 'validation', 'Invalid coverUrl');
     data.coverUrl = input.coverUrl as string | null;
   }
   if (create || input.content !== undefined) {
     try { validateScriptContent(input.content === undefined && create ? emptyContent : input.content); }
-    catch (error) { throw new ApiError(400, error instanceof Error ? error.message : 'Invalid content'); }
+    catch (error) { throw new ApiError(400, 'validation', error instanceof Error ? error.message : 'Invalid content'); }
     data.content = (input.content ?? emptyContent) as Prisma.InputJsonValue;
   }
-  if (input.publish !== undefined && typeof input.publish !== 'boolean') throw new ApiError(400, 'publish must be boolean');
+  if (input.publish !== undefined && typeof input.publish !== 'boolean') throw new ApiError(400, 'validation', 'publish must be boolean');
   return { input, data };
 }
 
@@ -55,12 +53,19 @@ const defaults = { title: '', synopsis: '', ruleSystem: 'CoC 7e', category: '', 
   playerMin: null, playerMax: null, estimatedHoursMin: null, estimatedHoursMax: null };
 function validateFields(value: Record<string, unknown>) {
   try { validateScriptFields(value); }
-  catch (reason) { throw new ApiError(400, reason instanceof Error ? reason.message : 'Invalid script fields'); }
+  catch (reason) { throw new ApiError(400, 'validation', reason instanceof Error ? reason.message : 'Invalid script fields'); }
 }
 
 
 export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   const router = Router();
+  router.param('id', (req, _res, next, value: string) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+      next(new ApiError(404, 'not-found', 'Script not found')); return;
+    }
+    req.params.id = value.toLowerCase();
+    next();
+  });
   router.get('/favorites', async (_req, res) => {
     const items = await prisma.scriptFavorite.findMany({
       where: { userId: ownerId, script: { ownerId } }, select: { scriptId: true },
@@ -71,8 +76,8 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
     const scriptId = String(req.params.id);
     await prisma.$transaction(async tx => {
       const script = await tx.script.findUnique({ where: { id: scriptId } });
-      if (!script) throw new ApiError(404, 'Script not found');
-      if (script.ownerId !== ownerId) throw new ApiError(403, 'Forbidden');
+      if (!script) throw new ApiError(404, 'not-found', 'Script not found');
+      if (script.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
       await tx.scriptFavorite.upsert({ where: { userId_scriptId: { userId: ownerId, scriptId } },
         create: { userId: ownerId, scriptId }, update: {} });
     });
@@ -82,8 +87,8 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
     const scriptId = String(req.params.id);
     await prisma.$transaction(async tx => {
       const script = await tx.script.findUnique({ where: { id: scriptId } });
-      if (!script) throw new ApiError(404, 'Script not found');
-      if (script.ownerId !== ownerId) throw new ApiError(403, 'Forbidden');
+      if (!script) throw new ApiError(404, 'not-found', 'Script not found');
+      if (script.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
       await tx.scriptFavorite.deleteMany({ where: { userId: ownerId, scriptId } });
     });
     res.status(204).end();
@@ -92,19 +97,19 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
     const query = req.query;
     const scalar = (key: string) => {
       const value = query[key];
-      if (value !== undefined && typeof value !== 'string') throw new ApiError(400, `Invalid ${key}`);
+      if (value !== undefined && typeof value !== 'string') throw new ApiError(400, 'validation', `Invalid ${key}`);
       return value as string | undefined;
     };
     const pageText = scalar('page') ?? '1';
-    if (!/^[1-9]\d*$/.test(pageText) || !Number.isSafeInteger(Number(pageText))) throw new ApiError(400, 'Invalid page');
+    if (!/^[1-9]\d*$/.test(pageText) || !Number.isSafeInteger(Number(pageText))) throw new ApiError(400, 'validation', 'Invalid page');
     const page = Number(pageText);
-    if (page > 1000000) throw new ApiError(400, 'Page too large');
+    if (page > 1000000) throw new ApiError(400, 'validation', 'Page too large');
     const sort = scalar('sort') ?? 'updatedAt';
-    if (sort !== 'updatedAt' && sort !== 'createdAt') throw new ApiError(400, 'Invalid sort');
+    if (sort !== 'updatedAt' && sort !== 'createdAt') throw new ApiError(400, 'validation', 'Invalid sort');
     const status = scalar('status');
-    if (status && !['draft', 'published', 'in-progress', 'completed'].includes(status)) throw new ApiError(400, 'Invalid status');
+    if (status && !['draft', 'published', 'in-progress', 'completed'].includes(status)) throw new ApiError(400, 'validation', 'Invalid status');
     const tags = query.tags === undefined ? [] : typeof query.tags === 'string' ? [query.tags] : query.tags;
-    if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string' || !tag.trim())) throw new ApiError(400, 'Invalid tags');
+    if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string' || !tag.trim())) throw new ApiError(400, 'validation', 'Invalid tags');
     const q = scalar('q')?.trim();
     const where: Prisma.ScriptWhereInput = {
       ownerId,
@@ -121,8 +126,8 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   });
   router.get('/:id', async (req, res) => {
     const item = await prisma.script.findUnique({ where: { id: String(req.params.id) } });
-    if (!item) throw new ApiError(404, 'Script not found');
-    if (item.ownerId !== ownerId) throw new ApiError(403, 'Forbidden');
+    if (!item) throw new ApiError(404, 'not-found', 'Script not found');
+    if (item.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
     res.json(scriptDetail(item));
   });
   router.post('/', async (req, res) => {
@@ -136,8 +141,8 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
     const { input, data } = bodyData(req.body, false);
     const item = await prisma.$transaction(async (tx) => {
       const current = await tx.script.findUnique({ where: { id: String(req.params.id) } });
-      if (!current) throw new ApiError(404, 'Script not found');
-      if (current.ownerId !== ownerId) throw new ApiError(403, 'Forbidden');
+      if (!current) throw new ApiError(404, 'not-found', 'Script not found');
+      if (current.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
       validateFields({ ...defaults, ...current, ...input });
       const status = resolveScriptStatus(current.status === 'in_progress' ? 'in-progress' : current.status, input.publish);
       return tx.script.update({ where: { id: current.id }, data: { ...data, status: status === 'in-progress' ? 'in_progress' : status as 'draft' | 'published' | 'completed' } });
@@ -147,22 +152,13 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   router.delete('/:id', async (req, res) => {
     await prisma.$transaction(async (tx) => {
       const item = await tx.script.findUnique({ where: { id: String(req.params.id) } });
-      if (!item) throw new ApiError(404, 'Script not found');
-      if (item.ownerId !== ownerId) throw new ApiError(403, 'Forbidden');
+      if (!item) throw new ApiError(404, 'not-found', 'Script not found');
+      if (item.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
       // Room relations are not integrated yet; block known active scripts locally.
-      if (item.status === 'in_progress') throw new ApiError(409, 'Script is in progress');
+      if (item.status === 'in_progress') throw new ApiError(409, 'conflict', 'Script is in progress');
       await tx.script.delete({ where: { id: item.id } });
     });
     res.status(204).end();
   });
   return router;
-}
-
-export function scriptError(error: unknown) {
-  if (error instanceof ApiError) return { status: error.status, message: error.message };
-  if (error && typeof error === 'object' && 'type' in error && error.type === 'entity.too.large') {
-    return { status: 413, message: 'Request too large' };
-  }
-  if (error instanceof SyntaxError) return { status: 400, message: 'Invalid JSON' };
-  return { status: 500, message: 'Unable to access script storage' };
 }

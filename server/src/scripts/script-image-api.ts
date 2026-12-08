@@ -1,3 +1,4 @@
+import { ApiError } from '../errors.js';
 import { Router, raw } from 'express';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -22,17 +23,17 @@ export function scriptImageRouter(root: string, ownerId: string) {
   router.post('/:kind', raw({ type: 'application/octet-stream', limit: '5mb', inflate: false }), async (req, res) => {
     const kind = req.params.kind;
     if (kind !== 'cover' && kind !== 'entry') {
-      res.status(400).json({ error: { message: 'Unknown image category' } }); return;
+      throw new ApiError(400, 'validation', 'Unknown image category');
     }
     if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
-      res.status(400).json({ error: { message: 'Expected image bytes' } }); return;
+      throw new ApiError(400, 'validation', 'Expected image bytes');
     }
     if (req.body.length > (kind === 'cover' ? 5 : 2) * 1024 * 1024) {
-      res.status(413).json({ error: { message: 'Image exceeds size limit' } }); return;
+      throw new ApiError(413, 'image-too-large', 'Image exceeds size limit');
     }
     const extension = scriptImageType(req.body);
     if (!extension || (kind === 'cover' && extension === 'webp')) {
-      res.status(415).json({ error: { message: 'Unsupported or invalid image' } }); return;
+      throw new ApiError(415, 'unsupported-image', 'Unsupported or invalid image');
     }
     await mkdir(directory, { recursive: true });
     const filename = `${randomUUID()}.${extension}`;
@@ -42,7 +43,7 @@ export function scriptImageRouter(root: string, ownerId: string) {
   router.get('/:filename', async (req, res) => {
     const filename = String(req.params.filename);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/.test(filename)) {
-      res.status(404).end(); return;
+      throw new ApiError(404, 'not-found', 'Image not found');
     }
     try {
       const bytes = await readFile(join(directory, filename));
@@ -51,7 +52,7 @@ export function scriptImageRouter(root: string, ownerId: string) {
       res.type(filename.endsWith('.png') ? 'image/png' : filename.endsWith('.jpg') ? 'image/jpeg' : 'image/webp').send(bytes);
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') {
-        res.status(404).end(); return;
+        throw new ApiError(404, 'not-found', 'Image not found');
       }
       throw error;
     }
