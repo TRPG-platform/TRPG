@@ -123,12 +123,17 @@ When the user tries to leave the editor without saving — by the 調查員 tab,
 
 ### Requirement: Delete a character
 
-The user SHALL be able to delete their own character after confirming. A character currently selected in a room that is waiting or playing SHALL NOT be deletable, and the page SHALL show 這個角色正在房間中使用，無法刪除.
+The user SHALL be able to delete their own character after confirming. Deleting SHALL be a soft delete: the server SHALL keep the stored character and its portrait file, mark it deleted, and treat it as not found in every later request, so it SHALL no longer appear in the list. When the owner's account is deleted, all of their characters SHALL be soft deleted the same way. A character currently selected in a room that is waiting or playing SHALL NOT be deletable, and the page SHALL show 這個角色正在房間中使用，無法刪除.
 
 #### Scenario: Delete blocked during play
 
 - **WHEN** the user deletes 斯卓貝瑞 while it is selected in a playing room
 - **THEN** the character is kept and the refusal message is shown
+
+#### Scenario: Deleted character is gone
+
+- **WHEN** the user deletes 沈映月 and then opens 我的角色
+- **THEN** 沈映月 is not listed, and opening its old address returns not found
 
 ### Requirement: Read-only character summary
 
