@@ -18,6 +18,20 @@ The 我的角色卡 page SHALL show the current user's characters as cards with 
 - **WHEN** the user types 警察 in the search box
 - **THEN** only characters whose name, occupation, or tags contain 警察 are shown
 
+### Requirement: Sort my characters
+
+A sort button beside the search box SHALL order the character list by last edit time. It SHALL read ⇅ 最新 while the newest edit is first (the default) and ⇅ 最早 while the oldest edit is first; each click SHALL switch between the two. Sorting SHALL apply together with the search box, a saved character SHALL move to its new position right away, and 點此新增調查員檔案 SHALL stay in the first slot whatever the order. The choice SHALL be remembered in the browser and restored the next time the page opens.
+
+#### Scenario: Oldest first
+
+- **WHEN** the user clicks ⇅ 最新
+- **THEN** the button reads ⇅ 最早 and the character edited longest ago is shown right after 點此新增調查員檔案
+
+#### Scenario: Edited character moves to the front
+
+- **WHEN** the button reads ⇅ 最新 and the user saves a change to the last character with 確定修改
+- **THEN** that character is shown right after 點此新增調查員檔案
+
 ### Requirement: Notebook editor tabs
 
 The editor SHALL present the character as an open notebook with eight side tabs in this order: 調查員, 身分, 數值, 技能一, 技能二, 裝備, 背景, 紀錄. Each tab SHALL contain the fields below.

@@ -18,7 +18,15 @@ import {
 import notebookImage from '../../assets/notebook.webp';
 import { toChanges, toDraft, type Draft, type UpdateDraft } from './draft';
 import IdentityTab from './IdentityTab';
-import { matchesSearch, pageCount } from './roster';
+import {
+  ROSTER_SORT_LABELS,
+  matchesSearch,
+  pageCount,
+  readRosterSort,
+  saveRosterSort,
+  sortCharacters,
+  type RosterSort,
+} from './roster';
 import RosterTab from './RosterTab';
 import SkillsTab from './SkillsTab';
 import StatsTab from './StatsTab';
@@ -101,6 +109,7 @@ export default function CharactersPage() {
   // 換分頁一律翻頁：setTab 先翻紙，翻到一半才真的換（usePageFlip）。
   const { flip, turnTo: setTab, endFlip } = usePageFlip(TAB_ORDER, 'roster', setTabNow);
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<RosterSort>(readRosterSort);
   const [rosterPage, setRosterPage] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -268,9 +277,14 @@ export default function CharactersPage() {
     () => (draft ? deriveSheet(draft.data, draft.occupation) : null),
     [draft],
   );
+  // 依最後編輯時間排序：存檔後 updatedAt 變新，角色會馬上換到新位置
   const filtered = useMemo(
-    () => (characters ?? []).filter((character) => matchesSearch(character, query)),
-    [characters, query],
+    () =>
+      sortCharacters(
+        (characters ?? []).filter((character) => matchesSearch(character, query)),
+        sort,
+      ),
+    [characters, query, sort],
   );
   const safeRosterPage = Math.min(rosterPage, pageCount(filtered.length) - 1);
 
@@ -320,6 +334,21 @@ export default function CharactersPage() {
             調查員檔案夾 <small>{subtitle}</small>
           </h1>
           <div className="characters__actions">
+            {tab === 'roster' && (
+              <button
+                type="button"
+                className="characters__sort"
+                aria-label={`排序：${ROSTER_SORT_LABELS[sort]}在前，按一下切換`}
+                onClick={() => {
+                  const next: RosterSort = sort === 'recent' ? 'oldest' : 'recent';
+                  setSort(next);
+                  saveRosterSort(next);
+                  setRosterPage(0);
+                }}
+              >
+                <span aria-hidden="true">⇅</span> {ROSTER_SORT_LABELS[sort]}
+              </button>
+            )}
             {tab === 'roster' ? (
               <input
                 type="search"

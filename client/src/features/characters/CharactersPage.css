@@ -82,6 +82,28 @@
   font: inherit;
 }
 
+/* 排序切換按鈕「⇅ 最新」↔「⇅ 最早」：外框和搜尋框一樣 */
+.characters__sort {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+  font: inherit;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.characters__sort:hover {
+  border-color: var(--color-accent-gold);
+}
+
+.characters__sort:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .characters__save-state {
   font-size: 14px;
   color: var(--color-text-secondary);
