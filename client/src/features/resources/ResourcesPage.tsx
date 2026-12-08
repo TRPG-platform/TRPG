@@ -94,7 +94,7 @@ function TutorialStepView({ step, number }: { step: TutorialStep; number: number
         href={step.image}
         target="_blank"
         rel="noreferrer"
-        aria-label={`在新分頁開啟「${step.title}」的原尺寸截圖`}
+        title="在新分頁開啟原尺寸截圖"
       >
         <img
           src={step.image}
@@ -104,6 +104,26 @@ function TutorialStepView({ step, number }: { step: TutorialStep; number: number
           loading="lazy"
           decoding="async"
         />
+        {/* 特殊功能按鈕的框線標示；按鈕名稱已寫在說明文字裡，讀螢幕軟體不用重複唸 */}
+        {step.highlights?.map((highlight) => (
+          <span
+            key={highlight.label}
+            className="resources__mark"
+            aria-hidden="true"
+            data-label-side={highlight.labelSide ?? (highlight.y < 70 ? 'bottom' : 'top')}
+            data-label-end={
+              highlight.x + highlight.width / 2 > SCREENSHOT_WIDTH * 0.6 ? '' : undefined
+            }
+            style={{
+              left: `${(highlight.x / SCREENSHOT_WIDTH) * 100}%`,
+              top: `${(highlight.y / SCREENSHOT_HEIGHT) * 100}%`,
+              width: `${(highlight.width / SCREENSHOT_WIDTH) * 100}%`,
+              height: `${(highlight.height / SCREENSHOT_HEIGHT) * 100}%`,
+            }}
+          >
+            <span className="resources__mark-label">{highlight.label}</span>
+          </span>
+        ))}
       </a>
       <div className="resources__step-text">
         <p className="resources__step-label">STEP {number}</p>

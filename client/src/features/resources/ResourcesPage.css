@@ -264,3 +264,76 @@
     align-items: flex-start;
   }
 }
+
+/* ===== 截圖上的特殊功能按鈕框線 ===== */
+
+.resources__shot {
+  position: relative;
+}
+
+.resources__mark {
+  position: absolute;
+  border: 2px solid var(--color-accent-gold);
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--color-bg-deepest);
+  pointer-events: none;
+}
+
+.resources__mark-label {
+  position: absolute;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--color-accent-gold);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--color-bg-deepest);
+}
+
+/* 名稱在框的上方或下方：預設靠框的左邊對齊 */
+.resources__mark[data-label-side='top'] .resources__mark-label {
+  bottom: calc(100% + 4px);
+  left: -2px;
+}
+
+.resources__mark[data-label-side='bottom'] .resources__mark-label {
+  top: calc(100% + 4px);
+  left: -2px;
+}
+
+/* 框在截圖右側時，名稱靠框的右邊對齊，免得超出截圖 */
+.resources__mark[data-label-end][data-label-side='top'] .resources__mark-label,
+.resources__mark[data-label-end][data-label-side='bottom'] .resources__mark-label {
+  right: -2px;
+  left: auto;
+}
+
+/* 名稱在框的左側或右側：垂直置中 */
+.resources__mark[data-label-side='left'] .resources__mark-label,
+.resources__mark[data-label-side='right'] .resources__mark-label {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.resources__mark[data-label-side='left'] .resources__mark-label {
+  right: calc(100% + 6px);
+}
+
+.resources__mark[data-label-side='right'] .resources__mark-label {
+  left: calc(100% + 6px);
+}
+
+/* 窄螢幕截圖縮得很小，名稱跟著縮小，免得蓋住按鈕 */
+@media (max-width: 900px) {
+  .resources__mark {
+    border-width: 1.5px;
+    border-radius: 4px;
+  }
+
+  .resources__mark-label {
+    padding: 0 3px;
+    border-radius: 3px;
+    font-size: 9px;
+  }
+}
