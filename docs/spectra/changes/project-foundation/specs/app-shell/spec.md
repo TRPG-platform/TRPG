@@ -90,6 +90,13 @@ The 教學與資源 navigation item SHALL open a tutorials page at `/resources` 
 - **WHEN** the user clicks 角色卡 in the table of contents, or opens `/resources#characters` directly
 - **THEN** the page scrolls to the 角色卡 section
 
+#### Scenario: Table of contents follows the reading position
+
+- **WHEN** the user scrolls until the 角色卡 section heading reaches the top of the window
+- **THEN** 角色卡 in the table of contents shows a vertical line on its left and a lighter background and text color, and the other items show their normal state
+- **WHEN** the user scrolls to the bottom of the page
+- **THEN** the last section, 劇本與遊戲房, is the selected item
+
 #### Scenario: Only unclear buttons are outlined
 
 - **WHEN** the user reads the step 調整跑團設定、邀請玩家
