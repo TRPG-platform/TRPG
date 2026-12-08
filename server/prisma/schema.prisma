@@ -23,15 +23,15 @@ datasource db {
 
 // 使用者
 model User {
-  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
   // 一律存小寫（後端存入前轉）。故意沒有「只看沒刪除的」：刪除過的信箱不能再註冊
   email        String    @unique
   displayName  String    @map("display_name") // 1–20 字（CHECK）
   passwordHash String    @map("password_hash") // 只存 bcrypt 雜湊，不存原文
   avatarUrl    String?   @map("avatar_url")
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz // NULL＝沒刪除
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3) // NULL＝沒刪除
 
   sessions       Session[]
   passwordResets PasswordReset[]
@@ -44,12 +44,12 @@ model User {
 // isCurrent 不存：拿這次請求的 cookie 比對 token_hash 就知道
 model Session {
   tokenHash  String   @id @map("token_hash") // 只在後端用，絕不回傳給前端
-  id         String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid // 給前端指定「登出哪一台」
+  id         String   @unique @default(uuid()) @db.Uuid // 給前端指定「登出哪一台」
   userId     String   @map("user_id") @db.Uuid
   userAgent  String?  @map("user_agent") // 登入時的 User-Agent 原文（後端截到 500 字）
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
-  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz // 每次 /me 成功時更新
-  expiresAt  DateTime @map("expires_at") @db.Timestamptz // 後端算：現在＋7 天，每次造訪往後延
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3) // 每次 /me 成功時更新
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3) // 後端算：現在＋7 天，每次造訪往後延
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -63,8 +63,8 @@ model EmailVerificationCode {
   email     String   @id // 小寫（CHECK）
   codeHash  String   @map("code_hash")
   attempts  Int      @default(0) // 猜錯幾次（CHECK ≥ 0）
-  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz // 60 秒內不能重寄
-  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(3) // 60 秒內不能重寄
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
 
   @@map("email_verification_codes")
 }
@@ -73,9 +73,9 @@ model EmailVerificationCode {
 model PasswordReset {
   tokenHash String    @id @map("token_hash")
   userId    String    @map("user_id") @db.Uuid
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  expiresAt DateTime  @map("expires_at") @db.Timestamptz // 後端算：現在＋1 小時
-  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3) // 後端算：現在＋1 小時
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -89,7 +89,7 @@ model LoginAttempt {
   id        BigInt   @id @default(autoincrement())
   email     String // 小寫（CHECK）
   ip        String?
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([email, createdAt])
   @@map("login_attempts")
@@ -100,7 +100,7 @@ model LoginAttempt {
 model VerificationCodeSend {
   id        BigInt   @id @default(autoincrement())
   ip        String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([ip, createdAt])
   @@map("verification_code_sends")
@@ -112,7 +112,7 @@ model VerificationCodeSend {
 model PasswordResetRequest {
   id        BigInt   @id @default(autoincrement())
   ip        String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([ip, createdAt])
   @@map("password_reset_requests")

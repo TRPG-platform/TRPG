@@ -133,27 +133,27 @@ try {
   };
   await mustFail(
     'Email 有大寫會被擋（CHECK）',
-    `INSERT INTO users (email, display_name, password_hash) VALUES ('Upper${tag}@x.io','x','x')`,
+    `INSERT INTO users (id, email, display_name, password_hash) VALUES (gen_random_uuid(), 'Upper${tag}@x.io','x','x')`,
     'users_email_check',
   );
   await mustFail(
     'Email 重複會被擋（唯一）',
-    `INSERT INTO users (email, display_name, password_hash) VALUES ('123456@gmail.com','x','x')`,
+    `INSERT INTO users (id, email, display_name, password_hash) VALUES (gen_random_uuid(), '123456@gmail.com','x','x')`,
     'users_email_key',
   );
   await mustFail(
     '刪除過的 Email 也不能再用',
-    `INSERT INTO users (email, display_name, password_hash) VALUES ('deleted@takoyaki.tw','x','x')`,
+    `INSERT INTO users (id, email, display_name, password_hash) VALUES (gen_random_uuid(), 'deleted@takoyaki.tw','x','x')`,
     'users_email_key',
   );
   await mustFail(
     '暱稱空的會被擋',
-    `INSERT INTO users (email, display_name, password_hash) VALUES ('n0${tag}@x.io','','x')`,
+    `INSERT INTO users (id, email, display_name, password_hash) VALUES (gen_random_uuid(), 'n0${tag}@x.io','','x')`,
     'users_display_name_check',
   );
   await mustFail(
     '暱稱 21 字會被擋',
-    `INSERT INTO users (email, display_name, password_hash) VALUES ('n1${tag}@x.io',repeat('翎',21),'x')`,
+    `INSERT INTO users (id, email, display_name, password_hash) VALUES (gen_random_uuid(), 'n1${tag}@x.io',repeat('翎',21),'x')`,
     'users_display_name_check',
   );
   await mustFail(
