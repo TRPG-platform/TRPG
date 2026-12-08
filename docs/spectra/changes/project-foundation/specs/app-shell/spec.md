@@ -125,10 +125,12 @@ The 教學與資源 navigation item SHALL open a tutorials page at `/resources` 
 
 #### Scenario: Table of contents follows the reading position
 
-- **WHEN** the user scrolls until the 角色卡 section heading reaches the top of the window
+- **WHEN** the user scrolls until the 角色卡 section heading is in the upper half of the window
 - **THEN** 角色卡 in the table of contents shows a vertical line on its left and a lighter background and text color, and the other items show their normal state
 - **WHEN** the user scrolls to the bottom of the page
 - **THEN** the last section, 贊助章魚燒, is the selected item
+- **WHEN** the user scrolls until the short 贊助章魚燒 heading is in the upper half of the window, even if the page cannot scroll further
+- **THEN** 贊助章魚燒 is the selected item
 
 #### Scenario: Only unclear buttons are outlined
 
