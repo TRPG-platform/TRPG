@@ -2,7 +2,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 
 // Existing database references are upgraded on output; no destructive rewrite.
 export function versionedImageUrl(value: string): string {
-  return value.replace(/^\/api\/script-images\//, '/api/v1/script-images/');
+  return value.replace(/^\/api\/(?:v1\/)?script-images\//, '/api/v1/scripts/images/');
 }
 
 export function versionedContent(value: Prisma.JsonValue): Prisma.JsonValue {

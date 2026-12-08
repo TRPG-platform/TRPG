@@ -21,7 +21,7 @@ export function validateScriptFields(value: Record<string, unknown>): void {
   const image = (url: unknown) => {
     if (url === undefined || url === null || url === '') return;
     if (typeof url !== 'string') throw new Error('圖片網址格式不正確。');
-    if (/^\/api\/(?:v1\/)?script-images\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(url)) return;
+    if (/^\/api\/(?:(?:v1\/)?script-images|v1\/scripts\/images)\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(url)) return;
     try {
       const parsed = new URL(url);
       if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();

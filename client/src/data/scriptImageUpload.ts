@@ -4,7 +4,7 @@ export async function uploadScriptImage(file: File, kind: 'cover' | 'entry'): Pr
   if (!types.includes(file.type) || file.size <= 0 || file.size > megabytes * 1024 * 1024) {
     throw new Error(`請選擇 ${megabytes} MB 以下的${kind === 'cover' ? ' JPG 或 PNG' : ' JPG、PNG 或 WebP'} 圖片。`);
   }
-  const response = await fetch(`/api/v1/script-images/${kind}`, {
+  const response = await fetch(`/api/v1/scripts/images/${kind}`, {
     method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file,
   });
   if (!response.ok) {

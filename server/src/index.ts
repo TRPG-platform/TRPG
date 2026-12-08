@@ -22,7 +22,8 @@ if (localScripts) {
   if (!process.env.DATABASE_URL || !process.env.SCRIPT_LOCAL_USER_ID) {
     throw new Error('Local script API requires DATABASE_URL and SCRIPT_LOCAL_USER_ID');
   }
-  app.use('/api/v1/script-images', scriptImageRouter(fileURLToPath(new URL('../uploads/script-images/', import.meta.url)), process.env.SCRIPT_LOCAL_USER_ID));
+  app.use('/api/v1/scripts/images', scriptImageRouter(fileURLToPath(new URL('../uploads/script-images/', import.meta.url)), process.env.SCRIPT_LOCAL_USER_ID));
+  app.use(['/api/script-images', '/api/v1/script-images'], scriptImageRouter(fileURLToPath(new URL('../uploads/script-images/', import.meta.url)), process.env.SCRIPT_LOCAL_USER_ID, true));
   const { db } = await import('./db.js');
   app.use('/api/v1/scripts', express.json({ limit: '1mb' }), scriptRouter(db, process.env.SCRIPT_LOCAL_USER_ID));
   console.log('Local script API enabled with a fixed development identity');

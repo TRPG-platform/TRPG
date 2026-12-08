@@ -17,8 +17,14 @@ export function scriptImageType(bytes: Buffer): 'png' | 'jpg' | 'webp' | null {
   return null;
 }
 
-export function scriptImageRouter(root: string, ownerId: string) {
+export function scriptImageRouter(root: string, ownerId: string, readOnly = false) {
   const router = Router();
+  if (readOnly) router.use((req, _res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next(new ApiError(404, 'not-found', 'Image not found')); return;
+    }
+    next();
+  });
   const directory = join(root, createHash('sha256').update(ownerId).digest('hex'));
   router.post('/:kind', raw({ type: 'application/octet-stream', limit: '5mb', inflate: false }), async (req, res) => {
     const kind = req.params.kind;
@@ -38,7 +44,7 @@ export function scriptImageRouter(root: string, ownerId: string) {
     await mkdir(directory, { recursive: true });
     const filename = `${randomUUID()}.${extension}`;
     await writeFile(join(directory, filename), req.body, { flag: 'wx' });
-    res.status(201).json({ url: `/api/v1/script-images/${filename}` });
+    res.status(201).json({ url: `/api/v1/scripts/images/${filename}` });
   });
   router.get('/:filename', async (req, res) => {
     const filename = String(req.params.filename);
