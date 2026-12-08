@@ -31,13 +31,13 @@ import {
 //   POST   /api/v1/characters              按「確定新增」時建立，回傳整張卡（201）
 //   GET    /api/v1/characters/:id          整張卡，含伺服器算好的衍生數值
 //   PUT    /api/v1/characters/:id          存整張卡；帶上次讀到的 updatedAt，不一樣回 409
-//   DELETE /api/v1/characters/:id          刪除（204）
+//   DELETE /api/v1/characters/:id          軟刪除（204）：只填 deletedAt，資料和肖像檔都留著
 //   GET    /api/v1/characters/:id/summary  給房間用的唯讀摘要
 //   PUT    /api/v1/characters/:id/portrait 上傳肖像（multipart，欄位 portrait），回傳整張卡（含新的 updatedAt）
 //
-// 錯誤：輸入不合規則 400 { field, message }；沒登入 401；找不到或不是自己的 404（不讓人知道有這個角色）；在別處被改過 409；
-// 肖像超過 2 MB 413。
-// 移除肖像：PUT /:id 送 portraitUrl: null。換新、移除肖像或刪除角色時，舊的肖像檔會一起刪掉。
+// 錯誤：輸入不合規則 400 { field, message }；沒登入 401；找不到、已刪除或不是自己的 404（不讓人知道有這個角色）；
+// 在別處被改過 409；肖像格式不對或超過 2 MB 400。
+// 移除肖像：PUT /:id 送 portraitUrl: null。換新或移除肖像時，舊的肖像檔會一起刪掉；刪除角色是軟刪除，肖像檔留著。
 // 還沒做：房間相關的權限與「使用中不能刪」（等房間大廳組）。
 
 const SUMMARY_EXCERPT_LENGTH = 200;
@@ -107,7 +107,7 @@ async function findOwnCharacter(req: Request, res: Response): Promise<CharacterR
   }
   const id = String(req.params.id);
   const row = isUuid(id) ? await db.character.findUnique({ where: { id } }) : null;
-  if (!row) {
+  if (!row || row.deletedAt) {
     sendError(res, 404, '找不到這個角色');
     return null;
   }
@@ -129,7 +129,7 @@ characterRouter.get('/', async (req, res) => {
   const userId = getCurrentUserId(req);
   if (!userId) return sendError(res, 401, '請先登入');
   const rows = await db.character.findMany({
-    where: { ownerId: userId },
+    where: { ownerId: userId, deletedAt: null },
     orderBy: { updatedAt: 'desc' },
     select: {
       id: true,
@@ -186,7 +186,7 @@ characterRouter.put('/:id', async (req, res) => {
 
   // 只在 updatedAt 和資料庫一樣時才更新；不一樣代表別的分頁先存了
   const { count } = await db.character.updateMany({
-    where: { id: row.id, ownerId: row.ownerId, updatedAt: baseUpdatedAt },
+    where: { id: row.id, ownerId: row.ownerId, updatedAt: baseUpdatedAt, deletedAt: null },
     data: { ...toColumns(input), portraitUrl },
   });
   if (count === 0) {
@@ -230,12 +230,12 @@ characterRouter.delete('/:id', async (req, res) => {
   const row = await findOwnCharacter(req, res);
   if (!row) return;
   // TODO(room-lobby)：角色正在等待中或遊戲中的房間使用時回 409「這個角色正在房間中使用，無法刪除」
-  await db.character.delete({ where: { id: row.id } });
-  await deletePortrait(row.portraitUrl);
+  // 軟刪除：只填 deletedAt，之後所有查詢都當作不存在
+  await db.character.update({ where: { id: row.id }, data: { deletedAt: new Date() } });
   res.status(204).end();
 });
 
-/** 把 CharacterInputError 和上傳錯誤轉成 400／413；其他錯誤交給 Express 預設處理（500）。 */
+/** 把 CharacterInputError 和上傳錯誤轉成 400；其他錯誤交給 Express 預設處理（500）。 */
 export function characterErrorHandler(
   error: unknown,
   _req: Request,
@@ -247,7 +247,7 @@ export function characterErrorHandler(
   }
   if (error instanceof multer.MulterError) {
     if (error.code === 'LIMIT_FILE_SIZE') {
-      return sendError(res, 413, '肖像檔案不能超過 2 MB', 'portrait');
+      return sendError(res, 400, '肖像檔案不能超過 2 MB', 'portrait');
     }
     return sendError(res, 400, '請用 portrait 欄位上傳一張圖片', 'portrait');
   }
