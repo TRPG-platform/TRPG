@@ -75,7 +75,7 @@ The account settings page, opened from 帳號設定 in the avatar menu at /accou
 
 管理 SHALL open a dialog listing every device logged in to the account, each with its browser and system (for example Safari · iPhone) and its last use time; the current device SHALL be marked 這台裝置. The user SHALL be able to log out any other device, or all other devices at once, without logging out the current one.
 
-The 背景音樂 switch SHALL be on by default, SHALL apply to this browser only, and SHALL stay after a reload. While it is off, pages outside the game room SHALL NOT play background music. It SHALL NOT affect the game room, which has its own music control. The background music itself is not chosen yet; until it is, the switch only stores the choice.
+The 背景音樂 switch SHALL be on by default, SHALL apply to this browser only, and SHALL stay after a reload. While it is on, every page except the GM and PL game screens SHALL loop the background music Fabulous Slow Mysterious Piano (Pixabay, by Ashot_Danielyan) at a low volume. The music SHALL keep playing without restarting when the user moves between pages, SHALL fade out and pause on the game screens, which have their own music control, and SHALL resume where it stopped when the user leaves them. Because browsers block sound before the user interacts with the page, the music SHALL start on the first click or key press. While the switch is off, no page SHALL play background music. The music SHALL pause while the browser tab is in the background.
 
 The 減少動畫 switch SHALL apply to this browser only and SHALL stay after a reload. While it is on, pages outside the game room SHALL behave as when the user's system asks for reduced motion: page turns, coin bursts, and other animations SHALL be skipped or end at once. The switch SHALL NOT affect the game room, which has its own animation control. When the system already asks for reduced motion, the page SHALL say so beside the switch.
 
@@ -121,6 +121,11 @@ Deleting the account SHALL log the user out and return them to the home page. It
 
 - **WHEN** the user turns off 背景音樂 and reloads the page
 - **THEN** the switch is still off, and pages outside the game room play no background music
+
+#### Scenario: Background music stops on the game screen
+
+- **WHEN** the background music is playing on the room lobby and the game starts
+- **THEN** the music fades out on the game screen and resumes from the same point after the user returns to a page outside the game
 
 #### Scenario: Reduce motion on this browser
 

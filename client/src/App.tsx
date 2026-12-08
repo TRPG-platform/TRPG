@@ -1,7 +1,9 @@
+import { useSyncExternalStore } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import RequireAuth from './auth/RequireAuth';
 import StatusPage from './StatusPage';
+import BackgroundMusic from './features/background-music/BackgroundMusic';
 
 // 全站路由（app-shell，票 #5）。
 //
@@ -45,6 +47,18 @@ const router = createBrowserRouter([
   },
 ]);
 
+/** 目前的網址路徑；背景音樂在路由外面，用 router.subscribe 跟著換頁。 */
+function usePathname(): string {
+  return useSyncExternalStore(router.subscribe, () => router.state.location.pathname);
+}
+
 export default function App() {
-  return <RouterProvider router={router} />;
+  const pathname = usePathname();
+  return (
+    <>
+      <RouterProvider router={router} />
+      {/* 遊戲外頁面的背景音樂（#105） */}
+      <BackgroundMusic pathname={pathname} />
+    </>
+  );
 }
