@@ -399,6 +399,7 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
         <RoomStatEditor
           key={editPlayer.id}
           player={editPlayer}
+          canEditAttributes={actor.role === 'gm'}
           onClose={() => setEditPlayer(null)}
           onSave={async (changes) => {
             await saveRoomStats(roomId, actor, editPlayer, changes);

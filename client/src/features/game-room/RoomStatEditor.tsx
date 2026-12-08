@@ -4,11 +4,12 @@ import { roomStatFields, type StatChanges } from '../../data/roomStatEdits';
 
 interface Props {
   player: GameRoomPreview['players'][number];
+  canEditAttributes: boolean;
   onSave: (changes: StatChanges) => Promise<void>;
   onClose: () => void;
 }
 
-export default function RoomStatEditor({ player, onSave, onClose }: Props) {
+export default function RoomStatEditor({ player, canEditAttributes, onSave, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const fields = roomStatFields(player);
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -63,7 +64,7 @@ export default function RoomStatEditor({ player, onSave, onClose }: Props) {
             inputMode="numeric"
             step="1"
             required
-            disabled={!hasSteps}
+            disabled={!hasSteps && !canEditAttributes}
             value={current}
             onChange={(event) => change(event.target.value)}
           />
@@ -107,7 +108,7 @@ export default function RoomStatEditor({ player, onSave, onClose }: Props) {
             </div>
           </fieldset>
           <fieldset>
-            <legend>角色屬性（僅供查看）</legend>
+            <legend>角色屬性（{canEditAttributes ? '1–99' : '僅供查看'}）</legend>
             <div className="room-stat-editor__attributes">
               {attributes.map((field) => fieldInput(field, false))}
             </div>

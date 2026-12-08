@@ -37,8 +37,9 @@ export function mergeRoomStatEdits(
   const merged = { ...previous };
   for (const [label, value] of Object.entries(changes)) {
     const field = fields.find((item) => item.label === label);
-    if (!field || field.min !== 0 || !Number.isSafeInteger(value))
-      throw new Error('只能修改目前狀態的數值。');
+    if (!field || !Number.isSafeInteger(value)) throw new Error('請輸入有效的整數。');
+    if (actor.role === 'pl' && field.min !== 0)
+      throw new Error('玩家只能修改目前狀態的數值。');
     merged[label] = Math.max(field.min, clampStatus(value, field.max));
   }
   return merged;
