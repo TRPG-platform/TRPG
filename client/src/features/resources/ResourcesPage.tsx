@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import TopNav from '../../components/TopNav';
 import {
@@ -21,6 +21,8 @@ export default function ResourcesPage() {
     if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
   }, [hash]);
 
+  const activeId = useActiveSection();
+
   return (
     <div className="resources">
       <TopNav />
@@ -38,7 +40,12 @@ export default function ResourcesPage() {
             <ol>
               {TUTORIAL_SECTIONS.map((section) => (
                 <li key={section.id}>
-                  <a href={`#${section.id}`}>{section.title}</a>
+                  <a
+                    href={`#${section.id}`}
+                    aria-current={section.id === activeId ? 'location' : undefined}
+                  >
+                    {section.title}
+                  </a>
                 </li>
               ))}
             </ol>
@@ -53,6 +60,48 @@ export default function ResourcesPage() {
       </main>
     </div>
   );
+}
+
+/** 段落標題超過視窗頂端這個距離（px）就算讀到那一段。 */
+const ACTIVE_SECTION_OFFSET = 120;
+
+/**
+ * 目前讀到哪一段，給目錄標示選取狀態：取標題已經捲到視窗上方的最後一段；
+ * 捲到頁面底部時，最後一段太短到不了上方，直接算最後一段。
+ */
+function useActiveSection(): string {
+  const [activeId, setActiveId] = useState<string>(TUTORIAL_SECTIONS[0].id);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const isAtBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      let current = TUTORIAL_SECTIONS[0].id;
+      for (const section of TUTORIAL_SECTIONS) {
+        const element = document.getElementById(section.id);
+        if (element && element.getBoundingClientRect().top <= ACTIVE_SECTION_OFFSET) {
+          current = section.id;
+        }
+      }
+      setActiveId(isAtBottom ? TUTORIAL_SECTIONS[TUTORIAL_SECTIONS.length - 1].id : current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  return activeId;
 }
 
 function TutorialSectionView({ section, number }: { section: TutorialSection; number: number }) {

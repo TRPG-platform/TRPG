@@ -66,16 +66,23 @@
 
 .resources__toc a {
   display: block;
-  padding: 6px 8px;
-  border-radius: var(--radius-button);
+  padding: 6px 8px 6px 10px;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radius-button) var(--radius-button) 0;
   font-size: 15px;
   text-decoration: none;
   color: var(--color-text-primary);
 }
 
 .resources__toc a:hover {
-  background: var(--color-bg-panel-raised);
   color: var(--color-accent-gold);
+}
+
+/* 目前讀到的段落：左側直線、底色與文字變淺 */
+.resources__toc a[aria-current='location'] {
+  border-left-color: var(--color-primary-light);
+  background: var(--color-bg-panel-raised);
+  color: var(--color-primary-light);
 }
 
 /* ===== 功能段落 ===== */
