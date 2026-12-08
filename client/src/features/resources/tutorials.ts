@@ -1,6 +1,7 @@
 import charactersIdentity from './images/characters-identity.jpg';
 import charactersNewStats from './images/characters-new-stats.jpg';
 import charactersRoster from './images/characters-roster.jpg';
+import donate from './images/donate.jpg';
 import gameRoomDice from './images/game-room-dice.jpg';
 import gameRoomGm from './images/game-room-gm.jpg';
 import gmLobbyPickScript from './images/gm-lobby-pick-script.jpg';
@@ -207,6 +208,28 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         image: gameRoomDice,
         imageAlt:
           '擲骰工具視窗：指令欄輸入「CC 60 偵查」，下方是常用指令、結果可見範圍與「開始擲骰」按鈕。',
+      },
+    ],
+  },
+  {
+    id: 'donate',
+    title: '贊助章魚燒',
+    summary: '玩得開心的話，歡迎請團隊吃顆章魚燒，我們會邊吃邊寫 bug（不是）。',
+    link: { label: '前往贊助', href: '/donate' },
+    steps: [
+      {
+        title: '請團隊吃章魚燒',
+        body: [
+          '右上角那枚金幣就是贊助按鈕，點下去會來到贊助頁。挑一個金額，或自己輸入想贊助多少。',
+          '目前金流還沒開放，「前往付款」暫時按不下去，心意我們先收下了！等待的時候，可以戳戳旁邊的玻璃小豬，餵飽牠會有驚喜。',
+        ],
+        image: donate,
+        imageAlt:
+          '贊助頁：左邊是 NT$ 100、300、500 與自訂金額，下方是停用的「前往付款」按鈕與「金流尚未開放」提示，右邊是一隻空的玻璃小豬撲滿。',
+        highlights: [
+          { label: '贊助', x: 1184, y: 4, width: 40, height: 40 },
+          { label: '玻璃小豬', x: 774, y: 312, width: 216, height: 196 },
+        ],
       },
     ],
   },

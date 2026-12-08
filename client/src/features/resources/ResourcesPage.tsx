@@ -66,6 +66,12 @@ export default function ResourcesPage() {
 const ACTIVE_SECTION_OFFSET = 120;
 
 /**
+ * 離頁面底部這個距離（px）以內就算捲到底。直接開 /resources#donate 時，字型或圖片載入後頁面會再長一點，
+ * 停的位置可能差底部幾 px，放寬一點才會標到最後一段。
+ */
+const PAGE_BOTTOM_TOLERANCE = 24;
+
+/**
  * 目前讀到哪一段，給目錄標示選取狀態：取標題已經捲到視窗上方的最後一段；
  * 捲到頁面底部時，最後一段太短到不了上方，直接算最後一段。
  */
@@ -77,7 +83,8 @@ function useActiveSection(): string {
     const update = () => {
       frame = 0;
       const isAtBottom =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - PAGE_BOTTOM_TOLERANCE;
       let current = TUTORIAL_SECTIONS[0].id;
       for (const section of TUTORIAL_SECTIONS) {
         const element = document.getElementById(section.id);
