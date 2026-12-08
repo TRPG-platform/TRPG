@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useState, type FormEvent, type MouseEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { getEmailError } from '../auth/email';
 
 /**
@@ -8,9 +8,39 @@ import { getEmailError } from '../auth/email';
  */
 export default function ForgotPasswordForm() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [isSent, setIsSent] = useState(false);
+
+  // 從登入頁「忘記密碼？」點進來的會帶 fromLogin（#115）
+  const isFromLogin =
+    (location.state as { fromLogin?: boolean } | null)?.fromLogin === true;
+
+  // 回登入頁：從登入頁來的就回上一頁，登入頁的 ✕ 才會回到進登入前那頁，
+  // ?redirect= 也還在；直接打開這頁的（沒有上一頁）才跳到登入頁。
+  function backToLogin() {
+    if (isFromLogin) {
+      navigate(-1);
+    } else {
+      navigate('/login');
+    }
+  }
+
+  // 「返回登入」連結：只攔一般左鍵；Ctrl／中鍵開新分頁照連結原本的做法
+  function handleBackLinkClick(event: MouseEvent<HTMLAnchorElement>) {
+    const isPlainClick =
+      event.button === 0 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      !event.altKey;
+    if (!isFromLogin || !isPlainClick) {
+      return;
+    }
+    event.preventDefault();
+    navigate(-1);
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     // 用 <form> 的 onSubmit：在欄位按 Enter 也等於按按鈕
@@ -18,7 +48,7 @@ export default function ForgotPasswordForm() {
 
     // 已經寄出：按鈕是「完成」，按下去回登入頁
     if (isSent) {
-      navigate('/login');
+      backToLogin();
       return;
     }
 
@@ -97,7 +127,9 @@ export default function ForgotPasswordForm() {
         {/* 寄出後已經有「完成」會回登入頁，這行就不重複顯示 */}
         {!isSent && (
           <p className="forgot-form__back">
-            想起來了？<Link to="/login">返回登入</Link>
+            想起來了？<Link to="/login" onClick={handleBackLinkClick}>
+              返回登入
+            </Link>
           </p>
         )}
       </form>
