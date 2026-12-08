@@ -394,7 +394,7 @@ try {
   const ra = Number(v2.headers.get('retry-after'));
   check(
     '60 秒內重寄 429＋Retry-After 1–60',
-    v2.status === 429 && v2.body?.error?.code === 'too-many-requests' && ra >= 1 && ra <= 60,
+    v2.status === 429 && v2.body?.error?.code === 'rate-limited' && ra >= 1 && ra <= 60,
     `${v2.status} ${ra}`,
   );
   check('被擋的不算寄出', (await db.verificationCodeSend.count()) === sendsBefore + 1);

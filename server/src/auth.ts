@@ -180,7 +180,7 @@ authRouter.post('/login', async (req, res) => {
   const wait = await loginWaitSeconds(lowerEmail);
   if (wait > 0) {
     res.set('Retry-After', String(wait));
-    throw new ApiError(429, 'too-many-requests', '請稍後再試');
+    throw new ApiError(429, 'rate-limited', '請稍後再試');
   }
 
   if (!(await bcrypt.compare(password, user.passwordHash))) {
@@ -245,7 +245,7 @@ authRouter.post('/verification-codes', async (req, res) => {
   const ipWait = await sendWaitSeconds(ip);
   if (ipWait > 0) {
     res.set('Retry-After', String(ipWait));
-    throw new ApiError(429, 'too-many-requests', '請稍後再試');
+    throw new ApiError(429, 'rate-limited', '請稍後再試');
   }
 
   // 6 位數驗證碼；資料庫只存 bcrypt 雜湊
@@ -276,7 +276,7 @@ authRouter.post('/verification-codes', async (req, res) => {
         ? Math.max(1, Math.ceil(RESEND_SECONDS - (Date.now() - row.sentAt.getTime()) / 1000))
         : RESEND_SECONDS;
       res.set('Retry-After', String(wait));
-      throw new ApiError(429, 'too-many-requests', '請稍後再試');
+      throw new ApiError(429, 'rate-limited', '請稍後再試');
     }
   }
 
@@ -385,7 +385,7 @@ authRouter.post('/password-resets', async (req, res) => {
   const ipWait = await resetWaitSeconds(ip);
   if (ipWait > 0) {
     res.set('Retry-After', String(ipWait));
-    throw new ApiError(429, 'too-many-requests', '請稍後再試');
+    throw new ApiError(429, 'rate-limited', '請稍後再試');
   }
   // 每次請求都記一筆：沒註冊的 Email 也算，免得被試出哪些 Email 有帳號
   await db.passwordResetRequest.create({ data: { ip } });
