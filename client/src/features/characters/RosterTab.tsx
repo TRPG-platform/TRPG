@@ -6,6 +6,7 @@ import { SLOTS_PER_PAGE, SLOTS_PER_SPREAD, pageCount } from './roster';
 // 調查員分頁（總覽）：照桌面「調查員檔案」原型的拍立得照片牆。
 // 每頁 3 欄 × 2 列拍立得（上下置中），名字寫在照片下方的本子上，最後一格是「新增」。
 // 先擺左頁；超過 6 格時接著擺右頁；左右兩頁都滿了才翻到下一頁。
+// 不滿 6 格的頁面用看不見的空位補滿，每一頁都從左上排起，位置和滿頁時一樣，不會擠到中間。
 
 const ADD_SLOT = 'add' as const;
 type Slot = Character | typeof ADD_SLOT;
@@ -68,11 +69,25 @@ export default function RosterTab({
       </button>
     );
 
+  /** 補滿一頁 6 格的看不見空位。 */
+  const renderEmptySlots = (count: number) =>
+    Array.from({ length: SLOTS_PER_PAGE - count }, (_, index) => (
+      <span key={`empty-${index}`} className="polaroid polaroid--empty" aria-hidden="true">
+        <span className="polaroid__frame">
+          <span className="polaroid__photo" />
+        </span>
+        <span className="polaroid__name">&nbsp;</span>
+      </span>
+    ));
+
   return (
     <>
       <div className="sheet__page sheet__page--roster">
         <PageHeading eyebrow="INVESTIGATOR" title="調查員" />
-        <div className="roster">{left.map((slot, index) => renderSlot(slot, index))}</div>
+        <div className="roster">
+          {left.map((slot, index) => renderSlot(slot, index))}
+          {renderEmptySlots(left.length)}
+        </div>
         {total > 1 && (
           <nav className="roster__nav" aria-label="翻頁">
             <button
@@ -103,15 +118,7 @@ export default function RosterTab({
         {right.length > 0 && (
           <div className="roster">
             {right.map((slot, index) => renderSlot(slot, SLOTS_PER_PAGE + index))}
-            {/* 補滿 6 格看不見的空位，讓右頁從左上排到右下，列的位置也和左頁對齊 */}
-            {Array.from({ length: SLOTS_PER_PAGE - right.length }, (_, index) => (
-              <span key={`empty-${index}`} className="polaroid polaroid--empty" aria-hidden="true">
-                <span className="polaroid__frame">
-                  <span className="polaroid__photo" />
-                </span>
-                <span className="polaroid__name">&nbsp;</span>
-              </span>
-            ))}
+            {renderEmptySlots(right.length)}
           </div>
         )}
       </div>
