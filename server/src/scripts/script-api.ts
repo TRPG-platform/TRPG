@@ -68,14 +68,14 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   });
   router.get('/favorites', async (_req, res) => {
     const items = await prisma.scriptFavorite.findMany({
-      where: { userId: ownerId, script: { ownerId } }, select: { scriptId: true },
+      where: { userId: ownerId, script: { ownerId, deletedAt: null } }, select: { scriptId: true },
     });
     res.json({ ids: items.map(item => item.scriptId) } satisfies ScriptApiFavorites);
   });
   router.put('/:id/favorite', async (req, res) => {
     const scriptId = String(req.params.id);
     await prisma.$transaction(async tx => {
-      const script = await tx.script.findUnique({ where: { id: scriptId } });
+      const script = await tx.script.findUnique({ where: { id: scriptId, ownerId, deletedAt: null } });
       if (!script) throw new ApiError(404, 'not-found', 'Script not found');
       if (script.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
       await tx.scriptFavorite.upsert({ where: { userId_scriptId: { userId: ownerId, scriptId } },
@@ -86,7 +86,7 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   router.delete('/:id/favorite', async (req, res) => {
     const scriptId = String(req.params.id);
     await prisma.$transaction(async tx => {
-      const script = await tx.script.findUnique({ where: { id: scriptId } });
+      const script = await tx.script.findUnique({ where: { id: scriptId, ownerId, deletedAt: null } });
       if (!script) throw new ApiError(404, 'not-found', 'Script not found');
       if (script.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
       await tx.scriptFavorite.deleteMany({ where: { userId: ownerId, scriptId } });
@@ -121,7 +121,7 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
     if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string' || !tag.trim())) throw new ApiError(400, 'validation', 'Invalid tags');
     const q = scalar('q')?.trim();
     const where: Prisma.ScriptWhereInput = {
-      ownerId,
+      ownerId, deletedAt: null,
       ...(status ? { status: (status === 'in-progress' ? 'in_progress' : status) as 'draft' | 'published' | 'in_progress' | 'completed' } : {}),
       ...(scalar('ruleSystem') ? { ruleSystem: scalar('ruleSystem') } : {}),
       ...(tags.length ? { tags: { hasEvery: tags as string[] } } : {}),
@@ -134,7 +134,7 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
     res.json({ items: items.map(scriptSummary), page, pageSize, total } satisfies ScriptApiList);
   });
   router.get('/:id', async (req, res) => {
-    const item = await prisma.script.findUnique({ where: { id: String(req.params.id) } });
+    const item = await prisma.script.findUnique({ where: { id: String(req.params.id), ownerId, deletedAt: null } });
     if (!item) throw new ApiError(404, 'not-found', 'Script not found');
     if (item.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
     res.json(scriptDetail(item));
@@ -149,23 +149,23 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   router.patch('/:id', async (req, res) => {
     const { input, data } = bodyData(req.body, false);
     const item = await prisma.$transaction(async (tx) => {
-      const current = await tx.script.findUnique({ where: { id: String(req.params.id) } });
+      const current = await tx.script.findUnique({ where: { id: String(req.params.id), ownerId, deletedAt: null } });
       if (!current) throw new ApiError(404, 'not-found', 'Script not found');
       if (current.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
       validateFields({ ...defaults, ...current, ...input });
       const status = resolveScriptStatus(current.status === 'in_progress' ? 'in-progress' : current.status, input.publish);
-      return tx.script.update({ where: { id: current.id }, data: { ...data, status: status === 'in-progress' ? 'in_progress' : status as 'draft' | 'published' | 'completed' } });
+      return tx.script.update({ where: { id: current.id, ownerId, deletedAt: null }, data: { ...data, status: status === 'in-progress' ? 'in_progress' : status as 'draft' | 'published' | 'completed' } });
     });
     res.json(scriptDetail(item));
   });
   router.delete('/:id', async (req, res) => {
     await prisma.$transaction(async (tx) => {
-      const item = await tx.script.findUnique({ where: { id: String(req.params.id) } });
+      const item = await tx.script.findUnique({ where: { id: String(req.params.id), ownerId, deletedAt: null } });
       if (!item) throw new ApiError(404, 'not-found', 'Script not found');
       if (item.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
       // Room relations are not integrated yet; block known active scripts locally.
       if (item.status === 'in_progress') throw new ApiError(409, 'conflict', 'Script is in progress');
-      await tx.script.delete({ where: { id: item.id } });
+      await tx.script.update({ where: { id: item.id, ownerId, deletedAt: null }, data: { deletedAt: new Date() } });
     });
     res.status(204).end();
   });

@@ -9,20 +9,21 @@ import { errorHandler } from '../server/src/errors.ts';
 
 test('seventh passenger pagination preserves owner scope, totals and page boundaries', async () => {
   const fixture = JSON.parse(await readFile(new URL('./fixtures/seventh-passenger.json', import.meta.url), 'utf8'));
-  const records = Array.from({ length: 9 }, (_, index) => ({ ...fixture,
+  const records = Array.from({ length: 10 }, (_, index) => ({ ...fixture,
     id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
-    ownerId: index === 8 ? 'other' : 'owner', status: 'draft', coverUrl: fixture.coverUrl ?? null,
+    ownerId: index === 8 ? 'other' : 'owner', deletedAt: index === 9 ? new Date() : null, status: 'draft', coverUrl: fixture.coverUrl ?? null,
     createdAt: new Date('2026-12-01T00:00:00Z'), updatedAt: new Date('2026-12-01T00:00:00Z'),
   }));
   const calls = [];
   const prisma = {
     script: {
       findMany: async options => {
+        assert.equal(options.where.deletedAt, null);
         calls.push(options);
-        return records.filter(row => row.ownerId === options.where.ownerId)
+        return records.filter(row => row.ownerId === options.where.ownerId && row.deletedAt === options.where.deletedAt)
           .sort((a, b) => a.id.localeCompare(b.id)).slice(options.skip, options.skip + options.take);
       },
-      count: async ({ where }) => records.filter(row => row.ownerId === where.ownerId).length,
+      count: async ({ where }) => records.filter(row => row.ownerId === where.ownerId && row.deletedAt === where.deletedAt).length,
     },
     $transaction: async queries => Promise.all(queries),
   };

@@ -10,15 +10,20 @@ test('HTTP CRUD validates bodies, preserves publication and isolates owners', as
   const records = new Map();
   const script = {
     create: async ({ data }) => {
-      const row = { id: `00000000-0000-4000-8000-${String(records.size + 1).padStart(12, '0')}`, ruleSystem: 'CoC 7e', category: '', synopsis: '', coverUrl: null, tags: [], createdAt: new Date(), updatedAt: new Date(), playerMin: null, playerMax: null,
+      const row = { id: `00000000-0000-4000-8000-${String(records.size + 1).padStart(12, '0')}`, ruleSystem: 'CoC 7e', category: '', synopsis: '', coverUrl: null, tags: [], createdAt: new Date(), updatedAt: new Date(), deletedAt: null, playerMin: null, playerMax: null,
         estimatedHoursMin: null, estimatedHoursMax: null, ...data };
       records.set(row.id, row); return row;
     },
-    findUnique: async ({ where }) => records.get(where.id) ?? null,
+    findUnique: async ({ where }) => {
+      assert.equal(where.deletedAt, null);
+      assert.equal(where.ownerId, 'local-a');
+      const row = records.get(where.id);
+      return row && row.deletedAt === null && row.ownerId === where.ownerId ? row : null;
+    },
     update: async ({ where, data }) => {
       const row = { ...records.get(where.id), ...data }; records.set(row.id, row); return row;
     },
-    delete: async ({ where }) => records.delete(where.id),
+    delete: async () => { throw new Error('Hard deletion is forbidden'); },
   };
   const prisma = { script, $transaction: async fn => fn(prisma) };
   const app = express();
@@ -55,13 +60,19 @@ test('HTTP CRUD validates bodies, preserves publication and isolates owners', as
     assert.equal((await (await send(`/${row.id}`, 'PATCH', { publish: true })).json()).status, 'published');
     assert.equal((await (await send(`/${row.id}`, 'PATCH', { title: 'Edited' })).json()).status, 'published');
     assert.equal((await send(`/${row.id}`, 'PATCH', { status: 'completed' })).status, 400);
-    records.set('00000000-0000-4000-8000-000000000099', { ...row, id: '00000000-0000-4000-8000-000000000099', ownerId: 'local-b' });
+    records.set('00000000-0000-4000-8000-000000000099', { ...row, deletedAt: null, id: '00000000-0000-4000-8000-000000000099', ownerId: 'local-b' });
     for (const method of ['GET', 'PATCH', 'DELETE']) {
       assert.equal((await send('/00000000-0000-4000-8000-000000000099', method, method === 'PATCH' ? {} : undefined)).status, 404);
     }
-    records.set('00000000-0000-4000-8000-000000000098', { ...row, id: '00000000-0000-4000-8000-000000000098', status: 'in_progress' });
+    records.set('00000000-0000-4000-8000-000000000098', { ...row, deletedAt: null, id: '00000000-0000-4000-8000-000000000098', status: 'in_progress' });
     assert.equal((await send('/00000000-0000-4000-8000-000000000098', 'DELETE')).status, 409);
     assert.equal((await send(`/${row.id}`, 'DELETE')).status, 204);
     assert.equal((await send(`/${row.id}`, 'GET')).status, 404);
+    assert.ok(records.get(row.id).deletedAt instanceof Date);
+    assert.equal(records.get(row.id).title, 'Edited');
+    for (const method of ['PATCH', 'DELETE']) {
+      assert.equal((await send(`/${row.id}`, method, method === 'PATCH' ? { title: 'Revived' } : undefined)).status, 404);
+    }
+    assert.equal(records.get(row.id).title, 'Edited');
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
