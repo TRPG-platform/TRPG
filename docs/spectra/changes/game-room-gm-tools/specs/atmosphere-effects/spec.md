@@ -28,6 +28,12 @@ When the room's 特效 switch is on, each player's own screen SHALL show an effe
 - **WHEN** player 波太透 reaches 20% SAN
 - **THEN** only 波太透's screen flickers
 
+#### Scenario: SAN drops in the local game-room preview
+
+- **WHEN** the player's SAN decreases with 特效 on
+- **THEN** their scene image shows dense grayscale television static with darkened edges for approximately 320 ms, with no SAN text over the static
+- **AND** the flash is skipped when the player requests reduced motion
+
 ### Requirement: GM effects switch
 
 The GM SHALL turn effects on or off for the room with the 特效 switch; the default SHALL be on. Turning it off SHALL remove all effects from every player's screen within 2 seconds.
