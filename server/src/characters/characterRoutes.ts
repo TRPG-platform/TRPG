@@ -30,7 +30,7 @@ import {
 //   GET    /api/v1/characters              自己的角色列表（只回摘要，最後編輯的在前面）
 //   POST   /api/v1/characters              按「確定新增」時建立，回傳整張卡（201）
 //   GET    /api/v1/characters/:id          整張卡，含伺服器算好的衍生數值
-//   PUT    /api/v1/characters/:id          存整張卡；帶上次讀到的 updatedAt，不一樣回 409
+//   PUT    /api/v1/characters/:id          存整張卡；帶上次讀到的 updatedAt，不一樣回 409（不附資料，前端自己重讀）
 //   DELETE /api/v1/characters/:id          軟刪除（204）：只填 deletedAt，資料和肖像檔都留著
 //   GET    /api/v1/characters/:id/summary  給房間用的唯讀摘要
 //   PUT    /api/v1/characters/:id/portrait 上傳肖像（multipart，欄位 portrait），回傳整張卡（含新的 updatedAt）
@@ -190,12 +190,8 @@ characterRouter.put('/:id', async (req, res) => {
     data: { ...toColumns(input), portraitUrl },
   });
   if (count === 0) {
-    const latest = await db.character.findUnique({ where: { id: row.id } });
-    const conflict: CharacterApiError = {
-      message: '角色卡已在別處更新',
-      ...(latest ? { character: toDetail(latest) } : {}),
-    };
-    return res.status(409).json(conflict);
+    // 只回錯誤，不附最新的卡（後端共用規格的錯誤格式放不下）；前端收到 409 後用 GET /:id 重讀
+    return sendError(res, 409, '角色卡已在別處更新');
   }
   if (portraitUrl === null) await deletePortrait(row.portraitUrl);
   const saved = await db.character.findUniqueOrThrow({ where: { id: row.id } });

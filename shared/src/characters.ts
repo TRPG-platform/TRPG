@@ -27,9 +27,8 @@ export interface CharacterSummary {
   excerpt: string;
 }
 
-/** 角色卡 API 的錯誤：400 會附上欄位（例如 occupationPoints）；409 會附上最新的整張卡。 */
+/** 角色卡 API 的錯誤：400 會附上欄位（例如 occupationPoints）；409 不附資料，前端要自己重讀整張卡。 */
 export interface CharacterApiError {
   message: string;
   field?: string;
-  character?: CharacterDetail;
 }
