@@ -1,11 +1,15 @@
 import { useId, useRef, useState } from 'react';
 import type { GameRoomPreview } from '../../data';
+import SettingSwitch from '../room-lobby/gm/SettingSwitch';
+import type { PlaySwitch } from '../../data/roomWhispers';
 
 type Player = GameRoomPreview['players'][number];
 
 type PlayerListProps = {
+  gmName?: string;
+  onWhisperGm?: () => void;
+  damage?: Record<string, number>;
   players: Player[];
-  onRequestCheck?: (player: Player) => void;
   onWhisper?: (name: string) => void;
   onPreview?: (player: Player) => void;
   onPreviewLeave?: () => void;
@@ -14,8 +18,10 @@ type PlayerListProps = {
 };
 
 export function PlayerList({
+  gmName,
+  onWhisperGm,
+  damage,
   players,
-  onRequestCheck,
   onWhisper,
   onPreview,
   onPreviewLeave,
@@ -24,8 +30,30 @@ export function PlayerList({
 }: PlayerListProps) {
   return (
     <section className="game-room__panel">
-      <h2>玩家列表</h2>
+      <h2>{gmName ? '跑團列表' : '玩家列表'}</h2>
       <ul className="game-room__players">
+        {gmName && (
+          <li className="game-room__player">
+            <div className="game-room__player-row">
+              <span className="game-room__avatar" aria-hidden="true" />
+              <span className="game-room__role" data-role="GM">
+                GM
+              </span>
+              <div className="game-room__player-info">
+                <strong>{gmName}</strong>
+              </div>
+              <button
+                type="button"
+                className="game-room__player-options"
+                aria-label={`私訊 ${gmName}`}
+                disabled={!onWhisperGm}
+                onClick={onWhisperGm}
+              >
+                私訊
+              </button>
+            </div>
+          </li>
+        )}
         {players.map((player) => (
           <li key={player.name} className="game-room__player">
             <div className="game-room__player-row">
@@ -49,6 +77,9 @@ export function PlayerList({
                       <small>{player.occupation}</small>
                       <small>
                         HP {player.hp} · SAN {player.san}
+                        {damage?.[player.id] && (
+                          <span className="game-room__damage"> −{damage[player.id]}</span>
+                        )}
                       </small>
                     </span>
                   </button>
@@ -69,35 +100,25 @@ export function PlayerList({
                   className="game-room__player-options"
                   aria-label={`私訊 ${player.name}`}
                   disabled={!onWhisper}
-                  onClick={() => onWhisper?.(player.name)}
+                  onClick={() => onWhisper?.(player.id)}
                 >
                   私訊
                 </button>
               )}
             </div>
-            {onRequestCheck && (
-              <button
-                className="game-room__player-options"
-                type="button"
-                onClick={() => onRequestCheck(player)}
-              >
-                要求檢定
-              </button>
-            )}
           </li>
         ))}
       </ul>
     </section>
   );
 }
-export function RoomSettings({ room }: { room: GameRoomPreview['room'] }) {
-  const switches = [
-    ['特效', room.settings.enableEffects],
-    ['禁止PL上傳素材', room.settings.disallowPlayerUploads],
-    ['開放密語頻道（GM→指定玩家）', room.settings.allowGmToPlayerWhispers],
-    ['開放密語頻道（玩家→玩家）', room.settings.allowPlayerToPlayerWhispers],
-  ] as const;
-
+export function RoomSettings({
+  room,
+  onSwitch,
+}: {
+  room: GameRoomPreview['room'];
+  onSwitch: (key: PlaySwitch, value: boolean) => void;
+}) {
   return (
     <section className="game-room__panel game-room__settings">
       <h2>遊戲設定</h2>
@@ -105,27 +126,48 @@ export function RoomSettings({ room }: { room: GameRoomPreview['room'] }) {
         <p>
           使用規則 <strong>{room.ruleSystem}</strong>
         </p>
-        {switches.map(([label, enabled]) => (
-          <label key={label}>
-            {label}
-            <input type="checkbox" role="switch" checked={enabled} disabled />
-          </label>
-        ))}
+        <div className="game-room__switches">
+          <SettingSwitch
+            label="禁止 PL 使用既有角色（開團時鎖定）"
+            isChecked={room.settings.disallowExistingCharacters}
+          />
+          <SettingSwitch
+            label="特效"
+            isChecked={room.settings.enableEffects}
+            onChange={(value) => onSwitch('enableEffects', value)}
+          />
+          <SettingSwitch
+            label="開放密語頻道（GM → 指定玩家）"
+            isChecked={room.settings.allowGmToPlayerWhispers}
+            onChange={(v) => onSwitch('allowGmToPlayerWhispers', v)}
+          />
+          <SettingSwitch
+            label="開放密語頻道（玩家 → 玩家）"
+            isChecked={room.settings.allowPlayerToPlayerWhispers}
+            onChange={(v) => onSwitch('allowPlayerToPlayerWhispers', v)}
+          />
+        </div>
       </div>
     </section>
   );
 }
 
 interface CharacterPanelProps {
+  damage?: number;
+  onEdit?: () => void;
   character: Pick<GameRoomPreview['character'], 'name' | 'occupation'>;
   stats: {
     hp: string;
+    mp?: string;
     san: string;
     attributes: readonly (readonly [string, number])[];
     skills: readonly (readonly [string, number])[];
     belongings?: Belongings;
   };
 }
+
+
+
 
 type Belongings = GameRoomPreview['stats']['belongings'];
 
@@ -177,11 +219,19 @@ function BelongingsPanel({ belongings }: { belongings?: Belongings }) {
   );
 }
 
-export function CharacterPanel({ character, stats }: CharacterPanelProps) {
+export function CharacterPanel({ character, stats, onEdit, damage }: CharacterPanelProps) {
+
   return (
     <>
       <section className="game-room__panel">
-        <h2>角色</h2>
+        <div className="game-room__stat-heading">
+          <h2>角色</h2>
+          {onEdit && (
+            <button type="button" onClick={onEdit} aria-label={`編輯 ${character.name} 的能力值`}>
+              編輯能力值
+            </button>
+          )}
+        </div>
         <div className="game-room__panel-body game-room__character">
           <span className="game-room__avatar" aria-hidden="true" />
           <div>
@@ -191,8 +241,17 @@ export function CharacterPanel({ character, stats }: CharacterPanelProps) {
           <dl>
             <div>
               <dt>HP</dt>
-              <dd>{stats.hp}</dd>
+              <dd>
+                {stats.hp}
+                {damage && <span className="game-room__damage"> −{damage}</span>}
+              </dd>
             </div>
+            {stats.mp && (
+              <div>
+                <dt>MP</dt>
+                <dd>{stats.mp}</dd>
+              </div>
+            )}
             <div>
               <dt>SAN</dt>
               <dd>{stats.san}</dd>
@@ -233,13 +292,7 @@ export function CharacterPanel({ character, stats }: CharacterPanelProps) {
   );
 }
 
-export function ClueMemo({
-  clues,
-  storageKey,
-}: {
-  clues: GameRoomPreview['clues'];
-  storageKey: string;
-}) {
+export function ClueMemo({ storageKey }: { storageKey: string }) {
   const titleId = useId();
   const dialogTitleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -260,7 +313,7 @@ export function ClueMemo({
       textArea.current?.focus();
       return;
     }
-    setDraft(memo ?? ['目前線索', ...clues.map((clue) => `• ${clue}`)].join('\n'));
+    setDraft(memo ?? '');
   }
 
   function closeEditor() {
@@ -278,21 +331,11 @@ export function ClueMemo({
     closeEditor();
   }
 
-  const memoContent =
-    memo === null ? (
-      <>
-        <h3>目前線索</h3>
-        <ul>
-          {clues.map((clue) => (
-            <li key={clue}>{clue}</li>
-          ))}
-        </ul>
-      </>
-    ) : memo.trim() ? (
-      <p className="game-room__memo-text">{memo}</p>
-    ) : (
-      <p className="game-room__memo-empty">目前沒有備忘錄</p>
-    );
+  const memoContent = memo?.trim() ? (
+    <p className="game-room__memo-text">{memo}</p>
+  ) : (
+    <p className="game-room__memo-empty">目前沒有備忘錄</p>
+  );
 
   return (
     <section className="game-room__panel game-room__memo" aria-labelledby={titleId}>

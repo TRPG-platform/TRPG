@@ -4,6 +4,8 @@ Room chat is the text channel where a game is played: the GM narrates, players s
 
 ## ADDED Requirements
 
+In the local game room, the GM may speak as a room NPC in 主要. Choosing a portrait opens 主要 and focuses the composer. Selecting GM or another NPC changes future messages only. 線索 is a separate room feed: the GM publishes as GM and players can read it.
+
 ### Requirement: Chat tabs
 
 The game room chat area SHALL have three tabs: 主要頻道, Dice, and GM公告. 主要頻道 SHALL show public messages and whispers the viewer may see, oldest at the top. Dice SHALL show only dice result messages. GM公告 SHALL show the room's GM announcement. A tab that receives a new item while not selected SHALL show an unread dot until selected.
