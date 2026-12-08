@@ -1,5 +1,8 @@
+import type { Character } from '@takoyaki/shared';
 import { useCallback, useEffect, useState } from 'react';
+import CharacterSheetDialog from '../../components/CharacterSheetDialog';
 import {
+  getLobbyCharacterSheet,
   getMyLobbyCharacters,
   getRoomLobby,
   type LobbyCharacter,
@@ -7,12 +10,14 @@ import {
   type RoomLobbyState,
 } from '../../data/roomLobby';
 import AnnouncementPanel from './components/AnnouncementPanel';
+import GuideDialog from './components/GuideDialog';
 import LobbyNotice from './components/LobbyNotice';
 import PlayerList from './components/PlayerList';
 import ReadyStatusBar from './components/ReadyStatusBar';
 import RoomLobbyHeader from './components/RoomLobbyHeader';
 import RoomLobbyLayout from './components/RoomLobbyLayout';
 import ScriptInfoPanel from './components/ScriptInfoPanel';
+import ScriptPreviewDialog from './components/ScriptPreviewDialog';
 import { getLobbyStats } from './lobbyStats';
 import CharacterLibraryList from './pl/CharacterLibraryList';
 import CharacterPickerPanel, { type CharacterTab } from './pl/CharacterPickerPanel';
@@ -38,6 +43,11 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   const [activeTab, setActiveTab] = useState<CharacterTab>('mine');
   const [notice, setNotice] = useState<string | null>(null);
   const [isCreatingCharacter, setIsCreatingCharacter] = useState(false);
+  const [isPreviewingScript, setIsPreviewingScript] = useState(false);
+  const [isViewingSheet, setIsViewingSheet] = useState(false);
+  const [sheetCharacter, setSheetCharacter] = useState<Character | null>(null);
+  const [hasSheetError, setHasSheetError] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   // 在這個大廳裡新建的角色；GM 禁止既有角色時只有這些可以選。
   const [newCharacterIds, setNewCharacterIds] = useState<string[]>([]);
 
@@ -90,6 +100,16 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
     );
   }
 
+  /** 打開「我的角色」的完整角色卡：先開視窗顯示讀取中，讀到資料後交給共用的角色卡視窗顯示。 */
+  function openCharacterSheet(characterId: string) {
+    setSheetCharacter(null);
+    setHasSheetError(false);
+    setIsViewingSheet(true);
+    getLobbyCharacterSheet(characterId)
+      .then(setSheetCharacter)
+      .catch(() => setHasSheetError(true));
+  }
+
   function chooseCharacter(characterId: string) {
     // 換角色會重置準備狀態（room-lobby「Ready state」）
     if (characterId !== me?.characterId) updateMe({ characterId, isReady: false });
@@ -104,12 +124,9 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
     setNotice(`已建立「${character.name || '未命名調查員'}」，並設為本次使用的角色`);
   }
 
-  function showUnavailable(feature: string) {
-    setNotice(`「${feature}」尚未開放`);
-  }
-
   let statusMessage = '等待所有玩家準備';
   if (room.status === 'playing') statusMessage = '跑團已開始';
+  else if (!script) statusMessage = '等待 GM 選擇劇本';
   else if (canStart) statusMessage = '等待GM開始遊戲';
 
   return (
@@ -125,6 +142,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
             playerCount={players.length}
             maxPlayers={room.maxPlayers}
             scheduledAt={room.scheduledAt}
+            onPreview={() => setIsPreviewingScript(true)}
           />
         }
         header={<RoomLobbyHeader roomCode={room.roomCode} />}
@@ -151,7 +169,10 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
                 onSelect={chooseCharacter}
               />
             ) : myCharacter ? (
-              <CharacterSummaryCard character={myCharacter} />
+              <CharacterSummaryCard
+                character={myCharacter}
+                onViewSheet={() => openCharacterSheet(myCharacter.id)}
+              />
             ) : (
               <div className="pl-lobby-page__empty">
                 <p>還沒有選擇本次使用的角色。</p>
@@ -170,7 +191,8 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
           <AnnouncementPanel
             announcement={lobby.announcement}
             gmName={gm?.displayName ?? '—'}
-            onOpenGuide={() => showUnavailable('團務須知')}
+            hasGuide={lobby.guide !== null}
+            onOpenGuide={() => setIsGuideOpen(true)}
           />
         }
         footer={
@@ -182,6 +204,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
               <ReadyButton
                 isReady={me?.isReady ?? false}
                 hasCharacter={myCharacter !== null}
+                hasScript={script !== null}
                 onToggle={() => updateMe({ isReady: !me?.isReady })}
               />
             }
@@ -189,6 +212,17 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
         }
       />
       <LobbyNotice message={notice} onDismiss={dismissNotice} />
+      {isGuideOpen && <GuideDialog guide={lobby.guide} onClose={() => setIsGuideOpen(false)} />}
+      {isViewingSheet && (
+        <CharacterSheetDialog
+          character={sheetCharacter}
+          hasError={hasSheetError}
+          onClose={() => setIsViewingSheet(false)}
+        />
+      )}
+      {isPreviewingScript && script && (
+        <ScriptPreviewDialog script={script} onClose={() => setIsPreviewingScript(false)} />
+      )}
       {isCreatingCharacter && (
         <CreateCharacterNotebook
           onCreated={addCreatedCharacter}

@@ -20,7 +20,17 @@ The game room SHALL use the compact room header and place the scene area top-cen
 
 ### Requirement: Own character panel
 
-A player's character panel SHALL show the character summary (portrait, name, occupation, HP current/max, SAN current/max) and collapsible sections 屬性, 技能（N）, 持有物, 背景, 備註. 技能（N） SHALL list only skills with occupation, interest, or growth points, where N is their count. HP and SAN SHALL update on screen within 2 seconds of any change by the GM or by a sanity check.
+A player's character panel SHALL show the character summary (portrait, name, occupation, HP current/max, SAN current/max) and collapsible sections 屬性, 技能（N）, 持有物, 背景, 備註. 技能（N） SHALL list only skills with occupation, interest, or growth points, where N is their count. 持有物 SHALL show the character's 裝備 tab as bulleted lists in up to three groups: 武器 (one bullet per weapon with name, damage, and skill name with its normal / hard / extreme values), 物品 (攜帶物品), and 特殊物品 (特殊／魔法物品). The 攜帶物品 and 特殊／魔法物品 text SHALL be split into one bullet per line, with spaces around each line removed and empty lines skipped. A group with no entries SHALL be hidden; when every group is empty, 持有物 SHALL show 目前沒有資料. HP and SAN SHALL update on screen within 2 seconds of any change by the GM or by a sanity check.
+
+#### Scenario: Belongings listed one per line
+
+- **WHEN** the character's 攜帶物品 reads 懷錶, 樂譜夾、鋼筆、手帕, an empty line, and 旅館鑰匙 302 號房 on separate lines, and the character has the weapon 自動手槍 (damage 1D8, skill 手槍 40)
+- **THEN** 持有物 shows 武器 with one bullet 自動手槍 · 傷害 1D8 · 手槍 40 / 20 / 8, and 物品 with three bullets 懷錶 / 樂譜夾、鋼筆、手帕 / 旅館鑰匙 302 號房; 特殊物品 is not shown
+
+#### Scenario: No belongings
+
+- **WHEN** the character has no weapons and both item fields are empty
+- **THEN** 持有物 shows 目前沒有資料
 
 #### Scenario: Skills section counts trained skills
 

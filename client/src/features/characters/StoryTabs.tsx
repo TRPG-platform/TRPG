@@ -140,7 +140,8 @@ export function EquipmentTab({ draft, derived, update }: TabProps & { derived: D
         <PageHeading eyebrow="BELONGINGS" title="攜帶物品" />
         <div className="stack">
           <TextArea
-            label="攜帶物品"
+            // 一行一項：遊戲畫面的持有物會依換行拆成列點（#85）。
+            label="攜帶物品（每行一項）"
             rows={8}
             value={draft.data.belongings}
             onChange={(value) =>
@@ -150,7 +151,7 @@ export function EquipmentTab({ draft, derived, update }: TabProps & { derived: D
             }
           />
           <TextArea
-            label="特殊／魔法物品"
+            label="特殊／魔法物品（每行一項）"
             rows={4}
             value={draft.data.specialItems}
             onChange={(value) =>

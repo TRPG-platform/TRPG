@@ -1,56 +1,74 @@
 import { Link } from 'react-router';
-import LobbyIcon, { type LobbyIconName } from '../components/LobbyIcon';
+import type { LobbyAnnouncement } from '../../../data/roomLobby';
+import AnnouncementPanel from '../components/AnnouncementPanel';
+import LobbyIcon from '../components/LobbyIcon';
 import './GmToolsPanel.css';
 
-// GM 工具（room-lobby「Start the game」）。
-// 三個工具先連到目前已有的頁面：
-// - 預覽房間 → PL 視角的遊戲房預覽
-// - 編輯劇本 → 劇本編輯頁（目前只有新增頁，還沒有編輯既有劇本）
-// - 場景與素材管理 → 劇本與素材管理
-// TODO：遊戲房、劇本編輯接上房間與劇本 ID 後，改成帶入這個房間的資料。
-
-const TOOLS: { label: string; icon: LobbyIconName; to: string }[] = [
-  { label: '預覽房間', icon: 'monitor', to: '/preview/game-room/pl?mode=preview' },
-  { label: '編輯劇本', icon: 'edit', to: '/scripts/new' },
-  { label: '場景與素材管理', icon: 'folder', to: '/scripts' },
-];
+// GM 大廳右欄（room-lobby「GM announcement」「Start the game」），由上到下：
+// - 佈告欄：顯示 GM 公告，右上角編輯鍵打開彈出視窗編輯；「閱讀團務須知」打開團務須知（GM 可在裡面編輯）
+// - 同一個按鈕框切成兩半：編輯劇本｜場景管理
+//   - 編輯劇本 → 劇本與素材管理（/scripts）；還沒選劇本時停用
+//   - 場景管理 → 劇本編輯頁（/scripts/new，目前只有新增頁）
+// 主按鈕（開始跑團）移到底部狀態列，和 PL 的準備按鈕同位置（gm/StartGameButton）。
+// TODO：頁面可以帶入既有劇本後，改成開啟這個房間的劇本。
 
 interface GmToolsPanelProps {
-  canStart: boolean;
-  isStarted: boolean;
-  onStart: () => void;
+  announcement: LobbyAnnouncement | null;
+  gmName: string;
+  onEditAnnouncement: () => void;
+  onOpenGuide: () => void;
+  /** 房間已經選了劇本；還沒選時「編輯劇本」停用。 */
+  hasScript: boolean;
 }
 
-export default function GmToolsPanel({ canStart, isStarted, onStart }: GmToolsPanelProps) {
-  let startLabel = '開始跑團';
-  if (isStarted) startLabel = '跑團已開始';
-  else if (!canStart) startLabel = '等待所有玩家準備';
-
+export default function GmToolsPanel({
+  announcement,
+  gmName,
+  onEditAnnouncement,
+  onOpenGuide,
+  hasScript,
+}: GmToolsPanelProps) {
   return (
-    <section className="gm-tools" aria-labelledby="gm-tools-title">
-      <h2 id="gm-tools-title" className="gm-tools__title">
-        <LobbyIcon name="bolt" size={16} />
-        GM 工具
-      </h2>
+    <div className="gm-tools">
+      <AnnouncementPanel
+        isEmbedded
+        title="佈告欄"
+        announcement={announcement}
+        gmName={gmName}
+        hasGuide
+        isGuideEditable
+        onOpenGuide={onOpenGuide}
+        emptyText="還沒有發布公告，按右上角的編輯鍵開始撰寫。"
+        action={
+          <button
+            type="button"
+            className="gm-tools__edit"
+            aria-label="編輯佈告欄"
+            title="編輯佈告欄"
+            onClick={onEditAnnouncement}
+          >
+            <LobbyIcon name="edit" size={18} />
+          </button>
+        }
+      />
 
-      <div className="gm-tools__actions">
-        {TOOLS.map(({ label, icon, to }) => (
-          <Link key={label} className="gm-tools__button" to={to}>
-            <LobbyIcon name={icon} size={18} />
-            {label}
+      <div className="gm-tools__split" role="group" aria-label="劇本工具">
+        {hasScript ? (
+          <Link className="gm-tools__split-button" to="/scripts">
+            <LobbyIcon name="scroll" size={18} />
+            編輯劇本
           </Link>
-        ))}
+        ) : (
+          <button type="button" className="gm-tools__split-button" disabled title="請先選擇劇本">
+            <LobbyIcon name="scroll" size={18} />
+            編輯劇本
+          </button>
+        )}
+        <Link className="gm-tools__split-button" to="/scripts/new?tab=scenes">
+          <LobbyIcon name="folder" size={18} />
+          場景管理
+        </Link>
       </div>
-
-      <button
-        type="button"
-        className="gm-tools__start"
-        disabled={!canStart || isStarted}
-        onClick={onStart}
-      >
-        {canStart && !isStarted && <LobbyIcon name="play" size={18} />}
-        {startLabel}
-      </button>
-    </section>
+    </div>
   );
 }

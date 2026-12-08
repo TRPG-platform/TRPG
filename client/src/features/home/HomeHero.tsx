@@ -1,8 +1,11 @@
 import { Link } from 'react-router';
+import CreateRoomIcon from './CreateRoomIcon';
+import SearchGamesIcon from './SearchGamesIcon';
 import './HomeHero.css';
 
 const CREATE_ROOM_PATH = '/rooms/new';
-const SEARCH_GAMES_PATH = '/games/search';
+// 依 home-and-join-room design.md「搜尋團務先導向加入房間頁」，和登入後首頁相同。
+const SEARCH_GAMES_PATH = '/join';
 
 /** 首頁主視覺區（Figma TV-1） */
 export default function HomeHero() {
@@ -24,9 +27,11 @@ export default function HomeHero() {
         <div className="home-hero__actions">
           {/* 要登入才能建立房間：#10 的登入檢查做好後，沒登入會被帶到登入頁 */}
           <Link className="home-hero__button home-hero__button--primary" to={CREATE_ROOM_PATH}>
+            <CreateRoomIcon />
             建立房間
           </Link>
           <Link className="home-hero__button home-hero__button--secondary" to={SEARCH_GAMES_PATH}>
+            <SearchGamesIcon />
             搜尋團務
           </Link>
         </div>

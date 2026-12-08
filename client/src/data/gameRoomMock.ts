@@ -8,6 +8,15 @@ const sampleSkills = [
   ['歷史', 65],
 ] as const;
 
+const sampleBelongings = {
+        weapons: [
+          { name: '鬥毆', damage: '1D3+DB', skill: '鬥毆', levels: [25, 12, 5] },
+          { name: '自動手槍', damage: '1D8', skill: '手槍', levels: [40, 20, 8] },
+        ] as { name: string; damage: string; skill: string; levels: [number, number, number] }[],
+        items: '懷錶（停在十一點十二分）\n樂譜夾、鋼筆、手帕\n\n旅館鑰匙 302 號房',
+        specialItems: '',
+      };
+
 export function createGameRoomPreview() {
   return {
     room: {
@@ -76,6 +85,7 @@ export function createGameRoomPreview() {
       mp: `${Math.floor(values[5] / 5)}/${Math.floor(values[5] / 5)}`,
       san,
       skills,
+      belongings: id === sampleCharacter.id ? sampleBelongings : undefined,
       attributes: ['STR', 'DEX', 'CON', 'INT', 'APP', 'POW', 'SIZ', 'EDU', '幸運'].map(
         (label, index) => [label, values[index]] as const,
       ),
@@ -95,6 +105,7 @@ export function createGameRoomPreview() {
         ['幸運', 70],
       ] as const,
       skills: sampleSkills,
+      belongings: sampleBelongings,
     },
     rolls: ['1D100 ≤ 75 → 34　成功', '1D100 ≤ 60 → 88　失敗'],
     clues: ['圖書館的借閱紀錄', '破損書頁（疑似儀式）'],

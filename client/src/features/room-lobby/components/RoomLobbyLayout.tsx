@@ -20,6 +20,8 @@ interface RoomLobbyLayoutProps {
   aside: ReactNode;
   /** 底部狀態列。 */
   footer: ReactNode;
+  /** GM 視角：玩家欄加寬（左右各 5 位），跑團設定欄變窄。 */
+  isWidePlayers?: boolean;
 }
 
 export default function RoomLobbyLayout({
@@ -29,12 +31,13 @@ export default function RoomLobbyLayout({
   main,
   aside,
   footer,
+  isWidePlayers = false,
 }: RoomLobbyLayoutProps) {
   const navigate = useNavigate();
   const [isLeaving, setIsLeaving] = useState(false);
 
   return (
-    <div className="room-lobby">
+    <div className={`room-lobby${isWidePlayers ? ' room-lobby--wide-players' : ''}`}>
       {/* 房間內用精簡頂欄（#59）。房號已在標題區顯示，這裡不傳 roomCode。 */}
       <RoomTopNav backLabel="離開房間" onBack={() => setIsLeaving(true)} />
       <main className="room-lobby__body">
