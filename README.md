@@ -28,6 +28,23 @@ npm run dev
 前端透過 `client/src/data/` 讀資料。後端目前提供 `/api/health`；
 劇本、角色及房間 API 由各功能票接上。
 
+## 資料庫（PostgreSQL + Prisma）
+
+後端用 Prisma 讀寫 PostgreSQL。資料表定義在 `server/prisma/schema.prisma`，
+依「帳號、角色、劇本素材、房間大廳、遊戲互動」分段，各組寫在自己的段落。
+
+1. 在自己電腦裝 PostgreSQL，建一個空的資料庫（例如 `takoyaki`）。
+2. 把 `server/.env.example` 複製成 `server/.env`，填入自己的 `DATABASE_URL`。`.env` 不要 commit。
+3. 常用指令（從根目錄執行）：
+
+| 指令 | 用途 |
+| --- | --- |
+| `npm run db:migrate -w server` | 改了 `schema.prisma` 後執行：產生 `server/prisma/migrations/` 下的遷移檔並更新資料庫，遷移檔要一起 commit |
+| `npm run db:generate -w server` | 重新產生 Prisma 的程式碼（`server/src/generated/prisma`，不進 git）；`npm run build` 會自動執行 |
+| `npm run db:studio -w server` | 開啟 Prisma Studio，用瀏覽器看資料表內容 |
+
+Prisma 產生的型別只在 `server/` 內部使用，API 回傳前轉成 `shared/` 的共用型別。
+
 ## 新增頁面（路由）
 
 前端用 React Router，路由會**自動收集**，新增頁面不用改 `client/src/App.tsx`：
