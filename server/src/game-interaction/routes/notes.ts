@@ -1,8 +1,8 @@
 // ============================================================
 // 個人筆記 API：每人在每個房間一份，只有本人讀得到、改得到（GM 也看不到）
 //
-//   GET /api/rooms/:roomCode/notes/me
-//   PUT /api/rooms/:roomCode/notes/me    { content }
+//   GET /api/v1/rooms/:roomCode/notes/me
+//   PUT /api/v1/rooms/:roomCode/notes/me    { content }
 //
 // 路徑用 /me：前端不用（也不能）指定「誰的筆記」，一律是目前登入的人，
 // 所以不可能讀到別人的筆記。

@@ -6,9 +6,11 @@
 // （之後補外鍵時，也要改 schema.prisma「遊戲互動」段的 @relation）。
 //
 // TODO(① 帳號、② 角色、③ 劇本素材、④ 房間大廳)：
-//   目前照「約定好的」model 名稱查（Room、RoomMember、Character、Asset），這些 model 還沒合併進 dev，
-//   所以這個檔案要等各組合併後，對照他們真正的 model 調整才編譯得過。
-//   如果第四組提供了現成的檢查函式（例如「是不是成員」），就改成呼叫他們的。
+//   Room、RoomMember 照 #126（房間）、Character 照 #121（角色）PR 裡的 model 寫；
+//   這些 model 還沒合併進 dev，所以這個檔案要等各組合併後才編譯得過。
+//   Asset（素材）目前沒有任何一組建，由誰做待確認。
+//   如果別組提供了現成的檢查函式（例如「是不是成員」），就改成呼叫他們的（後端共用規格 三.4）。
+//   房間、角色、素材都是軟刪除，查詢一律加 deletedAt: null（AGENTS.md 12.4）。
 // ============================================================
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RoomRules } from './permissions.js';
@@ -39,13 +41,19 @@ function readFlag(settings: unknown, key: keyof typeof DEFAULT_WHISPER_SETTINGS)
   return typeof value === 'boolean' ? value : DEFAULT_WHISPER_SETTINGS[key];
 }
 
-/** 用房號讀房間的權限資訊；房間不存在回 null。（④ 房間大廳） */
+/** 房號：6 碼英文大寫或數字（跟 #126 rooms 的 CHECK 一樣） */
+const ROOM_CODE_PATTERN = /^[A-Z0-9]{6}$/;
+
+/** 用房號讀房間的權限資訊；房間不存在或已刪除回 null。（④ 房間大廳） */
 export async function getRoomAccess(
   prisma: PrismaClient,
   roomCode: string,
   userId: string,
 ): Promise<RoomAccess | null> {
-  const room = await prisma.room.findUnique({ where: { roomCode } });
+  // 房號不分大小寫，跟 #126 一樣先轉大寫；格式不對當成找不到（後端共用規格 四.3）
+  const code = String(roomCode).toUpperCase();
+  if (!ROOM_CODE_PATTERN.test(code)) return null;
+  const room = await prisma.room.findFirst({ where: { roomCode: code, deletedAt: null } });
   if (!room) return null;
   return {
     roomId: room.id,
@@ -109,14 +117,19 @@ export async function getCharacterSkill(
   userId: string,
   skillId: string,
 ): Promise<CharacterSkill> {
+  const none = { characterId: null, name: null, value: null };
+  // #126 的 RoomMember 只有 characterId 欄位、沒有連到 Character 的關聯，所以分兩次查
   const member = await prisma.roomMember.findUnique({
     where: { roomId_userId: { roomId, userId } },
-    select: { character: { select: { id: true, ownerId: true, ruleData: true } } },
+    select: { characterId: true },
   });
-  const character = member?.character;
-  // 角色一定要是自己的（④ 選角色時也要檢查，這裡再擋一次）
-  if (!character || character.ownerId !== userId)
-    return { characterId: null, name: null, value: null };
+  if (!member?.characterId) return none;
+  // 角色一定要是自己的、而且沒被刪除（④ 選角色時也要檢查，這裡再擋一次）
+  const character = await prisma.character.findFirst({
+    where: { id: member.characterId, ownerId: userId, deletedAt: null },
+    select: { id: true, ruleData: true },
+  });
+  if (!character) return none;
 
   const data = (character.ruleData ?? {}) as {
     skills?: Record<string, { name?: unknown; value?: unknown }>;
@@ -142,7 +155,10 @@ export interface RoomAsset {
   name: string;
 }
 
-/** 讀這個房間的某個素材；不存在或不屬於這個房間回 null。（③ 劇本素材） */
+// TODO(素材表)：目前沒有任何一組建 Asset model，下面照規格 scene-assets 假設
+//   Asset { id, roomId, category: background／portrait／prop, name, deletedAt }，素材表做好後對照調整。
+
+/** 讀這個房間的某個素材；不存在、已刪除或不屬於這個房間回 null。（③ 劇本素材） */
 export async function getRoomAsset(
   prisma: PrismaClient,
   roomId: string,
@@ -150,7 +166,7 @@ export async function getRoomAsset(
 ): Promise<RoomAsset | null> {
   if (!isUuid(assetId)) return null;
   const asset = await prisma.asset.findFirst({
-    where: { id: assetId, roomId },
+    where: { id: assetId, roomId, deletedAt: null },
     select: { id: true, category: true, name: true },
   });
   return asset as RoomAsset | null;
@@ -164,7 +180,7 @@ export async function getExistingRoomAssetIds(
 ): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const rows = await prisma.asset.findMany({
-    where: { id: { in: ids }, roomId },
+    where: { id: { in: ids }, roomId, deletedAt: null },
     select: { id: true },
   });
   return new Set(rows.map((r) => r.id));

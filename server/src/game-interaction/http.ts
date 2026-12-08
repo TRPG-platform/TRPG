@@ -31,12 +31,13 @@ export function roomContext(res: Response): RoomContext {
 
 /**
  * 檢查「你是誰」和「你是不是這個房間的成員」。網址上是房號（例如 A7F3K9），這裡換成房間的 UUID。
- * ⚠️ 假登入：用 header x-dev-user-id（使用者的 UUID）代表目前使用者，只在開發時用。
- *    正式版改成讀 ① 帳號組的登入狀態。
+ * ⚠️ 假登入：用 header x-dev-user-id（使用者的 UUID）代表目前使用者，只在開發時用；
+ *    正式環境（NODE_ENV=production）一律不接受（AGENTS.md 12.6、後端共用規格 一.3）。
+ *    TODO(#121、#128 合併後)：改成 currentUser.ts 的 getCurrentUserId／requireAuth，不在這裡自己讀 header。
  */
 export function requireMember(prisma: PrismaClient) {
   return async (req: Request<{ roomCode: string }>, res: Response, next: NextFunction) => {
-    const userId = req.header('x-dev-user-id');
+    const userId = process.env.NODE_ENV === 'production' ? undefined : req.header('x-dev-user-id');
     if (!userId) throw new ApiError(401, 'unauthorized', '請先登入');
     if (!isUuid(userId)) throw new ApiError(400, 'validation', 'x-dev-user-id 要是使用者的 UUID');
 

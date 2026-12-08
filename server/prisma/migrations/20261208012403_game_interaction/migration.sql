@@ -11,7 +11,7 @@ CREATE TABLE "messages" (
     "body" TEXT NOT NULL,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "edited_at" TIMESTAMPTZ(3),
-    "deleted" BOOLEAN NOT NULL DEFAULT false,
+    "deleted_at" TIMESTAMPTZ(3),
 
     CONSTRAINT "messages_pkey" PRIMARY KEY ("id")
 );
@@ -34,7 +34,7 @@ CREATE TABLE "dice_rolls" (
     "bonus_dice" INTEGER NOT NULL DEFAULT 0,
     "result_level" TEXT,
     "result_label" TEXT,
-    "passed" BOOLEAN,
+    "is_passed" BOOLEAN,
     "detail" JSONB NOT NULL DEFAULT '{}',
     "is_hidden" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -96,7 +96,7 @@ ALTER TABLE "dice_rolls"
   -- 技能檢定一定有技能 id、技能名稱、難度、技能值、有沒有過；其他種類的擲骰一定不會全部都有
   ADD CONSTRAINT "dice_rolls_skill_check" CHECK (
     ("purpose" = 'skill') =
-    ("skill_id" IS NOT NULL AND "skill_name" IS NOT NULL AND "difficulty" IS NOT NULL AND "target" IS NOT NULL AND "passed" IS NOT NULL)
+    ("skill_id" IS NOT NULL AND "skill_name" IS NOT NULL AND "difficulty" IS NOT NULL AND "target" IS NOT NULL AND "is_passed" IS NOT NULL)
   ),
   -- 一般擲骰沒有獎懲骰
   ADD CONSTRAINT "dice_rolls_free_bonus_check"   CHECK ("purpose" <> 'free' OR "bonus_dice" = 0);

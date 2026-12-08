@@ -34,10 +34,9 @@ datasource db {
 //
 // 外鍵：這一版先不加（不在別組的 model 寫反向欄位）
 //   房間、使用者、角色、素材是別組的 model，還沒合併進 dev；等合併後另外發 PR 補上外鍵：
-//   指到 ④ Room   → onDelete: Cascade   房間刪掉，這個房間的訊息、擲骰、場景、筆記一起刪
-//   指到 ① User   → onDelete: Restrict  使用者還有紀錄時，不能直接刪帳號（要第一組用停用或軟刪除）
-//   指到 ③ Asset  → onDelete: SetNull   素材刪掉，場景上的背景或道具變成「沒有」（現在由 API 讀取時過濾）
-//   指到 ② 角色   → onDelete: SetNull   角色刪掉，擲骰紀錄留著（技能名稱和技能值有抄下來）
+//   一律 onDelete: Restrict（AGENTS.md 12.4）：房間、使用者、角色、素材都是軟刪除（填 deletedAt），
+//   資料列不會真的被刪，所以訊息、擲骰紀錄、場景、筆記都留著；已刪除的由 API 讀取時過濾。
+//   指到 ④ Room、① User、② Character、③ Asset → onDelete: Restrict
 //
 // UUID 沒有先後順序，所以「新到舊」一律用 createdAt 排，時間一樣再用 id 決定順序。
 //
@@ -62,8 +61,8 @@ model Message {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   /// 有值 = 顯示（已編輯）
   editedAt    DateTime? @map("edited_at") @db.Timestamptz(3)
-  /// 軟刪除：保留這一列，讓紀錄順序不亂
-  deleted     Boolean   @default(false)
+  /// 軟刪除：有值 = 已刪除（刪除時間）。保留這一列，讓紀錄順序不亂；API 回傳時轉成 deleted: true
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
 
   // 讀某個分頁的歷史訊息：房間 + 頻道 + 由新到舊
   @@index([roomId, channel, createdAt(sort: Desc), id(sort: Desc)], map: "messages_room_channel_idx")
@@ -74,7 +73,7 @@ model Message {
 /// 限制（在 migration.sql 最後手動加的 CHECK）：
 ///   purpose 只能是 free／skill／sanity；resultLevel 只能是 best／positive／negative／worst；
 ///   difficulty 只能是 normal／hard／extreme；bonusDice 介於 -2 到 2；
-///   技能檢定一定有 skillId、skillName、difficulty、target、passed，一般擲骰一定沒有
+///   技能檢定一定有 skillId、skillName、difficulty、target、isPassed，一般擲骰一定沒有
 ///
 /// 檢定的技能名稱、技能值、難度都是「擲的當下抄一份」：角色之後技能成長或被刪掉，舊紀錄也不會變。
 model DiceRoll {
@@ -106,7 +105,7 @@ model DiceRoll {
   /// 例如 困難成功（檢定才有）
   resultLabel String?  @map("result_label")
   /// 這次有沒有過：成功等級有沒有達到難度要求（技能檢定才有）
-  passed      Boolean?
+  isPassed    Boolean? @map("is_passed")
   /// 擲骰細節，畫面顯示用：一般擲骰是算式每一段的點數，技能檢定只存十位數和個位數 { percentile: { tens, units } }
   /// （候選點數就是 diceValues、最後採用的點數就是 total，不重複存）。
   /// 擲完不會改、每次整筆讀出來，不會用裡面的某一顆骰子查詢，所以放一個 JSON 欄位，不另開 table

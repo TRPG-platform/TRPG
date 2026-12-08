@@ -1,12 +1,12 @@
 // ============================================================
 // 訊息 API：主要頻道、場外、私訊
 //
-//   GET    /api/rooms/:roomCode/messages?channel=main|ooc&before=<id>&limit=50
-//   GET    /api/rooms/:roomCode/messages?channel=whisper&participants=<a>,<b>&before=<id>&limit=50
-//   POST   /api/rooms/:roomCode/messages              { channel, body, recipientId? }
-//   PATCH  /api/rooms/:roomCode/messages/:messageId   { body }
-//   DELETE /api/rooms/:roomCode/messages/:messageId
-//   GET    /api/rooms/:roomCode/whisper-threads       私訊分頁的對話列表（依對象分開）
+//   GET    /api/v1/rooms/:roomCode/messages?channel=main|ooc&before=<id>&limit=50
+//   GET    /api/v1/rooms/:roomCode/messages?channel=whisper&participants=<a>,<b>&before=<id>&limit=50
+//   POST   /api/v1/rooms/:roomCode/messages              { channel, body, recipientId? }
+//   PATCH  /api/v1/rooms/:roomCode/messages/:messageId   { body }
+//   DELETE /api/v1/rooms/:roomCode/messages/:messageId
+//   GET    /api/v1/rooms/:roomCode/whisper-threads       私訊分頁的對話列表（依對象分開）
 //
 // id 都是 UUID，沒有先後順序，所以「新到舊」用 createdAt 排，時間一樣再用 id 決定順序。
 // ============================================================
@@ -49,7 +49,7 @@ function toMessage(r: MessageRow): Message {
     body: r.body,
     createdAt: r.createdAt.toISOString(),
     editedAt: r.editedAt ? r.editedAt.toISOString() : null,
-    deleted: r.deleted,
+    deleted: r.deletedAt !== null,
   };
 }
 
@@ -99,7 +99,8 @@ export function messagesRouter(prisma: PrismaClient) {
         throw new ApiError(400, 'validation', '私訊要用 participants=<a>,<b> 指定對話的兩個人');
       }
       // 只有對話的兩個人能讀（GM 也不能看別人的私訊）
-      if (!ids.includes(ctx.userId)) throw new ApiError(403, 'forbidden', '你不能看這段私訊');
+      // 回 404 不回 403：不讓人知道有這段私訊（後端共用規格 四.4）
+      if (!ids.includes(ctx.userId)) throw new ApiError(404, 'not-found', '找不到這段私訊');
       pair = [ids[0], ids[1]];
     }
 
@@ -163,7 +164,7 @@ export function messagesRouter(prisma: PrismaClient) {
         createdAt: { gt: new Date(Date.now() - 1000) },
       },
     });
-    if (recent >= MESSAGES_PER_SECOND) throw new ApiError(429, 'too-many-requests', '發言太快了');
+    if (recent >= MESSAGES_PER_SECOND) throw new ApiError(429, 'rate-limited', '發言太快了');
 
     const row = await prisma.message.create({
       data: { roomId: ctx.roomId, senderId: ctx.userId, channel, recipientId, body },
@@ -200,7 +201,7 @@ export function messagesRouter(prisma: PrismaClient) {
 
     const row = await prisma.message.update({
       where: { id: message.id },
-      data: { deleted: true, body: '' },
+      data: { deletedAt: new Date(), body: '' },
     });
     // 之後接即時同步：message.deleted
     res.json(toMessage(row));

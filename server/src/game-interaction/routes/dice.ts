@@ -1,9 +1,9 @@
 // ============================================================
 // 擲骰 API（規格 dice-and-checks / dice-roller、percentile-checks）
 //
-//   POST /api/rooms/:roomCode/dice-rolls                 { expression, hidden }                         一般擲骰
-//   GET  /api/rooms/:roomCode/dice-rolls?before=<id>&limit=50                                            擲骰紀錄，新的在上面
-//   POST /api/rooms/:roomCode/skill-checks               { skillId, difficulty?, bonusDice?, hidden? }   技能檢定（技能或屬性）
+//   POST /api/v1/rooms/:roomCode/dice-rolls                 { expression, isHidden }                       一般擲骰
+//   GET  /api/v1/rooms/:roomCode/dice-rolls?before=<id>&limit=50                                            擲骰紀錄，新的在上面
+//   POST /api/v1/rooms/:roomCode/skill-checks               { skillId, difficulty?, bonusDice?, isHidden? } 技能檢定（技能或屬性）
 //
 // id 是 UUID，沒有先後順序，所以「新的在上面」用 createdAt 排，時間一樣再用 id 決定順序。
 //
@@ -55,7 +55,7 @@ function viewRoll(ctx: RoomContext, r: DiceRollRow): DiceRoll {
       bonusDice: null,
       resultLevel: null,
       resultLabel: null,
-      passed: null,
+      isPassed: null,
       detail: null,
       createdAt: r.createdAt.toISOString(),
     };
@@ -78,7 +78,7 @@ function viewRoll(ctx: RoomContext, r: DiceRollRow): DiceRoll {
     bonusDice: r.bonusDice,
     resultLevel: r.resultLevel as DiceRoll['resultLevel'],
     resultLabel: r.resultLabel,
-    passed: r.passed,
+    isPassed: r.isPassed,
     detail: r.detail,
     createdAt: r.createdAt.toISOString(),
   };
@@ -93,7 +93,7 @@ export function diceRouter(prisma: PrismaClient, random: RandomSource) {
     if (typeof req.body?.expression !== 'string')
       throw new ApiError(400, 'validation', '算式格式錯誤');
     const expression = req.body.expression.replace(/\s+/g, '');
-    const isHidden = req.body.hidden === true;
+    const isHidden = req.body.isHidden === true;
 
     let outcome;
     try {
@@ -168,7 +168,7 @@ export function skillChecksRouter(prisma: PrismaClient, random: RandomSource) {
 
   router.post('/', async (req, res) => {
     const ctx = roomContext(res);
-    const { skillId, difficulty = 'normal', bonusDice = 0, hidden = false } = req.body ?? {};
+    const { skillId, difficulty = 'normal', bonusDice = 0, isHidden = false } = req.body ?? {};
 
     if (typeof skillId !== 'string' || !SKILL_ID_PATTERN.test(skillId)) {
       throw new ApiError(400, 'validation', '請選擇要檢定的技能', {
@@ -178,8 +178,8 @@ export function skillChecksRouter(prisma: PrismaClient, random: RandomSource) {
     if (!DIFFICULTIES.includes(difficulty)) {
       throw new ApiError(400, 'validation', '判定難度只能是 normal、hard 或 extreme');
     }
-    if (typeof hidden !== 'boolean')
-      throw new ApiError(400, 'validation', 'hidden 要是 true 或 false');
+    if (typeof isHidden !== 'boolean')
+      throw new ApiError(400, 'validation', 'isHidden 要是 true 或 false');
 
     // 技能值讀伺服器上的角色卡（② 角色、④ 房間成員）；body 裡就算有 target 也不理它
     const skill = await getCharacterSkill(prisma, ctx.roomId, ctx.userId, skillId);
@@ -214,10 +214,10 @@ export function skillChecksRouter(prisma: PrismaClient, random: RandomSource) {
         bonusDice,
         resultLevel: result.level,
         resultLabel: result.label,
-        passed: passesDifficulty(result.label, difficulty as Difficulty),
+        isPassed: passesDifficulty(result.label, difficulty as Difficulty),
         // 只存十位數和個位數：候選點數就是 diceValues、採用的點數就是 total，不重複存
         detail: { percentile: { tens: roll.tens, units: roll.units } },
-        isHidden: hidden,
+        isHidden,
       },
     });
     // 之後接即時同步：dice.rolled（暗骰對其他人只送「進行了一次暗骰」）

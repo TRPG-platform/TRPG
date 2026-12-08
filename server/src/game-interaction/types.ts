@@ -59,7 +59,7 @@ export interface DiceRoll {
   /** 顯示文字，例如 困難成功 */
   resultLabel: string | null;
   /** 有沒有達到難度要求 */
-  passed: boolean | null;
+  isPassed: boolean | null;
   /**
    * 擲骰細節，畫面顯示用：
    *   一般擲骰 { terms: [...] }：算式每一段的骰子種類和點數

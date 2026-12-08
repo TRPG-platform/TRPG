@@ -1,10 +1,10 @@
 // ============================================================
 // 場景 API（規格 game-room-gm-tools / scene-assets）
 //
-//   GET    /api/rooms/:roomCode/scene
-//   PUT    /api/rooms/:roomCode/scene                        { backgroundAssetId, caption? }   GM（caption 最多 50 字）
-//   POST   /api/rooms/:roomCode/scene/shown-assets           { assetId }                       GM
-//   DELETE /api/rooms/:roomCode/scene/shown-assets/:assetId                                    GM
+//   GET    /api/v1/rooms/:roomCode/scene
+//   PUT    /api/v1/rooms/:roomCode/scene                        { backgroundAssetId, caption? }   GM（caption 最多 50 字）
+//   POST   /api/v1/rooms/:roomCode/scene/shown-assets           { assetId }                       GM
+//   DELETE /api/v1/rooms/:roomCode/scene/shown-assets/:assetId                                    GM
 // ============================================================
 import { Router } from 'express';
 import type { PrismaClient } from '../../generated/prisma/client.js';
