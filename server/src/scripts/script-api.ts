@@ -95,6 +95,9 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   });
   router.get('/', async (req, res) => {
     const query = req.query;
+    if (Object.keys(query).some(key => /^(page|pageSize)\[/.test(key))) {
+      throw new ApiError(400, 'validation', 'Invalid pagination parameter');
+    }
     const scalar = (key: string) => {
       const value = query[key];
       if (value !== undefined && typeof value !== 'string') throw new ApiError(400, 'validation', `Invalid ${key}`);
@@ -104,6 +107,12 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
     if (!/^[1-9]\d*$/.test(pageText) || !Number.isSafeInteger(Number(pageText))) throw new ApiError(400, 'validation', 'Invalid page');
     const page = Number(pageText);
     if (page > 1000000) throw new ApiError(400, 'validation', 'Page too large');
+    const pageSizeText = scalar('pageSize') ?? '4';
+    if (!/^[1-9]\d*$/.test(pageSizeText) || !Number.isSafeInteger(Number(pageSizeText))) {
+      throw new ApiError(400, 'validation', 'Invalid pageSize');
+    }
+    const pageSize = Number(pageSizeText);
+    if (pageSize > 100) throw new ApiError(400, 'validation', 'pageSize must not exceed 100');
     const sort = scalar('sort') ?? 'updatedAt';
     if (sort !== 'updatedAt' && sort !== 'createdAt') throw new ApiError(400, 'validation', 'Invalid sort');
     const status = scalar('status');
@@ -119,10 +128,10 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
       ...(q ? { OR: [{ title: { contains: q, mode: 'insensitive' } }, { ruleSystem: { contains: q, mode: 'insensitive' } }, { tags: { has: q } }] } : {}),
     };
     const [items, total] = await prisma.$transaction([
-      prisma.script.findMany({ where, orderBy: [{ [sort]: 'desc' }, { id: 'asc' }], skip: (page - 1) * 4, take: 4 }),
+      prisma.script.findMany({ where, orderBy: [{ [sort]: 'desc' }, { id: 'asc' }], skip: (page - 1) * pageSize, take: pageSize }),
       prisma.script.count({ where }),
     ]);
-    res.json({ items: items.map(scriptSummary), page, pageSize: 4, total } satisfies ScriptApiList);
+    res.json({ items: items.map(scriptSummary), page, pageSize, total } satisfies ScriptApiList);
   });
   router.get('/:id', async (req, res) => {
     const item = await prisma.script.findUnique({ where: { id: String(req.params.id) } });
