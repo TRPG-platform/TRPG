@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { Script } from '@takoyaki/shared';
 import TopNav from '../components/TopNav';
-import { scriptSamples } from './scriptSamples';
+import { getScriptCards, sortScriptCards, type ScriptLibrarySort } from '../data/scriptLibrary';
 
 const labels: Record<Script['status'], string> = {
   'in-progress': '進行中',
@@ -10,8 +10,6 @@ const labels: Record<Script['status'], string> = {
   completed: '已完成',
 };
 const statuses = Object.keys(labels) as Script['status'][];
-const rules = [...new Set(scriptSamples.map((script) => script.rule))];
-const tags = [...new Set(scriptSamples.flatMap((script) => script.tags))];
 const pageSize = 4;
 const favoritesKey = 'takoyaki.script-library.favorites';
 
@@ -27,13 +25,23 @@ function loadFavorites(): string[] {
 }
 
 export function ScriptLibraryPage() {
+  const [library] = useState(() => {
+    try {
+      return { cards: getScriptCards(), error: '' };
+    } catch {
+      return { cards: [], error: '無法讀取本機劇本庫，請保留瀏覽器資料並聯絡開發人員。' };
+    }
+  });
+  const scripts = library.cards;
+  const rules = [...new Set(scripts.map((script) => script.rule))];
+  const tags = [...new Set(scripts.flatMap((script) => script.tags))];
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<Script['status'] | 'favorites' | ''>('');
   const [rule, setRule] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [list, setList] = useState(false);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState(scriptSamples[0].cover);
+  const [sort, setSort] = useState<ScriptLibrarySort>('updated');
   const [favorites, setFavorites] = useState<string[]>(loadFavorites);
   const [sortFavorites] = useState(() => favorites);
   const tagFilter = useRef<HTMLDetailsElement>(null);
@@ -69,18 +77,15 @@ export function ScriptLibraryPage() {
   }, [favorites]);
   const navigate = useNavigate();
 
-  const filtered = scriptSamples.filter((script) => {
+  const filtered = sortScriptCards(scripts.filter((script) => {
     const searchable = [script.title, script.rule, ...script.tags].join(' ').toLowerCase();
     return (
       searchable.includes(query.trim().toLowerCase()) &&
-      (!status || (status === 'favorites' ? favorites.includes(script.cover) : script.status === status)) &&
+      (!status || (status === 'favorites' ? favorites.includes(script.id) : script.status === status)) &&
       (!rule || script.rule === rule) &&
       selectedTags.every((tag) => script.tags.includes(tag))
     );
-  });
-  filtered.sort(
-    (a, b) => Number(sortFavorites.includes(b.cover)) - Number(sortFavorites.includes(a.cover)),
-  );
+  }), sort, sortFavorites);
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, lastPage);
 
@@ -132,7 +137,7 @@ export function ScriptLibraryPage() {
               setPage(1);
             }}
           >
-            全部 ({scriptSamples.length})
+            全部 ({scripts.length})
           </button>
           {statuses.map((value) => (
             <button
@@ -144,7 +149,7 @@ export function ScriptLibraryPage() {
                 setPage(1);
               }}
             >
-              {labels[value]} ({scriptSamples.filter((script) => script.status === value).length})
+              {labels[value]} ({scripts.filter((script) => script.status === value).length})
             </button>
           ))}
           <button
@@ -155,7 +160,7 @@ export function ScriptLibraryPage() {
               setPage(1);
             }}
           >
-            我的最愛 ({scriptSamples.filter((script) => favorites.includes(script.cover)).length})
+            我的最愛 ({scripts.filter((script) => favorites.includes(script.id)).length})
           </button>
           <span className="script-rule-filter">
           <select
@@ -205,48 +210,72 @@ export function ScriptLibraryPage() {
               </button>
             </div>
           </details>
+          <div className="script-create script-create--inline">
+            <button type="button" onClick={() => navigate('/scripts/new')}>
+              ＋ 建立新劇本
+            </button>
+          </div>
         </div>
 
-        <div className="script-create">
-          <button type="button" onClick={() => navigate('/scripts/new')}>
-            ＋ 建立新劇本
-          </button>
+        <div className="script-sort-row">
+          <label className="script-sort">
+            排序
+            <select
+              value={sort}
+              onChange={(event) => {
+                setSort(event.target.value as ScriptLibrarySort);
+                setPage(1);
+              }}
+            >
+              <option value="updated">編輯時間</option>
+              <option value="created">劇本建立時間</option>
+            </select>
+          </label>
         </div>
 
+        {library.error && <p role="alert">{library.error}</p>}
         {favoritesError && <p role="status">{favoritesError}</p>}
         {filtered.length === 0 && <p role="status">找不到符合條件的劇本。</p>}
         <div className={list ? 'script-grid script-list' : 'script-grid'}>
           {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((script) => (
             <article
               className="script-card"
-              data-selected={selected === script.cover}
-              key={script.cover}
+              key={script.id}
+              onClick={(event) => {
+                if (event.target instanceof Element &&
+                  event.target.closest('a, button, input, select, textarea')) return;
+                void navigate(`/scripts/${encodeURIComponent(script.id)}/edit`);
+              }}
             >
               <div className="script-cover">
-                <img src={`/script-covers/${script.cover}.webp`} alt="" />
+                {script.coverUrl ? (
+                  <img src={script.coverUrl} alt="" />
+                ) : (
+                  <div className="script-cover__placeholder" aria-label="尚未上傳封面">▤</div>
+                )}
                 <span className={`script-badge ${script.status}`}>{labels[script.status]}</span>
               </div>
               <div className="script-card-body">
                 <div className="script-card-heading">
                   <h2>
-                    <button type="button" onClick={() => setSelected(script.cover)}>
+                    <Link to={`/scripts/${encodeURIComponent(script.id)}/edit`}>
                       {script.title}
-                    </button>
+                    </Link>
                   </h2>
                   <button
                     type="button"
                     aria-label={`收藏「${script.title}」`}
-                    aria-pressed={favorites.includes(script.cover)}
+                    aria-pressed={favorites.includes(script.id)}
                     onClick={(event) => {
                       event.stopPropagation();
                       setFavorites((current) =>
-                        current.includes(script.cover)
-                          ? current.filter((value) => value !== script.cover)
-                          : [...current, script.cover],
+                        current.includes(script.id)
+                          ? current.filter((value) => value !== script.id)
+                          : [...current, script.id],
                       );
                     }}
                   >
-                    {favorites.includes(script.cover) ? '★' : '☆'}
+                    {favorites.includes(script.id) ? '★' : '☆'}
                   </button>
                 </div>
                 <p>
