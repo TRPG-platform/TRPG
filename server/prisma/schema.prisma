@@ -29,8 +29,8 @@ datasource db {
 //   所有查詢都要排除 deleted_at 不是 NULL 的角色。房間成員的 character_id 因此不會指到不存在的資料列。
 model Character {
   id          String    @id @default(uuid()) @db.Uuid
-  // TODO(帳號組建好 User 後)：改成關聯 users。刪帳號是軟刪除，角色跟著填 deleted_at，不用 Cascade
-  //   owner User @relation(fields: [ownerId], references: [id])
+  // TODO(帳號組建好 User 後)：改成關聯 users。刪帳號是軟刪除，角色跟著填 deleted_at；外鍵用 Restrict，不用 Cascade
+  //   owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   ownerId     String    @map("owner_id") @db.Uuid
   name        String    @default("未命名調查員")
   // 職業：列表和搜尋要用，所以從 rule_data 拉出來
