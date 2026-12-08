@@ -6,8 +6,8 @@ import { UPLOADS_DIR, UPLOADS_URL } from '../uploads.js';
 // 角色肖像的存檔與刪檔（character-card design「肖像存在伺服器本機」）。
 // 之後改成雲端儲存時，只要換掉這個檔案的 savePortrait／deletePortrait。
 
-/** 肖像大小上限：2 MB。 */
-export const MAX_PORTRAIT_BYTES = 2 * 1024 * 1024;
+/** 肖像大小上限：3 MB。 */
+export const MAX_PORTRAIT_BYTES = 3 * 1024 * 1024;
 
 export type PortraitExtension = 'jpg' | 'png' | 'webp';
 

@@ -36,7 +36,7 @@ import {
 //   PUT    /api/v1/characters/:id/portrait 上傳肖像（multipart，欄位 portrait），回傳整張卡（含新的 updatedAt）
 //
 // 錯誤一律丟 ApiError，由全站的 errorHandler 回 { error: { code, message, fields? } }（後端共用規格 四）：
-//   400 validation：輸入不合規則、肖像格式不對或超過 2 MB；fields 寫是哪個欄位
+//   400 validation：輸入不合規則、肖像格式不對或超過 3 MB；fields 寫是哪個欄位
 //   401 unauthorized：沒登入
 //   404 not-found：找不到、已刪除或不是自己的（不讓人知道有這個角色）
 //   409 conflict：在別處被改過
@@ -46,7 +46,7 @@ import {
 
 const SUMMARY_EXCERPT_LENGTH = 200;
 
-// 檔案先放記憶體（最多 2 MB），檢查過格式才寫進硬碟
+// 檔案先放記憶體（最多 3 MB），檢查過格式才寫進硬碟
 const readPortraitUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_PORTRAIT_BYTES, files: 1 },
@@ -241,7 +241,7 @@ export const characterErrorHandler: ErrorRequestHandler = (error, _req, _res, ne
   }
   if (error instanceof multer.MulterError) {
     if (error.code === 'LIMIT_FILE_SIZE') {
-      return next(fieldError('portrait', '肖像檔案不能超過 2 MB'));
+      return next(fieldError('portrait', '肖像檔案不能超過 3 MB'));
     }
     return next(fieldError('portrait', '請用 portrait 欄位上傳一張圖片'));
   }
