@@ -6,9 +6,9 @@ import { randomUUID } from 'node:crypto';
 // 僅對已啟用本機測試身分的開發伺服器執行；建立標記為測試的房間，結束後解散。
 const origin = process.env.ROOM_TEST_ORIGIN || 'http://127.0.0.1:3001';
 const suffix = randomUUID();
-const gm = `test-gm-${suffix}`, pl = `test-pl-${suffix}`, other = `test-other-${suffix}`;
+const gm = randomUUID(), pl = randomUUID(), other = randomUUID();
 async function call(method, path, actor, body) {
-  const response = await fetch(`${origin}/api/rooms${path}`, {
+  const response = await fetch(`${origin}/api/v1/rooms${path}`, {
     method,
     headers: { ...(actor ? { 'x-dev-user-id': actor } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -47,19 +47,19 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
     expectStatus(await call('PATCH', `${room}/announcement`, gm, { body: null }), 200);
     s = await state(); assert.equal(s.body.room.announcement, null);
     const list = await call('GET', '/recruiting', null); expectStatus(list, 200);
-    assert.ok(list.body.some((item) => item.room_code === code));
+    assert.ok(list.body.some((item) => item.roomCode === code));
     expectStatus(await call('POST', `${room}/join`, pl), 200);
     const rejoin = await call('POST', `${room}/join`, pl); expectStatus(rejoin, 200); assert.equal(rejoin.body.alreadyMember, true);
     expectStatus(await call('POST', `${room}/join`, other), 409);
     expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 409);
-    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: `test-character-${suffix}` }), 200);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: randomUUID() }), 200);
     expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 200);
     expectStatus(await call('PATCH', `${room}/script`, gm, { scriptId: 'test-blocked' }), 409);
-    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: `test-character-2-${suffix}` }), 200);
-    s = await state(); assert.equal(s.body.members.find((m) => m.user_id === pl).is_ready, false);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: randomUUID() }), 200);
+    s = await state(); assert.equal(s.body.members.find((m) => m.userId === pl).isReady, false);
     expectStatus(await call('POST', `${room}/leave`, pl), 200);
     expectStatus(await call('POST', `${room}/join`, pl), 200);
-    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: `test-character-${suffix}` }), 200);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: randomUUID() }), 200);
     expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 200);
     expectStatus(await call('POST', `${room}/start`, pl), 403);
     expectStatus(await call('POST', `${room}/start`, gm), 200);

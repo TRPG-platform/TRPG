@@ -24,23 +24,25 @@ datasource db {
 
 // ===== 房間大廳 =====
 
-// 對應本機既有資料表；帳號、劇本、角色的 ID 格式與關聯待組員整合。
+// 帳號、劇本、角色的跨組關聯待各組 model 合併後再補。
 model Room {
-  id                    String       @id @db.Uuid
+  id                    String       @id @default(uuid()) @db.Uuid
   roomCode              String       @unique @map("room_code") @db.VarChar(6)
-  gmId                  String       @map("gm_id")
+  gmId                  String       @map("gm_id") @db.Uuid
   scriptId              String       @map("script_id")
   ruleSystem            String       @map("rule_system")
   maxPlayers            Int          @map("max_players")
-  scheduledAt           DateTime?    @map("scheduled_at") @db.Timestamptz(6)
+  scheduledAt           DateTime?    @map("scheduled_at") @db.Timestamptz(3)
   isPublic              Boolean      @default(false) @map("is_public")
   status                String       @default("waiting")
+  /// 跑團設定的布林開關，整筆讀寫。
   settings              Json
   announcement          String?
-  announcementUpdatedAt DateTime?    @map("announcement_updated_at") @db.Timestamptz(6)
+  announcementUpdatedAt DateTime?    @map("announcement_updated_at") @db.Timestamptz(3)
   guide                 String?
   version               Int          @default(1)
-  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt             DateTime?    @map("deleted_at") @db.Timestamptz(3)
   members               RoomMember[]
 
   @@map("rooms")
@@ -48,11 +50,11 @@ model Room {
 
 model RoomMember {
   roomId      String   @map("room_id") @db.Uuid
-  userId      String   @map("user_id")
-  characterId String?  @map("character_id")
+  userId      String   @map("user_id") @db.Uuid
+  characterId String?  @map("character_id") @db.Uuid
   isReady     Boolean  @default(false) @map("is_ready")
-  joinedAt    DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
-  room        Room     @relation(fields: [roomId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  joinedAt    DateTime @default(now()) @map("joined_at") @db.Timestamptz(3)
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@id([roomId, userId])
   @@map("room_members")

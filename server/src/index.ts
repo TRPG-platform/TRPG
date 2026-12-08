@@ -7,7 +7,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 
 app.use(express.json({ limit: '64kb' }));
-app.use('/api/rooms', roomRouter(db));
+app.use('/api/v1/rooms', roomRouter(db));
 
 app.get('/api/health', (_req, res) => {
   const body: HealthResponse = { ok: true };

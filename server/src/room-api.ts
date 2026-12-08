@@ -1,14 +1,18 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { Router, type Request, type Response, type NextFunction } from 'express';
-import type { PrismaClient, Prisma } from './generated/prisma/client.js';
+import { Prisma, type PrismaClient } from './generated/prisma/client.js';
 
 type Tx = Prisma.TransactionClient;
 async function query<T = Record<string, unknown>>(db: Tx | PrismaClient, sql: string, values: unknown[] = []): Promise<{ rows: T[]; rowCount: number }> {
+  const fragments = sql.split(/\$\d+/);
+  if (fragments.length !== values.length + 1) throw new Error('SQL parameter count does not match');
+  const parts = Object.assign(fragments, { raw: [...fragments] }) as TemplateStringsArray;
+  const statement = Prisma.sql(parts, ...values);
   if (/^\s*(SELECT|INSERT.*RETURNING)/i.test(sql)) {
-    const rows = await db.$queryRawUnsafe<T[]>(sql, ...values);
+    const rows = await db.$queryRaw<T[]>(statement);
     return { rows, rowCount: rows.length };
   }
-  const rowCount = await db.$executeRawUnsafe(sql, ...values);
+  const rowCount = await db.$executeRaw(statement);
   return { rows: [], rowCount };
 }
 
@@ -19,12 +23,13 @@ class ApiError extends Error {
 type Room = { id: string; room_code: string; gm_id: string; script_id: string; status: string; max_players: number; settings: Record<string, boolean> };
 const defaults = { disallowExistingCharacters: false, disallowPlayerUploads: true, allowGmToPlayerWhispers: true, allowPlayerToPlayerWhispers: true, enableEffects: true };
 const codePattern = /^[A-Z0-9]{6}$/;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 128;
 const validText = (v: unknown, max: number): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const getActor = (req: Request) => {
   if (process.env.ROOM_DEV_AUTH !== 'true' || process.env.NODE_ENV === 'production') throw new ApiError(503, '登入驗證尚未接上，請在本機明確啟用測試身分模式');
   const id = req.header('x-dev-user-id');
-  if (!validId(id)) throw new ApiError(401, '請提供本機測試身分');
+  if (!id || !uuidPattern.test(id)) throw new ApiError(401, '請提供 UUID 格式的本機測試身分');
   return id;
 };
 const checkSettings = (value: unknown): Record<string, boolean> => {
@@ -41,7 +46,7 @@ export function roomRouter(db: PrismaClient): Router {
   async function locked<T>(code: string, fn: (client: Tx, room: Room) => Promise<T>): Promise<T> {
     if (!codePattern.test(code)) throw new ApiError(400, '房號必須是六位英文字母或數字');
     return db.$transaction(async (client) => {
-      const result = await query<Room>(client, 'SELECT * FROM rooms WHERE room_code = $1 FOR UPDATE', [code]);
+      const result = await query<Room>(client, 'SELECT * FROM rooms WHERE room_code = $1 AND deleted_at IS NULL FOR UPDATE', [code]);
       if (!result.rows[0]) throw new ApiError(404, '找不到這個房號');
       return fn(client, result.rows[0]);
     });
@@ -54,7 +59,7 @@ export function roomRouter(db: PrismaClient): Router {
   const normalized = (req: Request) => String(req.params.roomCode).toUpperCase();
 
   router.get('/recruiting', wrap(async (_req, res) => {
-    const result = await query<{ count: number; total: number; ready: number }>(db, "SELECT room_code, script_id, rule_system, max_players, scheduled_at FROM rooms WHERE is_public=true AND status='waiting' AND (scheduled_at IS NULL OR scheduled_at > now()) ORDER BY scheduled_at NULLS LAST, created_at DESC");
+    const result = await query(db, `SELECT room_code AS "roomCode", script_id AS "scriptId", rule_system AS "ruleSystem", max_players AS "maxPlayers", scheduled_at AS "scheduledAt" FROM rooms WHERE deleted_at IS NULL AND is_public=true AND status='waiting' AND (scheduled_at IS NULL OR scheduled_at > now()) ORDER BY scheduled_at NULLS LAST, created_at DESC`);
     res.json(result.rows);
   }));
   router.post('/', wrap(async (req, res) => {
@@ -76,8 +81,8 @@ export function roomRouter(db: PrismaClient): Router {
   router.get('/:roomCode/state', wrap(async (req, res) => {
     const actor = getActor(req); const result = await locked(normalized(req), async (client, room) => {
       await member(client, room, actor);
-      const r = await query(client, 'SELECT * FROM rooms WHERE id=$1::uuid', [room.id]);
-      const members = await query(client, 'SELECT user_id, character_id, is_ready, joined_at FROM room_members WHERE room_id=$1::uuid ORDER BY joined_at', [room.id]);
+      const r = await query(client, `SELECT id, room_code AS "roomCode", gm_id AS "gmId", script_id AS "scriptId", rule_system AS "ruleSystem", max_players AS "maxPlayers", scheduled_at AS "scheduledAt", is_public AS "isPublic", status, settings, announcement, announcement_updated_at AS "announcementUpdatedAt", guide, version, created_at AS "createdAt" FROM rooms WHERE id=$1::uuid`, [room.id]);
+      const members = await query(client, `SELECT user_id AS "userId", character_id AS "characterId", is_ready AS "isReady", joined_at AS "joinedAt" FROM room_members WHERE room_id=$1::uuid ORDER BY joined_at`, [room.id]);
       return { room: r.rows[0], members: members.rows, version: r.rows[0].version };
     }); res.json(result);
   }));
@@ -102,7 +107,7 @@ export function roomRouter(db: PrismaClient): Router {
     const actor = getActor(req); const changes = checkSettings(req.body?.settings); await locked(normalized(req), async (c, room) => { gm(room, actor); if (room.status === 'ended') throw new ApiError(409, '房間已結束'); if (room.status !== 'waiting' && 'disallowExistingCharacters' in changes) throw new ApiError(409, '開始後不能變更角色限制'); await c.room.update({ where: { id: room.id }, data: { settings: { ...room.settings, ...changes }, version: { increment: 1 } } }); }); res.json({ ok: true });
   }));
   router.patch('/:roomCode/character', wrap(async (req, res) => {
-    const actor = getActor(req); const { characterId } = req.body ?? {}; if (!validId(characterId)) throw new ApiError(400, '角色 ID 不正確');
+    const actor = getActor(req); const { characterId } = req.body ?? {}; if (typeof characterId !== 'string' || !uuidPattern.test(characterId)) throw new ApiError(400, '角色 ID 不正確');
     await locked(normalized(req), async (c, room) => { waiting(room); if (room.gm_id === actor) throw new ApiError(403, 'GM 不需選擇玩家角色'); await member(c, room, actor); await c.roomMember.update({ where: { roomId_userId: { roomId: room.id, userId: actor } }, data: { characterId, isReady: false } }); await bump(c, room); }); res.json({ ok: true });
   }));
   router.patch('/:roomCode/ready', wrap(async (req, res) => {
@@ -124,6 +129,15 @@ export function roomRouter(db: PrismaClient): Router {
   router.post('/:roomCode/start', wrap(async (req, res) => {
     const actor = getActor(req); await locked(normalized(req), async (c, room) => { gm(room, actor); waiting(room); const r = await query<{ count: number; total: number; ready: number }>(c, 'SELECT count(*)::int AS total, count(*) FILTER (WHERE is_ready=true)::int AS ready FROM room_members WHERE room_id=$1::uuid AND user_id<>$2', [room.id, actor]); if (!r.rows[0].total || r.rows[0].ready !== r.rows[0].total) throw new ApiError(409, '請等待所有玩家準備'); await c.room.update({ where: { id: room.id }, data: { status: 'playing', version: { increment: 1 } } }); }); res.json({ ok: true });
   }));
-  router.use((error: unknown, _req: Request, res: Response, next: NextFunction) => { void next; if (error instanceof ApiError) { res.status(error.status).json({ message: error.message }); return; } console.error('房間 API 發生錯誤', error); res.status(500).json({ message: '伺服器或資料庫發生錯誤' }); });
+  router.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
+    void next;
+    if (error instanceof ApiError) {
+      const codes: Record<number, string> = { 400: 'validation', 401: 'unauthorized', 403: 'forbidden', 404: 'not-found', 409: 'conflict', 503: 'internal' };
+      res.status(error.status).json({ error: { code: codes[error.status] ?? 'internal', message: error.message } });
+      return;
+    }
+    console.error('房間 API 發生錯誤', error);
+    res.status(500).json({ error: { code: 'internal', message: '伺服器或資料庫發生錯誤' } });
+  });
   return router;
 }
