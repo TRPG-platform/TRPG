@@ -20,6 +20,12 @@ datasource db {
 // 命名：資料庫用底線 deleted_at（@map／@@map），程式和 API 用駝峰 deletedAt。
 // Prisma 寫不出來的 CHECK 約束，手寫在 migrations/20261207000000_auth_tables/migration.sql 最後面。
 // 次數限制的 3 張表（login_attempts、verification_code_sends、password_reset_requests）是提案，全組還沒定。
+// 主鍵：users 用 UUID。下面 6 張刻意不用 UUID（原因見 PR #128「主鍵為什麼不全用 UUID」）：
+//   - 自動編號：login_attempts、verification_code_sends、password_reset_requests
+//     只是紀錄，像排隊號碼牌，照順序發就好；不會出現在網址上。
+//   - 直接用值：sessions、password_resets（token 雜湊）、email_verification_codes（Email）
+//     本身就不會重複，像車牌，不用再另外發號碼。
+//   改成 UUID 功能不會變，只是要重做 migration，請不要改。
 
 // 使用者
 model User {
