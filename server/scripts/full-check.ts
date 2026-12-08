@@ -173,7 +173,7 @@ try {
   );
   await mustFail(
     '登入狀態要對到真的使用者',
-    `INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ('x${tag}', gen_random_uuid(), now())`,
+    `INSERT INTO sessions (token_hash, id, user_id, expires_at) VALUES ('x${tag}', gen_random_uuid(), gen_random_uuid(), now())`,
     'sessions_user_id_fkey',
   );
 
