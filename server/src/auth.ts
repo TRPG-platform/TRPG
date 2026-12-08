@@ -40,10 +40,16 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 const fromNow = (ms: number) => new Date(Date.now() + ms);
 
 // 從 Cookie 標頭拿 sid（不另外裝 cookie-parser）
+// 編碼壞掉的 cookie（例如 sid=%E0）解不開，當作沒帶，免得變成 500
 function readSid(req: Request): string | undefined {
   for (const part of (req.headers.cookie ?? '').split(';')) {
     const [name, ...rest] = part.trim().split('=');
-    if (name === COOKIE) return decodeURIComponent(rest.join('='));
+    if (name !== COOKIE) continue;
+    try {
+      return decodeURIComponent(rest.join('='));
+    } catch {
+      return undefined;
+    }
   }
   return undefined;
 }
@@ -428,10 +434,23 @@ authRouter.put('/password', async (req, res) => {
   const linkInvalid = () => new ApiError(400, 'reset-link-invalid', '連結已失效，請重新申請');
   if (typeof resetToken !== 'string' || resetToken === '') throw linkInvalid();
 
-  // 2. 先算好密碼雜湊（比較慢），不要卡在交易裡
+  // 2. 先查連結有沒有效（便宜），沒效就直接擋，不用跑 bcrypt。
+  //    不然亂打 token 也會讓伺服器做慢的雜湊，可以拿來拖垮 CPU（STRIDE：阻斷服務）。
+  //    這裡只是先擋一次；真正「只能用一次」還是靠下面交易裡的搶占 UPDATE
+  const valid = await db.passwordReset.count({
+    where: {
+      tokenHash: hashToken(resetToken),
+      usedAt: null,
+      expiresAt: { gt: new Date() },
+      user: { deletedAt: null },
+    },
+  });
+  if (!valid) throw linkInvalid();
+
+  // 3. 連結有效才算密碼雜湊（比較慢），不要卡在交易裡
   const passwordHash = await bcrypt.hash(password, 10);
 
-  // 3. 同一個交易：用掉連結、改密碼、全部裝置登出。中間出錯（丟錯誤）就全部取消
+  // 4. 同一個交易：用掉連結、改密碼、全部裝置登出。中間出錯（丟錯誤）就全部取消
   await db.$transaction(async (tx) => {
     // 同一句 UPDATE 搶占：沒用過、沒過期、帳號沒刪除才會更新 → 只能用一次
     let userId: string;

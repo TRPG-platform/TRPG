@@ -185,6 +185,11 @@ try {
     h.status === 200 && h.body?.ok === true,
     JSON.stringify(h.body),
   );
+  check(
+    '回應標頭沒有 X-Powered-By（不透露用 Express）',
+    !h.headers.has('x-powered-by'),
+    String(h.headers.get('x-powered-by')),
+  );
   expect('不存在的網址 404', await call('GET', '/nope'), 404, 'not-found');
   expect(
     'body 不是 JSON → 400',
@@ -281,6 +286,12 @@ try {
     '亂打的 cookie 401，並清掉 cookie',
     bad.status === 401 && isClearCookie(bad.setCookie),
     bad.setCookie,
+  );
+  expect(
+    '編碼壞掉的 cookie（sid=%E0）401，不是 500',
+    await call('GET', '/auth/me', undefined, { sid: '%E0' }),
+    401,
+    'unauthorized',
   );
   await db.session.update({
     where: { tokenHash: sha(lok.sid!) },
@@ -514,6 +525,8 @@ try {
     email: ` ${rEmail.toUpperCase()} `,
     displayName: `  ${good.displayName}  `,
     verificationCode: rCode3,
+    role: 'admin', // 偷塞角色：後端不能理它
+    id: '00000000-0000-0000-0000-000000000000', // 偷塞 id：一樣不能理
   });
   check(
     '註冊成功 201＋cookie',
@@ -524,6 +537,14 @@ try {
   check(
     '存小寫 Email、暱稱去空白、20 個 emoji 存得進去',
     !!u && u.displayName === good.displayName && ok.body?.email === rEmail,
+    JSON.stringify(ok.body),
+  );
+  check(
+    'body 偷塞 role、id 沒效：回傳沒有 role，id 是資料庫自己產生的',
+    !!u &&
+      !('role' in (ok.body ?? {})) &&
+      ok.body?.id === u.id &&
+      u.id !== '00000000-0000-0000-0000-000000000000',
     JSON.stringify(ok.body),
   );
   check('密碼存 bcrypt 雜湊', /^\$2[aby]\$10\$/.test(u?.passwordHash ?? ''));

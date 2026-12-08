@@ -6,6 +6,8 @@ import { errorHandler, notFound } from './errors.js';
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 
+// 不要在回應標頭透露後端用 Express（預設會送 X-Powered-By: Express）
+app.disable('x-powered-by');
 app.use(express.json());
 
 app.get('/api/health', (_req, res) => {
