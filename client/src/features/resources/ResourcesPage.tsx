@@ -62,8 +62,11 @@ export default function ResourcesPage() {
   );
 }
 
-/** 段落標題超過視窗頂端這個距離（px）就算讀到那一段。 */
-const ACTIVE_SECTION_OFFSET = 120;
+/**
+ * 段落標題進入視窗上半部就算讀到那一段。
+ * 用比例而不是固定 px：最後一段很短，標題可能停在畫面上半部就捲不動了，也要能標到。
+ */
+const ACTIVE_SECTION_RATIO = 1 / 2;
 
 /**
  * 離頁面底部這個距離（px）以內就算捲到底。直接開 /resources#donate 時，字型或圖片載入後頁面會再長一點，
@@ -85,10 +88,11 @@ function useActiveSection(): string {
       const isAtBottom =
         window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - PAGE_BOTTOM_TOLERANCE;
+      const activeLine = window.innerHeight * ACTIVE_SECTION_RATIO;
       let current = TUTORIAL_SECTIONS[0].id;
       for (const section of TUTORIAL_SECTIONS) {
         const element = document.getElementById(section.id);
-        if (element && element.getBoundingClientRect().top <= ACTIVE_SECTION_OFFSET) {
+        if (element && element.getBoundingClientRect().top <= activeLine) {
           current = section.id;
         }
       }
