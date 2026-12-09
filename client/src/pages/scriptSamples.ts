@@ -1,4 +1,4 @@
-import type { Script } from '@takoyaki/shared';
+import type { ScriptLibraryStatus } from '../data/scriptLibrary';
 
 interface ScriptCardData {
   cover: string;
@@ -7,7 +7,7 @@ interface ScriptCardData {
   players: string;
   scenes: number;
   tags: string[];
-  status: Script['status'];
+  status: ScriptLibraryStatus;
 }
 
 export const scriptSamples: ScriptCardData[] = [
