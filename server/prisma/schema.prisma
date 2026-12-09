@@ -127,6 +127,41 @@ model PasswordResetRequest {
 
 // ===== 角色 =====
 
+// 角色卡（character-card）。2026-12-05 決定，見「Takoyaki 資料表草案」：
+// - 按「確定新增」才建立，所以沒有 is_confirmed。
+// - 屬性、技能、HP／SAN、裝備、背景都在 rule_data（jsonb），內容由規則模組決定；只存使用者輸入的原始值，
+//   衍生數值（困難值、上限、技能最終值……）不存，讀取時用 shared 的 deriveSheet 計算。
+// - 版本號只存 data_version，rule_data 裡不另外存。
+// - 軟刪除（後端共用規格 三-3、七）：刪除角色或刪除帳號時只填 deleted_at，資料列和肖像檔都留著；
+//   所有查詢都要排除 deleted_at 不是 NULL 的角色。房間成員的 character_id 因此不會指到不存在的資料列。
+model Character {
+  id          String    @id @default(uuid()) @db.Uuid
+  // TODO(帳號組建好 User 後)：改成關聯 users。刪帳號是軟刪除，角色跟著填 deleted_at；外鍵用 Restrict，不用 Cascade
+  //   owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  ownerId     String    @map("owner_id") @db.Uuid
+  name        String    @default("未命名調查員")
+  // 職業：列表和搜尋要用，所以從 rule_data 拉出來
+  occupation  String    @default("")
+  // 肖像檔案路徑；檔案存哪裡等部署方式決定
+  portraitUrl String?   @map("portrait_url")
+  // 例如 CoC 7e
+  ruleSystem  String    @map("rule_system")
+  ruleData    Json      @map("rule_data")
+  // rule_data 的資料版本，欄位改了要靠它把舊資料轉成新版
+  dataVersion Int       @default(1) @map("data_version")
+  tags        String[]  @default([])
+  // 房間設定「禁止 PL 使用既有角色」要拿 created_at 和加入房間的時間比
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  // 存檔時用來判斷是不是在別處被改過（不一樣就回 409）
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  // NULL＝沒刪除
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  // 「我的角色」列表：依擁有者、最後更新時間排序
+  @@index([ownerId, updatedAt(sort: Desc)])
+  @@map("characters")
+}
+
 // ===== 劇本素材 =====
 
 // ===== 房間大廳 =====
