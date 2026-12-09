@@ -47,7 +47,7 @@ export function JoinRoomPage() {
               }}
             />
           </label>
-          <button type="submit">↪ 加入房間</button>
+          <button type="submit">加入房間</button>
           {feedback && <p role="status">{feedback}</p>}
         </form>
       </main>

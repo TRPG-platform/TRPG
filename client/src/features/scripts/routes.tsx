@@ -6,4 +6,5 @@ import '../../pages/layout.css';
 export default [
   { path: '/scripts', element: <ScriptLibraryPage /> },
   { path: '/scripts/new', element: <ScriptEditorPage /> },
+  { path: '/scripts/:scriptId/edit', element: <ScriptEditorPage /> },
 ] satisfies RouteObject[];
