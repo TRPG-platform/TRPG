@@ -249,3 +249,126 @@ model RoomMember {
 }
 
 // ===== 遊戲互動 =====
+
+// 第五組的 4 張 table：
+//   Message    訊息：主要頻道、場外、私訊
+//   DiceRoll   擲骰紀錄（不進聊天，只在擲骰紀錄面板顯示）
+//   RoomScene  房間場景
+//   Note       個人筆記（只有本人看得到）
+//
+// 外鍵：這一版先不加（不在別組的 model 寫反向欄位）
+//   房間、使用者、角色、素材是別組的 model，還沒合併進 dev；等合併後另外發 PR 補上外鍵：
+//   一律 onDelete: Restrict（AGENTS.md 12.4）：房間、使用者、角色、素材都是軟刪除（填 deletedAt），
+//   資料列不會真的被刪，所以訊息、擲骰紀錄、場景、筆記都留著；已刪除的由 API 讀取時過濾。
+//   指到 ④ Room、① User、② Character、③ Asset → onDelete: Restrict
+//
+// UUID 沒有先後順序，所以「新到舊」一律用 createdAt 排，時間一樣再用 id 決定順序。
+//
+// 和規格（docs/spectra/changes/）不同的地方：
+//   - 聊天分頁改成「主要頻道、場外、私訊」，拿掉 Dice 和 GM公告 分頁
+//   - 擲骰結果不當成聊天訊息
+//   - 備忘錄改成個人筆記，不做共用線索
+
+/// 訊息
+/// 限制（在 migration.sql 最後手動加的 CHECK）：channel 只能是 main／ooc／whisper；body ≤1000 字；
+/// 私訊一定有收件人、其他頻道一定沒有；不能私訊自己
+model Message {
+  id          String    @id @default(uuid()) @db.Uuid
+  roomId      String    @map("room_id") @db.Uuid
+  senderId    String    @map("sender_id") @db.Uuid
+  /// main = 主要頻道、ooc = 場外、whisper = 私訊
+  channel     String
+  /// 私訊的收件人；主要頻道和場外是 null
+  recipientId String?   @map("recipient_id") @db.Uuid
+  /// 只存純文字；刪除後是空字串
+  body        String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// 有值 = 顯示（已編輯）
+  editedAt    DateTime? @map("edited_at") @db.Timestamptz(3)
+  /// 軟刪除：有值 = 已刪除（刪除時間）。保留這一列，讓紀錄順序不亂；API 回傳時轉成 deleted: true
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  // 讀某個分頁的歷史訊息：房間 + 頻道 + 由新到舊
+  @@index([roomId, channel, createdAt(sort: Desc), id(sort: Desc)], map: "messages_room_channel_idx")
+  @@map("messages")
+}
+
+/// 擲骰紀錄：一般擲骰和技能檢定都存在這裡
+/// 限制（在 migration.sql 最後手動加的 CHECK）：
+///   purpose 只能是 free／skill／sanity；resultLevel 只能是 best／positive／negative／worst；
+///   difficulty 只能是 normal／hard／extreme；bonusDice 介於 -2 到 2；
+///   技能檢定一定有 skillId、skillName、difficulty、target、isPassed，一般擲骰一定沒有
+///
+/// 檢定的技能名稱、技能值、難度都是「擲的當下抄一份」：角色之後技能成長或被刪掉，舊紀錄也不會變。
+model DiceRoll {
+  id          String   @id @default(uuid()) @db.Uuid
+  roomId      String   @map("room_id") @db.Uuid
+  rollerId    String   @map("roller_id") @db.Uuid
+  /// 用哪個角色擲的（檢定才有）
+  characterId String?  @map("character_id") @db.Uuid
+  /// free = 一般擲骰、skill = 技能檢定、sanity = 理智檢定（理智檢定還沒做）
+  purpose     String
+  /// 例如 3d6+2；技能檢定是 1d100
+  expression  String
+  /// 每顆骰子的原始點數，例如 [4, 2, 6]；技能檢定是每個候選的 d100 點數（有獎懲骰時不只一個）
+  diceValues  Int[]    @map("dice_values")
+  /// 保留下來的點數（kh / kl 用）；技能檢定是最後採用的 d100 點數
+  keptValues  Int[]    @map("kept_values")
+  total       Int
+  /// 檢定哪個技能或屬性：技能用 shared 的技能 id（例如 spot-hidden），屬性用 ATTRIBUTE_KEYS（例如 INT、LUCK）（技能檢定才有）
+  skillId     String?  @map("skill_id")
+  /// 技能或屬性的名稱，擲的當下抄一份，例如 偵察、智力（技能檢定才有）
+  skillName   String?  @map("skill_name")
+  /// 技能值：角色卡上原本的值，不是除過難度的值（技能檢定才有）
+  target      Int?
+  /// 判定難度：normal = 普通、hard = 困難、extreme = 極限（技能檢定才有）
+  difficulty  String?
+  /// 正數 = 獎勵骰幾顆、負數 = 懲罰骰幾顆
+  bonusDice   Int      @default(0) @map("bonus_dice")
+  resultLevel String?  @map("result_level")
+  /// 例如 困難成功（檢定才有）
+  resultLabel String?  @map("result_label")
+  /// 這次有沒有過：成功等級有沒有達到難度要求（技能檢定才有）
+  isPassed    Boolean? @map("is_passed")
+  /// 擲骰細節，畫面顯示用：一般擲骰是算式每一段的點數，技能檢定只存十位數和個位數 { percentile: { tens, units } }
+  /// （候選點數就是 diceValues、最後採用的點數就是 total，不重複存）。
+  /// 擲完不會改、每次整筆讀出來，不會用裡面的某一顆骰子查詢，所以放一個 JSON 欄位，不另開 table
+  detail      Json     @default("{}")
+  /// 暗骰：只有擲骰者和 GM 看得到結果
+  isHidden    Boolean  @default(false) @map("is_hidden")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([roomId, createdAt(sort: Desc), id(sort: Desc)], map: "dice_rolls_room_idx")
+  @@map("dice_rolls")
+}
+
+/// 房間場景：每個房間一列
+/// ⚠️ 規格把場景放在 ④ 的房間狀態裡，要不要併進 Room 開會確認
+/// 限制（在 migration.sql 最後手動加的 CHECK）：立繪最多 3 張；caption ≤50 字
+model RoomScene {
+  roomId            String   @id @map("room_id") @db.Uuid
+  backgroundAssetId String?  @map("background_asset_id") @db.Uuid
+  /// 場景標題，畫面顯示「場景：<caption>」；沒有背景時是空字串
+  caption           String   @default("")
+  /// 最多 3 張立繪，舊的在前。是陣列，資料庫沒辦法對它建外鍵，由 API 檢查
+  shownPortraitIds  String[] @default([]) @map("shown_portrait_ids") @db.Uuid
+  /// 最多 1 個道具
+  shownPropId       String?  @map("shown_prop_id") @db.Uuid
+  /// @updatedAt：Prisma 每次 update 自動填現在時間
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("room_scenes")
+}
+
+/// 個人筆記：每人在每個房間一份，只有本人看得到（GM 也看不到）
+/// 限制（在 migration.sql 最後手動加的 CHECK）：content ≤5000 字
+model Note {
+  roomId    String   @map("room_id") @db.Uuid
+  ownerId   String   @map("owner_id") @db.Uuid
+  content   String   @default("")
+  /// @updatedAt：Prisma 每次 update 自動填現在時間
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([roomId, ownerId])
+  @@map("notes")
+}
