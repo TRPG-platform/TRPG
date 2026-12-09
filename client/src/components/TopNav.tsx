@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { loginPath, signOut, useSignedIn } from '../auth/session';
+import UserAvatar from './UserAvatar';
 import './TopNav.css';
 
 // 全站頂部導覽列（project-foundation / app-shell「Top navigation bar」，票 #5）。
@@ -42,9 +43,15 @@ interface TopNavProps {
   hasLogoLink?: boolean;
 }
 
-// 返回鍵規則（團隊決定，規格沒有）：
+/** 是否在導覽列區塊的最外層（例如 /scripts、/characters），首頁不算。 */
+function isSectionTop(pathname: string) {
+  return NAV_ITEMS.some((item) => item.href !== '/' && pathname === item.href);
+}
+
+// 返回鍵規則（app-shell spec「Back button」，#89）：
 // - 在區塊的子畫面 → 回到該區塊總覽（頁面傳 onBack）
-// - 已經在總覽 → 回到上一頁
+// - 在區塊最外層（劇本與素材管理、我的角色…）→ 回首頁，不管上一動在哪一頁
+// - 其他頁面（例如加入房間）→ 回到上一頁
 // - 首頁 / 不顯示返回鍵（除非首頁自己傳了 onBack）
 export default function TopNav({
   current,
@@ -65,6 +72,10 @@ export default function TopNav({
       onBack();
       return;
     }
+    if (isSectionTop(pathname)) {
+      navigate('/');
+      return;
+    }
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
     else navigate('/');
@@ -77,7 +88,7 @@ export default function TopNav({
           <button
             type="button"
             className="top-nav__icon top-nav__back"
-            aria-label={onBack ? '返回總覽' : '返回上一頁'}
+            aria-label={onBack ? '返回總覽' : isSectionTop(pathname) ? '返回首頁' : '返回上一頁'}
             onClick={goBack}
           >
             <svg
@@ -119,7 +130,7 @@ export default function TopNav({
           ))}
         </nav>
       )}
-      {/* 未登入：鈴鐺與頭像換成登入按鈕（票 #10，團隊決定，規格沒有） */}
+      {/* 未登入：頭像換成登入按鈕（票 #10，團隊決定，規格沒有） */}
       {signedIn ? <SignedInIcons /> : <LoginButton />}
     </header>
   );
@@ -140,25 +151,34 @@ function LoginButton() {
 
 function SignedInIcons() {
   return (
+    // 通知鈴鐺拿掉了：通知功能不在這學期範圍（#89）。原本的位置改放贊助按鈕。
     <div className="top-nav__icons">
-      <button type="button" className="top-nav__icon" aria-label="通知">
-        <svg
-          viewBox="0 0 24 24"
-          width="22"
-          height="22"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-        </svg>
-      </button>
+      <DonateLink />
       <AvatarMenu />
     </div>
+  );
+}
+
+/** 贊助按鈕（錢幣圖示），開啟贊助頁（app-shell「Donate button」）。 */
+function DonateLink() {
+  return (
+    <Link className="top-nav__icon" to="/donate" aria-label="贊助">
+      <svg
+        viewBox="0 0 24 24"
+        width="22"
+        height="22"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M14.5 9.5c-.4-.9-1.3-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.2 0-2.1-.6-2.5-1.5" />
+        <path d="M12 6.5V8M12 16v1.5" />
+      </svg>
+    </Link>
   );
 }
 
@@ -197,20 +217,7 @@ function AvatarMenu() {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <svg
-          viewBox="0 0 28 28"
-          width="28"
-          height="28"
-          aria-hidden="true"
-          className="top-nav__avatar-svg"
-        >
-          <circle cx="14" cy="14" r="14" className="top-nav__avatar-bg" />
-          <circle cx="14" cy="11" r="4.6" className="top-nav__avatar-fg" />
-          <path
-            d="M5.6 22.6c1.9-3.6 5-5.3 8.4-5.3s6.5 1.7 8.4 5.3"
-            className="top-nav__avatar-fg"
-          />
-        </svg>
+        <UserAvatar />
       </button>
       {open && (
         <div className="top-nav__menu" role="menu">

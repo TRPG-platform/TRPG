@@ -8,17 +8,31 @@ const sampleSkills = [
   ['歷史', 65],
 ] as const;
 
+const sampleBelongings = {
+        weapons: [
+          { name: '鬥毆', damage: '1D3+DB', skill: '鬥毆', levels: [25, 12, 5] },
+          { name: '自動手槍', damage: '1D8', skill: '手槍', levels: [40, 20, 8] },
+        ] as { name: string; damage: string; skill: string; levels: [number, number, number] }[],
+        items: '懷錶（停在十一點十二分）\n樂譜夾、鋼筆、手帕\n\n旅館鑰匙 302 號房',
+        specialItems: '',
+      };
+
 export function createGameRoomPreview() {
   return {
     room: {
       ...structuredClone(sampleRoom),
       status: 'playing' as const,
-      settings: { ...sampleRoom.settings, disallowPlayerUploads: true },
+      settings: {
+        ...sampleRoom.settings,
+        disallowExistingCharacters: true,
+        disallowPlayerUploads: true,
+      },
     },
     character: structuredClone(sampleCharacter),
     scene: '夜晚的圖書館',
     players: [
       {
+        id: 'room-artist',
         name: '切裡',
         occupation: '藝術家',
         hp: '11/12',
@@ -38,6 +52,7 @@ export function createGameRoomPreview() {
         skills: sampleSkills,
       },
       {
+        id: 'room-singer',
         name: '補路貝瑞',
         occupation: '歌手',
         hp: '10/10',
@@ -50,6 +65,7 @@ export function createGameRoomPreview() {
         ] as const,
       },
       {
+        id: 'room-medic',
         name: '波太透',
         occupation: '軍醫',
         hp: '12/13',
@@ -61,12 +77,15 @@ export function createGameRoomPreview() {
           ['偵查', 50],
         ] as const,
       },
-    ].map(({ name, occupation, hp, san, values, skills }) => ({
+    ].map(({ id, name, occupation, hp, san, values, skills }) => ({
+      id,
       name,
       occupation,
       hp,
+      mp: `${Math.floor(values[5] / 5)}/${Math.floor(values[5] / 5)}`,
       san,
       skills,
+      belongings: id === sampleCharacter.id ? sampleBelongings : undefined,
       attributes: ['STR', 'DEX', 'CON', 'INT', 'APP', 'POW', 'SIZ', 'EDU', '幸運'].map(
         (label, index) => [label, values[index]] as const,
       ),
@@ -86,16 +105,7 @@ export function createGameRoomPreview() {
         ['幸運', 70],
       ] as const,
       skills: sampleSkills,
-      // 角色卡「裝備」分頁的武器、攜帶物品、特殊物品（#85）。
-      // 物品欄位和角色卡一樣是一段文字，一行一項；武器的技能值依序是 正常／困難／極限。
-      belongings: {
-        weapons: [
-          { name: '鬥毆', damage: '1D3+DB', skill: '鬥毆', levels: [25, 12, 5] },
-          { name: '自動手槍', damage: '1D8', skill: '手槍', levels: [40, 20, 8] },
-        ] as { name: string; damage: string; skill: string; levels: [number, number, number] }[],
-        items: '懷錶（停在十一點十二分）\n樂譜夾、鋼筆、手帕\n\n旅館鑰匙 302 號房',
-        specialItems: '',
-      },
+      belongings: sampleBelongings,
     },
     rolls: ['1D100 ≤ 75 → 34　成功', '1D100 ≤ 60 → 88　失敗'],
     clues: ['圖書館的借閱紀錄', '破損書頁（疑似儀式）'],
