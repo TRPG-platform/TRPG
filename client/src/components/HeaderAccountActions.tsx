@@ -16,6 +16,7 @@ export default function HeaderAccountActions() {
 /** 頭像選單：帳號設定、登出（account-auth「Log out」）。 */
 function AvatarMenu() {
   const [open, setOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -60,15 +61,16 @@ function AvatarMenu() {
             role="menuitem"
             className="top-nav__menu-item"
             onClick={() => {
-              // 和全站導覽列 TopNav 的登出相同：切成未登入再回首頁（#10）。
-              // TODO(account-auth)：先呼叫 POST /api/auth/logout。
-              setOpen(false);
-              signOut();
-              navigate('/');
+              setLogoutError('');
+              void signOut().then(() => {
+                setOpen(false);
+                navigate('/');
+              }).catch(() => setLogoutError('登出失敗，請稍後再試。'));
             }}
           >
             登出
           </button>
+          {logoutError && <p role="alert">{logoutError}</p>}
         </div>
       )}
     </div>

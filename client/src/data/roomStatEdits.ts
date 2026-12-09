@@ -2,6 +2,9 @@ import { clampStatus } from '@takoyaki/shared';
 import type { GameRoomPreview } from './gameRoomMock';
 
 type Player = GameRoomPreview['players'][number];
+export type RoomStatPlayer = Pick<Player, 'id' | 'name' | 'occupation' | 'hp' | 'mp' | 'san'> & {
+  attributes: readonly (readonly [string, number])[];
+};
 export type StatChanges = Record<string, number>;
 export type RoomStatActor = { role: 'gm' | 'pl'; characterId: string; readOnly: boolean };
 type StatField = { label: string; value: number; min: number; max: number };
@@ -10,7 +13,7 @@ export function canEditRoomStats(actor: RoomStatActor, characterId: string) {
   return !actor.readOnly && (actor.role === 'gm' || actor.characterId === characterId);
 }
 
-export function roomStatFields(player: Player): StatField[] {
+export function roomStatFields(player: RoomStatPlayer): StatField[] {
   const status = (['hp', 'mp', 'san'] as const).map((key) => {
     const [value, max] = player[key].split('/').map(Number);
     return { label: key.toUpperCase(), value, min: 0, max };

@@ -295,7 +295,7 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
               </aside>
             )}
           </div>
-          <div>
+          <div className={isGm ? undefined : 'game-room__pl-conversation'}>
             <RoomChat
               senderId={me}
               onUpdateWhisper={(message) => {
@@ -329,7 +329,25 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
                 setActiveChat((current) => (current === id ? 'ooc' : current));
               }}
             />
-
+            {!isGm && (
+              <div className="game-room__pl-players">
+                <PlayerList
+                  gmName={gmName}
+                  onWhisperGm={
+                    settings.allowGmToPlayerWhispers && !actor.readOnly
+                      ? () => openPrivateThread('gm')
+                      : undefined
+                  }
+                  players={players}
+                  ownPlayerName={preview.character.name}
+                  onWhisper={
+                    settings.allowPlayerToPlayerWhispers && !actor.readOnly
+                      ? openPrivateThread
+                      : undefined
+                  }
+                />
+              </div>
+            )}
           </div>
         </div>
         {sanShock && !isSceneStatic && <SanStatic key={sanShock} />}
@@ -376,21 +394,10 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
               </div>
             </section>
           ) : (
-            <PlayerList
-              gmName={gmName}
-              onWhisperGm={
-                settings.allowGmToPlayerWhispers && !actor.readOnly
-                  ? () => openPrivateThread('gm')
-                  : undefined
-              }
-              players={players}
-              ownPlayerName={preview.character.name}
-              onWhisper={
-                settings.allowPlayerToPlayerWhispers && !actor.readOnly
-                  ? openPrivateThread
-                  : undefined
-              }
-            />
+            <section className="game-room__panel game-room__map" aria-labelledby="map-title">
+              <h2 id="map-title">場景地圖</h2>
+              <div className="game-room__map-content">目前沒有場景地圖</div>
+            </section>
           )}
           <ClueMemo key={memoKey} storageKey={memoKey} />
         </aside>

@@ -56,10 +56,10 @@ export default function PlayerRow({
             {isChoosingCharacter && <span className="player-row__avatar-mark">?</span>}
           </span>
         )}
-        <span
+        {member.presenceKnown !== false && <span
           className={`player-row__presence${member.isOnline ? ' player-row__presence--online' : ''}`}
           aria-hidden="true"
-        />
+        />}
       </span>
 
       <span className="player-row__info">

@@ -4,7 +4,6 @@ import {
   type Character,
   type CharacterDetail,
   type CharacterListItem,
-  type CharacterSummary,
 } from '@takoyaki/shared';
 import express, { Router, type ErrorRequestHandler, type Request } from 'express';
 import multer from 'multer';
@@ -24,6 +23,9 @@ import {
   detectPortraitType,
   savePortrait,
 } from './portraitStorage.js';
+import { toCharacterSummary } from './characterSummary.js';
+import type { Server as SocketServer } from 'socket.io';
+import { publishRoomChange } from '../realtime/socket.js';
 
 // 角色卡 API（character-card；2026-12-05 決定的介面，見「Takoyaki 資料表草案」）。
 //
@@ -44,7 +46,6 @@ import {
 // 移除肖像：PUT /:id 送 portraitUrl: null。換新或移除肖像時，舊的肖像檔會一起刪掉；刪除角色是軟刪除，肖像檔留著。
 // 還沒做：房間相關的權限與「使用中不能刪」（等房間大廳組）。
 
-const SUMMARY_EXCERPT_LENGTH = 200;
 
 // 檔案先放記憶體（最多 3 MB），檢查過格式才寫進硬碟
 const readPortraitUpload = multer({
@@ -73,21 +74,6 @@ function toDetail(row: CharacterRow): CharacterDetail {
   return { ...character, derived };
 }
 
-function toSummary(row: CharacterRow): CharacterSummary {
-  const data = normalizeRuleData(row.ruleData);
-  const sheet = deriveSheet(data, row.occupation);
-  const text = data.identity.appearance.trim() || data.backstory.story.trim();
-  return {
-    id: row.id,
-    name: row.name,
-    occupation: row.occupation,
-    portraitUrl: row.portraitUrl,
-    hp: { current: data.status.hp, max: sheet.maximums.hp },
-    san: { current: data.status.san, max: sheet.maximums.san },
-    excerpt: [...text].slice(0, SUMMARY_EXCERPT_LENGTH).join(''),
-  };
-}
-
 function toColumns(input: CharacterInput) {
   return {
     name: input.name,
@@ -103,6 +89,25 @@ function fieldError(field: string, message: string) {
 }
 
 const notFoundError = () => new ApiError(404, 'not-found', '找不到這個角色');
+
+/** 先按順序鎖房間再更新角色，與房間內更新的鎖定順序一致。 */
+async function lockCharacterRooms(tx: Prisma.TransactionClient, characterId: string, ownerId: string) {
+  return tx.$queryRaw<{ id: string; roomCode: string }[]>`
+    SELECT r.id, r.room_code AS "roomCode"
+    FROM rooms r JOIN room_members m ON m.room_id = r.id
+    WHERE m.character_id = ${characterId}::uuid AND m.user_id = ${ownerId}::uuid
+      AND r.deleted_at IS NULL AND r.status IN ('waiting', 'playing')
+    ORDER BY r.id FOR UPDATE OF r`;
+}
+
+async function notifyCharacterRooms(req: Request, rooms: { roomCode: string }[]) {
+  const io = req.app.locals.realtime as SocketServer | undefined;
+  if (!io) return;
+  for (const room of rooms) {
+    try { await publishRoomChange(io, db, room.roomCode); }
+    catch { console.error('角色已儲存，但房間通知未能送出'); }
+  }
+}
 
 /** 目前使用者；沒登入丟 401。 */
 function requireUserId(req: Request): string {
@@ -168,7 +173,7 @@ characterRouter.get('/:id', async (req, res) => {
 
 characterRouter.get('/:id/summary', async (req, res) => {
   const row = await findOwnCharacter(req);
-  res.json(toSummary(row));
+  res.json(toCharacterSummary(row));
 });
 
 characterRouter.put('/:id', async (req, res) => {
@@ -187,16 +192,19 @@ characterRouter.put('/:id', async (req, res) => {
   const input = parseCharacterInput(body);
 
   // 只在 updatedAt 和資料庫一樣時才更新；不一樣代表別的分頁先存了
-  const { count } = await db.character.updateMany({
-    where: { id: row.id, ownerId: row.ownerId, updatedAt: baseUpdatedAt, deletedAt: null },
-    data: { ...toColumns(input), portraitUrl },
+  const { saved, rooms } = await db.$transaction(async (tx) => {
+    const rooms = await lockCharacterRooms(tx, row.id, row.ownerId);
+    const { count } = await tx.character.updateMany({
+      where: { id: row.id, ownerId: row.ownerId, updatedAt: baseUpdatedAt, deletedAt: null },
+      data: { ...toColumns(input), portraitUrl },
+    });
+    if (count === 0) throw new ApiError(409, 'conflict', '角色卡已在別處更新');
+    for (const room of rooms) await tx.room.update({ where: { id: room.id }, data: { version: { increment: 1 } } });
+    const saved = await tx.character.findUniqueOrThrow({ where: { id: row.id } });
+    return { saved, rooms };
   });
-  if (count === 0) {
-    // 只回錯誤，不附最新的卡（後端共用規格的錯誤格式放不下）；前端收到 409 後用 GET /:id 重讀
-    throw new ApiError(409, 'conflict', '角色卡已在別處更新');
-  }
   if (portraitUrl === null) await deletePortrait(row.portraitUrl);
-  const saved = await db.character.findUniqueOrThrow({ where: { id: row.id } });
+  await notifyCharacterRooms(req, rooms);
   res.json(toDetail(saved));
 });
 
@@ -212,22 +220,40 @@ characterRouter.put('/:id/portrait', async (req, res) => {
 
   const portraitUrl = await savePortrait(req.file.buffer, extension);
   let saved: CharacterRow;
+  let rooms: { roomCode: string }[];
   try {
-    saved = await db.character.update({ where: { id: row.id }, data: { portraitUrl } });
+    ({ saved, rooms } = await db.$transaction(async (tx) => {
+      const rooms = await lockCharacterRooms(tx, row.id, row.ownerId);
+      const updated = await tx.character.updateMany({
+        where: { id: row.id, ownerId: row.ownerId, updatedAt: row.updatedAt, deletedAt: null }, data: { portraitUrl },
+      });
+      if (!updated.count) throw new ApiError(409, 'conflict', '角色卡已在別處更新');
+      for (const room of rooms) await tx.room.update({ where: { id: room.id }, data: { version: { increment: 1 } } });
+      const saved = await tx.character.findUniqueOrThrow({ where: { id: row.id } });
+      return { saved, rooms };
+    }));
   } catch (error) {
     // 資料庫沒存成功，剛寫的檔案就沒人用了
     await deletePortrait(portraitUrl);
     throw error;
   }
   await deletePortrait(row.portraitUrl);
+  await notifyCharacterRooms(req, rooms);
   res.json(toDetail(saved));
 });
 
 characterRouter.delete('/:id', async (req, res) => {
   const row = await findOwnCharacter(req);
-  // TODO(room-lobby)：角色正在等待中或遊戲中的房間使用時回 409「這個角色正在房間中使用，無法刪除」
-  // 軟刪除：只填 deletedAt，之後所有查詢都當作不存在
-  await db.character.update({ where: { id: row.id }, data: { deletedAt: new Date() } });
+  await db.$transaction(async (tx) => {
+    // 選角同樣鎖住角色列，確保檢查和刪除之間不會被選入房間。
+    await tx.$queryRaw`SELECT id FROM characters WHERE id = ${row.id}::uuid FOR UPDATE`;
+    const selected = await tx.roomMember.findFirst({ where: {
+      characterId: row.id, room: { deletedAt: null, status: { in: ['waiting', 'playing'] } },
+    }, select: { roomId: true } });
+    if (selected) throw new ApiError(409, 'conflict', '這個角色正在房間中使用，無法刪除');
+    const deleted = await tx.character.updateMany({ where: { id: row.id, ownerId: row.ownerId, deletedAt: null }, data: { deletedAt: new Date() } });
+    if (deleted.count === 0) throw notFoundError();
+  });
   res.status(204).end();
 });
 

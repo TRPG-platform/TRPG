@@ -54,9 +54,9 @@ export default function AnnouncementPanel({
             <span className="announcement__role">GM</span>
             <span>
               <span className="announcement__name">{gmName}</span>
-              <time className="announcement__time" dateTime={announcement.updatedAt}>
+              {announcement.updatedAt && <time className="announcement__time" dateTime={announcement.updatedAt}>
                 {formatDateTime(announcement.updatedAt)}
-              </time>
+              </time>}
             </span>
           </div>
 

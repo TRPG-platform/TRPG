@@ -270,16 +270,19 @@ model RoomMember {
 //   - 備忘錄改成個人筆記，不做共用線索
 
 /// 訊息
-/// 限制（在 migration.sql 最後手動加的 CHECK）：channel 只能是 main／ooc／whisper；body ≤1000 字；
+/// 限制（在 migration.sql 最後手動加的 CHECK）：channel 只能是 main／ooc／whisper／clue；body ≤1000 字；
 /// 私訊一定有收件人、其他頻道一定沒有；不能私訊自己
 model Message {
   id          String    @id @default(uuid()) @db.Uuid
   roomId      String    @map("room_id") @db.Uuid
   senderId    String    @map("sender_id") @db.Uuid
-  /// main = 主要頻道、ooc = 場外、whisper = 私訊
+  /// main = 主要頻道、ooc = 場外、whisper = 私訊、clue = GM 發布的線索
   channel     String
   /// 私訊的收件人；主要頻道和場外是 null
   recipientId String?   @map("recipient_id") @db.Uuid
+  /// NPC 發言時保存當下名稱；舊訊息不隨劇本修改而改名。
+  speakerNpcId String? @map("speaker_npc_id")
+  speakerName String? @map("speaker_name")
   /// 只存純文字；刪除後是空字串
   body        String
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -371,4 +374,19 @@ model Note {
 
   @@id([roomId, ownerId])
   @@map("notes")
+}
+
+/// Uploaded image scoped to one room.
+model RoomAsset {
+  id         String    @id @default(uuid()) @db.Uuid
+  roomId     String    @map("room_id") @db.Uuid
+  uploaderId String    @map("uploader_id") @db.Uuid
+  category   String
+  name       String
+  mimeType   String    @map("mime_type")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([roomId, deletedAt, createdAt])
+  @@map("room_assets")
 }

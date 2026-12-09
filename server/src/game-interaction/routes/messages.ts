@@ -3,6 +3,7 @@
 //
 //   GET    /api/v1/rooms/:roomCode/messages?channel=main|ooc&before=<id>&limit=50
 //   GET    /api/v1/rooms/:roomCode/messages?channel=whisper&participants=<a>,<b>&before=<id>&limit=50
+//   GET    /api/v1/rooms/:roomCode/messages/speakers     GM 可使用的劇本 NPC
 //   POST   /api/v1/rooms/:roomCode/messages              { channel, body, recipientId? }
 //   PATCH  /api/v1/rooms/:roomCode/messages/:messageId   { body }
 //   DELETE /api/v1/rooms/:roomCode/messages/:messageId
@@ -10,18 +11,21 @@
 //
 // id 都是 UUID，沒有先後順序，所以「新到舊」用 createdAt 排，時間一樣再用 id 決定順序。
 // ============================================================
-import { Router } from 'express';
+import { Router, type Request } from 'express';
+import type { Server } from 'socket.io';
 import type { PrismaClient, Message as MessageRow, Prisma } from '../../generated/prisma/client.js';
 import { ApiError } from '../../errors.js'; // ① 帳號組的錯誤格式
 import { checkText, isUuid, roomContext, type RoomContext } from '../http.js';
 import { canDeleteMessage, canSeeMessage, canWhisper } from '../permissions.js';
 import { isRoomMember } from '../other-groups.js'; // 房間成員是 ④ 房間大廳的資料
 import type { Message, WhisperThread } from '../types.js';
+import { versionedImageUrl } from '../../scripts/script-image-url.js';
+import { publishMessage } from '../../realtime/socket.js';
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MESSAGES_PER_SECOND = 3;
 const PAGE_SIZE = 50;
-const CHANNELS = ['main', 'ooc', 'whisper'] as const;
+const CHANNELS = ['main', 'ooc', 'whisper', 'clue'] as const;
 /** 由新到舊：先比時間，時間一樣再比 id */
 const NEWEST_FIRST = [
   { createdAt: 'desc' },
@@ -46,6 +50,8 @@ function toMessage(r: MessageRow): Message {
     senderId: r.senderId,
     channel: r.channel as Message['channel'],
     recipientId: r.recipientId,
+    speakerNpcId: r.speakerNpcId,
+    speakerName: r.speakerName,
     body: r.body,
     createdAt: r.createdAt.toISOString(),
     editedAt: r.editedAt ? r.editedAt.toISOString() : null,
@@ -55,6 +61,12 @@ function toMessage(r: MessageRow): Message {
 
 export function messagesRouter(prisma: PrismaClient) {
   const router = Router({ mergeParams: true });
+  async function notify(req: Request, type: 'message.created' | 'message.updated' | 'message.deleted', message: Message) {
+    const io = req.app.locals.realtime as Server | undefined;
+    if (!io) return;
+    try { await publishMessage(io, prisma, type, message); }
+    catch { console.error('聊天通知未能送出，訊息已儲存'); }
+  }
 
   /** 找到「這個人看得到、還沒刪除」的訊息，否則 404（看不到的私訊也回 404，不透露它存在） */
   async function findVisibleMessage(ctx: RoomContext, messageId: string): Promise<Message> {
@@ -68,12 +80,39 @@ export function messagesRouter(prisma: PrismaClient) {
     return message;
   }
 
+  async function listNpcSpeakers(roomId: string) {
+    const room = await prisma.room.findFirst({
+      where: { id: roomId, deletedAt: null },
+      select: { scriptId: true, gmId: true },
+    });
+    if (!room) return [];
+    const script = await prisma.script.findFirst({
+      where: { id: room.scriptId, ownerId: room.gmId, deletedAt: null },
+      select: { content: true },
+    });
+    const content = script?.content;
+    if (!content || typeof content !== 'object' || Array.isArray(content) || !Array.isArray(content.npcs)) return [];
+    return content.npcs.flatMap((npc) => {
+      if (!npc || typeof npc !== 'object' || Array.isArray(npc)) return [];
+      const { id, name, imageUrl } = npc;
+      if (typeof id !== 'string' || !id || id.length > 200 ||
+          typeof name !== 'string' || !name.trim() || name.length > 200) return [];
+      return [{ id, name: name.trim(), imageUrl: typeof imageUrl === 'string' ? versionedImageUrl(imageUrl) : null }];
+    });
+  }
+
+  router.get('/speakers', async (_req, res) => {
+    const ctx = roomContext(res);
+    if (!ctx.isGm) throw new ApiError(403, 'forbidden', '只有 GM 可以讀取 NPC 發言清單');
+    res.json(await listNpcSpeakers(ctx.roomId));
+  });
+
   // ---------- 讀歷史訊息（一個分頁一次 50 筆） ----------
   router.get('/', async (req, res) => {
     const ctx = roomContext(res);
     const channel = String(req.query.channel ?? '');
     if (!CHANNELS.includes(channel as (typeof CHANNELS)[number])) {
-      throw new ApiError(400, 'validation', 'channel 要是 main、ooc 或 whisper');
+      throw new ApiError(400, 'validation', 'channel 要是 main、ooc、clue 或 whisper');
     }
     // 分頁游標：before = 目前畫面上最舊那一則的 id，回傳比它更舊的訊息
     let cursor: { createdAt: Date; id: string } | null = null;
@@ -108,6 +147,7 @@ export function messagesRouter(prisma: PrismaClient) {
       where: {
         roomId: ctx.roomId,
         channel,
+        deletedAt: null,
         AND: [
           ...(cursor ? [olderThan(cursor)] : []),
           ...(pair
@@ -134,7 +174,19 @@ export function messagesRouter(prisma: PrismaClient) {
     const ctx = roomContext(res);
     const channel = req.body?.channel;
     if (!CHANNELS.includes(channel))
-      throw new ApiError(400, 'validation', 'channel 要是 main、ooc 或 whisper');
+      throw new ApiError(400, 'validation', 'channel 要是 main、ooc、clue 或 whisper');
+    if (channel === 'clue' && !ctx.isGm) throw new ApiError(403, 'forbidden', '只有 GM 可以發布線索');
+    let speakerNpcId: string | null = null;
+    let speakerName: string | null = null;
+    if (req.body?.speakerNpcId !== undefined && req.body?.speakerNpcId !== null) {
+      if (!ctx.isGm || channel !== 'main') throw new ApiError(403, 'forbidden', '只有 GM 可以在主要頻道使用 NPC 發言');
+      const requestedId = req.body.speakerNpcId;
+      if (typeof requestedId !== 'string' || !requestedId || requestedId.length > 200) throw new ApiError(400, 'validation', 'NPC 不存在');
+      const npc = (await listNpcSpeakers(ctx.roomId)).find((entry) => entry.id === requestedId);
+      if (!npc) throw new ApiError(400, 'validation', 'NPC 不存在或名稱無效');
+      speakerNpcId = requestedId;
+      speakerName = npc.name;
+    }
     const body = checkText(
       req.body?.body,
       MAX_MESSAGE_LENGTH,
@@ -167,16 +219,18 @@ export function messagesRouter(prisma: PrismaClient) {
     if (recent >= MESSAGES_PER_SECOND) throw new ApiError(429, 'rate-limited', '發言太快了');
 
     const row = await prisma.message.create({
-      data: { roomId: ctx.roomId, senderId: ctx.userId, channel, recipientId, body },
+      data: { roomId: ctx.roomId, senderId: ctx.userId, channel, recipientId, body, speakerNpcId, speakerName },
     });
-    // 之後接即時同步：在這裡把 message.created 推給看得到的人
-    res.status(201).json(toMessage(row));
+    const message = toMessage(row);
+    await notify(req, 'message.created', message);
+    res.status(201).json(message);
   });
 
   // ---------- 編輯自己的訊息 ----------
   router.patch('/:messageId', async (req, res) => {
     const ctx = roomContext(res);
     const message = await findVisibleMessage(ctx, req.params.messageId);
+    if (message.channel === 'clue' && !ctx.isGm) throw new ApiError(403, 'forbidden', '只有 GM 可以修改線索');
     if (message.senderId !== ctx.userId) throw new ApiError(403, 'forbidden', '只能編輯自己的訊息');
     const body = checkText(
       req.body?.body,
@@ -188,14 +242,16 @@ export function messagesRouter(prisma: PrismaClient) {
       where: { id: message.id },
       data: { body, editedAt: new Date() },
     });
-    // 之後接即時同步：message.updated
-    res.json(toMessage(row));
+    const updated = toMessage(row);
+    await notify(req, 'message.updated', updated);
+    res.json(updated);
   });
 
   // ---------- 刪除（軟刪除）：自己的訊息；GM 另外可以刪主要頻道裡別人的訊息 ----------
   router.delete('/:messageId', async (req, res) => {
     const ctx = roomContext(res);
     const message = await findVisibleMessage(ctx, req.params.messageId);
+    if (message.channel === 'clue' && !ctx.isGm) throw new ApiError(403, 'forbidden', '只有 GM 可以刪除線索');
     if (!canDeleteMessage(ctx.rules, ctx.userId, message))
       throw new ApiError(403, 'forbidden', '不能刪除這則訊息');
 
@@ -203,8 +259,9 @@ export function messagesRouter(prisma: PrismaClient) {
       where: { id: message.id },
       data: { deletedAt: new Date(), body: '' },
     });
-    // 之後接即時同步：message.deleted
-    res.json(toMessage(row));
+    const deleted = toMessage(row);
+    await notify(req, 'message.deleted', deleted);
+    res.json(deleted);
   });
 
   return router;
@@ -226,7 +283,7 @@ export function whisperThreadsRouter(prisma: PrismaClient) {
     const latest = await prisma.$queryRaw<{ id: string }[]>`
       SELECT DISTINCT ON (LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id)) id
       FROM messages
-      WHERE room_id = ${ctx.roomId}::uuid AND channel = 'whisper'
+      WHERE room_id = ${ctx.roomId}::uuid AND channel = 'whisper' AND deleted_at IS NULL
         AND (sender_id = ${ctx.userId}::uuid OR recipient_id = ${ctx.userId}::uuid)
       ORDER BY LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id), created_at DESC, id DESC`;
     const rows = await prisma.message.findMany({

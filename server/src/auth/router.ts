@@ -6,6 +6,7 @@ import type { Me } from '@takoyaki/shared';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import { db } from '../db.js';
 import { ApiError, validationError } from '../errors.js';
+import { requireLocalDelivery } from './localDelivery.js';
 
 // 交易裡拿到的 tx 型別（createSession 這種小工具可以收 db 或 tx）
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -233,6 +234,7 @@ authRouter.post('/logout', async (req, res) => {
 
 // ---- ④ POST /api/v1/auth/verification-codes 寄註冊驗證碼 ----
 authRouter.post('/verification-codes', async (req, res) => {
+  requireLocalDelivery(process.env.NODE_ENV);
   const raw = req.body?.email;
   const emailError = checkRegisterEmail(typeof raw === 'string' ? raw.trim() : raw);
   if (emailError) throw validationError({ email: emailError });
@@ -373,6 +375,7 @@ authRouter.post('/register', async (req, res) => {
 
 // ---- ⑥ POST /api/v1/auth/password-resets 忘記密碼，寄重設連結 ----
 authRouter.post('/password-resets', async (req, res) => {
+  requireLocalDelivery(process.env.NODE_ENV);
   const raw = req.body?.email;
   const email = typeof raw === 'string' ? raw.trim() : raw;
   if (typeof email !== 'string' || email.length > 254 || !EMAIL_RE.test(email)) {

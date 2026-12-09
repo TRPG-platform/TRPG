@@ -12,9 +12,11 @@ export interface Message {
   roomId: string;
   senderId: string;
   /** main = 主要頻道、ooc = 場外、whisper = 私訊 */
-  channel: 'main' | 'ooc' | 'whisper';
+  channel: 'main' | 'ooc' | 'whisper' | 'clue';
   /** 私訊的收件人；主要頻道和場外是 null */
   recipientId: string | null;
+  speakerNpcId: string | null;
+  speakerName: string | null;
   body: string;
   createdAt: string;
   editedAt: string | null;

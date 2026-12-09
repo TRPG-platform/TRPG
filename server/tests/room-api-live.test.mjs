@@ -1,12 +1,27 @@
 /* global fetch, process */
-import test from 'node:test';
+import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { URL } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { db } from '../dist/db.js';
 
 // 僅對已啟用本機測試身分的開發伺服器執行；建立標記為測試的房間，結束後解散。
 const origin = process.env.ROOM_TEST_ORIGIN || 'http://127.0.0.1:3001';
-const suffix = randomUUID();
 const gm = randomUUID(), pl = randomUUID(), other = randomUUID();
+const scriptIds = [randomUUID(), randomUUID(), randomUUID()];
+const characterIds = [randomUUID(), randomUUID(), randomUUID()];
+before(async () => {
+  const database = new URL(process.env.DATABASE_URL);
+  assert.equal(database.hostname, '127.0.0.1');
+  assert.equal(database.pathname, '/takoyaki_integration_test');
+  const fixture = JSON.parse(await readFile(new URL('../../tests/fixtures/seventh-passenger.json', import.meta.url), 'utf8'));
+  for (const id of scriptIds) await db.script.create({ data: { ...fixture, id, ownerId: gm } });
+  for (const [index, id] of characterIds.entries()) await db.character.create({ data: {
+    id, ownerId: pl, name: ['林晏', '周大川', '許心柔'][index], ruleSystem: 'CoC 7e', ruleData: {},
+  } });
+});
+after(async () => { await db.$disconnect(); });
 async function call(method, path, actor, body) {
   const response = await fetch(`${origin}/api/v1/rooms${path}`, {
     method,
@@ -19,7 +34,8 @@ async function call(method, path, actor, body) {
 const expectStatus = (response, status) => assert.equal(response.status, status, JSON.stringify(response.body));
 
 test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解散', async () => {
-  const created = await call('POST', '', gm, { scriptId: `test-script-${suffix}`, ruleSystem: 'CoC 7e', maxPlayers: 1, isPublic: true });
+  const created = await call('POST', '', gm, { scriptId: scriptIds[0], ruleSystem: 'CoC 7e', maxPlayers: 1, isPublic: true,
+    scheduledAt: new Date(Date.now() + 86400000).toISOString() });
   expectStatus(created, 201);
   const code = created.body.roomCode;
   assert.match(code, /^[A-Z0-9]{6}$/);
@@ -39,7 +55,7 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
     expectStatus(await call('PATCH', `${room}/announcement`, gm, { body: '自動測試公告' }), 200);
     expectStatus(await call('PATCH', `${room}/announcement`, pl, { body: '未授權' }), 403);
     expectStatus(await call('PATCH', `${room}/guide`, gm, { body: '自動測試團務須知' }), 200);
-    expectStatus(await call('PATCH', `${room}/script`, gm, { scriptId: `test-script-new-${suffix}` }), 200);
+    expectStatus(await call('PATCH', `${room}/script`, gm, { scriptId: scriptIds[1] }), 200);
     s = await state();
     assert.equal(s.body.room.settings.enableEffects, false);
     assert.equal(s.body.room.announcement, '自動測試公告');
@@ -52,14 +68,14 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
     const rejoin = await call('POST', `${room}/join`, pl); expectStatus(rejoin, 200); assert.equal(rejoin.body.alreadyMember, true);
     expectStatus(await call('POST', `${room}/join`, other), 409);
     expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 409);
-    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: randomUUID() }), 200);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: characterIds[0] }), 200);
     expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 200);
-    expectStatus(await call('PATCH', `${room}/script`, gm, { scriptId: 'test-blocked' }), 409);
-    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: randomUUID() }), 200);
+    expectStatus(await call('PATCH', `${room}/script`, gm, { scriptId: scriptIds[2] }), 409);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: characterIds[1] }), 200);
     s = await state(); assert.equal(s.body.members.find((m) => m.userId === pl).isReady, false);
     expectStatus(await call('POST', `${room}/leave`, pl), 200);
     expectStatus(await call('POST', `${room}/join`, pl), 200);
-    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: randomUUID() }), 200);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: characterIds[2] }), 200);
     expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 200);
     expectStatus(await call('POST', `${room}/start`, pl), 403);
     expectStatus(await call('POST', `${room}/start`, gm), 200);
@@ -76,7 +92,7 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
 });
 
 test('最後一個空位：多人同時加入只能一人成功', async () => {
-  const created = await call('POST', '', gm, { scriptId: `test-race-${suffix}`, ruleSystem: 'CoC 7e', maxPlayers: 1 });
+  const created = await call('POST', '', gm, { scriptId: scriptIds[2], ruleSystem: 'CoC 7e', maxPlayers: 1 });
   expectStatus(created, 201);
   const room = `/${created.body.roomCode}`;
   try {

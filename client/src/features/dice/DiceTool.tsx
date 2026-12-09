@@ -34,13 +34,16 @@ type Roll = {
 export type DiceRoll = Roll & { dice: readonly PreviewDie[] };
 
 export interface DiceToolProps {
-  skills?: readonly (readonly [string, number])[];
+  skills?: readonly (readonly [string, number, string?])[];
   sampleRolls?: readonly string[];
   enableEffects?: boolean;
   initialView?: string | null;
   requestedCheck?: DiceCheckRequest | null;
   onDismissCheck?: () => void;
   onRoll?: (roll: DiceRoll) => void;
+  /** 正式遊戲由伺服器產生骰值；未提供時維持原有預覽模式。 */
+  onRemoteRoll?: (expression: string, hidden: boolean, skill?: { id: string; difficulty: 'normal' | 'hard' | 'extreme'; bonusDice: number }) => Promise<DiceRoll>;
+  remoteHistory?: readonly string[];
   /** 在「圖形化擲骰／指令擲骰」旁多一個「擲骰紀錄」分頁（建立角色的筆記本有開，遊戲房預設不開）。 */
   showHistoryTab?: boolean;
   launcherDescriptionId?: string;
@@ -54,12 +57,16 @@ export default function DiceTool({
   requestedCheck: pending,
   onDismissCheck,
   onRoll,
+  onRemoteRoll,
+  remoteHistory,
   showHistoryTab = false,
   launcherDescriptionId,
 }: DiceToolProps) {
   const [rolls, setRolls] = useState<DiceRoll[]>([]);
   const [animation, setAnimation] = useState<DiceRoll | null>(null);
-  const [expression, setExpression] = useState('CC 60 偵查');
+  const [expression, setExpression] = useState(onRemoteRoll ? '1D100' : 'CC 60 偵查');
+  const [isRolling, setIsRolling] = useState(false);
+  const rolling = useRef(false);
   const sample = initialView;
   const [showTool, setShowTool] = useState(
     sample === 'command' || sample === 'normal' || sample === 'skill',
@@ -115,7 +122,7 @@ export default function DiceTool({
     observer.observe(form);
     return () => observer.disconnect();
   }, [showTool, mode]);
-  const [skillName, baseTarget] = skills[skillIndex] ?? skills[0] ?? ['', 0];
+  const [skillName, baseTarget, skillId] = skills[skillIndex] ?? skills[0] ?? ['', 0];
   const target = Math.floor(baseTarget / difficulty);
   const selectedFaces = faces === 0 ? customFaces : faces;
   const generatedExpression = `${count}D${selectedFaces}${offset === 0 ? '' : offset > 0 ? `+${offset}` : offset}`;
@@ -184,8 +191,28 @@ export default function DiceTool({
     });
   }
 
-  function rollDice(event: FormEvent) {
+  async function rollDice(event: FormEvent) {
     event.preventDefault();
+    if (rolling.current) return;
+    if (onRemoteRoll) {
+      rolling.current = true;
+      setIsRolling(true);
+      try {
+        setError('');
+        let skill;
+        if (mode === 'visual' && isSkillRoll) {
+          if (!skillId) throw new Error('找不到對應的角色技能。');
+          skill = { id: skillId, difficulty: difficulty === 5 ? 'extreme' : difficulty === 2 ? 'hard' : 'normal', bonusDice: modifier } as const;
+        }
+        const roll = await onRemoteRoll(command, hidden, skill);
+        setShowTool(false);
+        if (enableEffects) setAnimation(roll);
+        else presentRoll(roll);
+      } catch (exception) {
+        setError(exception instanceof Error ? exception.message : '擲骰失敗，請稍後再試。');
+      } finally { rolling.current = false; setIsRolling(false); }
+      return;
+    }
     try {
       setError('');
       if (mode === 'visual' && rollType === 'skill' && skillName) {
@@ -258,7 +285,7 @@ export default function DiceTool({
         type="button"
         aria-label="開啟擲骰工具"
         aria-describedby={launcherDescriptionId}
-        disabled={animation !== null}
+        disabled={animation !== null || isRolling}
         onClick={() => setShowTool(true)}
       >
         <img src={diceLauncher} alt="" draggable={false} />
@@ -279,7 +306,7 @@ export default function DiceTool({
           <form
             className="dice-figma__form"
             ref={mode === 'command' ? commandForm : undefined}
-            onSubmit={rollDice}
+            onSubmit={(event) => { void rollDice(event); }}
           >
             {modeTabs}
             {mode === 'command' ? (
@@ -296,7 +323,7 @@ export default function DiceTool({
                 <section aria-label="常用指令">
                   <p>常用指令</p>
                   <div className="dice-figma__chips">
-                    {['1D100', '1D20', '2D6+3', '2 3D6', 'CC 60 偵查'].map((preset) => (
+                    {(onRemoteRoll ? ['1D100', '1D20', '2D6+3', '2 3D6'] : ['1D100', '1D20', '2D6+3', '2 3D6', 'CC 60 偵查']).map((preset) => (
                       <button type="button" key={preset} onClick={() => setExpression(preset)}>
                         {preset}
                       </button>
@@ -470,7 +497,7 @@ export default function DiceTool({
                 type="button"
                 onClick={() => {
                   setError('');
-                  setExpression('CC 60 偵查');
+                  setExpression(onRemoteRoll ? '1D100' : 'CC 60 偵查');
                   setFaces(100);
                   setCustomFaces(60);
                   setCount(1);
@@ -483,8 +510,8 @@ export default function DiceTool({
               >
                 重設
               </button>
-              <button type="submit" className="dice-figma__primary">
-                開始擲骰
+              <button type="submit" className="dice-figma__primary" disabled={isRolling}>
+                {isRolling ? '擲骰中…' : '開始擲骰'}
               </button>
             </footer>
           </form>
@@ -576,7 +603,7 @@ export default function DiceTool({
         aria-label="擲骰紀錄"
         aria-live="polite"
       >
-        {rolls.map((roll) => (
+        {(remoteHistory ? [] : rolls).map((roll) => (
           <li key={roll.id}>
             {roll.hidden && '暗骰 · '}
             {roll.rounds?.length ?? 1} 次 · {roll.detail}{' '}
@@ -589,7 +616,7 @@ export default function DiceTool({
             )}
           </li>
         ))}
-        {sampleRolls.map((roll, index) => {
+        {(remoteHistory ?? sampleRolls).map((roll, index) => {
           if (!/(成功|失敗)$/.test(roll)) return <li key={index}>{roll}</li>;
           const result = roll.endsWith('成功') ? '成功' : '失敗';
           return (

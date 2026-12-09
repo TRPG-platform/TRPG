@@ -5,19 +5,24 @@ import type { PlaySwitch } from '../../data/roomWhispers';
 
 type Player = GameRoomPreview['players'][number];
 
-type PlayerListProps = {
+type PlayerListEntry = Pick<Player, 'id' | 'name' | 'occupation'> & Partial<Pick<Player, 'hp' | 'san'>>;
+
+type PlayerListProps<Entry extends PlayerListEntry> = {
   gmName?: string;
   onWhisperGm?: () => void;
   damage?: Record<string, number>;
-  players: Player[];
+  players: readonly Entry[];
   onWhisper?: (name: string) => void;
-  onPreview?: (player: Player) => void;
+  onPreview?: (player: Entry) => void;
+  onSelectPlayer?: (player: Entry) => void;
+  canSelectPlayer?: (player: Entry) => boolean;
+  previewLabel?: string;
   onPreviewLeave?: () => void;
   activePlayer?: string;
   ownPlayerName?: string;
 };
 
-export function PlayerList({
+export function PlayerList<Entry extends PlayerListEntry>({
   gmName,
   onWhisperGm,
   damage,
@@ -25,9 +30,12 @@ export function PlayerList({
   onWhisper,
   onPreview,
   onPreviewLeave,
+  onSelectPlayer,
+  canSelectPlayer,
+  previewLabel = '能力值',
   activePlayer,
   ownPlayerName,
-}: PlayerListProps) {
+}: PlayerListProps<Entry>) {
   return (
     <section className="game-room__panel">
       <h2>{gmName ? '跑團列表' : '玩家列表'}</h2>
@@ -55,32 +63,32 @@ export function PlayerList({
           </li>
         )}
         {players.map((player) => (
-          <li key={player.name} className="game-room__player">
+          <li key={player.id} className="game-room__player">
             <div className="game-room__player-row">
-              {onPreview ? (
+              {(onPreview || onSelectPlayer) && (canSelectPlayer?.(player) ?? true) ? (
                 <>
                   <button
                     type="button"
                     className="game-room__player-preview"
-                    aria-label={`查看 ${player.name} 的能力值`}
+                    aria-label={`查看 ${player.name} 的${previewLabel}`}
                     aria-expanded={activePlayer === player.name}
                     onPointerEnter={(event) => {
-                      if (event.pointerType === 'mouse') onPreview(player);
+                      if (event.pointerType === 'mouse') onPreview?.(player);
                     }}
                     onPointerLeave={onPreviewLeave}
-                    onClick={() => onPreview(player)}
+                    onClick={() => (onSelectPlayer ?? onPreview)?.(player)}
                   >
                     <span className="game-room__avatar" aria-hidden="true" />
                     <span className="game-room__role">PL</span>
                     <span className="game-room__player-info">
                       <strong>{player.name}</strong>
                       <small>{player.occupation}</small>
-                      <small>
-                        HP {player.hp} · SAN {player.san}
+                      {(player.hp !== undefined || player.san !== undefined) && <small>
+                        HP {player.hp ?? '—'} · SAN {player.san ?? '—'}
                         {damage?.[player.id] && (
                           <span className="game-room__damage"> −{damage[player.id]}</span>
                         )}
-                      </small>
+                      </small>}
                     </span>
                   </button>
                 </>
@@ -115,9 +123,11 @@ export function PlayerList({
 export function RoomSettings({
   room,
   onSwitch,
+  canChange = true,
 }: {
-  room: GameRoomPreview['room'];
+  room: Pick<GameRoomPreview['room'], 'ruleSystem' | 'settings'>;
   onSwitch: (key: PlaySwitch, value: boolean) => void;
+  canChange?: boolean;
 }) {
   return (
     <section className="game-room__panel game-room__settings">
@@ -134,17 +144,17 @@ export function RoomSettings({
           <SettingSwitch
             label="特效"
             isChecked={room.settings.enableEffects}
-            onChange={(value) => onSwitch('enableEffects', value)}
+            onChange={canChange ? (value) => onSwitch('enableEffects', value) : undefined}
           />
           <SettingSwitch
             label="開放密語頻道（GM → 指定玩家）"
             isChecked={room.settings.allowGmToPlayerWhispers}
-            onChange={(v) => onSwitch('allowGmToPlayerWhispers', v)}
+            onChange={canChange ? (v) => onSwitch('allowGmToPlayerWhispers', v) : undefined}
           />
           <SettingSwitch
             label="開放密語頻道（玩家 → 玩家）"
             isChecked={room.settings.allowPlayerToPlayerWhispers}
-            onChange={(v) => onSwitch('allowPlayerToPlayerWhispers', v)}
+            onChange={canChange ? (v) => onSwitch('allowPlayerToPlayerWhispers', v) : undefined}
           />
         </div>
       </div>
@@ -163,6 +173,8 @@ interface CharacterPanelProps {
     attributes: readonly (readonly [string, number])[];
     skills: readonly (readonly [string, number])[];
     belongings?: Belongings;
+    background?: string;
+    notes?: string;
   };
 }
 
@@ -282,17 +294,21 @@ export function CharacterPanel({ character, stats, onEdit, damage }: CharacterPa
         </dl>
       </details>
       <BelongingsPanel belongings={stats.belongings} />
-      {['背景', '備註'].map((label) => (
+      {([['背景', stats.background], ['備註', stats.notes]] as const).map(([label, value]) => (
         <details className="game-room__panel" key={label}>
           <summary>{label}</summary>
-          <p className="game-room__panel-body">目前沒有資料</p>
+          <p className="game-room__panel-body">{value?.trim() || '目前沒有資料'}</p>
         </details>
       ))}
     </>
   );
 }
 
-export function ClueMemo({ storageKey }: { storageKey: string }) {
+export function ClueMemo({ storageKey, initialContent, onPersist }: {
+  storageKey: string;
+  initialContent?: string;
+  onPersist?: (content: string) => Promise<void>;
+}) {
   const titleId = useId();
   const dialogTitleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -300,6 +316,7 @@ export function ClueMemo({ storageKey }: { storageKey: string }) {
   const editButton = useRef<HTMLButtonElement>(null);
   const textArea = useRef<HTMLTextAreaElement>(null);
   const [memo, setMemo] = useState(() => {
+    if (onPersist) return initialContent ?? '';
     try {
       return localStorage.getItem(storageKey);
     } catch {
@@ -307,6 +324,8 @@ export function ClueMemo({ storageKey }: { storageKey: string }) {
     }
   });
   const [draft, setDraft] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   function startEditing() {
     if (draft !== null) {
@@ -321,14 +340,20 @@ export function ClueMemo({ storageKey }: { storageKey: string }) {
     editButton.current?.focus();
   }
 
-  function saveMemo(text: string) {
+  async function saveMemo(text: string) {
+    if (isSaving) return;
+    setSaveError('');
+    setIsSaving(true);
     try {
-      localStorage.setItem(storageKey, text);
+      if (onPersist) await onPersist(text);
+      else localStorage.setItem(storageKey, text);
+      setMemo(text);
+      closeEditor();
     } catch {
-      // 無法使用本機儲存時，保留本次頁面中的備忘錄。
+      setSaveError('儲存備忘錄失敗，請稍後再試。');
+    } finally {
+      setIsSaving(false);
     }
-    setMemo(text);
-    closeEditor();
   }
 
   const memoContent = memo?.trim() ? (
@@ -431,22 +456,24 @@ export function ClueMemo({ storageKey }: { storageKey: string }) {
             className="game-room__memo-form"
             onSubmit={(event) => {
               event.preventDefault();
-              saveMemo(draft);
+              void saveMemo(draft);
             }}
           >
             <textarea
               ref={textArea}
               aria-label="備忘錄內容"
               autoFocus
+              maxLength={onPersist ? 5000 : undefined}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
             />
             <div className="game-room__memo-actions">
+              {saveError && <p role="alert">{saveError}</p>}
               <button type="button" onClick={closeEditor}>
                 取消
               </button>
-              <button type="submit" className="game-room__memo-save">
-                儲存
+              <button type="submit" className="game-room__memo-save" disabled={isSaving}>
+                {isSaving ? '儲存中…' : '儲存'}
               </button>
             </div>
           </form>

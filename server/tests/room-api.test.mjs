@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { roomRouter } from '../dist/room-api.js';
+import { errorHandler } from '../dist/errors.js';
 
 test('本機測試身分與輸入驗證不會在不合法請求中碰觸資料庫', async () => {
   process.env.ROOM_DEV_AUTH = 'true';
   let connections = 0;
   const pool = { connect() { connections++; throw new Error('意外連線'); } };
-  const app = express(); app.use(express.json()); app.use('/api/v1/rooms', roomRouter(pool));
+  const app = express(); app.use(express.json()); app.use('/api/v1/rooms', roomRouter(pool)); app.use(errorHandler);
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}/api/v1/rooms`;
@@ -16,7 +17,7 @@ test('本機測試身分與輸入驗證不會在不合法請求中碰觸資料�
     const send = (path, options = {}) => fetch(base + path, options);
     let response = await send('/A7F3K9/ready', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ isReady: true }) });
     assert.equal(response.status, 401);
-    assert.deepEqual(await response.json(), { error: { code: 'unauthorized', message: '請提供 UUID 格式的本機測試身分' } });
+    assert.deepEqual(await response.json(), { error: { code: 'unauthorized', message: '請先登入' } });
     response = await send('/short/ready', { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-dev-user-id': '11111111-1111-4111-8111-111111111111' }, body: JSON.stringify({ isReady: true }) });
     assert.equal(response.status, 400);
     response = await send('/A7F3K9/ready', { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-dev-user-id': '11111111-1111-4111-8111-111111111111' }, body: JSON.stringify({ isReady: 'yes' }) });
@@ -26,7 +27,7 @@ test('本機測試身分與輸入驗證不會在不合法請求中碰觸資料�
     assert.equal(connections, 0);
     process.env.NODE_ENV = 'production';
     response = await send('/A7F3K9/state', { headers: { 'x-dev-user-id': '22222222-2222-4222-8222-222222222222' } });
-    assert.equal(response.status, 503);
+    assert.equal(response.status, 401);
   } finally {
     delete process.env.NODE_ENV;
     delete process.env.ROOM_DEV_AUTH;
@@ -39,6 +40,7 @@ test('公開房間查詢使用 Prisma 參數化查詢', async () => {
   const db = { $queryRaw(query) { captured = query; return Promise.resolve([]); } };
   const app = express();
   app.use('/api/v1/rooms', roomRouter(db));
+  app.use(errorHandler);
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   try {

@@ -1,6 +1,21 @@
-import { useSearchParams, type RouteObject } from 'react-router';
+import { useNavigate, useParams, useSearchParams, type RouteObject } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
 import { getGameRoomPreview } from '../../data';
+import { subscribeRoomState, updateRoomSettings, type RoomStateSnapshot } from '../../data/roomState';
+import {
+  changeRoomScene, listRoomAssets, loadRoomScene, removeRoomAsset, roomAssetUrl,
+  type RoomAsset, type RoomScene,
+} from '../../data/roomScenes';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import RoomTopNav from '../../components/RoomTopNav';
+import { listRoomScriptNpcs } from '../../data/scripts';
 import GameRoomPage from './GameRoomPage';
+import LiveRoomChat from './LiveRoomChat';
+import LiveRoomDice from './LiveRoomDice';
+import LiveRoomMemo from './LiveRoomMemo';
+import LiveCharacterPanel from './LiveCharacterPanel';
+import LiveCharacterSummary from './LiveCharacterSummary';
+import { PlayerList, RoomSettings } from './GameRoomPanels';
 
 function PreviewGameRoom({ role, playerId }: { role: 'gm' | 'pl'; playerId?: string }) {
   const [params] = useSearchParams();
@@ -18,7 +33,222 @@ function PreviewGameRoom({ role, playerId }: { role: 'gm' | 'pl'; playerId?: str
   return <GameRoomPage key={role + preview.character.id} role={role} preview={preview} />;
 }
 
+function LiveGameRoom() {
+  const { roomCode = '' } = useParams();
+  const navigate = useNavigate();
+  const [state, setState] = useState<RoomStateSnapshot | null>(null);
+  const [status, setStatus] = useState('connecting');
+  const [settingsError, setSettingsError] = useState('');
+  const [requestedPeer, setRequestedPeer] = useState<{ id: string; sequence: number } | null>(null);
+  const [selectedMember, setSelectedMember] = useState<string | null>(null);
+  const [pinnedMember, setPinnedMember] = useState<string | null>(null);
+  const [summaryMember, setSummaryMember] = useState<string | null>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+  useEffect(() => subscribeRoomState(roomCode, setState, setStatus), [roomCode]);
+  const [npcList, setNpcList] = useState<{ scriptId: string; items: Awaited<ReturnType<typeof listRoomScriptNpcs>>; error?: string }>();
+  const [selectedNpc, setSelectedNpc] = useState('');
+  const [assetCategory, setAssetCategory] = useState<'背景' | 'NPC'>('背景');
+  const [scene, setScene] = useState<RoomScene | null>(null);
+  const [assets, setAssets] = useState<RoomAsset[]>([]);
+  const [assetError, setAssetError] = useState('');
+  const [pendingBackground, setPendingBackground] = useState<RoomAsset | null>(null);
+  const [isChangingAssets, setIsChangingAssets] = useState(false);
+  const roomVersion = state?.version;
+  const canManageAssets = Boolean(state && (state.currentUserId === state.room.gmId || !state.room.settings.disallowPlayerUploads));
+  useEffect(() => {
+    if (roomVersion === undefined) return;
+    const controller = new AbortController();
+    const updateError = (error: unknown) => {
+      if (!controller.signal.aborted) setAssetError(error instanceof Error ? error.message : '無法讀取場景素材。');
+    };
+    loadRoomScene(roomCode, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setScene(result);
+    }).catch(updateError);
+    if (canManageAssets) {
+      listRoomAssets(roomCode, controller.signal).then((result) => {
+        if (!controller.signal.aborted) setAssets(result);
+      }).catch(updateError);
+    }
+    return () => controller.abort();
+  }, [roomCode, roomVersion, canManageAssets]);
+
+  async function updateAssets(action: () => Promise<void>) {
+    setIsChangingAssets(true);
+    setAssetError('');
+    try { await action(); }
+    catch (error) { setAssetError(error instanceof Error ? error.message : '素材操作失敗。'); }
+    finally { setIsChangingAssets(false); }
+  }
+  const [speakerRequest, setSpeakerRequest] = useState(0);
+  function chooseSidebarSpeaker(id: string) {
+    setSelectedNpc(id);
+    setSpeakerRequest((previous) => previous + 1);
+  }
+  const gmScriptId = state && state.currentUserId === state.room.gmId ? state.room.scriptId : null;
+  useEffect(() => {
+    setSelectedNpc('');
+    if (!gmScriptId) return;
+    const controller = new AbortController();
+    listRoomScriptNpcs(roomCode, controller.signal).then((items) => {
+      if (!controller.signal.aborted) setNpcList({ scriptId: gmScriptId, items });
+    }).catch(() => {
+      if (!controller.signal.aborted) setNpcList({ scriptId: gmScriptId, items: [], error: '無法讀取劇本的 NPC。' });
+    });
+    return () => controller.abort();
+  }, [gmScriptId, roomCode]);
+  const currentNpcList = npcList?.scriptId === gmScriptId ? npcList : undefined;
+  const npcs = currentNpcList?.items ?? [];
+  const speaker = npcs.some((npc) => npc.id === selectedNpc) ? selectedNpc : '';
+  if (!state) return <p role="status">{status === 'error' ? '無法讀取房間，請確認登入與房間權限。' : '讀取房間中…'}</p>;
+  const isGm = state.currentUserId === state.room.gmId;
+  const manageableAssets = assets.filter((asset) => assetCategory === '背景'
+    ? asset.category === 'background' && asset.uploaderId
+    : asset.category !== 'background');
+  const gm = state.members.find((member) => member.userId === state.room.gmId);
+  const players = state.members.filter((member) => member.userId !== state.room.gmId).map((member) => ({
+    id: member.userId, name: member.characterName ?? member.displayName, occupation: member.displayName,
+    hasCharacter: Boolean(member.characterId),
+  }));
+  function openWhisper(peerId: string) {
+    setRequestedPeer((previous) => ({ id: peerId, sequence: (previous?.sequence ?? 0) + 1 }));
+  }
+  function previewPlayer(id: string) {
+    window.clearTimeout(closeTimer.current);
+    setSelectedMember(id);
+  }
+  const roster = <PlayerList
+    gmName={isGm ? undefined : gm?.displayName}
+    onWhisperGm={!isGm && gm && state.room.settings.allowGmToPlayerWhispers ? () => openWhisper(gm.userId) : undefined}
+    players={players}
+    ownPlayerName={players.find((player) => player.id === state.currentUserId)?.name}
+    onWhisper={(isGm ? state.room.settings.allowGmToPlayerWhispers : state.room.settings.allowPlayerToPlayerWhispers)
+      ? openWhisper : undefined}
+    canSelectPlayer={(player) => player.hasCharacter && player.id !== state.currentUserId}
+    previewLabel={isGm ? '能力值' : '角色簡介'}
+    onSelectPlayer={(player) => {
+      if (!isGm) { setSummaryMember(player.id); return; }
+      previewPlayer(player.id);
+      setPinnedMember(player.id);
+    }}
+    onPreview={isGm ? (player) => { if (!pinnedMember) previewPlayer(player.id); } : undefined}
+    onPreviewLeave={isGm && !pinnedMember ? () => {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = window.setTimeout(() => setSelectedMember(null), 250);
+    } : undefined}
+    activePlayer={players.find((player) => player.id === selectedMember)?.name}
+  />;
+  return <main className="game-room">
+    <RoomTopNav roomCode={roomCode} backLabel="返回首頁" onBack={() => navigate('/')} />
+    {status === 'ended' && <p role="alert">房間已結束。</p>}
+    {status !== 'ended' && <div className="game-room__layout">
+      <aside className="game-room__sidebar" aria-label={isGm ? 'GM 控制區' : '我的角色'}>
+        {!isGm && <LiveCharacterPanel code={roomCode} userId={state.currentUserId} characterId={state.members.find((member) => member.userId === state.currentUserId)?.characterId ?? null} isGm={false} version={state.version} />}
+        {isGm && roster}
+        {state.currentUserId === state.room.gmId && <RoomSettings room={state.room} canChange={status === 'connected'} onSwitch={(key, value) => {
+          setSettingsError('');
+          void updateRoomSettings(roomCode, { [key]: value }).catch((error: unknown) => setSettingsError(error instanceof Error ? error.message : '更新設定失敗'));
+        }} />}
+        {settingsError && <p role="alert">{settingsError}</p>}
+      </aside>
+      <div className="game-room__center">
+        <div className="game-room__scene-anchor">
+          <section className="game-room__panel game-room__scene" aria-labelledby="scene-title">
+            <h2 id="scene-title">{scene?.caption ? `場景：${scene.caption}` : '場景'}</h2>
+            <div className="game-room__scene-image">
+              {scene?.backgroundAssetId
+                ? <img src={roomAssetUrl(roomCode, scene.backgroundAssetId)} alt={scene.caption} />
+                : <p className="game-room__panel-body">尚未設定場景</p>}
+              {scene && (scene.shownPortraitIds.length > 0 || scene.shownPropId) && <div className="game-room__asset-grid" aria-label="場景展示素材">
+                {[...scene.shownPortraitIds, ...(scene.shownPropId ? [scene.shownPropId] : [])].map((id) => (
+                  <img key={id} src={roomAssetUrl(roomCode, id)} alt="場景展示素材" />
+                ))}
+              </div>}
+            </div>
+          </section>
+          {isGm && selectedMember && <aside className="game-room__player-flyout" aria-label="玩家能力值" onPointerEnter={() => window.clearTimeout(closeTimer.current)} onPointerLeave={() => {
+            if (!pinnedMember) closeTimer.current = window.setTimeout(() => setSelectedMember(null), 250);
+          }}>
+            <div className="game-room__player-flyout-bar"><strong>能力值</strong><button type="button" aria-label="關閉能力值" onClick={() => { setSelectedMember(null); setPinnedMember(null); }}>×</button></div>
+            <LiveCharacterPanel key={selectedMember} code={roomCode} userId={selectedMember} characterId={state.members.find((member) => member.userId === selectedMember)?.characterId ?? null} isGm version={state.version} onBeginEdit={() => setPinnedMember(selectedMember)} />
+          </aside>}
+        </div>
+        <div className={isGm ? undefined : 'game-room__pl-conversation'}>
+          <LiveRoomChat code={roomCode} state={state} npcs={npcs} speaker={speaker} setSpeaker={setSelectedNpc} speakerRequest={speakerRequest} requestedPeer={requestedPeer} />
+          {!isGm && <div className="game-room__pl-players">{roster}</div>}
+        </div>
+      </div>
+      <aside className="game-room__sidebar" aria-label="擲骰、房間資訊與備忘錄">
+        <LiveRoomDice code={roomCode} state={state} />
+        {!isGm && <section className="game-room__panel game-room__map" aria-labelledby="map-title">
+          <h2 id="map-title">場景地圖</h2>
+          <div className="game-room__map-content">目前沒有場景地圖</div>
+        </section>}
+        {canManageAssets && <section className="game-room__panel game-room__assets" aria-label="素材庫">
+          <div className="game-room__asset-controls" role="group" aria-label="素材類別">
+            {(['背景', 'NPC'] as const).map((category) => (
+              <button key={category} type="button" aria-pressed={assetCategory === category}
+                onClick={() => setAssetCategory(category)}>{category}</button>
+            ))}
+          </div>
+          {!pendingBackground && assetError && <p role="alert">{assetError}</p>}
+          {assetCategory === 'NPC' && isGm && <>
+          {!gmScriptId && <p className="game-room__panel-body">尚未選擇劇本。</p>}
+          {currentNpcList?.error && <p role="alert">{currentNpcList.error}</p>}
+          {gmScriptId && !currentNpcList && <p role="status">讀取 NPC 中…</p>}
+          <div className="game-room__asset-grid">
+            {npcs.map((npc) => <button key={npc.id} type="button" className="game-room__npc"
+              aria-pressed={speaker === npc.id} onClick={() => chooseSidebarSpeaker(npc.id)}>
+              {npc.imageUrl && <img src={npc.imageUrl} alt="" />}
+              <span>{npc.name}</span>
+            </button>)}
+          </div>
+          </>}
+          {assetCategory === '背景' && isGm && <div className="game-room__asset-grid">
+            {assets.filter((asset) => asset.category === 'background').map((asset) => (
+              <button key={asset.id} type="button" aria-label={`切換場景至${asset.name}`} title={asset.name}
+                aria-pressed={scene?.backgroundAssetId === asset.id} disabled={isChangingAssets}
+                onClick={() => { setAssetError(''); setPendingBackground(asset); }}>
+                <img src={roomAssetUrl(roomCode, asset.id)} alt={asset.name} />
+              </button>
+            ))}
+          </div>}
+          {manageableAssets.length > 0 && <ul className="game-room__asset-grid">
+            {manageableAssets.map((asset) => {
+              const shown = scene?.shownPortraitIds.includes(asset.id) || scene?.shownPropId === asset.id;
+              const action = shown ? 'hide' : 'show';
+              return <li key={asset.id}>
+                {(!isGm || asset.category !== 'background') && <img src={roomAssetUrl(roomCode, asset.id)} alt={asset.name} width={80} />}
+                {isGm && asset.category !== 'background' && <button type="button" disabled={isChangingAssets}
+                  onClick={() => void updateAssets(() => changeRoomScene(roomCode, action, asset.id))}>
+                  {action === 'show' ? '展示' : '隱藏'}
+                </button>}
+                {asset.uploaderId && <button type="button" disabled={isChangingAssets}
+                  onClick={() => void updateAssets(() => removeRoomAsset(roomCode, asset.id))}>刪除{asset.category === 'background' && `「${asset.name}」`}</button>}
+              </li>;
+            })}
+          </ul>}
+        </section>}
+        <LiveRoomMemo code={roomCode} />
+      </aside>
+    </div>}
+    {isGm && status !== 'ended' && pendingBackground && <ConfirmDialog
+      title={`切換場景至「${pendingBackground.name}」？`}
+      confirmLabel="確認切換"
+      busy={isChangingAssets}
+      error={assetError}
+      onCancel={() => { setPendingBackground(null); setAssetError(''); }}
+      onConfirm={() => void updateAssets(async () => {
+        await changeRoomScene(roomCode, 'background', pendingBackground.id);
+        setPendingBackground(null);
+      })}
+    />}
+    {summaryMember && <LiveCharacterSummary key={summaryMember} code={roomCode} userId={summaryMember} onClose={() => setSummaryMember(null)} />}
+  </main>;
+}
+
 export default [
+  { path: '/rooms/:roomCode/game', element: <LiveGameRoom /> },
   { path: '/preview/game-room/gm', element: <PreviewGameRoom role="gm" /> },
   { path: '/preview/game-room/pl', element: <PreviewGameRoom role="pl" /> },
   { path: '/preview/game-room/pl2', element: <PreviewGameRoom role="pl" playerId="room-artist" /> },

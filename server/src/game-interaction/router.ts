@@ -15,7 +15,7 @@ import { requireMember } from './http.js';
 import { secureRandom, type RandomSource } from './dice.js';
 import { messagesRouter, whisperThreadsRouter } from './routes/messages.js';
 import { diceRouter, skillChecksRouter } from './routes/dice.js';
-import { sceneRouter } from './routes/scene.js';
+import { roomAssetsRouter, roomSceneRouter } from './routes/scene.js';
 import { notesRouter } from './routes/notes.js';
 
 export function gameInteractionRouter(prisma: PrismaClient, random: RandomSource = secureRandom) {
@@ -28,7 +28,8 @@ export function gameInteractionRouter(prisma: PrismaClient, random: RandomSource
   room.use('/whisper-threads', member, whisperThreadsRouter(prisma));
   room.use('/dice-rolls', member, diceRouter(prisma, random));
   room.use('/skill-checks', member, skillChecksRouter(prisma, random));
-  room.use('/scene', member, sceneRouter(prisma));
+  room.use('/scene', member, roomSceneRouter(prisma));
+  room.use('/assets', member, roomAssetsRouter(prisma));
   room.use('/notes', member, notesRouter(prisma));
   return room;
 }

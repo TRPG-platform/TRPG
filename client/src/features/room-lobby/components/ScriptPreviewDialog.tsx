@@ -1,4 +1,4 @@
-import type { Script } from '@takoyaki/shared';
+import type { Script, ScriptApiSummary } from '@takoyaki/shared';
 import { formatDuration } from '../lobbyFormat';
 import InfoDialog from '../../../components/InfoDialog';
 import './ScriptPreviewDialog.css';
@@ -6,21 +6,24 @@ import './ScriptPreviewDialog.css';
 // 劇本預覽（試做）：大廳左欄點劇本封面或標題時打開，GM 和 PL 都能看。
 // 只顯示玩家也能看的資訊（封面、簡介、規則、人數、場景數、時長、標籤），不含劇本內文。
 
-const STATUS_LABELS: Record<Script['status'], string> = {
+const STATUS_LABELS: Record<ScriptApiSummary['status'], string> = {
   draft: '草稿',
+  published: '已發布',
   'in-progress': '進行中',
   completed: '已完成',
 };
 
 interface ScriptPreviewDialogProps {
-  script: Script;
+  script: Script | ScriptApiSummary;
   onClose: () => void;
 }
 
 export default function ScriptPreviewDialog({ script, onClose }: ScriptPreviewDialogProps) {
   const duration = formatDuration(script.estimatedHoursMin, script.estimatedHoursMax);
   const players =
-    script.playerMin === script.playerMax
+    script.playerMin === null || script.playerMax === null
+      ? '尚未設定'
+      : script.playerMin === script.playerMax
       ? `${script.playerMax} 人`
       : `${script.playerMin}–${script.playerMax} 人`;
 

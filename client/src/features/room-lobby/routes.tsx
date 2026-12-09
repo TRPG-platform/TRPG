@@ -1,4 +1,7 @@
 import { Navigate, useParams, useSearchParams, type RouteObject } from 'react-router';
+import { useEffect, useState } from 'react';
+import { isMockData } from '../../data/roomLobby';
+import { loadRoomState } from '../../data/roomState';
 import GmRoomLobbyPage from './GmRoomLobbyPage';
 import PlRoomLobbyPage from './PlRoomLobbyPage';
 
@@ -16,8 +19,23 @@ const MOCK_ROOM_CODE = 'A7F3K9';
 function RoomLobbyRoute() {
   const { roomCode = '' } = useParams();
   const [searchParams] = useSearchParams();
+  const [role, setRole] = useState<'gm' | 'pl' | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (isMockData) return;
+    const controller = new AbortController();
+    loadRoomState(roomCode, controller.signal).then((state) => {
+      setRole(state.currentUserId === state.room.gmId ? 'gm' : 'pl');
+    }).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : '讀取房間失敗');
+    });
+    return () => controller.abort();
+  }, [roomCode]);
 
-  return searchParams.get('view') === 'pl' ? (
+  if (!isMockData && error) return <p role="alert">{error}</p>;
+  if (!isMockData && !role) return <p role="status">讀取房間中…</p>;
+
+  return (isMockData ? searchParams.get('view') === 'pl' : role === 'pl') ? (
     <PlRoomLobbyPage roomCode={roomCode} />
   ) : (
     <GmRoomLobbyPage roomCode={roomCode} />
@@ -26,6 +44,6 @@ function RoomLobbyRoute() {
 
 export default [
   // 固定路徑 /rooms/new 會優先於 /rooms/:roomCode 比對，不會被當成房號
-  { path: '/rooms/new', element: <Navigate to={`/rooms/${MOCK_ROOM_CODE}`} replace /> },
+  { path: '/rooms/new', element: isMockData ? <Navigate to={`/rooms/${MOCK_ROOM_CODE}`} replace /> : <GmRoomLobbyPage roomCode="" /> },
   { path: '/rooms/:roomCode', element: <RoomLobbyRoute /> },
 ] satisfies RouteObject[];

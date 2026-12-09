@@ -7,6 +7,7 @@ import { ApiError } from '../errors.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RoomRules } from './permissions.js';
 import { getRoomAccess } from './other-groups.js';
+import { getCurrentUserId } from '../currentUser.js';
 
 /** 是不是 UUID 格式。資料庫的 id 都是 UUID，格式不對直接擋掉，不送進資料庫（不然 PostgreSQL 會報錯變成 500） */
 export function isUuid(value: unknown): value is string {
@@ -37,7 +38,7 @@ export function roomContext(res: Response): RoomContext {
  */
 export function requireMember(prisma: PrismaClient) {
   return async (req: Request<{ roomCode: string }>, res: Response, next: NextFunction) => {
-    const userId = process.env.NODE_ENV === 'production' ? undefined : req.header('x-dev-user-id');
+    const userId = getCurrentUserId(req);
     if (!userId) throw new ApiError(401, 'unauthorized', '請先登入');
     if (!isUuid(userId)) throw new ApiError(400, 'validation', 'x-dev-user-id 要是使用者的 UUID');
 
@@ -45,6 +46,9 @@ export function requireMember(prisma: PrismaClient) {
     const access = await getRoomAccess(prisma, req.params.roomCode, userId);
     if (!access) throw new ApiError(404, 'not-found', '找不到這個房間');
     if (!access.isMember) throw new ApiError(403, 'forbidden', '你不是這個房間的成員');
+    if (access.status === 'ended' && req.method !== 'GET' && req.method !== 'HEAD') {
+      throw new ApiError(409, 'conflict', '房間已結束，無法繼續操作');
+    }
 
     res.locals.room = {
       roomId: access.roomId,

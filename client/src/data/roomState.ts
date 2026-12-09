@@ -1,0 +1,157 @@
+import type { Character, CharacterSummary, Room, ScriptApiSummary } from '@takoyaki/shared';
+import { io, type Socket } from 'socket.io-client';
+
+export type RoomStateMember = Room['members'][number] & {
+  displayName: string;
+  avatarUrl: string | null;
+  characterName: string | null;
+  characterPortraitUrl: string | null;
+  joinedAt: string;
+};
+
+export interface RoomStateSnapshot {
+  room: Omit<Room, 'members'> & {
+    announcement: string | null;
+    announcementUpdatedAt: string | null;
+    guide: string | null;
+  };
+  members: Omit<RoomStateMember, 'isOnline'>[];
+  currentUserId: string;
+  eligibleCharacterIds: string[];
+  script: ScriptApiSummary | null;
+  version: number;
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(path, options);
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { error?: { message?: string } } | null;
+    throw new Error(body?.error?.message ?? `房間請求失敗（HTTP ${response.status}）。`);
+  }
+  return response.json() as Promise<T>;
+}
+
+const roomPath = (code: string) => `/api/v1/rooms/${encodeURIComponent(code.toUpperCase())}`;
+
+export function createRoom(input: {
+  scriptId: string;
+  ruleSystem: string;
+  maxPlayers: number;
+  isPublic: boolean;
+  scheduledAt?: string;
+  settings: Partial<Room['settings']>;
+}) {
+  return request<{ roomCode: string; id: string }>('/api/v1/rooms', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input),
+  });
+}
+
+export function joinRoom(code: string) {
+  return request<{ status: 'waiting' | 'playing'; alreadyMember: boolean }>(`${roomPath(code)}/join`, { method: 'POST' });
+}
+
+export function loadRoomState(code: string, signal?: AbortSignal) {
+  return request<RoomStateSnapshot>(`${roomPath(code)}/state`, { signal });
+}
+
+export function updateRoomCharacter(code: string, characterId: string) {
+  return request<{ ok: true }>(`${roomPath(code)}/character`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ characterId }),
+  });
+}
+
+export function loadRoomCharacter(code: string, userId: string, signal?: AbortSignal) {
+  return request<Character>(`${roomPath(code)}/members/${encodeURIComponent(userId)}/character`, { signal });
+}
+
+export function loadRoomCharacterSummary(code: string, userId: string, signal?: AbortSignal) {
+  return request<CharacterSummary>(`${roomPath(code)}/members/${encodeURIComponent(userId)}/character/summary`, { signal });
+}
+
+export function updateRoomStats(code: string, userId: string, updatedAt: string, changes: Record<string, number>) {
+  return request<{ ok: true }>(`${roomPath(code)}/members/${encodeURIComponent(userId)}/stats`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ updatedAt, changes }),
+  });
+}
+
+export function updateRoomReady(code: string, isReady: boolean) {
+  return request<{ ok: true }>(`${roomPath(code)}/ready`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ isReady }),
+  });
+}
+
+export function startRoom(code: string) {
+  return request<{ ok: true }>(`${roomPath(code)}/start`, { method: 'POST' });
+}
+
+export function leaveRoom(code: string, isGm: boolean) {
+  return request<{ ok: true }>(`${roomPath(code)}/${isGm ? 'disband' : 'leave'}`, { method: 'POST' });
+}
+
+export function updateRoomSettings(code: string, settings: Partial<Room['settings']>) {
+  return request<{ ok: true }>(`${roomPath(code)}/settings`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ settings }),
+  });
+}
+
+export function updateRoomText(code: string, field: 'announcement' | 'guide', body: string | null) {
+  return request<{ ok: true }>(`${roomPath(code)}/${field}`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body }),
+  });
+}
+
+export function updateRoomScript(code: string, scriptId: string) {
+  return request<{ ok: true }>(`${roomPath(code)}/script`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ scriptId }),
+  });
+}
+
+/** 重連及狀態變更時重新讀取權威狀態，較舊的回應不覆蓋較新的版本。 */
+export function subscribeRoomState(
+  code: string,
+  onState: (snapshot: RoomStateSnapshot) => void,
+  onStatus: (status: 'connecting' | 'connected' | 'disconnected' | 'ended' | 'error') => void,
+): () => void {
+  let closed = false;
+  let ended = false;
+  let version = -1;
+  const controllers = new Set<AbortController>();
+  const socket: Socket = io({ auth: { roomCode: code }, autoConnect: false });
+  const refresh = async () => {
+    const controller = new AbortController();
+    controllers.add(controller);
+    try {
+      const next = await loadRoomState(code, controller.signal);
+      if (!closed && socket.connected && next.version >= version) {
+        version = next.version;
+        onState(next);
+        onStatus('connected');
+      }
+    } catch {
+      if (!closed && !controller.signal.aborted) onStatus('error');
+    } finally { controllers.delete(controller); }
+  };
+  socket.on('connect', () => { onStatus('connecting'); void refresh(); });
+  socket.on('disconnect', () => {
+    for (const controller of controllers) controller.abort();
+    if (!closed && !ended) onStatus('disconnected');
+  });
+  socket.on('connect_error', () => { if (!closed) onStatus('error'); });
+  socket.on('room.event', (event: { type?: unknown; payload?: { status?: unknown } }) => {
+    if (event?.type !== 'room.updated') return;
+    if (event.payload?.status === 'ended') {
+      ended = true;
+      onStatus('ended');
+      socket.disconnect();
+      return;
+    }
+    void refresh();
+  });
+  onStatus('connecting');
+  socket.connect();
+  return () => {
+    closed = true;
+    for (const controller of controllers) controller.abort();
+    socket.disconnect();
+  };
+}

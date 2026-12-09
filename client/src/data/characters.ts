@@ -1,4 +1,4 @@
-import { createBlankRuleData, type Character } from '@takoyaki/shared';
+import { createBlankRuleData, type Character, type CharacterListItem } from '@takoyaki/shared';
 import { dataSource } from './index';
 import { mockCharacters } from './mockCharacters';
 
@@ -34,7 +34,8 @@ export async function listMyCharacters(signal?: AbortSignal): Promise<Character[
   if (dataSource === 'mock') {
     return structuredClone(mockStore).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
-  return request('/api/v1/characters', { signal });
+  const items = await request<CharacterListItem[]>('/api/v1/characters', { signal });
+  return Promise.all(items.map((item) => request<Character>(`/api/v1/characters/${encodeURIComponent(item.id)}`, { signal })));
 }
 
 /** 建立名為「未命名調查員」的新角色。 */
@@ -62,7 +63,7 @@ export async function createCharacter(): Promise<Character> {
 
 export type CharacterChanges = Pick<
   Character,
-  'name' | 'occupation' | 'portraitUrl' | 'tags' | 'ruleData'
+  'name' | 'occupation' | 'portraitUrl' | 'tags' | 'ruleData' | 'updatedAt'
 >;
 
 /** 存檔。正式版只送原始輸入，伺服器回傳含衍生數值的完整角色卡。 */
@@ -75,7 +76,7 @@ export async function saveCharacter(id: string, changes: CharacterChanges): Prom
     return structuredClone(saved);
   }
   return request(`/api/v1/characters/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
+    method: 'PUT',
     body: JSON.stringify(changes),
   });
 }

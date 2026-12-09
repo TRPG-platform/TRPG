@@ -1,25 +1,51 @@
-import type { Request } from 'express';
+import { createHash } from 'node:crypto';
+import type { Request, RequestHandler } from 'express';
+import type { PrismaClient } from './generated/prisma/client.js';
+import type { IncomingHttpHeaders } from 'node:http';
 
-// 目前登入的使用者是誰。
-//
-// TODO(account-auth)：帳號組做好登入後，改成從登入 cookie 找出使用者，沒登入時回 null（API 回 401）。
-// 在那之前先用固定的開發用使用者，讓各功能的 API 可以先寫、先測。
-// 開發時可以在請求加上 X-Dev-User-Id 標頭，假裝成別的使用者（例如測「看別人的角色回 404」）；
-// 正式環境（NODE_ENV=production）不接受這個標頭。
-
-/** 開發用的固定使用者 ID。 */
-export const DEV_USER_ID = '00000000-0000-4000-8000-000000000001';
-
+const users = new WeakMap<Request, string>();
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isUuid(value: string): boolean { return UUID_PATTERN.test(value); }
 
-export function getCurrentUserId(req: Request): string | null {
-  const devUser = req.get('X-Dev-User-Id');
-  if (process.env.NODE_ENV !== 'production' && devUser && UUID_PATTERN.test(devUser)) {
-    return devUser.toLowerCase();
+export async function identifyUser(db: PrismaClient, headers: IncomingHttpHeaders): Promise<string | null> {
+  const part = (headers.cookie ?? '').split(';').map((value) => value.trim())
+    .find((value) => value.startsWith('sid='));
+  if (part) {
+    let token: string | undefined;
+    try { token = decodeURIComponent(part.slice(4)); } catch { token = undefined; }
+    if (token) {
+      const tokenHash = createHash('sha256').update(token).digest('hex');
+      const session = await db.session.findFirst({
+        where: { tokenHash, expiresAt: { gt: new Date() }, user: { deletedAt: null } },
+        select: { userId: true },
+      });
+      if (session) return session.userId;
+    }
   }
-  return DEV_USER_ID;
+  const header = headers['x-dev-user-id'];
+  if (process.env.NODE_ENV !== 'production' && process.env.ROOM_DEV_AUTH === 'true' &&
+    typeof header === 'string' && isUuid(header)) return header.toLowerCase();
+  return null;
 }
 
-export function isUuid(value: string): boolean {
-  return UUID_PATTERN.test(value);
+/** 測試身分需明確開啟，正式環境永不接受。 */
+export function getCurrentUserId(req: Request): string | null {
+  const verified = users.get(req);
+  if (verified) return verified;
+  if (process.env.NODE_ENV !== 'production' && process.env.ROOM_DEV_AUTH === 'true') {
+    const id = req.get('X-Dev-User-Id');
+    if (id && isUuid(id)) return id.toLowerCase();
+  }
+  return null;
+}
+
+/** 登入 cookie 只存原始 token，資料庫查詢使用 SHA-256。 */
+export function resolveCurrentUser(db: PrismaClient): RequestHandler {
+  return async (req, _res, next) => {
+    try {
+      const userId = await identifyUser(db, req.headers);
+      if (userId) users.set(req, userId);
+      next();
+    } catch (error) { next(error); }
+  };
 }

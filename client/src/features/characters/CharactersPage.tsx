@@ -164,6 +164,7 @@ export default function CharactersPage() {
     setSaveState('saving');
     try {
       const saved = await saveCharacter(current.id, toChanges(current));
+      setDraft((draft) => draft?.id === saved.id ? { ...draft, updatedAt: saved.updatedAt } : draft);
       setCharacters((list) => list?.map((item) => (item.id === saved.id ? saved : item)) ?? list);
       setDirty(false);
       setSaveState('idle');

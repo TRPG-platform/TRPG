@@ -15,11 +15,13 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RoomRules } from './permissions.js';
 import { isUuid } from './http.js';
+import { ALL_SKILLS, deriveSheet, normalizeRuleData, type AttributeKey } from '@takoyaki/shared';
 
 /** 房間的權限資訊：第五組需要知道房間的 UUID、誰是 GM、私訊開關、目前使用者是不是成員 */
 export interface RoomAccess {
   roomId: string;
   isMember: boolean;
+  status: string;
   rules: RoomRules;
 }
 
@@ -58,6 +60,7 @@ export async function getRoomAccess(
   return {
     roomId: room.id,
     isMember: await isRoomMember(prisma, room.id, userId),
+    status: room.status,
     rules: {
       gmId: room.gmId,
       allowGmToPlayerWhispers: readFlag(room.settings, 'allowGmToPlayerWhispers'),
@@ -105,11 +108,7 @@ export interface CharacterSkill {
  * skillId：技能用 shared 的技能 id（例如 spot-hidden），屬性用 ATTRIBUTE_KEYS（例如 INT、LUCK）。
  * 技能值一律讀伺服器上的角色卡，不信前端送來的值。
  *
- * TODO(② 角色)：這裡先假設 rule_data 直接放最終值：
- *   { skills: { "spot-hidden": { name: "偵察", value: 75 } }, attributes: { INT: 70 } }
- *   正式的 #121 只存使用者輸入的原始值，最終值要用 shared 的 deriveSheet 算，
- *   技能名稱用 shared 的 SKILL_GROUPS（自訂列用 customName，例如 其他語言：日文）。
- *   請第二組提供「角色 + 技能 id → 名稱、最終值」的函式，改成呼叫它。
+ * 角色卡儲存原始輸入，最終值由共用規則計算，不能直接信任前端送來的目標值。
  */
 export async function getCharacterSkill(
   prisma: PrismaClient,
@@ -127,26 +126,23 @@ export async function getCharacterSkill(
   // 角色一定要是自己的、而且沒被刪除（④ 選角色時也要檢查，這裡再擋一次）
   const character = await prisma.character.findFirst({
     where: { id: member.characterId, ownerId: userId, deletedAt: null },
-    select: { id: true, ruleData: true },
+    select: { id: true, ruleData: true, occupation: true },
   });
   if (!character) return none;
 
-  const data = (character.ruleData ?? {}) as {
-    skills?: Record<string, { name?: unknown; value?: unknown }>;
-    attributes?: Record<string, unknown>;
-  };
+  const data = normalizeRuleData(character.ruleData);
+  const sheet = deriveSheet(data, character.occupation);
   const notFound = { characterId: character.id, name: null, value: null };
 
   if (Object.hasOwn(ATTRIBUTE_NAMES, skillId)) {
-    const value =
-      data.attributes && Object.hasOwn(data.attributes, skillId) ? data.attributes[skillId] : null;
-    return Number.isInteger(value)
-      ? { characterId: character.id, name: ATTRIBUTE_NAMES[skillId], value: value as number }
-      : notFound;
+    const value = skillId === 'LUCK' ? data.status.luck : sheet.attributes[skillId as AttributeKey].current;
+    return { characterId: character.id, name: ATTRIBUTE_NAMES[skillId], value };
   }
-  const skill = data.skills && Object.hasOwn(data.skills, skillId) ? data.skills[skillId] : null;
-  if (!skill || typeof skill.name !== 'string' || !Number.isInteger(skill.value)) return notFound;
-  return { characterId: character.id, name: skill.name, value: skill.value as number };
+  const definition = ALL_SKILLS.find((item) => item.id === skillId);
+  const derived = sheet.skills[skillId];
+  if (!definition || !derived) return notFound;
+  const customName = data.skills.find((item) => item.id === skillId)?.customName?.trim();
+  return { characterId: character.id, name: customName ? `${definition.name}：${customName}` : definition.name, value: derived.final };
 }
 
 export interface RoomAsset {
@@ -160,28 +156,20 @@ export interface RoomAsset {
 
 /** 讀這個房間的某個素材；不存在、已刪除或不屬於這個房間回 null。（③ 劇本素材） */
 export async function getRoomAsset(
-  prisma: PrismaClient,
-  roomId: string,
-  assetId: unknown,
+  _prisma: PrismaClient,
+  _roomId: string,
+  _assetId: unknown,
 ): Promise<RoomAsset | null> {
-  if (!isUuid(assetId)) return null;
-  const asset = await prisma.asset.findFirst({
-    where: { id: assetId, roomId, deletedAt: null },
-    select: { id: true, category: true, name: true },
-  });
-  return asset as RoomAsset | null;
+  void _prisma; void _roomId; void _assetId;
+  throw new Error('房間素材尚未整合');
 }
 
 /** 這些素材 id 裡，哪些還存在、而且屬於這個房間（素材被刪掉時，場景要略過它）。（③ 劇本素材） */
 export async function getExistingRoomAssetIds(
-  prisma: PrismaClient,
-  roomId: string,
-  ids: string[],
+  _prisma: PrismaClient,
+  _roomId: string,
+  _ids: string[],
 ): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const rows = await prisma.asset.findMany({
-    where: { id: { in: ids }, roomId, deletedAt: null },
-    select: { id: true },
-  });
-  return new Set(rows.map((r) => r.id));
+  void _prisma; void _roomId; void _ids;
+  throw new Error('房間素材尚未整合');
 }

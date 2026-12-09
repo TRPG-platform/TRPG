@@ -13,7 +13,9 @@
 //
 // 還沒做（之後的 PR）：GM 要求玩家檢定、理智檢定（要 ② 的扣 SAN 函式）。
 // ============================================================
-import { Router } from 'express';
+import { Router, type Request } from 'express';
+import { randomUUID } from 'node:crypto';
+import type { Server } from 'socket.io';
 import type { PrismaClient, DiceRoll as DiceRollRow } from '../../generated/prisma/client.js';
 import { ApiError } from '../../errors.js'; // ① 帳號組的錯誤格式
 import { isUuid, roomContext, type RoomContext } from '../http.js';
@@ -28,6 +30,7 @@ import {
 } from '../percentile.js';
 import { getCharacterSkill } from '../other-groups.js';
 import type { DiceRoll } from '../types.js';
+import { publishDice } from '../../realtime/socket.js';
 
 const PAGE_SIZE = 50;
 
@@ -84,8 +87,47 @@ function viewRoll(ctx: RoomContext, r: DiceRollRow): DiceRoll {
   };
 }
 
+async function notifyRoll(req: Request, prisma: PrismaClient, ctx: RoomContext, row: DiceRollRow) {
+  const io = req.app.locals.realtime as Server | undefined;
+  if (!io) return;
+  try {
+    await publishDice(io, prisma, ctx.roomId, (userId) =>
+      viewRoll({ ...ctx, userId, isGm: userId === ctx.rules.gmId }, row));
+  } catch { console.error('擲骰通知未能送出，紀錄已儲存'); }
+}
+
 export function diceRouter(prisma: PrismaClient, random: RandomSource) {
   const router = Router({ mergeParams: true });
+
+  // 一次提交多次擲骰，全部寫入成功後才通知，避免只完成一部分。
+  router.post('/batch', async (req, res) => {
+    const ctx = roomContext(res);
+    const { expression, rounds, isHidden = false } = req.body ?? {};
+    if (typeof expression !== 'string' || typeof isHidden !== 'boolean' || !Number.isInteger(rounds) || rounds < 1 || rounds > 50) {
+      throw new ApiError(400, 'validation', '請輸入算式及 1 到 50 次擲骰');
+    }
+    const normalized = expression.replace(/\s+/g, '');
+    let outcomes;
+    try { outcomes = Array.from({ length: rounds }, () => rollExpression(normalized, random)); }
+    catch (err) {
+      if (err instanceof DiceError) throw new ApiError(400, 'validation', err.message);
+      throw err;
+    }
+    const batchId = randomUUID();
+    const rows = await prisma.$transaction(async (tx) => {
+      const created: DiceRollRow[] = [];
+      for (const [index, outcome] of outcomes.entries()) {
+        created.push(await tx.diceRoll.create({ data: {
+          roomId: ctx.roomId, rollerId: ctx.userId, purpose: 'free', expression: normalized,
+          diceValues: outcome.diceValues, keptValues: outcome.keptValues, total: outcome.total,
+          detail: { terms: outcome.terms, batchId, batchIndex: index, batchCount: rounds }, isHidden,
+        } }));
+      }
+      return created;
+    });
+    for (const row of rows) await notifyRoll(req, prisma, ctx, row);
+    res.status(201).json(rows.map((row) => viewRoll(ctx, row)));
+  });
 
   // ---------- 擲骰 ----------
   router.post('/', async (req, res) => {
@@ -116,7 +158,7 @@ export function diceRouter(prisma: PrismaClient, random: RandomSource) {
         isHidden,
       },
     });
-    // 之後接即時同步：dice.rolled（暗骰對其他人只送「進行了一次暗骰」）
+    await notifyRoll(req, prisma, ctx, row);
     res.status(201).json(viewRoll(ctx, row));
   });
 
@@ -220,7 +262,7 @@ export function skillChecksRouter(prisma: PrismaClient, random: RandomSource) {
         isHidden,
       },
     });
-    // 之後接即時同步：dice.rolled（暗骰對其他人只送「進行了一次暗骰」）
+    await notifyRoll(req, prisma, ctx, row);
     res.status(201).json(viewRoll(ctx, row));
   });
 

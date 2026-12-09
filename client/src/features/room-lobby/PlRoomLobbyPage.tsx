@@ -1,14 +1,18 @@
 import type { Character } from '@takoyaki/shared';
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import CharacterSheetDialog from '../../components/CharacterSheetDialog';
 import {
   getLobbyCharacterSheet,
   getMyLobbyCharacters,
   getRoomLobby,
+  isMockData,
+  lobbyFromSnapshot,
   type LobbyCharacter,
   type LobbyMember,
   type RoomLobbyState,
 } from '../../data/roomLobby';
+import { subscribeRoomState, updateRoomCharacter, updateRoomReady } from '../../data/roomState';
 import AnnouncementPanel from './components/AnnouncementPanel';
 import GuideDialog from './components/GuideDialog';
 import LobbyNotice from './components/LobbyNotice';
@@ -37,6 +41,7 @@ interface PlRoomLobbyPageProps {
 }
 
 export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
+  const navigate = useNavigate();
   const [lobby, setLobby] = useState<RoomLobbyState | null>(null);
   const [characters, setCharacters] = useState<LobbyCharacter[]>([]);
   const [hasLoadError, setHasLoadError] = useState(false);
@@ -50,9 +55,21 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   // 在這個大廳裡新建的角色；GM 禁止既有角色時只有這些可以選。
   const [newCharacterIds, setNewCharacterIds] = useState<string[]>([]);
+  const [connectionStatus, setConnectionStatus] = useState('connecting');
 
   useEffect(() => {
     const controller = new AbortController();
+    if (!isMockData) {
+      getMyLobbyCharacters(controller.signal).then(setCharacters).catch(() => {
+        if (!controller.signal.aborted) setHasLoadError(true);
+      });
+      const stop = subscribeRoomState(roomCode, (state) => {
+        setLobby(lobbyFromSnapshot(state));
+        setNewCharacterIds(state.eligibleCharacterIds);
+        if (state.room.status === 'playing') navigate(`/rooms/${encodeURIComponent(roomCode)}/game`, { replace: true });
+      }, setConnectionStatus);
+      return () => { controller.abort(); stop(); };
+    }
     Promise.all([
       getRoomLobby(roomCode, controller.signal, 'pl'),
       getMyLobbyCharacters(controller.signal),
@@ -65,7 +82,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
         if (!controller.signal.aborted) setHasLoadError(true);
       });
     return () => controller.abort();
-  }, [roomCode]);
+  }, [roomCode, navigate]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 
@@ -75,7 +92,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   if (!lobby) {
     return (
       <p className="pl-lobby-page__message" role="status">
-        讀取房間資料中…
+        {!isMockData && connectionStatus === 'error' ? '無法連線，請確認已登入且是房間成員。' : '讀取房間資料中…'}
       </p>
     );
   }
@@ -124,28 +141,49 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
       .catch(() => setHasSheetError(true));
   }
 
-  function chooseCharacter(characterId: string) {
+  async function chooseCharacter(characterId: string) {
+    if (!isMockData && connectionStatus !== 'connected') {
+      setNotice('重新連線中，請稍後再選擇角色。');
+      return;
+    }
     // 換角色會重置準備狀態（room-lobby「Ready state」）
-    if (characterId !== me?.characterId) updateMe({ characterId, isReady: false });
+    if (characterId !== me?.characterId) {
+      try {
+        if (!isMockData) await updateRoomCharacter(roomCode, characterId);
+        updateMe({ characterId, isReady: false });
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : '選擇角色失敗');
+        return;
+      }
+    }
     setActiveTab('mine');
+  }
+
+  async function toggleReady() {
+    try {
+      if (!isMockData) await updateRoomReady(roomCode, !me?.isReady);
+      updateMe({ isReady: !me?.isReady });
+    } catch (error) { setNotice(error instanceof Error ? error.message : '更新準備狀態失敗'); }
   }
 
   function addCreatedCharacter(character: LobbyCharacter) {
     setCharacters((current) => [character, ...current]);
     setNewCharacterIds((current) => [...current, character.id]);
     setIsCreatingCharacter(false);
-    chooseCharacter(character.id);
+    void chooseCharacter(character.id);
     setNotice(`已建立「${character.name || '未命名調查員'}」，並設為本次使用的角色`);
   }
 
   let statusMessage = '等待所有玩家準備';
-  if (room.status === 'playing') statusMessage = '跑團已開始';
+  if (!isMockData && connectionStatus !== 'connected') statusMessage = connectionStatus === 'ended' ? '房間已結束' : '重新連線中…';
+  else if (room.status === 'playing') statusMessage = '跑團已開始';
   else if (!script) statusMessage = '等待 GM 選擇劇本';
   else if (canStart) statusMessage = '等待GM開始遊戲';
 
   return (
     <>
       <RoomLobbyLayout
+        roomCode={roomCode}
         scriptInfo={
           <ScriptInfoPanel
             script={script}
@@ -182,7 +220,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
                 selectedId={me?.characterId ?? null}
                 isExistingDisallowed={room.settings.disallowExistingCharacters}
                 newCharacterIds={newCharacterIds}
-                onSelect={chooseCharacter}
+                onSelect={(id) => { void chooseCharacter(id); }}
               />
             ) : myCharacter ? (
               <CharacterSummaryCard
@@ -221,7 +259,8 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
                 isReady={me?.isReady ?? false}
                 hasCharacter={myCharacter !== null}
                 hasScript={script !== null}
-                onToggle={() => updateMe({ isReady: !me?.isReady })}
+                isDisconnected={!isMockData && connectionStatus !== 'connected'}
+                onToggle={() => { void toggleReady(); }}
               />
             }
           />

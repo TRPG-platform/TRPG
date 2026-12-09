@@ -1,17 +1,45 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
-import { getMockPreview } from '../../data';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { dataSource, getMockPreview } from '../../data';
+import { joinRoom } from '../../data/roomState';
+import { loginPath, useSessionReady, useSignedIn } from '../../auth/session';
 import TopNav from '../../components/TopNav';
 
 export function JoinRoomPage() {
-  const [code, setCode] = useState('');
+  const { roomCode = '' } = useParams();
+  const [code, setCode] = useState(() => roomCode.toUpperCase());
   const [feedback, setFeedback] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const signedIn = useSignedIn();
+  const sessionReady = useSessionReady();
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    setCode(roomCode.toUpperCase());
+    setFeedback('');
+  }, [roomCode]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!/^[A-Z0-9]{6}$/.test(code)) {
       setFeedback('請輸入 6 碼英文字母或數字。');
+      return;
+    }
+
+    if (dataSource === 'api') {
+      if (!signedIn) {
+        navigate(loginPath('/join'));
+        return;
+      }
+      setSubmitting(true);
+      try {
+        const result = await joinRoom(code);
+        navigate(`/rooms/${encodeURIComponent(code)}${result.status === 'playing' ? '/game' : ''}`);
+      } catch (error) {
+        setFeedback(error instanceof Error ? error.message : '加入房間失敗，請稍後再試。');
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
@@ -47,7 +75,7 @@ export function JoinRoomPage() {
               }}
             />
           </label>
-          <button type="submit">加入房間</button>
+          <button type="submit" disabled={submitting || !sessionReady || !/^[A-Z0-9]{6}$/.test(code)}>{submitting ? '加入中…' : '加入房間'}</button>
           {feedback && <p role="status">{feedback}</p>}
         </form>
       </main>

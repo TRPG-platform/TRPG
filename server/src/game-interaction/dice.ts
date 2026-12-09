@@ -34,6 +34,7 @@ type Term =
 export class DiceError extends Error {}
 
 const MAX_DICE = 200;
+const MAX_EXPRESSION_LENGTH = 80;
 const MIN_SIDES = 2;
 const MAX_SIDES = 1000;
 /** 常數上限：資料庫的 total 是 Int（最大約 21 億），不設上限的話 1d6+3000000000 會存不進去變成 500 */
@@ -42,11 +43,13 @@ const MAX_CONSTANT = 9999;
 export function parseExpression(input: string): Term[] {
   const text = input.replace(/\s+/g, '').toLowerCase();
   if (text === '') throw new DiceError('算式格式錯誤');
+  if (text.length > MAX_EXPRESSION_LENGTH) throw new DiceError(`算式最多 ${MAX_EXPRESSION_LENGTH} 個字元`);
 
   // 一段一段讀：可選的 +/-，接著是「骰子」或「整數」
   const termPattern = /([+-]?)(?:(\d*)d(\d+)(?:k([hl])(\d+))?|(\d+))/y;
   const terms: Term[] = [];
   let index = 0;
+  let totalDice = 0;
 
   while (index < text.length) {
     termPattern.lastIndex = index;
@@ -65,7 +68,8 @@ export function parseExpression(input: string): Term[] {
       const count = m[2] === '' ? 1 : Number(m[2]);
       const sides = Number(m[3]);
       if (count < 1) throw new DiceError('算式格式錯誤');
-      if (count > MAX_DICE) throw new DiceError(`單次最多擲 ${MAX_DICE} 顆骰子`);
+      totalDice += count;
+      if (totalDice > MAX_DICE) throw new DiceError(`單次最多擲 ${MAX_DICE} 顆骰子`);
       if (sides < MIN_SIDES || sides > MAX_SIDES) {
         throw new DiceError(`骰子面數需介於 ${MIN_SIDES} 到 ${MAX_SIDES}`);
       }

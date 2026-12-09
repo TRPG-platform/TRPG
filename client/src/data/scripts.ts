@@ -1,5 +1,14 @@
-import type { Script } from '@takoyaki/shared';
-import { readData } from './index';
+import type { Script, ScriptApiList, ScriptApiSummary } from '@takoyaki/shared';
+import { dataSource, readData } from './index';
+
+/** GM 讀取自己房間劇本中的 NPC，不向玩家公開劇本內容。 */
+export async function listRoomScriptNpcs(roomCode: string, signal?: AbortSignal) {
+  return readData<Array<{ id: string; name: string; imageUrl: string | null }>>(
+    `/api/v1/rooms/${encodeURIComponent(roomCode)}/messages/speakers`,
+    () => [],
+    signal,
+  );
+}
 
 // 「我的劇本」清單（script-library）。房間大廳的 GM 選劇本會用到。
 // 試做：假資料沿用劇本庫頁（pages/scriptSamples.ts）的六本範例，封面在 public/script-covers/。
@@ -91,6 +100,14 @@ export const mockScripts: Script[] = [
 ];
 
 /** 目前使用者（GM）的劇本，供大廳選劇本。 */
-export function listMyScripts(signal?: AbortSignal): Promise<Script[]> {
-  return readData('/api/scripts', () => structuredClone(mockScripts), signal);
+export async function listMyScripts(signal?: AbortSignal): Promise<(Script | ScriptApiSummary)[]> {
+  if (dataSource === 'mock') return structuredClone(mockScripts);
+  const result: ScriptApiSummary[] = [];
+  let page = 1;
+  while (true) {
+    const data = await readData<ScriptApiList>(`/api/v1/scripts?page=${page}&pageSize=100`, () => { throw new Error('無法讀取劇本'); }, signal);
+    result.push(...data.items);
+    if (result.length >= data.total || data.items.length === 0) return result;
+    page += 1;
+  }
 }
