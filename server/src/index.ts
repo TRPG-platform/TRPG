@@ -8,6 +8,7 @@ import { ApiError, errorHandler, notFound } from './errors.js';
 import { scriptRouter } from './scripts/script-api.js';
 import { scriptImageRouter } from './scripts/script-image-api.js';
 import { scriptBodyError } from './scripts/script-body-error.js';
+import { roomRouter } from './room-api.js';
 import { UPLOADS_DIR, UPLOADS_URL } from './uploads.js';
 const envFile = fileURLToPath(new URL('../.env', import.meta.url));
 if (!process.env.DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
@@ -26,6 +27,8 @@ if (localScripts) {
   app.use('/api/v1/scripts', () => { throw new ApiError(503, 'authentication-unavailable', 'Script API authentication is not integrated'); });
 }
 app.use(express.json());
+const { db: roomDb } = await import('./db.js');
+app.use('/api/v1/rooms', roomRouter(roomDb));
 app.get('/api/health', (_req, res) => { const body: HealthResponse = { ok: true }; res.json(body); });
 app.use('/api/v1/auth', authRouter);
 app.use(UPLOADS_URL, express.static(UPLOADS_DIR, { index: false, dotfiles: 'deny', setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff') }));
