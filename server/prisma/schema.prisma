@@ -17,6 +17,113 @@ datasource db {
 }
 
 // ===== 帳號 =====
+// 命名：資料庫用底線 deleted_at（@map／@@map），程式和 API 用駝峰 deletedAt。
+// Prisma 寫不出來的 CHECK 約束，手寫在 migrations/20261207000000_auth_tables/migration.sql 最後面。
+// 次數限制的 3 張表（login_attempts、verification_code_sends、password_reset_requests）是提案，全組還沒定。
+// 主鍵：users 用 UUID。下面 6 張刻意不用 UUID（原因見 PR #128「主鍵為什麼不全用 UUID」）：
+//   - 自動編號：login_attempts、verification_code_sends、password_reset_requests
+//     只是紀錄，像排隊號碼牌，照順序發就好；不會出現在網址上。
+//   - 直接用值：sessions、password_resets（token 雜湊）、email_verification_codes（Email）
+//     本身就不會重複，像車牌，不用再另外發號碼。
+//   改成 UUID 功能不會變，只是要重做 migration，請不要改。
+
+// 使用者
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  // 一律存小寫（後端存入前轉）。故意沒有「只看沒刪除的」：刪除過的信箱不能再註冊
+  email        String    @unique
+  displayName  String    @map("display_name") // 1–20 字（CHECK）
+  passwordHash String    @map("password_hash") // 只存 bcrypt 雜湊，不存原文
+  avatarUrl    String?   @map("avatar_url")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3) // NULL＝沒刪除
+
+  sessions       Session[]
+  passwordResets PasswordReset[]
+
+  @@map("users")
+}
+
+// 登入狀態：cookie 放 token 原文，資料庫只放 SHA-256 雜湊
+// 一次登入（一台瀏覽器）一筆；PR 110「登入中的裝置」靠 id、user_agent、last_seen_at
+// isCurrent 不存：拿這次請求的 cookie 比對 token_hash 就知道
+model Session {
+  tokenHash  String   @id @map("token_hash") // 只在後端用，絕不回傳給前端
+  id         String   @unique @default(uuid()) @db.Uuid // 給前端指定「登出哪一台」
+  userId     String   @map("user_id") @db.Uuid
+  userAgent  String?  @map("user_agent") // 登入時的 User-Agent 原文（後端截到 500 字）
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3) // 每次 /me 成功時更新
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3) // 後端算：現在＋7 天，每次造訪往後延
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// 註冊驗證碼：一個 Email 只留最新一筆，重寄就覆蓋
+model EmailVerificationCode {
+  email     String   @id // 小寫（CHECK）
+  codeHash  String   @map("code_hash")
+  attempts  Int      @default(0) // 猜錯幾次（CHECK ≥ 0）
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(3) // 60 秒內不能重寄
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@map("email_verification_codes")
+}
+
+// 忘記密碼連結：1 小時內有效，只能用一次
+model PasswordReset {
+  tokenHash String    @id @map("token_hash")
+  userId    String    @map("user_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3) // 後端算：現在＋1 小時
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
+}
+
+// 登入密碼猜錯紀錄（練習用，次數規則全組還沒定）
+// 同一個 Email 15 分鐘內錯 5 次 → 429；登入成功就刪掉這個 Email 的紀錄
+model LoginAttempt {
+  id        BigInt   @id @default(autoincrement())
+  email     String // 小寫（CHECK）
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([email, createdAt])
+  @@map("login_attempts")
+}
+
+// 寄驗證碼紀錄（練習用，次數規則全組還沒定）
+// 同一個 IP 1 小時內寄了 10 封 → 429；只記真的寄出去的
+model VerificationCodeSend {
+  id        BigInt   @id @default(autoincrement())
+  ip        String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([ip, createdAt])
+  @@map("verification_code_sends")
+}
+
+// 忘記密碼請求紀錄（練習用，次數規則全組還沒定）
+// 同一個 IP 1 小時內請求 10 次 → 429；跟寄驗證碼分開算。
+// 每次請求都記（沒註冊的 Email 也算），免得被試出哪些 Email 有帳號
+model PasswordResetRequest {
+  id        BigInt   @id @default(autoincrement())
+  ip        String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([ip, createdAt])
+  @@map("password_reset_requests")
+}
+
 
 // ===== 角色 =====
 
