@@ -3,9 +3,9 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Router, type Request, type Response } from 'express';
 import type { Me } from '@takoyaki/shared';
-import { Prisma, type PrismaClient } from './generated/prisma/client.js';
-import { db } from './db.js';
-import { ApiError, validationError } from './errors.js';
+import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
+import { db } from '../db.js';
+import { ApiError, validationError } from '../errors.js';
 
 // 交易裡拿到的 tx 型別（createSession 這種小工具可以收 db 或 tx）
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -156,7 +156,7 @@ const toMe = (u: MeRow): Me => ({
   createdAt: u.createdAt.toISOString(),
 });
 
-// ---- ① POST /api/auth/login ----
+// ---- ① POST /api/v1/auth/login ----
 authRouter.post('/login', async (req, res) => {
   const { email, password } = req.body ?? {};
 
@@ -197,7 +197,7 @@ authRouter.post('/login', async (req, res) => {
   res.json(toMe(user));
 });
 
-// ---- ② GET /api/auth/me ----
+// ---- ② GET /api/v1/auth/me ----
 authRouter.get('/me', async (req, res) => {
   const token = readSid(req);
   if (!token) throw new ApiError(401, 'unauthorized', '請先登入');
@@ -223,7 +223,7 @@ authRouter.get('/me', async (req, res) => {
   }
 });
 
-// ---- ③ POST /api/auth/logout ----
+// ---- ③ POST /api/v1/auth/logout ----
 authRouter.post('/logout', async (req, res) => {
   const token = readSid(req);
   if (token) await db.session.deleteMany({ where: { tokenHash: hashToken(token) } });
@@ -231,7 +231,7 @@ authRouter.post('/logout', async (req, res) => {
   res.status(204).end(); // 沒登入也回 204
 });
 
-// ---- ④ POST /api/auth/verification-codes 寄註冊驗證碼 ----
+// ---- ④ POST /api/v1/auth/verification-codes 寄註冊驗證碼 ----
 authRouter.post('/verification-codes', async (req, res) => {
   const raw = req.body?.email;
   const emailError = checkRegisterEmail(typeof raw === 'string' ? raw.trim() : raw);
@@ -288,7 +288,7 @@ authRouter.post('/verification-codes', async (req, res) => {
   res.status(204).end();
 });
 
-// ---- ⑤ POST /api/auth/register 註冊並登入 ----
+// ---- ⑤ POST /api/v1/auth/register 註冊並登入 ----
 authRouter.post('/register', async (req, res) => {
   const {
     email: rawEmail,
@@ -371,7 +371,7 @@ authRouter.post('/register', async (req, res) => {
   }
 });
 
-// ---- ⑥ POST /api/auth/password-resets 忘記密碼，寄重設連結 ----
+// ---- ⑥ POST /api/v1/auth/password-resets 忘記密碼，寄重設連結 ----
 authRouter.post('/password-resets', async (req, res) => {
   const raw = req.body?.email;
   const email = typeof raw === 'string' ? raw.trim() : raw;
@@ -414,7 +414,7 @@ authRouter.post('/password-resets', async (req, res) => {
   res.status(202).end();
 });
 
-// ---- ⑦ PUT /api/auth/password 用重設連結設定新密碼 ----
+// ---- ⑦ PUT /api/v1/auth/password 用重設連結設定新密碼 ----
 authRouter.put('/password', async (req, res) => {
   const { resetToken, password, passwordConfirm } = req.body ?? {};
 

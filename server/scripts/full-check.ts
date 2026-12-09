@@ -81,13 +81,13 @@ const tokenFor = (email: string) =>
   ].at(-1)?.[1] ?? '';
 const isClearCookie = (sc: string) => /sid=;/.test(sc) && /Expires=Thu, 01 Jan 1970/.test(sc);
 async function sendCode(email: string) {
-  const r = await call('POST', '/auth/verification-codes', { email });
+  const r = await call('POST', '/v1/auth/verification-codes', { email });
   await sleep(150);
   return { r, code: codeFor(email) };
 }
 async function registerNew(email: string, password = 'abc123', displayName = '檢查用') {
   const { code } = await sendCode(email);
-  return call('POST', '/auth/register', {
+  return call('POST', '/v1/auth/register', {
     email,
     displayName,
     password,
@@ -193,14 +193,14 @@ try {
   expect('不存在的網址 404', await call('GET', '/nope'), 404, 'not-found');
   expect(
     'body 不是 JSON → 400',
-    await call('POST', '/auth/login', undefined, { raw: '{bad' }),
+    await call('POST', '/v1/auth/login', undefined, { raw: '{bad' }),
     400,
     'validation',
   );
 
   // ===== ① 登入 =====
   section = '登入';
-  const l400 = await call('POST', '/auth/login', { email: 'x', password: '' });
+  const l400 = await call('POST', '/v1/auth/login', { email: 'x', password: '' });
   check(
     '格式錯 400，email／password 兩個欄位都有',
     l400.status === 400 &&
@@ -208,22 +208,22 @@ try {
       !!l400.body?.error?.fields?.password,
     JSON.stringify(l400.body),
   );
-  expect('沒送 body → 400', await call('POST', '/auth/login'), 400, 'validation');
+  expect('沒送 body → 400', await call('POST', '/v1/auth/login'), 400, 'validation');
   expect(
     '未註冊 401',
-    await call('POST', '/auth/login', { email: 'nobody9@example.com', password: 'a1' }),
+    await call('POST', '/v1/auth/login', { email: 'nobody9@example.com', password: 'a1' }),
     401,
     'account-not-registered',
   );
   expect(
     '已刪除 401',
-    await call('POST', '/auth/login', { email: 'deleted@takoyaki.tw', password: 'aaa123' }),
+    await call('POST', '/v1/auth/login', { email: 'deleted@takoyaki.tw', password: 'aaa123' }),
     401,
     'account-deleted',
   );
   expect(
     '密碼錯 401',
-    await call('POST', '/auth/login', { email: '123456@gmail.com', password: 'wrong9' }),
+    await call('POST', '/v1/auth/login', { email: '123456@gmail.com', password: 'wrong9' }),
     401,
     'invalid-credentials',
   );
@@ -238,7 +238,7 @@ try {
   const longUa = 'U'.repeat(600);
   const lok = await call(
     'POST',
-    '/auth/login',
+    '/v1/auth/login',
     { email: ' 123456@GMAIL.com ', password: 'aaa123' },
     { ua: longUa },
   );
@@ -280,8 +280,8 @@ try {
 
   // ===== ② me =====
   section = '我是誰';
-  expect('沒 cookie 401', await call('GET', '/auth/me'), 401, 'unauthorized');
-  const bad = await call('GET', '/auth/me', undefined, { sid: 'garbage' });
+  expect('沒 cookie 401', await call('GET', '/v1/auth/me'), 401, 'unauthorized');
+  const bad = await call('GET', '/v1/auth/me', undefined, { sid: 'garbage' });
   check(
     '亂打的 cookie 401，並清掉 cookie',
     bad.status === 401 && isClearCookie(bad.setCookie),
@@ -289,7 +289,7 @@ try {
   );
   expect(
     '編碼壞掉的 cookie（sid=%E0）401，不是 500',
-    await call('GET', '/auth/me', undefined, { sid: '%E0' }),
+    await call('GET', '/v1/auth/me', undefined, { sid: '%E0' }),
     401,
     'unauthorized',
   );
@@ -297,7 +297,7 @@ try {
     where: { tokenHash: sha(lok.sid!) },
     data: { expiresAt: new Date(Date.now() + 864e5), lastSeenAt: new Date(Date.now() - 3600e3) },
   });
-  const me = await call('GET', '/auth/me', undefined, { sid: lok.sid });
+  const me = await call('GET', '/v1/auth/me', undefined, { sid: lok.sid });
   const s2 = await db.session.findUnique({ where: { tokenHash: sha(lok.sid!) } });
   check(
     '有 cookie 200，欄位跟登入一樣',
@@ -313,7 +313,7 @@ try {
     where: { tokenHash: sha(lok.sid!) },
     data: { expiresAt: new Date(Date.now() - 1000) },
   });
-  const exp = await call('GET', '/auth/me', undefined, { sid: lok.sid });
+  const exp = await call('GET', '/v1/auth/me', undefined, { sid: lok.sid });
   check(
     '登入狀態過期 → 401＋清 cookie',
     exp.status === 401 && isClearCookie(exp.setCookie),
@@ -330,16 +330,16 @@ try {
   await db.user.update({ where: { email: delEmail }, data: { deletedAt: new Date() } });
   expect(
     '帳號被刪除後 /me 401',
-    await call('GET', '/auth/me', undefined, { sid: delReg.sid }),
+    await call('GET', '/v1/auth/me', undefined, { sid: delReg.sid }),
     401,
     'unauthorized',
   );
 
   // ===== ③ 登出 =====
   section = '登出';
-  const lo0 = await call('POST', '/auth/logout');
+  const lo0 = await call('POST', '/v1/auth/logout');
   check('沒登入也 204', lo0.status === 204);
-  const lo = await call('POST', '/auth/logout', undefined, { sid: lok.sid });
+  const lo = await call('POST', '/v1/auth/logout', undefined, { sid: lok.sid });
   check(
     '登出 204、清 cookie、資料庫那筆刪掉',
     lo.status === 204 &&
@@ -347,7 +347,7 @@ try {
       !(await db.session.findUnique({ where: { tokenHash: sha(lok.sid!) } })),
     lo.setCookie,
   );
-  expect('登出後 /me 401', await call('GET', '/auth/me', undefined, { sid: lok.sid }), 401);
+  expect('登出後 /me 401', await call('GET', '/v1/auth/me', undefined, { sid: lok.sid }), 401);
 
   // ===== ④ 寄驗證碼 =====
   section = '寄驗證碼';
@@ -359,20 +359,20 @@ try {
   ] as const) {
     expect(
       `${name} 400`,
-      await call('POST', '/auth/verification-codes', { email }),
+      await call('POST', '/v1/auth/verification-codes', { email }),
       400,
       'validation',
     );
   }
   expect(
     '已註冊（大寫也算）409',
-    await call('POST', '/auth/verification-codes', { email: '123456@GMAIL.COM' }),
+    await call('POST', '/v1/auth/verification-codes', { email: '123456@GMAIL.COM' }),
     409,
     'email-taken',
   );
   expect(
     '已刪除的 Email 409',
-    await call('POST', '/auth/verification-codes', { email: 'deleted@takoyaki.tw' }),
+    await call('POST', '/v1/auth/verification-codes', { email: 'deleted@takoyaki.tw' }),
     409,
     'email-taken',
   );
@@ -390,7 +390,7 @@ try {
     row1?.attempts === 0 && near(row1?.expiresAt, Date.now() + 10 * 60e3),
   );
   check('寄出紀錄 +1', (await db.verificationCodeSend.count()) === sendsBefore + 1);
-  const v2 = await call('POST', '/auth/verification-codes', { email: vEmail });
+  const v2 = await call('POST', '/v1/auth/verification-codes', { email: vEmail });
   const ra = Number(v2.headers.get('retry-after'));
   check(
     '60 秒內重寄 429＋Retry-After 1–60',
@@ -420,7 +420,7 @@ try {
   // 同時送 5 個：只能成功 1 個
   const cEmail = mk('c');
   const par = await Promise.all(
-    [1, 2, 3, 4, 5].map(() => call('POST', '/auth/verification-codes', { email: cEmail })),
+    [1, 2, 3, 4, 5].map(() => call('POST', '/v1/auth/verification-codes', { email: cEmail })),
   );
   const parS = par
     .map((r) => r.status)
@@ -431,8 +431,8 @@ try {
   await resetIpCounters();
   const ipRes: number[] = [];
   for (let i = 0; i < 11; i++)
-    ipRes.push((await call('POST', '/auth/verification-codes', { email: mk(`ip${i}x`) })).status);
-  const ip11 = await call('POST', '/auth/verification-codes', { email: mk('ip99x') });
+    ipRes.push((await call('POST', '/v1/auth/verification-codes', { email: mk(`ip${i}x`) })).status);
+  const ip11 = await call('POST', '/v1/auth/verification-codes', { email: mk('ip99x') });
   const ipRa = Number(ip11.headers.get('retry-after'));
   check(
     '同 IP 前 10 封 204、第 11 封起 429',
@@ -444,7 +444,7 @@ try {
 
   // ===== ⑤ 註冊 =====
   section = '註冊';
-  const all = await call('POST', '/auth/register', {});
+  const all = await call('POST', '/v1/auth/register', {});
   check(
     '全部沒填 400，5 個欄位裡有 4 個錯誤一次回',
     all.status === 400 &&
@@ -462,7 +462,7 @@ try {
     verificationCode: '000000',
   };
   const field = async (name: string, patch: object, key: string) => {
-    const r = await call('POST', '/auth/register', { ...good, ...patch });
+    const r = await call('POST', '/v1/auth/register', { ...good, ...patch });
     check(name, r.status === 400 && !!r.body?.error?.fields?.[key], JSON.stringify(r.body));
   };
   await field('暱稱 21 字 400', { displayName: 'a'.repeat(21) }, 'displayName');
@@ -476,7 +476,7 @@ try {
   );
   await field('兩次密碼不一樣 400', { passwordConfirm: 'abc124' }, 'passwordConfirm');
   await field('驗證碼不是 6 位數 400', { verificationCode: '12345' }, 'verificationCode');
-  const noCode = await call('POST', '/auth/register', good);
+  const noCode = await call('POST', '/v1/auth/register', good);
   check(
     '沒寄過驗證碼 → 已失效',
     noCode.status === 400 &&
@@ -485,7 +485,7 @@ try {
   );
   const { code: rCode } = await sendCode(rEmail);
   const wrong = rCode === '000000' ? '111111' : '000000';
-  const w1 = await call('POST', '/auth/register', { ...good, verificationCode: wrong });
+  const w1 = await call('POST', '/v1/auth/register', { ...good, verificationCode: wrong });
   check(
     '驗證碼錯 → 不正確，attempts +1',
     w1.body?.error?.fields?.verificationCode === '驗證碼不正確' &&
@@ -493,8 +493,8 @@ try {
     JSON.stringify(w1.body),
   );
   for (let i = 0; i < 4; i++)
-    await call('POST', '/auth/register', { ...good, verificationCode: wrong });
-  const w6 = await call('POST', '/auth/register', { ...good, verificationCode: rCode });
+    await call('POST', '/v1/auth/register', { ...good, verificationCode: wrong });
+  const w6 = await call('POST', '/v1/auth/register', { ...good, verificationCode: rCode });
   check(
     '猜錯 5 次後就算對也失效',
     w6.body?.error?.fields?.verificationCode === '驗證碼已失效，請重新寄送',
@@ -509,7 +509,7 @@ try {
     where: { email: rEmail },
     data: { expiresAt: new Date(Date.now() - 1000) },
   });
-  const ex = await call('POST', '/auth/register', { ...good, verificationCode: rCode2 });
+  const ex = await call('POST', '/v1/auth/register', { ...good, verificationCode: rCode2 });
   check(
     '驗證碼過期 → 已失效',
     ex.body?.error?.fields?.verificationCode === '驗證碼已失效，請重新寄送',
@@ -520,7 +520,7 @@ try {
     data: { sentAt: new Date(Date.now() - 61e3) },
   });
   const { code: rCode3 } = await sendCode(rEmail);
-  const ok = await call('POST', '/auth/register', {
+  const ok = await call('POST', '/v1/auth/register', {
     ...good,
     email: ` ${rEmail.toUpperCase()} `,
     displayName: `  ${good.displayName}  `,
@@ -553,10 +553,10 @@ try {
     !(await db.emailVerificationCode.findUnique({ where: { email: rEmail } })) &&
       (await db.session.count({ where: { userId: u?.id } })) === 1,
   );
-  expect('註冊完 /me 200', await call('GET', '/auth/me', undefined, { sid: ok.sid }), 200);
+  expect('註冊完 /me 200', await call('GET', '/v1/auth/me', undefined, { sid: ok.sid }), 200);
   expect(
     '同 Email 再註冊 409',
-    await call('POST', '/auth/register', { ...good, verificationCode: rCode3 }),
+    await call('POST', '/v1/auth/register', { ...good, verificationCode: rCode3 }),
     409,
     'email-taken',
   );
@@ -565,8 +565,8 @@ try {
   const { code: pCode } = await sendCode(pEmail);
   const pBody = { ...good, email: pEmail, verificationCode: pCode };
   const pr = await Promise.all([
-    call('POST', '/auth/register', pBody),
-    call('POST', '/auth/register', pBody),
+    call('POST', '/v1/auth/register', pBody),
+    call('POST', '/v1/auth/register', pBody),
   ]);
   const prS = pr
     .map((r) => r.status)
@@ -582,20 +582,20 @@ try {
   // ===== 登入次數限制 =====
   section = '登入次數';
   for (let i = 0; i < 4; i++)
-    await call('POST', '/auth/login', { email: rEmail, password: 'wrong1' });
+    await call('POST', '/v1/auth/login', { email: rEmail, password: 'wrong1' });
   expect(
     '錯 4 次後還能登入',
-    await call('POST', '/auth/login', { email: rEmail, password: 'abc123' }),
+    await call('POST', '/v1/auth/login', { email: rEmail, password: 'abc123' }),
     200,
   );
   check('登入成功後紀錄清掉', (await db.loginAttempt.count({ where: { email: rEmail } })) === 0);
   const fails: number[] = [];
   for (let i = 0; i < 5; i++)
     fails.push(
-      (await call('POST', '/auth/login', { email: rEmail.toUpperCase(), password: 'wrong1' }))
+      (await call('POST', '/v1/auth/login', { email: rEmail.toUpperCase(), password: 'wrong1' }))
         .status,
     );
-  const l6 = await call('POST', '/auth/login', { email: rEmail, password: 'abc123' });
+  const l6 = await call('POST', '/v1/auth/login', { email: rEmail, password: 'abc123' });
   const l6ra = Number(l6.headers.get('retry-after'));
   check(
     '再錯 5 次都 401（大寫 Email 也算同一個）',
@@ -617,7 +617,7 @@ try {
   });
   expect(
     '15 分鐘過後可以登入',
-    await call('POST', '/auth/login', { email: rEmail, password: 'abc123' }),
+    await call('POST', '/v1/auth/login', { email: rEmail, password: 'abc123' }),
     200,
   );
 
@@ -625,20 +625,20 @@ try {
   section = '忘記密碼';
   expect(
     '格式錯 400',
-    await call('POST', '/auth/password-resets', { email: 'x' }),
+    await call('POST', '/v1/auth/password-resets', { email: 'x' }),
     400,
     'validation',
   );
   const resetsBefore = await db.passwordReset.count();
   const reqBefore = await db.passwordResetRequest.count();
-  const pn = await call('POST', '/auth/password-resets', { email: 'nobody9@example.com' });
-  const pd = await call('POST', '/auth/password-resets', { email: 'deleted@takoyaki.tw' });
+  const pn = await call('POST', '/v1/auth/password-resets', { email: 'nobody9@example.com' });
+  const pd = await call('POST', '/v1/auth/password-resets', { email: 'deleted@takoyaki.tw' });
   check(
     '沒註冊、已刪除都回 202，不產生連結',
     pn.status === 202 && pd.status === 202 && (await db.passwordReset.count()) === resetsBefore,
   );
   check('但每次請求都有記（+2）', (await db.passwordResetRequest.count()) === reqBefore + 2);
-  const p1 = await call('POST', '/auth/password-resets', { email: ` ${rEmail.toUpperCase()} ` });
+  const p1 = await call('POST', '/v1/auth/password-resets', { email: ` ${rEmail.toUpperCase()} ` });
   await sleep(150);
   const tok1 = tokenFor(rEmail);
   const pr1 = await db.passwordReset.findUnique({ where: { tokenHash: sha(tok1) } });
@@ -646,7 +646,7 @@ try {
     '有帳號 202，終端機印連結、資料庫存雜湊、1 小時後過期',
     p1.status === 202 && !!tok1 && !!pr1 && near(pr1.expiresAt, Date.now() + 3600e3) && !pr1.usedAt,
   );
-  const p2 = await call('POST', '/auth/password-resets', { email: rEmail });
+  const p2 = await call('POST', '/v1/auth/password-resets', { email: rEmail });
   check(
     '60 秒內再請求：202，但不產生新連結',
     p2.status === 202 && (await db.passwordReset.count({ where: { userId: u!.id } })) === 1,
@@ -654,8 +654,8 @@ try {
   await resetIpCounters();
   const rq: number[] = [];
   for (let i = 0; i < 11; i++)
-    rq.push((await call('POST', '/auth/password-resets', { email: 'nobody9@example.com' })).status);
-  const rq11 = await call('POST', '/auth/password-resets', { email: 'nobody9@example.com' });
+    rq.push((await call('POST', '/v1/auth/password-resets', { email: 'nobody9@example.com' })).status);
+  const rq11 = await call('POST', '/v1/auth/password-resets', { email: 'nobody9@example.com' });
   check(
     '同 IP 前 10 次 202、第 11 次起 429＋Retry-After',
     rq.slice(0, 10).every((s) => s === 202) &&
@@ -667,7 +667,7 @@ try {
 
   // ===== ⑦ 設新密碼 =====
   section = '設新密碼';
-  const put = (b: object) => call('PUT', '/auth/password', b);
+  const put = (b: object) => call('PUT', '/v1/auth/password', b);
   const pw = { password: 'xyz789', passwordConfirm: 'xyz789' };
   const weak = await put({ resetToken: tok1, password: 'abc', passwordConfirm: 'abc' });
   check('密碼太弱 400 password', weak.status === 400 && !!weak.body?.error?.fields?.password);
@@ -692,7 +692,7 @@ try {
     data: { expiresAt: new Date(Date.now() + 3600e3) },
   });
   // 先多登入一台，等一下看會不會全部登出
-  const second = await call('POST', '/auth/login', { email: rEmail, password: 'abc123' });
+  const second = await call('POST', '/v1/auth/login', { email: rEmail, password: 'abc123' });
   const before = await db.user.findUnique({ where: { id: u!.id } });
   await sleep(20);
   const done = await put({ resetToken: tok1, ...pw });
@@ -709,17 +709,17 @@ try {
       after!.updatedAt > before!.updatedAt,
   );
   check('這個帳號全部裝置登出', (await db.session.count({ where: { userId: u!.id } })) === 0);
-  expect('舊 cookie /me 401', await call('GET', '/auth/me', undefined, { sid: second.sid }), 401);
+  expect('舊 cookie /me 401', await call('GET', '/v1/auth/me', undefined, { sid: second.sid }), 401);
   expect('同一個連結再用 400', await put({ resetToken: tok1, ...pw }), 400, 'reset-link-invalid');
   expect(
     '舊密碼登入 401',
-    await call('POST', '/auth/login', { email: rEmail, password: 'abc123' }),
+    await call('POST', '/v1/auth/login', { email: rEmail, password: 'abc123' }),
     401,
     'invalid-credentials',
   );
   expect(
     '新密碼登入 200',
-    await call('POST', '/auth/login', { email: rEmail, password: 'xyz789' }),
+    await call('POST', '/v1/auth/login', { email: rEmail, password: 'xyz789' }),
     200,
   );
   // 同一個連結同時用兩次
@@ -727,7 +727,7 @@ try {
     where: { userId: u!.id },
     data: { createdAt: new Date(Date.now() - 61e3) },
   });
-  await call('POST', '/auth/password-resets', { email: rEmail });
+  await call('POST', '/v1/auth/password-resets', { email: rEmail });
   await sleep(150);
   const tok2 = tokenFor(rEmail);
   const both = await Promise.all([
@@ -748,7 +748,7 @@ try {
     where: { userId: u!.id },
     data: { createdAt: new Date(Date.now() - 61e3) },
   });
-  await call('POST', '/auth/password-resets', { email: rEmail });
+  await call('POST', '/v1/auth/password-resets', { email: rEmail });
   await sleep(150);
   const tok3 = tokenFor(rEmail);
   await db.user.update({ where: { id: u!.id }, data: { deletedAt: new Date() } });

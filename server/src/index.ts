@@ -1,6 +1,6 @@
 import express from 'express';
 import type { HealthResponse } from '@takoyaki/shared';
-import { authRouter } from './auth.js';
+import { authRouter } from './auth/router.js';
 import { errorHandler, notFound } from './errors.js';
 
 const app = express();
@@ -16,7 +16,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 // 帳號：登入、我是誰、登出、寄驗證碼、註冊、忘記密碼、設新密碼
-app.use('/api/auth', authRouter);
+app.use('/api/v1/auth', authRouter);
 
 // 放最後：找不到網址、所有錯誤統一格式 { error: { code, message, fields? } }
 app.use(notFound);
