@@ -24,8 +24,6 @@ import {
   savePortrait,
 } from './portraitStorage.js';
 import { toCharacterSummary } from './characterSummary.js';
-import type { Server as SocketServer } from 'socket.io';
-import { publishRoomChange } from '../realtime/socket.js';
 
 // 角色卡 API（character-card；2026-12-05 決定的介面，見「Takoyaki 資料表草案」）。
 //
@@ -44,7 +42,9 @@ import { publishRoomChange } from '../realtime/socket.js';
 //   409 conflict：在別處被改過
 //   413 payload-too-large：整張卡超過 1 MB
 // 移除肖像：PUT /:id 送 portraitUrl: null。換新或移除肖像時，舊的肖像檔會一起刪掉；刪除角色是軟刪除，肖像檔留著。
-// 還沒做：房間相關的權限與「使用中不能刪」（等房間大廳組）。
+//   409 character-in-use：角色使用中（被選在等待中或遊戲中的房間），角色卡頁不能存檔、換肖像、刪除；
+//                         遊戲房的數值修改走房間 API（room-api.ts），照常存（character-sheet「Character in use」）
+// 還沒做：同房間 GM／成員看別人角色的權限（Field visibility，等房間大廳組）。
 
 
 // 檔案先放記憶體（最多 3 MB），檢查過格式才寫進硬碟
@@ -68,10 +68,10 @@ function toCharacter(row: CharacterRow): Character {
   };
 }
 
-function toDetail(row: CharacterRow): CharacterDetail {
+function toDetail(row: CharacterRow, inUseRoomCode: string | null): CharacterDetail {
   const character = toCharacter(row);
   const derived = deriveSheet(normalizeRuleData(row.ruleData), row.occupation);
-  return { ...character, derived };
+  return { ...character, inUseRoomCode, derived };
 }
 
 function toColumns(input: CharacterInput) {
@@ -90,23 +90,38 @@ function fieldError(field: string, message: string) {
 
 const notFoundError = () => new ApiError(404, 'not-found', '找不到這個角色');
 
-/** 先按順序鎖房間再更新角色，與房間內更新的鎖定順序一致。 */
-async function lockCharacterRooms(tx: Prisma.TransactionClient, characterId: string, ownerId: string) {
-  return tx.$queryRaw<{ id: string; roomCode: string }[]>`
-    SELECT r.id, r.room_code AS "roomCode"
-    FROM rooms r JOIN room_members m ON m.room_id = r.id
-    WHERE m.character_id = ${characterId}::uuid AND m.user_id = ${ownerId}::uuid
-      AND r.deleted_at IS NULL AND r.status IN ('waiting', 'playing')
-    ORDER BY r.id FOR UPDATE OF r`;
+/** 使用中的房間狀態（character-sheet「Character in use」）。 */
+const IN_USE_ROOM_STATUSES = ['waiting', 'playing'];
+
+/** 角色使用中時的房號；沒有就是 null。一個角色同時只會被選在一間房間。 */
+async function findInUseRoomCode(client: Prisma.TransactionClient, characterId: string) {
+  const member = await client.roomMember.findFirst({
+    where: { characterId, room: { deletedAt: null, status: { in: IN_USE_ROOM_STATUSES } } },
+    select: { room: { select: { roomCode: true } } },
+  });
+  return member?.room.roomCode ?? null;
 }
 
-async function notifyCharacterRooms(req: Request, rooms: { roomCode: string }[]) {
-  const io = req.app.locals.realtime as SocketServer | undefined;
-  if (!io) return;
-  for (const room of rooms) {
-    try { await publishRoomChange(io, db, room.roomCode); }
-    catch { console.error('角色已儲存，但房間通知未能送出'); }
-  }
+/** 一次查多個角色的使用中房號（列表用）。 */
+async function findInUseRoomCodes(characterIds: string[]) {
+  const members = await db.roomMember.findMany({
+    where: {
+      characterId: { in: characterIds },
+      room: { deletedAt: null, status: { in: IN_USE_ROOM_STATUSES } },
+    },
+    select: { characterId: true, room: { select: { roomCode: true } } },
+  });
+  return new Map(members.map((member) => [member.characterId, member.room.roomCode]));
+}
+
+/**
+ * 從角色卡頁修改或刪除前呼叫：鎖住角色列再查是否使用中，使用中丟 409 character-in-use。
+ * 選角（room-api.ts 的 findOwnedCharacter）也鎖同一列，檢查和修改之間不會被選進房間。
+ */
+async function lockUnlessInUse(tx: Prisma.TransactionClient, characterId: string, message: string) {
+  await tx.$queryRaw`SELECT id FROM characters WHERE id = ${characterId}::uuid FOR UPDATE`;
+  const roomCode = await findInUseRoomCode(tx, characterId);
+  if (roomCode) throw new ApiError(409, 'character-in-use', `${message}（房號 ${roomCode}）`);
 }
 
 /** 目前使用者；沒登入丟 401。 */
@@ -149,9 +164,11 @@ characterRouter.get('/', async (req, res) => {
       updatedAt: true,
     },
   });
+  const inUse = await findInUseRoomCodes(rows.map((row) => row.id));
   const items: CharacterListItem[] = rows.map((row) => ({
     ...row,
     updatedAt: row.updatedAt.toISOString(),
+    inUseRoomCode: inUse.get(row.id) ?? null,
   }));
   res.json(items);
 });
@@ -163,12 +180,12 @@ characterRouter.post('/', async (req, res) => {
   const row = await db.character.create({
     data: { ...toColumns(input), ownerId: userId, ruleSystem: RULE_SYSTEM, portraitUrl: null },
   });
-  res.status(201).json(toDetail(row));
+  res.status(201).json(toDetail(row, null));
 });
 
 characterRouter.get('/:id', async (req, res) => {
   const row = await findOwnCharacter(req);
-  res.json(toDetail(row));
+  res.json(toDetail(row, await findInUseRoomCode(db, row.id)));
 });
 
 characterRouter.get('/:id/summary', async (req, res) => {
@@ -192,20 +209,17 @@ characterRouter.put('/:id', async (req, res) => {
   const input = parseCharacterInput(body);
 
   // 只在 updatedAt 和資料庫一樣時才更新；不一樣代表別的分頁先存了
-  const { saved, rooms } = await db.$transaction(async (tx) => {
-    const rooms = await lockCharacterRooms(tx, row.id, row.ownerId);
+  const saved = await db.$transaction(async (tx) => {
+    await lockUnlessInUse(tx, row.id, '這個角色正在房間中使用，無法編輯');
     const { count } = await tx.character.updateMany({
       where: { id: row.id, ownerId: row.ownerId, updatedAt: baseUpdatedAt, deletedAt: null },
       data: { ...toColumns(input), portraitUrl },
     });
     if (count === 0) throw new ApiError(409, 'conflict', '角色卡已在別處更新');
-    for (const room of rooms) await tx.room.update({ where: { id: room.id }, data: { version: { increment: 1 } } });
-    const saved = await tx.character.findUniqueOrThrow({ where: { id: row.id } });
-    return { saved, rooms };
+    return tx.character.findUniqueOrThrow({ where: { id: row.id } });
   });
   if (portraitUrl === null) await deletePortrait(row.portraitUrl);
-  await notifyCharacterRooms(req, rooms);
-  res.json(toDetail(saved));
+  res.json(toDetail(saved, null));
 });
 
 characterRouter.put('/:id/portrait', async (req, res) => {
@@ -220,37 +234,28 @@ characterRouter.put('/:id/portrait', async (req, res) => {
 
   const portraitUrl = await savePortrait(req.file.buffer, extension);
   let saved: CharacterRow;
-  let rooms: { roomCode: string }[];
   try {
-    ({ saved, rooms } = await db.$transaction(async (tx) => {
-      const rooms = await lockCharacterRooms(tx, row.id, row.ownerId);
+    saved = await db.$transaction(async (tx) => {
+      await lockUnlessInUse(tx, row.id, '這個角色正在房間中使用，無法更換肖像');
       const updated = await tx.character.updateMany({
         where: { id: row.id, ownerId: row.ownerId, updatedAt: row.updatedAt, deletedAt: null }, data: { portraitUrl },
       });
       if (!updated.count) throw new ApiError(409, 'conflict', '角色卡已在別處更新');
-      for (const room of rooms) await tx.room.update({ where: { id: room.id }, data: { version: { increment: 1 } } });
-      const saved = await tx.character.findUniqueOrThrow({ where: { id: row.id } });
-      return { saved, rooms };
-    }));
+      return tx.character.findUniqueOrThrow({ where: { id: row.id } });
+    });
   } catch (error) {
     // 資料庫沒存成功，剛寫的檔案就沒人用了
     await deletePortrait(portraitUrl);
     throw error;
   }
   await deletePortrait(row.portraitUrl);
-  await notifyCharacterRooms(req, rooms);
-  res.json(toDetail(saved));
+  res.json(toDetail(saved, null));
 });
 
 characterRouter.delete('/:id', async (req, res) => {
   const row = await findOwnCharacter(req);
   await db.$transaction(async (tx) => {
-    // 選角同樣鎖住角色列，確保檢查和刪除之間不會被選入房間。
-    await tx.$queryRaw`SELECT id FROM characters WHERE id = ${row.id}::uuid FOR UPDATE`;
-    const selected = await tx.roomMember.findFirst({ where: {
-      characterId: row.id, room: { deletedAt: null, status: { in: ['waiting', 'playing'] } },
-    }, select: { roomId: true } });
-    if (selected) throw new ApiError(409, 'conflict', '這個角色正在房間中使用，無法刪除');
+    await lockUnlessInUse(tx, row.id, '這個角色正在房間中使用，無法刪除');
     const deleted = await tx.character.updateMany({ where: { id: row.id, ownerId: row.ownerId, deletedAt: null }, data: { deletedAt: new Date() } });
     if (deleted.count === 0) throw notFoundError();
   });

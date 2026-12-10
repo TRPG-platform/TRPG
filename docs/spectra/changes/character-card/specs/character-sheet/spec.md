@@ -184,6 +184,35 @@ The user SHALL be able to delete their own character after confirming. Deleting 
 - **WHEN** the user deletes 沈映月 and then opens 我的角色
 - **THEN** 沈映月 is not listed, and opening its old address returns not found
 
+### Requirement: Character in use
+
+A character SHALL be in use while it is selected in a room that is waiting or playing. A character in use SHALL NOT be selectable in any other room; the server SHALL refuse such a selection. In the 我的角色 overview, the photo of a character in use SHALL show a gray ribbon labelled 使用中 across its top-right corner, running from upper left to lower right. In 我的角色 the owner SHALL still be able to open a character in use and switch its tabs, but every field SHALL be read-only, 確定修改 and 刪除調查員 SHALL NOT be available, and the page SHALL show 這個角色正在房間中使用，無法編輯. The server SHALL refuse saves from the character page while the character is in use. Changes made in the game room — GM stat adjustments, sanity checks, and the player's own current HP, MP, SAN, and LUCK — SHALL still be saved to the character. When the room ends or the player leaves it or selects another character, the character SHALL no longer be in use.
+
+#### Scenario: Ribbon on a character in use
+
+- **WHEN** the owner opens the 我的角色 overview while 斯卓貝瑞 is selected in waiting room A7F3K9
+- **THEN** the photo of 斯卓貝瑞 shows a gray 使用中 ribbon across its top-right corner, and characters not in use show no ribbon
+
+#### Scenario: Open a character in use
+
+- **WHEN** the owner opens 斯卓貝瑞 in 我的角色 while it is selected in waiting room A7F3K9
+- **THEN** the sheet opens read-only with 這個角色正在房間中使用，無法編輯, and no 確定修改 or 刪除調查員 button is shown
+
+#### Scenario: Save refused while in use
+
+- **WHEN** a save request for 斯卓貝瑞 arrives from the character page while it is selected in a playing room
+- **THEN** the server refuses it and the stored character is unchanged
+
+#### Scenario: Game room changes still saved
+
+- **WHEN** the GM lowers 斯卓貝瑞's HP from 50 to 40 during play
+- **THEN** the character's stored current HP is 40
+
+#### Scenario: Editable again after the room ends
+
+- **WHEN** the room that uses 斯卓貝瑞 ends
+- **THEN** the owner can edit and delete 斯卓貝瑞 again
+
 ### Requirement: Read-only character summary
 
 The capability SHALL provide a read-only summary of a character — portrait, name, occupation, HP current/max, SAN current/max, and the first 200 characters of the appearance or backstory — for use by room-lobby and the game room. The owner SHALL be able to open the full sheet from the summary.
@@ -195,11 +224,16 @@ The capability SHALL provide a read-only summary of a character — portrait, na
 
 ### Requirement: Field visibility
 
-Only the owner SHALL be able to edit a character. Inside a room, the GM SHALL be able to view the whole sheet, and other players SHALL see only the read-only summary. Outside rooms, nobody except the owner SHALL be able to view the character.
+On the character page only the owner SHALL be able to edit a character, and not while it is in use. Inside a room, the GM SHALL be able to view the whole sheet and, in the game room, adjust any value of that room's characters, attributes included; the player SHALL be able to adjust only their own character's current HP, MP, SAN, and LUCK there. Other players SHALL see only the read-only summary. Outside rooms, nobody except the owner SHALL be able to view the character.
 
 #### Scenario: Other player cannot read the backstory
 
 - **WHEN** a player in the same room requests another player's full sheet
 - **THEN** the server returns only the summary fields
+
+#### Scenario: Player cannot change their own attributes in the game room
+
+- **WHEN** a player sends a change to their own character's STR during play
+- **THEN** the server refuses it and STR is unchanged, while the GM's change to the same STR is saved
 
 
