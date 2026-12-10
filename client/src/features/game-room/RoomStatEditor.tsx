@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { GameRoomPreview } from '../../data';
-import { roomStatFields, type StatChanges } from '../../data/roomStatEdits';
+import { roomStatFields, type RoomStatPlayer, type StatChanges } from '../../data/roomStatEdits';
 
 interface Props {
-  player: GameRoomPreview['players'][number];
+  player: RoomStatPlayer;
   canEditAttributes: boolean;
   onSave: (changes: StatChanges) => Promise<void>;
   onClose: () => void;
@@ -37,9 +36,9 @@ export default function RoomStatEditor({ player, canEditAttributes, onSave, onCl
     try {
       await onSave(changes);
       onClose();
-    } catch {
+    } catch (reason) {
       setSaving(false);
-      setError('無法儲存數值，請確認瀏覽器允許本機儲存後再試一次。');
+      setError(reason instanceof Error ? reason.message : '無法儲存數值，請稍後再試一次。');
     }
   }
 

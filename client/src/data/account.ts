@@ -106,8 +106,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: isForm ? init.headers : { 'Content-Type': 'application/json', ...init.headers },
   });
   if (response.status === 400) {
-    const body = (await response.json().catch(() => null)) as { message?: string } | null;
-    throw new AccountError(body?.message ?? '輸入的資料不正確。');
+    const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new AccountError(body?.error?.message ?? '輸入的資料不正確。');
   }
   if (!response.ok) {
     throw new Error(`${init.method ?? 'GET'} ${path} 失敗（HTTP ${response.status}）。`);
@@ -118,7 +118,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 /** 讀取目前使用者；api 模式下第一次進帳號設定頁時呼叫。 */
 export async function loadMyAccount(signal?: AbortSignal): Promise<MyAccount> {
   if (dataSource === 'mock') return mockAccount;
-  const account = await request<MyAccount>('/api/auth/me', { signal });
+  const account = await request<MyAccount>('/api/v1/auth/me', { signal });
   setCurrent(account);
   return account;
 }

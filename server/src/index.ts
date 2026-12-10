@@ -1,14 +1,52 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { createServer } from 'node:http';
 import type { HealthResponse } from '@takoyaki/shared';
-
+import { authRouter } from './auth/router.js';
+import { characterErrorHandler, characterRouter } from './characters/characterRoutes.js';
+import { ApiError, errorHandler, notFound } from './errors.js';
+import { scriptRouter } from './scripts/script-api.js';
+import { scriptImageRouter } from './scripts/script-image-api.js';
+import { scriptBodyError } from './scripts/script-body-error.js';
+import { roomRouter } from './room-api.js';
+import { gameInteractionRouter } from './game-interaction/router.js';
+import { getCurrentUserId, resolveCurrentUser } from './currentUser.js';
+import { attachRealtime } from './realtime/socket.js';
+import { UPLOADS_DIR, UPLOADS_URL } from './uploads.js';
+const envFile = fileURLToPath(new URL('../.env', import.meta.url));
+if (!process.env.DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
-
-app.get('/api/health', (_req, res) => {
-  const body: HealthResponse = { ok: true };
-  res.json(body);
+const { db: roomDb } = await import('./db.js');
+app.disable('x-powered-by');
+app.use(resolveCurrentUser(roomDb));
+app.use('/api/v1/characters', characterRouter, characterErrorHandler);
+const imagesRoot = fileURLToPath(new URL('../uploads/script-images/', import.meta.url));
+app.use('/api/v1/scripts/images', (req, res, next) => {
+  const userId = getCurrentUserId(req);
+  if (!userId) return next(new ApiError(401, 'unauthorized', '請先登入'));
+  return scriptImageRouter(imagesRoot, userId)(req, res, next);
 });
-
-app.listen(PORT, () => {
-  console.log(`後端已啟動：http://localhost:${PORT}`);
+app.use(['/api/script-images', '/api/v1/script-images'], (req, res, next) => {
+  const userId = getCurrentUserId(req);
+  if (!userId) return next(new ApiError(401, 'unauthorized', '請先登入'));
+  return scriptImageRouter(imagesRoot, userId, true)(req, res, next);
 });
+app.use('/api/v1/scripts', express.json({ limit: '1mb' }), (req, res, next) => {
+  const userId = getCurrentUserId(req);
+  if (!userId) return next(new ApiError(401, 'unauthorized', '請先登入'));
+  return scriptRouter(roomDb, userId)(req, res, next);
+});
+app.use(express.json());
+app.use('/api/v1/rooms', roomRouter(roomDb));
+app.use('/api/v1/rooms/:roomCode', gameInteractionRouter(roomDb));
+app.get('/api/health', (_req, res) => { const body: HealthResponse = { ok: true }; res.json(body); });
+app.use('/api/v1/auth', authRouter);
+app.use(UPLOADS_URL, express.static(UPLOADS_DIR, { index: false, dotfiles: 'deny', setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff') }));
+app.use(notFound);
+app.use(scriptBodyError);
+app.use(errorHandler);
+const server = createServer(app);
+app.locals.realtime = attachRealtime(server, roomDb);
+server.listen(PORT, '127.0.0.1', () => console.log(`後端已啟動：http://localhost:${PORT}`));

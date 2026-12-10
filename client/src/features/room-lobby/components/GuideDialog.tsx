@@ -135,9 +135,9 @@ export default function GuideDialog({ guide, onSave, onClose }: GuideDialogProps
       ) : guide ? (
         <article className="guide">
           {renderGuide(guide.body)}
-          <p className="guide__updated">
-            最後更新：<time dateTime={guide.updatedAt}>{formatDateTime(guide.updatedAt)}</time>
-          </p>
+            {guide.updatedAt && <p className="guide__updated">
+              最後更新：<time dateTime={guide.updatedAt}>{formatDateTime(guide.updatedAt)}</time>
+            </p>}
         </article>
       ) : (
         <p className="guide__empty">

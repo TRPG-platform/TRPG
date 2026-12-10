@@ -23,6 +23,8 @@ const SWITCHES: { key: keyof RoomSettings; label: string }[] = [
 interface GameSettingsPanelProps {
   ruleSystem: string;
   settings: RoomSettings;
+  canChangeRule?: boolean;
+  isDisconnected?: boolean;
   onRuleSystemChange: (ruleSystem: string) => void;
   onSettingChange: (key: keyof RoomSettings, value: boolean) => void;
 }
@@ -30,6 +32,8 @@ interface GameSettingsPanelProps {
 export default function GameSettingsPanel({
   ruleSystem,
   settings,
+  canChangeRule = true,
+  isDisconnected = false,
   onRuleSystemChange,
   onSettingChange,
 }: GameSettingsPanelProps) {
@@ -49,6 +53,7 @@ export default function GameSettingsPanel({
           labelId={ruleLabelId}
           value={ruleSystem}
           options={RULE_OPTIONS}
+          disabled={!canChangeRule}
           onChange={onRuleSystemChange}
         />
       </div>
@@ -59,7 +64,7 @@ export default function GameSettingsPanel({
             key={key}
             label={label}
             isChecked={settings[key]}
-            onChange={(value) => onSettingChange(key, value)}
+            onChange={isDisconnected ? undefined : (value) => onSettingChange(key, value)}
           />
         ))}
       </div>

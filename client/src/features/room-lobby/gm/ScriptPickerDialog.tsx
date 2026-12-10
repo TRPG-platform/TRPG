@@ -1,5 +1,5 @@
-import type { Script } from '@takoyaki/shared';
-import { useEffect, useState } from 'react';
+import type { Script, ScriptApiSummary } from '@takoyaki/shared';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { listMyScripts } from '../../../data/scripts';
 import InfoDialog from '../../../components/InfoDialog';
@@ -11,16 +11,20 @@ import './ScriptPickerDialog.css';
 interface ScriptPickerDialogProps {
   /** 房間目前的劇本 id，打開時預先選取。 */
   currentScriptId: string | null;
-  onSelect: (script: Script) => void;
+  onSelect: (script: Script | ScriptApiSummary) => void;
   onClose: () => void;
+  extraOptions?: ReactNode;
+  isSubmitting?: boolean;
 }
 
 export default function ScriptPickerDialog({
   currentScriptId,
   onSelect,
   onClose,
+  extraOptions,
+  isSubmitting = false,
 }: ScriptPickerDialogProps) {
-  const [scripts, setScripts] = useState<Script[] | null>(null);
+  const [scripts, setScripts] = useState<(Script | ScriptApiSummary)[] | null>(null);
   const [hasError, setHasError] = useState(false);
   const [selectedId, setSelectedId] = useState(currentScriptId);
 
@@ -61,7 +65,7 @@ export default function ScriptPickerDialog({
               aria-selected={script.id === selectedId}
               className="script-picker__card"
               onClick={() => setSelectedId(script.id)}
-              onDoubleClick={() => onSelect(script)}
+              onDoubleClick={() => { if (!isSubmitting) onSelect(script); }}
             >
               {script.coverUrl ? (
                 <img className="script-picker__cover" src={script.coverUrl} alt="" />
@@ -70,7 +74,7 @@ export default function ScriptPickerDialog({
               )}
               <span className="script-picker__name">{script.title}</span>
               <span className="script-picker__meta">
-                {script.ruleSystem}｜{script.playerMin}–{script.playerMax} 人｜{script.sceneCount}{' '}
+                {script.ruleSystem}｜{script.playerMin ?? '—'}–{script.playerMax ?? '—'} 人｜{script.sceneCount}{' '}
                 場景
               </span>
               {script.id === currentScriptId && (
@@ -95,7 +99,7 @@ export default function ScriptPickerDialog({
           <button
             type="button"
             className="info-dialog__button info-dialog__button--primary"
-            disabled={!isChanging}
+            disabled={!isChanging || isSubmitting}
             onClick={() => selected && onSelect(selected)}
           >
             選擇
@@ -104,6 +108,7 @@ export default function ScriptPickerDialog({
       }
     >
       {content}
+      {extraOptions}
     </InfoDialog>
   );
 }

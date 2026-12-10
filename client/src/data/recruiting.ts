@@ -14,10 +14,10 @@ export interface RecruitingRoom {
   ruleLabel: string;
   /** 玩法，例如 文字團、劇情向。 */
   playStyle: string;
-  playerMin: number;
-  playerMax: number;
+  playerMin: number | null;
+  playerMax: number | null;
   /** 開團（遊玩）時間，ISO 8601。 */
-  scheduledAt: string;
+  scheduledAt: string | null;
   /** 房間建立時間，ISO 8601。 */
   createdAt: string;
   joinedCount: number;
@@ -102,12 +102,12 @@ export function pickRecruiting(
 ): RecruitingRoom[] {
   return rooms
     .filter(
-      (room) => room.isPublic && room.status === 'waiting' && Date.parse(room.scheduledAt) > now,
+      (room) => room.isPublic && room.status === 'waiting' && room.scheduledAt !== null && Date.parse(room.scheduledAt) > now,
     )
     .sort((a, b) =>
       sort === 'created'
         ? Date.parse(b.createdAt) - Date.parse(a.createdAt)
-        : Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt),
+        : Date.parse(a.scheduledAt ?? '') - Date.parse(b.scheduledAt ?? ''),
     );
 }
 
@@ -116,7 +116,7 @@ export function getRecruitingRooms(
   signal?: AbortSignal,
 ): Promise<RecruitingRoom[]> {
   return readData(
-    `/api/rooms/recruiting?sort=${sort}`,
+    `/api/v1/rooms/recruiting?sort=${sort}`,
     () => {
       // 驗收用：網址加 ?recruiting=empty 可以看到「目前沒有開團」的畫面
       if (

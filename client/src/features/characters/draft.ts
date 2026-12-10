@@ -9,6 +9,7 @@ import type { CharacterChanges } from '../../data/characters';
 /** 編輯中的角色：通用欄位＋整理好的規則資料。 */
 export interface Draft {
   id: string;
+  updatedAt: string;
   name: string;
   occupation: string;
   portraitUrl: string | null;
@@ -22,6 +23,7 @@ export type UpdateDraft = (recipe: (draft: Draft) => void) => void;
 export function toDraft(character: Character): Draft {
   return {
     id: character.id,
+    updatedAt: character.updatedAt,
     name: character.name,
     occupation: character.occupation,
     portraitUrl: character.portraitUrl,
@@ -32,6 +34,7 @@ export function toDraft(character: Character): Draft {
 
 export function toChanges(draft: Draft): CharacterChanges {
   return {
+    updatedAt: draft.updatedAt,
     name: draft.name,
     occupation: draft.occupation,
     portraitUrl: draft.portraitUrl,

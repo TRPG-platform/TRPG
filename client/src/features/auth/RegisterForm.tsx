@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { signIn } from '../../auth/session';
+import { dataSource } from '../../data';
+import { registerAccount, requestVerificationCode } from '../../data/auth';
 import { getEmailError } from './email';
 import { getPasswordError, PASSWORD_RULE_TEXT } from './password';
 import PasswordInput from './PasswordInput';
@@ -47,6 +49,9 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   const [codeSentTo, setCodeSentTo] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [errors, setErrors] = useState<Errors>({});
+  const [serverError, setServerError] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const isCodeSent = codeSentTo !== '' && codeSentTo === normalizeEmail(email);
@@ -62,26 +67,32 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   function getAccountEmailError(): string | undefined {
     const emailError = getEmailError(email);
     if (emailError) return emailError;
-    return isEmailTaken(email) ? ERROR_MESSAGES.emailTaken : undefined;
+    return dataSource === 'mock' && isEmailTaken(email) ? ERROR_MESSAGES.emailTaken : undefined;
   }
 
   function getCodeError(): string | undefined {
     if (codeSentTo === '') return ERROR_MESSAGES.codeNotSent;
     if (!isCodeSent) return ERROR_MESSAGES.codeEmailChanged;
     if (code.trim() === '') return ERROR_MESSAGES.codeEmpty;
+    if (dataSource === 'api') return /^\d{6}$/.test(code.trim()) ? undefined : ERROR_MESSAGES.codeWrong;
     return code.trim() === MOCK_VERIFICATION_CODE ? undefined : ERROR_MESSAGES.codeWrong;
   }
 
-  function sendCode() {
+  async function sendCode() {
+    if (isSending) return;
     const emailError = getAccountEmailError();
     setErrors((previous) => ({ ...previous, email: emailError, code: undefined }));
     if (emailError) return;
 
-    // 假寄信：只記下寄到哪裡。
-    // TODO(後端註冊票)：改成呼叫 api/ 資料層寄驗證碼，重寄間隔也要由伺服器擋。
-    setCode('');
-    setCodeSentTo(normalizeEmail(email));
-    setSecondsLeft(RESEND_SECONDS);
+    setServerError('');
+    setIsSending(true);
+    try {
+      if (dataSource === 'api') await requestVerificationCode(email.trim());
+      setCode('');
+      setCodeSentTo(normalizeEmail(email));
+      setSecondsLeft(RESEND_SECONDS);
+    } catch (error) { setServerError(error instanceof Error ? error.message : '無法取得驗證碼。'); }
+    finally { setIsSending(false); }
   }
 
   function validate(): Errors {
@@ -109,9 +120,11 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
     return nextErrors;
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     // 用 <form> 的 onSubmit：在任一欄按 Enter 都等於按「註冊並登入」
     event.preventDefault();
+    if (isSubmitting) return;
+    setServerError('');
 
     const nextErrors = validate();
     setErrors(nextErrors);
@@ -122,15 +135,19 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
       return;
     }
 
-    // 假登入（#10）：註冊完就是登入狀態，依規格回首頁。
-    // TODO(後端註冊票)：改成呼叫 api/ 資料層的 POST /api/auth/register，成功後才 signIn()。
-    rememberRegisteredEmail(email);
-    signIn();
-    navigate('/', { replace: true });
+    setIsSubmitting(true);
+    try {
+      if (dataSource === 'api') await registerAccount({ email: email.trim(), displayName: displayName.trim(), password,
+        passwordConfirm: confirmPassword, verificationCode: code.trim() });
+      else rememberRegisteredEmail(email);
+      signIn();
+      navigate('/', { replace: true });
+    } catch (error) { setServerError(error instanceof Error ? error.message : '註冊失敗。'); }
+    finally { setIsSubmitting(false); }
   }
 
   return (
-    <form className="login-form" onSubmit={handleSubmit} noValidate>
+    <form className="login-form" onSubmit={(event) => { void handleSubmit(event); }} noValidate>
       <p className="login-form__heading">建立新帳號</p>
 
       <div className="login-form__field">
@@ -230,10 +247,10 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           <button
             type="button"
             className="login-form__code-button"
-            onClick={sendCode}
-            disabled={isWaitingResend}
+            onClick={() => { void sendCode(); }}
+            disabled={isWaitingResend || isSending}
           >
-            {isWaitingResend ? `${secondsLeft} 秒後可重寄` : '獲取驗證碼'}
+            {isSending ? '處理中…' : isWaitingResend ? `${secondsLeft} 秒後可重寄` : '獲取驗證碼'}
           </button>
         </div>
         {errors.code && (
@@ -242,13 +259,15 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           </p>
         )}
         <p className="login-form__code-notice" role="status">
-          {isCodeSent &&
-            `驗證碼已寄到 ${codeSentTo}（測試用，沒有真的寄信，請填 ${MOCK_VERIFICATION_CODE}）`}
+          {isCodeSent && (dataSource === 'api'
+            ? `本機測試：驗證碼未寄信，請查看後端測試日誌。`
+            : `驗證碼已寄到 ${codeSentTo}（測試用，沒有真的寄信，請填 ${MOCK_VERIFICATION_CODE}）`)}
         </p>
       </div>
 
-      <button type="submit" className="login-form__submit">
-        註冊並登入
+      {serverError && <p className="login-form__error" role="alert">{serverError}</p>}
+      <button type="submit" className="login-form__submit" disabled={isSubmitting}>
+        {isSubmitting ? '註冊中…' : '註冊並登入'}
       </button>
 
       <p className="login-form__register">
