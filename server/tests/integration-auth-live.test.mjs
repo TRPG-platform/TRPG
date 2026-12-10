@@ -490,6 +490,10 @@ test('第七位乘客：登入、權限、遊戲互動及即時連線', async ()
     assert.equal(storedData.status.hp, 0);
     assert.equal(deriveSheet(storedData, storedCharacter.occupation).attributes.STR.current, 60);
     const beforeLibraryEdit = await (await send(`${base}/state`, { cookie: cookieB })).json();
+    const rosterPlayer = beforeLibraryEdit.members.find((member) => member.userId === users[1].id);
+    assert.equal(rosterPlayer.hp.current, 0);
+    assert.equal(rosterPlayer.occupation, storedCharacter.occupation);
+    assert.equal(rosterPlayer.san.current, storedData.status.san);
     const libraryEvent = waitForRoomEvent(socketB, (item) => item.type === 'room.updated' && item.version > beforeLibraryEdit.version);
     await delay(10);
     const librarySave = await send(`/api/v1/characters/${ownCharacter.id}`, { cookie: cookieB, method: 'PUT',

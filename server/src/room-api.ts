@@ -109,7 +109,7 @@ export function roomRouter(db: PrismaClient): Router {
       const characterIds = members.rows.flatMap((item) => item.characterId ? [item.characterId] : []);
       const [users, characters, script, eligibleCharacters] = await Promise.all([
         client.user.findMany({ where: { id: { in: memberIds }, deletedAt: null }, select: { id: true, displayName: true, avatarUrl: true } }),
-        client.character.findMany({ where: { id: { in: characterIds }, deletedAt: null }, select: { id: true, ownerId: true, name: true, portraitUrl: true } }),
+        client.character.findMany({ where: { id: { in: characterIds }, deletedAt: null }, select: { id: true, ownerId: true, name: true, occupation: true, ruleData: true, portraitUrl: true } }),
         uuidPattern.test(room.script_id)
           ? client.script.findFirst({ where: { id: room.script_id, deletedAt: null } })
           : Promise.resolve(null),
@@ -120,7 +120,9 @@ export function roomRouter(db: PrismaClient): Router {
       const decorated = members.rows.map((item) => {
         const user = users.find((entry) => entry.id === item.userId);
         const character = characters.find((entry) => entry.id === item.characterId && entry.ownerId === item.userId);
-        return { ...item, displayName: user?.displayName ?? '已刪除的使用者',
+        const summary = character ? toCharacterSummary(character) : null;
+        return { ...item, occupation: summary?.occupation ?? null, hp: summary?.hp ?? null, san: summary?.san ?? null,
+          displayName: user?.displayName ?? '已刪除的使用者',
           avatarUrl: user?.avatarUrl ?? null, characterName: character?.name ?? null,
           characterPortraitUrl: character?.portraitUrl ?? null };
       });

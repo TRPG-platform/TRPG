@@ -40,3 +40,9 @@
 2. 確認本機 PostgreSQL 已啟動，使用名稱為 takoyaki_integration_test 的獨立測試資料庫。
 3. 在專案根目錄執行 powershell -NoProfile -ExecutionPolicy Bypass -File ".\run-local-integration.ps1"。腳本會套用遷移並執行整合測試。密碼只在本機終端機輸入。
 4. 執行 powershell -NoProfile -ExecutionPolicy Bypass -File ".\run-local-preview.ps1"。以當次印出的 GM、PL 測試帳號從兩個獨立登入視窗驗收。完成後回到預覽終端機按 Enter 停止。
+
+### 整合分支遊戲房驗收
+
+本機預覽使用 API 模式。從首頁登入，各自在獨立瀏覽器工作階段操作 GM 與 PL，由 GM 在大廳選《第七位乘客》開房，PL 加入、選角並準備。開始遊戲後兩方進入同一房號的遊戲房。舊模擬預覽網址在 API 模式導回首頁。
+
+GM 點背景縮圖並確認後，PL 的中央場景與右側地圖讀取同一筆房間場景；取消保留原圖，重新整理後仍以伺服器資料為準。獨立開放及收回地圖的操作留待後續。名單的職業、HP 與 SAN 取自房內選定角色的摘要。

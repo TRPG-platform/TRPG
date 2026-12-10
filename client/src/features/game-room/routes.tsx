@@ -1,13 +1,15 @@
-import { useNavigate, useParams, useSearchParams, type RouteObject } from 'react-router';
-import { useEffect, useRef, useState } from 'react';
-import { getGameRoomPreview } from '../../data';
+import { Navigate, useNavigate, useParams, useSearchParams, type RouteObject } from 'react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { dataSource, getGameRoomPreview } from '../../data';
 import { subscribeRoomState, updateRoomSettings, type RoomStateSnapshot } from '../../data/roomState';
 import {
   changeRoomScene, listRoomAssets, loadRoomScene, removeRoomAsset, roomAssetUrl,
   type RoomAsset, type RoomScene,
 } from '../../data/roomScenes';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import RoomTopNav from '../../components/RoomTopNav';
+import SanStatic from './SanStatic';
+import { useRoomEffects } from './useRoomEffects';
+import GameRoomLayout from './GameRoomLayout';
 import { listRoomScriptNpcs } from '../../data/scripts';
 import GameRoomPage from './GameRoomPage';
 import LiveRoomChat from './LiveRoomChat';
@@ -33,8 +35,12 @@ function PreviewGameRoom({ role, playerId }: { role: 'gm' | 'pl'; playerId?: str
   return <GameRoomPage key={role + preview.character.id} role={role} preview={preview} />;
 }
 
-function LiveGameRoom() {
+function GameRoomRoute() {
   const { roomCode = '' } = useParams();
+  return <LiveGameRoom key={roomCode} roomCode={roomCode} />;
+}
+
+function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const navigate = useNavigate();
   const [state, setState] = useState<RoomStateSnapshot | null>(null);
   const [status, setStatus] = useState('connecting');
@@ -100,16 +106,22 @@ function LiveGameRoom() {
   const currentNpcList = npcList?.scriptId === gmScriptId ? npcList : undefined;
   const npcs = currentNpcList?.items ?? [];
   const speaker = npcs.some((npc) => npc.id === selectedNpc) ? selectedNpc : '';
+  const players = useMemo(() => (state?.members ?? []).filter((member) => member.userId !== state?.room.gmId).map((member) => ({
+    id: member.userId, name: member.characterName ?? member.displayName, occupation: member.occupation ?? '',
+    portraitUrl: member.characterPortraitUrl ?? member.avatarUrl,
+    hp: member.hp ? `${member.hp.current}/${member.hp.max}` : undefined,
+    san: member.san ? `${member.san.current}/${member.san.max}` : undefined,
+    hasCharacter: Boolean(member.characterId),
+  })), [state]);
+  const isGm = Boolean(state && state.currentUserId === state.room.gmId);
+  const { damage, ownDamage, sanShock } = useRoomEffects(players, state?.currentUserId ?? '', isGm, state?.room.settings.enableEffects ?? false);
+  const [params] = useSearchParams();
+  const isSceneStatic = params.get('sanEffect') !== 'full';
   if (!state) return <p role="status">{status === 'error' ? '無法讀取房間，請確認登入與房間權限。' : '讀取房間中…'}</p>;
-  const isGm = state.currentUserId === state.room.gmId;
   const manageableAssets = assets.filter((asset) => assetCategory === '背景'
     ? asset.category === 'background' && asset.uploaderId
     : asset.category !== 'background');
   const gm = state.members.find((member) => member.userId === state.room.gmId);
-  const players = state.members.filter((member) => member.userId !== state.room.gmId).map((member) => ({
-    id: member.userId, name: member.characterName ?? member.displayName, occupation: member.displayName,
-    hasCharacter: Boolean(member.characterId),
-  }));
   function openWhisper(peerId: string) {
     setRequestedPeer((previous) => ({ id: peerId, sequence: (previous?.sequence ?? 0) + 1 }));
   }
@@ -118,6 +130,9 @@ function LiveGameRoom() {
     setSelectedMember(id);
   }
   const roster = <PlayerList
+    damage={damage?.amounts}
+    gmAvatar={gm?.avatarUrl}
+    ownPlayerId={state.currentUserId}
     gmName={isGm ? undefined : gm?.displayName}
     onWhisperGm={!isGm && gm && state.room.settings.allowGmToPlayerWhispers ? () => openWhisper(gm.userId) : undefined}
     players={players}
@@ -138,33 +153,37 @@ function LiveGameRoom() {
     } : undefined}
     activePlayer={players.find((player) => player.id === selectedMember)?.name}
   />;
-  return <main className="game-room">
-    <RoomTopNav roomCode={roomCode} backLabel="返回首頁" onBack={() => navigate('/')} />
-    {status === 'ended' && <p role="alert">房間已結束。</p>}
-    {status !== 'ended' && <div className="game-room__layout">
-      <aside className="game-room__sidebar" aria-label={isGm ? 'GM 控制區' : '我的角色'}>
-        {!isGm && <LiveCharacterPanel code={roomCode} userId={state.currentUserId} characterId={state.members.find((member) => member.userId === state.currentUserId)?.characterId ?? null} isGm={false} version={state.version} />}
+  return (
+    <GameRoomLayout
+      roomCode={roomCode}
+      isGm={isGm}
+      onBack={() => navigate('/')}
+      overlay={sanShock && !isSceneStatic && <SanStatic key={sanShock} />}
+      ended={status === 'ended'}
+      sidebar={<>
+        {!isGm && <LiveCharacterPanel damage={ownDamage} code={roomCode} userId={state.currentUserId} characterId={state.members.find((member) => member.userId === state.currentUserId)?.characterId ?? null} isGm={false} version={state.version} />}
         {isGm && roster}
         {state.currentUserId === state.room.gmId && <RoomSettings room={state.room} canChange={status === 'connected'} onSwitch={(key, value) => {
           setSettingsError('');
           void updateRoomSettings(roomCode, { [key]: value }).catch((error: unknown) => setSettingsError(error instanceof Error ? error.message : '更新設定失敗'));
         }} />}
         {settingsError && <p role="alert">{settingsError}</p>}
-      </aside>
-      <div className="game-room__center">
-        <div className="game-room__scene-anchor">
-          <section className="game-room__panel game-room__scene" aria-labelledby="scene-title">
+      </>}
+      scene={<>
+        <section className={`game-room__panel game-room__scene${ownDamage ? ' game-room__scene--hit' : ''}`} aria-labelledby="scene-title">
             <h2 id="scene-title">{scene?.caption ? `場景：${scene.caption}` : '場景'}</h2>
             <div className="game-room__scene-image">
               {scene?.backgroundAssetId
                 ? <img src={roomAssetUrl(roomCode, scene.backgroundAssetId)} alt={scene.caption} />
                 : <p className="game-room__panel-body">尚未設定場景</p>}
+              {sanShock && isSceneStatic && <SanStatic key={sanShock} />}
               {scene && (scene.shownPortraitIds.length > 0 || scene.shownPropId) && <div className="game-room__asset-grid" aria-label="場景展示素材">
                 {[...scene.shownPortraitIds, ...(scene.shownPropId ? [scene.shownPropId] : [])].map((id) => (
                   <img key={id} src={roomAssetUrl(roomCode, id)} alt="場景展示素材" />
                 ))}
               </div>}
             </div>
+            {ownDamage && <span key={damage?.id} className="game-room__hit-overlay" aria-hidden="true" />}
           </section>
           {isGm && selectedMember && <aside className="game-room__player-flyout" aria-label="玩家能力值" onPointerEnter={() => window.clearTimeout(closeTimer.current)} onPointerLeave={() => {
             if (!pinnedMember) closeTimer.current = window.setTimeout(() => setSelectedMember(null), 250);
@@ -172,19 +191,24 @@ function LiveGameRoom() {
             <div className="game-room__player-flyout-bar"><strong>能力值</strong><button type="button" aria-label="關閉能力值" onClick={() => { setSelectedMember(null); setPinnedMember(null); }}>×</button></div>
             <LiveCharacterPanel key={selectedMember} code={roomCode} userId={selectedMember} characterId={state.members.find((member) => member.userId === selectedMember)?.characterId ?? null} isGm version={state.version} onBeginEdit={() => setPinnedMember(selectedMember)} />
           </aside>}
-        </div>
-        <div className={isGm ? undefined : 'game-room__pl-conversation'}>
-          <LiveRoomChat code={roomCode} state={state} npcs={npcs} speaker={speaker} setSpeaker={setSelectedNpc} speakerRequest={speakerRequest} requestedPeer={requestedPeer} />
-          {!isGm && <div className="game-room__pl-players">{roster}</div>}
-        </div>
-      </div>
-      <aside className="game-room__sidebar" aria-label="擲骰、房間資訊與備忘錄">
+      </>}
+      chat={<>
+        <LiveRoomChat code={roomCode} state={state} npcs={npcs} speaker={speaker} setSpeaker={setSelectedNpc} speakerRequest={speakerRequest} requestedPeer={requestedPeer} />
+      </>}
+      players={<>
+        {roster}
+      </>}
+      tools={<>
         <LiveRoomDice code={roomCode} state={state} />
         {!isGm && <section className="game-room__panel game-room__map" aria-labelledby="map-title">
           <h2 id="map-title">場景地圖</h2>
-          <div className="game-room__map-content">目前沒有場景地圖</div>
+          <div className="game-room__map-content">
+            {scene?.backgroundAssetId
+              ? <img src={roomAssetUrl(roomCode, scene.backgroundAssetId)} alt={scene.caption} style={{ maxWidth: '100%', height: 'auto' }} />
+              : '目前沒有場景地圖'}
+          </div>
         </section>}
-        {canManageAssets && <section className="game-room__panel game-room__assets" aria-label="素材庫">
+        {isGm && <section className="game-room__panel game-room__assets" aria-label="素材庫">
           <div className="game-room__asset-controls" role="group" aria-label="素材類別">
             {(['背景', 'NPC'] as const).map((category) => (
               <button key={category} type="button" aria-pressed={assetCategory === category}
@@ -230,9 +254,9 @@ function LiveGameRoom() {
           </ul>}
         </section>}
         <LiveRoomMemo code={roomCode} />
-      </aside>
-    </div>}
-    {isGm && status !== 'ended' && pendingBackground && <ConfirmDialog
+      </>}
+      dialogs={<>
+        {isGm && status !== 'ended' && pendingBackground && <ConfirmDialog
       title={`切換場景至「${pendingBackground.name}」？`}
       confirmLabel="確認切換"
       busy={isChangingAssets}
@@ -244,12 +268,14 @@ function LiveGameRoom() {
       })}
     />}
     {summaryMember && <LiveCharacterSummary key={summaryMember} code={roomCode} userId={summaryMember} onClose={() => setSummaryMember(null)} />}
-  </main>;
+      </>}
+    />
+  );
 }
 
 export default [
-  { path: '/rooms/:roomCode/game', element: <LiveGameRoom /> },
-  { path: '/preview/game-room/gm', element: <PreviewGameRoom role="gm" /> },
-  { path: '/preview/game-room/pl', element: <PreviewGameRoom role="pl" /> },
-  { path: '/preview/game-room/pl2', element: <PreviewGameRoom role="pl" playerId="room-artist" /> },
+  { path: '/rooms/:roomCode/game', element: <GameRoomRoute /> },
+  { path: '/preview/game-room/gm', element: dataSource === 'api' ? <Navigate to="/" replace /> : <PreviewGameRoom role="gm" /> },
+  { path: '/preview/game-room/pl', element: dataSource === 'api' ? <Navigate to="/" replace /> : <PreviewGameRoom role="pl" /> },
+  { path: '/preview/game-room/pl2', element: dataSource === 'api' ? <Navigate to="/" replace /> : <PreviewGameRoom role="pl" playerId="room-artist" /> },
 ] satisfies RouteObject[];

@@ -6,6 +6,9 @@ export type RoomStateMember = Room['members'][number] & {
   avatarUrl: string | null;
   characterName: string | null;
   characterPortraitUrl: string | null;
+  occupation: string | null;
+  hp: CharacterSummary['hp'] | null;
+  san: CharacterSummary['san'] | null;
   joinedAt: string;
 };
 

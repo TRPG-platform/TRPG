@@ -5,10 +5,12 @@ import type { PlaySwitch } from '../../data/roomWhispers';
 
 type Player = GameRoomPreview['players'][number];
 
-type PlayerListEntry = Pick<Player, 'id' | 'name' | 'occupation'> & Partial<Pick<Player, 'hp' | 'san'>>;
+type PlayerListEntry = Pick<Player, 'id' | 'name' | 'occupation'> & Partial<Pick<Player, 'hp' | 'san'>> & { portraitUrl?: string | null };
 
 type PlayerListProps<Entry extends PlayerListEntry> = {
   gmName?: string;
+  gmAvatar?: string | null;
+  ownPlayerId?: string;
   onWhisperGm?: () => void;
   damage?: Record<string, number>;
   players: readonly Entry[];
@@ -22,8 +24,14 @@ type PlayerListProps<Entry extends PlayerListEntry> = {
   ownPlayerName?: string;
 };
 
+function PlayerAvatar({ url }: { url?: string | null }) {
+  return url ? <img className="game-room__avatar" src={url} alt="" /> : <span className="game-room__avatar" aria-hidden="true" />;
+}
+
 export function PlayerList<Entry extends PlayerListEntry>({
   gmName,
+  gmAvatar,
+  ownPlayerId,
   onWhisperGm,
   damage,
   players,
@@ -43,7 +51,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
         {gmName && (
           <li className="game-room__player">
             <div className="game-room__player-row">
-              <span className="game-room__avatar" aria-hidden="true" />
+              <PlayerAvatar url={gmAvatar} />
               <span className="game-room__role" data-role="GM">
                 GM
               </span>
@@ -78,7 +86,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
                     onPointerLeave={onPreviewLeave}
                     onClick={() => (onSelectPlayer ?? onPreview)?.(player)}
                   >
-                    <span className="game-room__avatar" aria-hidden="true" />
+                    <PlayerAvatar url={player.portraitUrl} />
                     <span className="game-room__role">PL</span>
                     <span className="game-room__player-info">
                       <strong>{player.name}</strong>
@@ -94,7 +102,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
                 </>
               ) : (
                 <>
-                  <span className="game-room__avatar" aria-hidden="true" />
+                  <PlayerAvatar url={player.portraitUrl} />
                   <span className="game-room__role">PL</span>
                   <div className="game-room__player-info">
                     <strong>{player.name}</strong>
@@ -102,7 +110,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
                   </div>
                 </>
               )}
-              {(onPreview || onWhisper) && player.name !== ownPlayerName && (
+              {(onPreview || onWhisper) && (ownPlayerId ? player.id !== ownPlayerId : player.name !== ownPlayerName) && (
                 <button
                   type="button"
                   className="game-room__player-options"

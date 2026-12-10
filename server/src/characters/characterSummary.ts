@@ -2,7 +2,7 @@ import { deriveSheet, normalizeRuleData, type CharacterSummary } from '@takoyaki
 import type { Character } from '../generated/prisma/client.js';
 
 /** 按角色卡規格提供同房玩家可讀的摘要，避免回傳完整背景。 */
-export function toCharacterSummary(row: Character): CharacterSummary {
+export function toCharacterSummary(row: Pick<Character, 'id' | 'name' | 'occupation' | 'portraitUrl' | 'ruleData'>): CharacterSummary {
   const data = normalizeRuleData(row.ruleData);
   const sheet = deriveSheet(data, row.occupation);
   const text = data.identity.appearance.trim() || data.backstory.story.trim();

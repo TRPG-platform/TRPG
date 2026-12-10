@@ -129,7 +129,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
           </button>
         ))}
         {peers.map((id) => {
-          const name = state.members.find((member) => member.userId === id)?.displayName ?? '已離開的成員';
+          const member = state.members.find((item) => item.userId === id);
+          const name = member?.characterName ?? member?.displayName ?? '已離開的成員';
           return <div className="game-room__chat-thread-tab" data-active={channel === 'whisper' && peer === id} key={id}>
             <button type="button" aria-pressed={channel === 'whisper' && peer === id} onClick={() => { setPeer(id); setChannel('whisper'); setEditing(null); setError(''); }}>{name}</button>
             <button type="button" className="game-room__chat-close" aria-label={`關閉 ${name} 的私訊`} onClick={() => {
@@ -146,10 +147,11 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
             const owner = message.senderId === state.currentUserId;
             const sender = state.members.find((member) => member.userId === message.senderId);
             const gm = message.senderId === state.room.gmId;
+            const portrait = message.speakerName ? undefined : sender?.characterPortraitUrl ?? sender?.avatarUrl;
             return <li key={message.id}>
-              <span className="game-room__avatar" aria-hidden="true" />
+              {portrait ? <img className="game-room__avatar" src={portrait} alt="" /> : <span className="game-room__avatar" aria-hidden="true" />}
               <div className="game-room__chat-message">
-                <strong><span className="game-room__role" data-role={gm ? 'GM' : 'PL'}>{message.speakerName ? 'NPC' : gm ? 'GM' : 'PL'}</span> {message.speakerName ?? sender?.displayName ?? '已離開或刪除的成員'}</strong>
+                <strong><span className="game-room__role" data-role={gm ? 'GM' : 'PL'}>{message.speakerName ? 'NPC' : gm ? 'GM' : 'PL'}</span> {message.speakerName ?? sender?.characterName ?? sender?.displayName ?? '已離開或刪除的成員'}</strong>
                 {editing === message.id ? <form className="game-room__edit-message" onSubmit={(event) => { event.preventDefault(); void changeMessage(message, false); }}>
                   <textarea aria-label="編輯訊息" rows={1} maxLength={1000} value={editText} onChange={(event) => {
                     setEditText(event.target.value);

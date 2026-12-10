@@ -5,8 +5,9 @@ import type { RoomStatPlayer } from '../../data/roomStatEdits';
 import { CharacterPanel } from './GameRoomPanels';
 import RoomStatEditor from './RoomStatEditor';
 
-export default function LiveCharacterPanel({ code, userId, characterId, isGm, version, onBeginEdit }: {
+export default function LiveCharacterPanel({ code, userId, characterId, isGm, version, damage, onBeginEdit }: {
   code: string; userId: string; characterId: string | null; isGm: boolean; version: number;
+  damage?: number;
   onBeginEdit?: () => void;
 }) {
   const [character, setCharacter] = useState<Character | null>(null);
@@ -45,7 +46,7 @@ export default function LiveCharacterPanel({ code, userId, characterId, isGm, ve
     notes: [data.record.scenariosPlayed, data.record.specialEvents].filter(Boolean).join('\n'),
   };
   return <>
-    <CharacterPanel character={character} stats={player} onEdit={() => { onBeginEdit?.(); setEditing({ player, updatedAt: character.updatedAt }); }} />
+    <CharacterPanel damage={damage} character={character} stats={player} onEdit={() => { onBeginEdit?.(); setEditing({ player, updatedAt: character.updatedAt }); }} />
     {editing && <RoomStatEditor player={editing.player} canEditAttributes={isGm} onClose={() => setEditing(null)}
       onSave={async (changes) => {
         if (Object.keys(changes).length) await updateRoomStats(code, userId, editing.updatedAt, changes);
