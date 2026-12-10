@@ -108,3 +108,41 @@ The frontend SHALL define the colors, fonts, and corner radii from the Figma des
 - **THEN** it reports an error for any hex color literal outside the token file
 
 
+
+### Requirement: Tutorials and resources page
+
+The 教學與資源 navigation item SHALL open a tutorials page at `/resources` that renders the top navigation bar with 教學與資源 in the selected state. The page SHALL teach the platform's features with screenshots of the actual pages, each paired with written steps, grouped into these sections in this order: 建立與加入房間, 角色卡, 劇本與遊戲房, 贊助章魚燒. The 贊助章魚燒 section SHALL briefly and playfully introduce the 贊助 coin button and the donate page. The top navigation bar SHALL stay fixed at the top of the window while the page scrolls, and SHALL NOT cover the table of contents or the heading of a section the user jumps to. The page SHALL show a table of contents that links to each section, and each section SHALL link to its feature page. Every screenshot SHALL have alternative text that describes what it shows. On each screenshot, buttons whose purpose is not clear from their look (icon-only buttons, or buttons whose text does not say what they do) SHALL be outlined with a gold frame and labelled with a short name; buttons whose text already says what they do SHALL NOT be outlined, and labels SHALL NOT cover one another. The page SHALL NOT start or stop the site-wide background music itself; it plays wherever the shared background music rule allows.
+
+#### Scenario: Open the tutorials page
+
+- **WHEN** a signed-in user clicks 教學與資源 in the top bar
+- **THEN** the browser navigates to `/resources`, 教學與資源 is in the selected state, and the page shows the sections 建立與加入房間, 角色卡, 劇本與遊戲房, 贊助章魚燒 in that order
+
+#### Scenario: Jump to a section
+
+- **WHEN** the user clicks 角色卡 in the table of contents, or opens `/resources#characters` directly
+- **THEN** the page scrolls to the 角色卡 section, and the 角色卡 heading shows below the top navigation bar
+
+#### Scenario: Top navigation bar stays fixed
+
+- **WHEN** the user scrolls down the tutorials page
+- **THEN** the top navigation bar stays at the top of the window, and the table of contents stays visible below it on a wide screen
+
+#### Scenario: Table of contents follows the reading position
+
+- **WHEN** the user scrolls until the 角色卡 section heading is in the upper half of the window
+- **THEN** 角色卡 in the table of contents shows a vertical line on its left and a lighter background and text color, and the other items show their normal state
+- **WHEN** the user scrolls to the bottom of the page
+- **THEN** the last section, 贊助章魚燒, is the selected item
+- **WHEN** the user scrolls until the short 贊助章魚燒 heading is in the upper half of the window, even if the page cannot scroll further
+- **THEN** 贊助章魚燒 is the selected item
+
+#### Scenario: Only unclear buttons are outlined
+
+- **WHEN** the user reads the step 調整跑團設定、邀請玩家
+- **THEN** the icon-only invite link button in its screenshot is outlined with a gold frame labelled 邀請連結, and the step 在首頁建立房間 shows no frame because the 建立房間 button already says what it does
+
+#### Scenario: Read a step on a narrow screen
+
+- **WHEN** the user opens the tutorials page in a 390px-wide window
+- **THEN** each step shows its screenshot above its text, and the page does not scroll sideways
