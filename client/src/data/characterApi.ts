@@ -1,4 +1,4 @@
-import type { Character } from '@takoyaki/shared';
+import type { Character, CharacterInUse } from '@takoyaki/shared';
 
 // 角色卡 API 的請求（正式資料）。和 characters.ts 分開，是因為那邊會讀 Vite 的環境變數，Node 測試載不進來。
 
@@ -22,6 +22,9 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   return (await response.json()) as T;
 }
 
+/** 我的角色：角色卡＋使用中的房號（character-sheet「Character in use」）。 */
+export type MyCharacter = Character & CharacterInUse;
+
 export type CharacterChanges = Pick<
   Character,
   'name' | 'occupation' | 'portraitUrl' | 'tags' | 'ruleData' | 'updatedAt'
@@ -29,16 +32,16 @@ export type CharacterChanges = Pick<
 
 /** 角色欄位已經存好，但肖像沒上傳成功。saved 是存好的角色，再存一次要用它的 updatedAt。 */
 export class PortraitUploadError extends Error {
-  readonly saved: Character;
+  readonly saved: MyCharacter;
 
-  constructor(saved: Character, reason: string) {
+  constructor(saved: MyCharacter, reason: string) {
     super(`角色已儲存，但肖像上傳失敗：${reason}`);
     this.saved = saved;
   }
 }
 
 /** 上傳肖像（multipart，欄位名 portrait），回傳含新肖像網址的完整角色卡。 */
-async function uploadPortrait(id: string, dataUrl: string): Promise<Character> {
+async function uploadPortrait(id: string, dataUrl: string): Promise<MyCharacter> {
   const form = new FormData();
   form.append('portrait', await (await fetch(dataUrl)).blob(), 'portrait.jpg');
   // 不能用 request()：multipart 的 Content-Type 要由瀏覽器自己帶 boundary
@@ -49,7 +52,7 @@ async function uploadPortrait(id: string, dataUrl: string): Promise<Character> {
   if (!response.ok) {
     throw new Error(await errorMessage(response, `HTTP ${response.status}`));
   }
-  return (await response.json()) as Character;
+  return (await response.json()) as MyCharacter;
 }
 
 /**
@@ -59,10 +62,10 @@ async function uploadPortrait(id: string, dataUrl: string): Promise<Character> {
 export async function saveCharacterToApi(
   id: string,
   changes: CharacterChanges,
-): Promise<Character> {
+): Promise<MyCharacter> {
   const { portraitUrl } = changes;
   const newPortrait = portraitUrl?.startsWith('data:') ? portraitUrl : null;
-  const saved = await request<Character>(`/api/v1/characters/${encodeURIComponent(id)}`, {
+  const saved = await request<MyCharacter>(`/api/v1/characters/${encodeURIComponent(id)}`, {
     method: 'PUT',
     // portraitUrl 是 undefined 時不會送出，伺服器就保留原本的肖像
     body: JSON.stringify(newPortrait ? { ...changes, portraitUrl: undefined } : changes),
