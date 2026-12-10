@@ -1340,3 +1340,8 @@
     display: none;
   }
 }
+
+/* 使用中的角色唯讀（character-sheet「Character in use」）：只用來停用裡面的欄位，本身不佔版面 */
+.sheet__lock {
+  display: contents;
+}
