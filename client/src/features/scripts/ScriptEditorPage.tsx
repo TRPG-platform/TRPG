@@ -53,17 +53,28 @@ function validRange(min: string, max: string, limit: number) {
   );
 }
 
-export function ScriptEditorPage() {
-  const { scriptId } = useParams();
+interface ScriptEditorPageProps {
+  /** 不從網址讀劇本 id 時傳入（房間大廳的編輯劇本頁）。 */
+  scriptId?: string;
+  /**
+   * 房間大廳的編輯劇本頁（/rooms/:roomCode/script）傳入大廳網址：右下角只有「取消」「儲存」，
+   * 儲存不改劇本狀態，儲存或取消後回到這個網址。沒傳時是劇本與素材管理的編輯頁。
+   */
+  returnPath?: string;
+}
+
+export function ScriptEditorPage({ scriptId: scriptIdProp, returnPath }: ScriptEditorPageProps) {
+  const params = useParams();
+  const scriptId = scriptIdProp ?? params.scriptId;
   const location = useLocation();
   return (
     <div className="script-editor-page">
-      <EditorLoader key={`${scriptId ?? 'new'}:${location.key}`} scriptId={scriptId} />
+      <EditorLoader key={`${scriptId ?? 'new'}:${location.key}`} scriptId={scriptId} returnPath={returnPath} />
     </div>
   );
 }
 
-function EditorLoader({ scriptId }: { scriptId?: string }) {
+function EditorLoader({ scriptId, returnPath }: { scriptId?: string; returnPath?: string }) {
   const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadApiDraft>> | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -76,11 +87,24 @@ function EditorLoader({ scriptId }: { scriptId?: string }) {
     });
     return () => controller.abort();
   }, [scriptId]);
-  if (useScriptApi && scriptId && !loaded) return <><TopNav /><main><p role={error ? 'alert' : 'status'}>{error || '載入劇本中…'}</p><Link to="/scripts">返回劇本庫</Link></main></>;
-  return <ScriptEditorForm scriptId={scriptId} remote={loaded ?? undefined} />;
+  if (useScriptApi && scriptId && !loaded) {
+    return (
+      <>
+        {returnPath ? <TopNav hasNavItems={false} hasLogoLink={false} /> : <TopNav />}
+        <main>
+          <p role={error ? 'alert' : 'status'}>{error || '載入劇本中…'}</p>
+          {returnPath ? <Link to={returnPath}>返回房間大廳</Link> : <Link to="/scripts">返回劇本庫</Link>}
+        </main>
+      </>
+    );
+  }
+  return <ScriptEditorForm scriptId={scriptId} remote={loaded ?? undefined} returnPath={returnPath} />;
 }
 
-function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Awaited<ReturnType<typeof loadApiDraft>> }) {
+function ScriptEditorForm({ scriptId, remote, returnPath }: {
+  scriptId?: string; remote?: Awaited<ReturnType<typeof loadApiDraft>>; returnPath?: string;
+}) {
+  const isRoomEdit = returnPath !== undefined;
   const navigate = useNavigate();
   const [id, setId] = useState(() => scriptId ?? crypto.randomUUID());
   const [saving, setSaving] = useState(false);
@@ -91,7 +115,10 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
     try {
       const draft = scriptId ? getScriptDraft(scriptId) : createScriptDraft();
       const times = scriptId ? getScriptTimes(scriptId) : { createdAt: now, updatedAt: now };
-      return { draft, times, error: draft ? '' : '找不到這份劇本，請返回劇本庫重新選擇。' };
+      const notFound = returnPath
+        ? '找不到這份劇本，請返回房間大廳重新選擇。'
+        : '找不到這份劇本，請返回劇本庫重新選擇。';
+      return { draft, times, error: draft ? '' : notFound };
     } catch {
       return { draft: null, times: { createdAt: '', updatedAt: '' },
         error: '無法讀取本機劇本資料，請保留瀏覽器資料並聯絡開發人員。' };
@@ -222,6 +249,7 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
       operation.current = true;
       setSaving(true);
       let savedId = id;
+      // publish 為 false 時保留劇本原本的狀態（房間大廳的「儲存」也走這裡）
       if (useScriptApi) {
         const result = await saveApiDraft(scriptId ? id : undefined, draft, publish);
         savedId = result.id;
@@ -229,6 +257,11 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
         setTimes({ createdAt: result.createdAt, updatedAt: result.updatedAt });
       } else { saveScript(id, draft, publish, times); }
       setSavedDraft(JSON.stringify(draft));
+      if (returnPath) {
+        // 房間大廳的編輯頁：儲存後關閉編輯頁、回到大廳
+        setPendingPath(returnPath);
+        return;
+      }
       setMessage(useScriptApi ? '已儲存至資料庫。' : '已儲存至本機瀏覽器。');
       if (!scriptId) setPendingPath(`/scripts/${encodeURIComponent(savedId)}/edit`);
     } catch (reason) {
@@ -250,13 +283,29 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
     } finally { operation.current = false; setSaving(false); }
   }
 
+  /** 房間大廳的編輯頁按「取消」或返回鍵：不儲存，回到大廳；有未儲存的變更時由離頁確認框詢問。 */
+  function cancelRoomEdit() {
+    if (returnPath) void navigate(returnPath, { replace: true });
+  }
+
+  // 房間大廳的編輯頁和大廳一樣隱藏頁面切換選項，返回鍵回到大廳
+  const topNav = isRoomEdit ? (
+    <TopNav hasNavItems={false} hasLogoLink={false} onBack={cancelRoomEdit} />
+  ) : (
+    <TopNav />
+  );
+
   if (initial.error) {
     return (
       <>
-        <TopNav />
+        {topNav}
         <main className="script-editor" inert={saving || pendingImages > 0}>
           <p role="alert">{initial.error}</p>
-          <Link to="/scripts">返回劇本庫</Link>
+          {returnPath ? (
+            <Link to={returnPath}>返回房間大廳</Link>
+          ) : (
+            <Link to="/scripts">返回劇本庫</Link>
+          )}
         </main>
       </>
     );
@@ -288,7 +337,7 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
           你有尚未儲存的變更，離開後這些變更將不會保留。
         </ConfirmDialog>
       )}
-      <TopNav />
+      {topNav}
       <main className="script-editor">
         <div className="script-editor__grid">
           <aside className="script-editor__panel script-editor__sidebar">
@@ -600,37 +649,55 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
           </aside>
           <footer className="script-editor__actions">
             <span role="status">{message}</span>
-            <button
-              type="button"
-              className="script-editor__delete"
-              disabled={pendingImages > 0}
-              aria-label="刪除劇本"
-              title="刪除劇本"
-              onClick={() => {
-                setDeleteError('');
-                setIsDeleteConfirmOpen(true);
-              }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="22"
-                height="22"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" />
-              </svg>
-            </button>
-            <button type="button" disabled={pendingImages > 0} onClick={() => save(false)}>
-              儲存草稿
-            </button>
-            <button className="script-editor__primary" type="button" disabled={pendingImages > 0} onClick={() => save(true)}>
-              發布劇本
-            </button>
+            {isRoomEdit ? (
+              <>
+                <button type="button" disabled={saving} onClick={cancelRoomEdit}>
+                  取消
+                </button>
+                <button
+                  className="script-editor__primary"
+                  type="button"
+                  disabled={pendingImages > 0}
+                  onClick={() => save(false)}
+                >
+                  儲存
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="script-editor__delete"
+                  disabled={pendingImages > 0}
+                  aria-label="刪除劇本"
+                  title="刪除劇本"
+                  onClick={() => {
+                    setDeleteError('');
+                    setIsDeleteConfirmOpen(true);
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="22"
+                    height="22"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" />
+                  </svg>
+                </button>
+                <button type="button" disabled={pendingImages > 0} onClick={() => save(false)}>
+                  儲存草稿
+                </button>
+                <button className="script-editor__primary" type="button" disabled={pendingImages > 0} onClick={() => save(true)}>
+                  發布劇本
+                </button>
+              </>
+            )}
           </footer>
         </div>
       </main>
