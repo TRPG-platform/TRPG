@@ -84,7 +84,24 @@ The GM SHALL be able to write, edit, and clear one announcement for the room, up
 
 ### Requirement: Start the game
 
-The GM's 開始跑團 button SHALL be enabled only when the room has at least one player and every player is ready. Starting SHALL set the room status to playing and move every connected member to the game room. 預覽房間 SHALL open the game room in a read-only preview for the GM without changing the status. 編輯劇本 SHALL open the script's edit form and 場景與素材管理 SHALL open the scene and asset manager owned by game-room-gm-tools.
+The GM's 開始跑團 button SHALL be enabled only when the room has at least one player and every player is ready. Starting SHALL set the room status to playing and move every connected member to the game room. 預覽房間 SHALL open the game room in a read-only preview for the GM without changing the status. 場景與素材管理 SHALL open the scene and asset manager owned by game-room-gm-tools.
+
+編輯劇本 SHALL open the edit form of the room's script directly at `/rooms/:roomCode/script`, separate from the 劇本與素材管理 editor at `/scripts/:scriptId/edit`. It SHALL be disabled until the room has a script. This lobby edit page SHALL hide the site navigation items and SHALL show only 取消 and 儲存 at the bottom right, without 刪除劇本, 儲存草稿, or 發布劇本. 儲存 SHALL validate and save the script without changing its status, then close the page and return to the room lobby. 取消 and the back button SHALL return to the room lobby without saving, asking for confirmation first when there are unsaved changes. Changes saved here edit the same script shown in 劇本與素材管理.
+
+#### Scenario: Edit the room's script from the lobby
+
+- **WHEN** the room has the script 白雪之下 and the GM clicks 編輯劇本
+- **THEN** the edit form of 白雪之下 opens at `/rooms/:roomCode/script`, and the bottom right shows only 取消 and 儲存
+
+#### Scenario: Save returns to the lobby
+
+- **WHEN** the GM changes the synopsis on the lobby edit page and clicks 儲存
+- **THEN** the script is saved with its status unchanged, and the page closes and returns to the room lobby
+
+#### Scenario: Cancel with unsaved changes
+
+- **WHEN** the GM changes the synopsis on the lobby edit page and clicks 取消
+- **THEN** a confirmation asks whether to leave without saving; confirming returns to the room lobby and the script keeps its previous content
 
 #### Scenario: Not everyone ready
 
