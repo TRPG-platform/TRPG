@@ -8,7 +8,8 @@ import './NameTooltip.css';
 // 完整名字本來就在畫面文字裡（截斷只是視覺效果），所以提示框對螢幕閱讀器隱藏，避免念兩次。
 
 const TOOLTIP_GAP = 8;
-const TOOLTIP_MAX_WIDTH = 200;
+// 角色名字上限 20 字：20 個中文字（13px 粗體約 260px）加內距和邊框，290px 放得下一行
+const TOOLTIP_MAX_WIDTH = 290;
 const VIEWPORT_MARGIN = 8;
 const HIDE_DELAY_MS = 120;
 
