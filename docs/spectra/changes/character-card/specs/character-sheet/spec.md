@@ -60,6 +60,20 @@ The editor SHALL present the character as an open notebook with eight side tabs 
 - **WHEN** the user adds a weapon row with skill 手槍 whose final value is 30
 - **THEN** the row shows normal/hard/extreme as 30 / 15 / 6
 
+### Requirement: Character portrait
+
+The 身分 tab SHALL let the owner choose a portrait image in JPEG, PNG, or WebP format of at most 3 MB. The chosen image SHALL be shown as a preview right away and SHALL be uploaded only when the character is saved with 確定新增 or 確定修改. The server SHALL check the file content, not only the file name, and SHALL reject other formats with 肖像只接受 JPG、PNG、WebP and larger files with 肖像檔案不能超過 3 MB. Uploading a new portrait or removing the portrait SHALL delete the previous image file, and deleting the character SHALL delete its portrait file.
+
+#### Scenario: Upload a portrait on save
+
+- **WHEN** the user chooses a 1 MB PNG on 身分, clicks 確定修改, and confirms
+- **THEN** the portrait is saved and shown on the overview and in the character list
+
+#### Scenario: Portrait too large
+
+- **WHEN** the user chooses a 4 MB JPG
+- **THEN** the portrait is not changed and 肖像檔案不能超過 3 MB is shown
+
 ### Requirement: Dice tool beside the notebook
 
 While a character is open on any tab other than 調查員, the editor SHALL show the shared dice tool to the right of the notebook, the same one used when creating a character in the room lobby. Its skill check list SHALL use the final skill values of the character being edited. The 調查員 tab SHALL NOT show the dice tool. Rolls here are practice rolls for character creation and SHALL NOT be saved to the character or sent to any room.
@@ -158,12 +172,17 @@ Both formats SHALL export the last saved version: when there are unsaved edits, 
 
 ### Requirement: Delete a character
 
-The user SHALL be able to delete their own character after confirming. A character currently selected in a room that is waiting or playing SHALL NOT be deletable, and the page SHALL show 這個角色正在房間中使用，無法刪除.
+The user SHALL be able to delete their own character after confirming. Deleting SHALL be a soft delete: the server SHALL keep the stored character and its portrait file, mark it deleted, and treat it as not found in every later request, so it SHALL no longer appear in the list. When the owner's account is deleted, all of their characters SHALL be soft deleted the same way. A character currently selected in a room that is waiting or playing SHALL NOT be deletable, and the page SHALL show 這個角色正在房間中使用，無法刪除.
 
 #### Scenario: Delete blocked during play
 
 - **WHEN** the user deletes 斯卓貝瑞 while it is selected in a playing room
 - **THEN** the character is kept and the refusal message is shown
+
+#### Scenario: Deleted character is gone
+
+- **WHEN** the user deletes 沈映月 and then opens 我的角色
+- **THEN** 沈映月 is not listed, and opening its old address returns not found
 
 ### Requirement: Read-only character summary
 

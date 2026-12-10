@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import RoomTopNav from '../../../components/RoomTopNav';
+import { isMockData } from '../../../data/roomLobby';
+import { leaveRoom } from '../../../data/roomState';
 import './RoomLobbyLayout.css';
 
 // 房間大廳的版面外框，GM（TV-6）和 PL（TV-5）共用。
@@ -22,6 +24,8 @@ interface RoomLobbyLayoutProps {
   footer: ReactNode;
   /** GM 視角：玩家欄加寬（左右各 5 位），跑團設定欄變窄。 */
   isWidePlayers?: boolean;
+  roomCode?: string;
+  isGm?: boolean;
 }
 
 export default function RoomLobbyLayout({
@@ -32,9 +36,21 @@ export default function RoomLobbyLayout({
   aside,
   footer,
   isWidePlayers = false,
+  roomCode,
+  isGm = false,
 }: RoomLobbyLayoutProps) {
   const navigate = useNavigate();
   const [isLeaving, setIsLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState('');
+
+  async function confirmLeave() {
+    try {
+      if (!isMockData && roomCode) await leaveRoom(roomCode, isGm);
+      navigate('/');
+    } catch (error) {
+      setLeaveError(error instanceof Error ? error.message : '離開房間失敗');
+    }
+  }
 
   return (
     <div className={`room-lobby${isWidePlayers ? ' room-lobby--wide-players' : ''}`}>
@@ -51,13 +67,14 @@ export default function RoomLobbyLayout({
 
       {isLeaving && (
         <ConfirmDialog
-          title="確定離開房間？"
-          confirmLabel="確定離開"
+          title={isGm && !isMockData ? '確定解散房間？' : '確定離開房間？'}
+          confirmLabel={isGm && !isMockData ? '確定解散' : '確定離開'}
           cancelLabel="留在房間"
-          onConfirm={() => navigate('/')}
-          onCancel={() => setIsLeaving(false)}
+          onConfirm={() => { void confirmLeave(); }}
+          onCancel={() => { setIsLeaving(false); setLeaveError(''); }}
         >
-          離開後會回到首頁。
+          {isGm && !isMockData ? '解散後所有成員的房間都會結束。' : '離開後會回到首頁。'}
+          {leaveError && <p role="alert">{leaveError}</p>}
         </ConfirmDialog>
       )}
     </div>

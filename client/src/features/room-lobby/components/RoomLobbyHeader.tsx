@@ -14,7 +14,7 @@ export default function RoomLobbyHeader({ roomCode }: RoomLobbyHeaderProps) {
         <h1 className="room-lobby-header__title">房間大廳</h1>
         <p className="room-lobby-header__subtitle">選擇你的角色，讓故事從此刻展開。</p>
       </div>
-      <RoomCodeActions roomCode={roomCode} />
+      {roomCode && <RoomCodeActions roomCode={roomCode} />}
     </header>
   );
 }

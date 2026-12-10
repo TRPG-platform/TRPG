@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { loginPath, useSignedIn } from './session';
+import { loginPath, useSessionReady, useSignedIn } from './session';
 
 // 路由守衛（票 #10）：首頁、登入頁、忘記密碼頁以外都需要登入，
 // 未登入導向登入頁，並記下原本要去的頁面，登入後回到那裡。
@@ -9,8 +9,10 @@ const PUBLIC_PATHS = new Set(['/', '/login', '/forgot-password']);
 
 export default function RequireAuth() {
   const signedIn = useSignedIn();
+  const ready = useSessionReady();
   const { pathname, search, hash } = useLocation();
 
+  if (!ready) return <p role="status">確認登入狀態中…</p>;
   if (!signedIn && !PUBLIC_PATHS.has(pathname)) {
     return <Navigate to={loginPath(pathname + search + hash)} replace />;
   }

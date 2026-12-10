@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { signOut } from '../../auth/session';
+import { clearDeletedAccountSession } from '../../auth/session';
 import { deleteMyAccount, listMyActiveRooms, type AccountRoom } from '../../data/account';
 import AccountDialog from './AccountDialog';
 
@@ -53,7 +53,7 @@ export default function DeleteAccountDialog({ email, onClose }: DeleteAccountDia
       // 先回到首頁才登出；先登出的話，路由守衛會把還在 /account 的人導去登入頁。
       // flushSync 讓換頁立刻生效，不然登出時畫面可能還停在 /account。
       await navigate('/', { replace: true, flushSync: true });
-      signOut();
+      clearDeletedAccountSession();
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : '刪除失敗，請再試一次。');
       setIsDeleting(false);

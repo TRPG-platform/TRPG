@@ -30,9 +30,11 @@ const joinHref = (roomCode: string) => `/join/${encodeURIComponent(roomCode)}`;
 function RecruitingCard({ room }: { room: RecruitingRoom }) {
   const ruleFamily = room.ruleLabel.split(' ')[0];
   const players =
-    room.playerMin === room.playerMax
-      ? `${room.playerMax} 人`
-      : `${room.playerMin}–${room.playerMax} 人`;
+    room.playerMin === null || room.playerMax === null
+      ? `上限 ${room.maxPlayers} 人`
+      : room.playerMin === room.playerMax
+        ? `${room.playerMax} 人`
+        : `${room.playerMin}–${room.playerMax} 人`;
 
   return (
     <Link
@@ -54,7 +56,7 @@ function RecruitingCard({ room }: { room: RecruitingRoom }) {
             <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor">
               <path d="M4 1h1.5v2h5V1H12v2h2v12H2V3h2zm-.5 5v7.5h9V6z" />
             </svg>
-            {formatSchedule(room.scheduledAt)}
+            {room.scheduledAt ? formatSchedule(room.scheduledAt) : '時間未設定'}
           </span>
           <span className="recruiting-card__info">
             <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor">
@@ -116,7 +118,7 @@ export default function RecruitingSection() {
         <div className="recruiting__empty">
           <p className="recruiting__message">目前沒有開團，來當第一個開團的人吧！</p>
           {/* TODO(room-lobby)：建立房間流程做好後改成開啟建立房間視窗。 */}
-          <Link className="hero-button hero-button--primary" to="/rooms/new">
+          <Link className="hero-button hero-button--primary" to="/rooms/new?public=1">
             建立房間
           </Link>
         </div>

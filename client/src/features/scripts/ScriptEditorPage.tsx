@@ -1,18 +1,19 @@
+import { uploadScriptImage } from '../../data/scriptImageUpload';
+import { useScriptApi, loadApiDraft, saveApiDraft, deleteApiScript } from '../../data/scriptApi';
 import { useEffect, useRef, useState, type ChangeEvent, type SetStateAction } from 'react';
 import { Link, useBeforeUnload, useBlocker, useLocation, useNavigate, useParams } from 'react-router';
 import {
   createScriptDraft, getScriptDraft, getScriptTimes, saveScript, deleteScript,
   type ScriptEditorDraft as Draft, type ScriptEntry as Entry,
-  type ScriptAssetType as AssetType,
 } from '../../data/scriptLibrary';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import TopNav from '../../components/TopNav';
+import ScriptSceneManager from './ScriptSceneManager';
+import ScriptNpcManager from './ScriptNpcManager';
 import './script-editor.css';
 
-const tabs = ['劇本文本', '場景設定', 'NPC 管理', '素材管理'] as const;
+const tabs = ['劇本文本', '場景設定', 'NPC 管理'] as const;
 type Tab = (typeof tabs)[number];
-const ASSET_TYPES = ['背景', '立繪', '道具'] as const;
-const ASSET_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const CHAPTER_DIGITS = '零一二三四五六七八九';
 const CHAPTER_UNITS = ['', '十', '百', '千'];
@@ -67,19 +68,49 @@ export function ScriptEditorPage({ scriptId: scriptIdProp, returnPath }: ScriptE
   const scriptId = scriptIdProp ?? params.scriptId;
   const location = useLocation();
   return (
-    <ScriptEditorForm
-      key={`${scriptId ?? 'new'}:${location.key}`}
-      scriptId={scriptId}
-      returnPath={returnPath}
-    />
+    <div className="script-editor-page">
+      <EditorLoader key={`${scriptId ?? 'new'}:${location.key}`} scriptId={scriptId} returnPath={returnPath} />
+    </div>
   );
 }
 
-function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnPath?: string }) {
+function EditorLoader({ scriptId, returnPath }: { scriptId?: string; returnPath?: string }) {
+  const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadApiDraft>> | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!useScriptApi || !scriptId) return;
+    const controller = new AbortController();
+    loadApiDraft(scriptId, controller.signal).then(value => {
+      if (!controller.signal.aborted) setLoaded(value);
+    }).catch(reason => {
+      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : '讀取失敗');
+    });
+    return () => controller.abort();
+  }, [scriptId]);
+  if (useScriptApi && scriptId && !loaded) {
+    return (
+      <>
+        {returnPath ? <TopNav hasNavItems={false} hasLogoLink={false} /> : <TopNav />}
+        <main>
+          <p role={error ? 'alert' : 'status'}>{error || '載入劇本中…'}</p>
+          {returnPath ? <Link to={returnPath}>返回房間大廳</Link> : <Link to="/scripts">返回劇本庫</Link>}
+        </main>
+      </>
+    );
+  }
+  return <ScriptEditorForm scriptId={scriptId} remote={loaded ?? undefined} returnPath={returnPath} />;
+}
+
+function ScriptEditorForm({ scriptId, remote, returnPath }: {
+  scriptId?: string; remote?: Awaited<ReturnType<typeof loadApiDraft>>; returnPath?: string;
+}) {
   const isRoomEdit = returnPath !== undefined;
   const navigate = useNavigate();
-  const [id] = useState(() => scriptId ?? crypto.randomUUID());
+  const [id, setId] = useState(() => scriptId ?? crypto.randomUUID());
+  const [saving, setSaving] = useState(false);
+  const operation = useRef(false);
   const [initial] = useState(() => {
+    if (remote) return remote;
     const now = new Date().toISOString();
     try {
       const draft = scriptId ? getScriptDraft(scriptId) : createScriptDraft();
@@ -99,7 +130,8 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [savedDraft, setSavedDraft] = useState(() => JSON.stringify(draft));
-  const hasUnsavedChanges = JSON.stringify(draft) !== savedDraft;
+  const [pendingImages, setPendingImages] = useState(0);
+  const hasUnsavedChanges = JSON.stringify(draft) !== savedDraft || pendingImages > 0 || saving;
   const blocker = useBlocker(hasUnsavedChanges);
 
   useEffect(() => {
@@ -116,18 +148,11 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
   });
   const [chapterId, setChapterId] = useState(() => draft.chapters[0].id);
   const [tab, setTab] = useState<Tab>('劇本文本');
-  const [assetType, setAssetType] = useState<AssetType>('背景');
-  const [isPlayerPreview, setIsPlayerPreview] = useState(false);
-  const [assetMessage, setAssetMessage] = useState('');
-  const assetInput = useRef<HTMLInputElement>(null);
   const [showTags, setShowTags] = useState(false);
   const [message, setMessage] = useState('');
   const text = useRef<HTMLTextAreaElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const chapter = draft.chapters.find((item) => item.id === chapterId) ?? draft.chapters[0];
-  const entryKey = tab === '場景設定' ? 'scenes' : 'npcs';
-  const assets = draft.assets.filter((asset) => (asset.kind ?? '道具') === assetType);
-  const canEditAssets = assetType !== '背景' || !isPlayerPreview;
 
   function setDraft(update: SetStateAction<Draft>) {
     const updatedAt = new Date().toISOString();
@@ -140,7 +165,7 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
   }
 
   function updateEntry(
-    key: 'chapters' | 'scenes' | 'npcs' | 'assets',
+    key: 'chapters',
     id: string,
     changes: Partial<Entry>,
   ) {
@@ -164,12 +189,19 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
     );
   }
 
-  function uploadCover(event: ChangeEvent<HTMLInputElement>) {
+  async function uploadCover(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     event.target.value = '';
     if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
       setMessage('請選擇 5 MB 以下的 JPG 或 PNG 圖片。');
+      return;
+    }
+    if (useScriptApi) {
+      setPendingImages(current => current + 1);
+      try { setField('cover', await uploadScriptImage(file, 'cover')); }
+      catch (reason) { setMessage(reason instanceof Error ? reason.message : '封面上傳失敗，原圖仍保留。'); }
+      finally { setPendingImages(current => Math.max(0, current - 1)); }
       return;
     }
     const reader = new FileReader();
@@ -180,31 +212,16 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
     reader.readAsDataURL(file);
   }
 
-  function uploadAsset(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file || !canEditAssets || assetType === '道具') return;
-    setAssetMessage('');
-    if (!ASSET_IMAGE_TYPES.includes(file.type) || file.size > 1024 * 1024) {
-      setAssetMessage('請選擇 1 MB 以下的 JPG、PNG 或 WebP 圖片。');
-      return;
-    }
-    const asset = { ...newEntry(file.name.replace(/\.[^.]+$/, '')), kind: assetType };
-    const reader = new FileReader();
-    reader.onload = () => {
-      const image = reader.result;
-      if (typeof image === 'string') {
-        setDraft((current) => ({
-          ...current,
-          assets: [...current.assets, { ...asset, image }],
-        }));
-      }
-    };
-    reader.onerror = () => setAssetMessage('讀取素材失敗，請重新選擇。');
-    reader.readAsDataURL(file);
+  function imageBusyChanged(change: number) {
+    setPendingImages((current) => Math.max(0, current + change));
   }
 
-  function save(publish: boolean) {
+  async function save(publish: boolean) {
+    if (operation.current) return;
+    if (pendingImages > 0) {
+      setMessage('圖片仍在儲存中，請稍候再儲存劇本。');
+      return;
+    }
     if (!draft.title.trim()) {
       setMessage('請輸入劇本標題。');
       return;
@@ -229,30 +246,41 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
       return;
     }
     try {
+      operation.current = true;
+      setSaving(true);
+      let savedId = id;
       // publish 為 false 時保留劇本原本的狀態（房間大廳的「儲存」也走這裡）
-      saveScript(id, draft, publish, times);
+      if (useScriptApi) {
+        const result = await saveApiDraft(scriptId ? id : undefined, draft, publish);
+        savedId = result.id;
+        setId(result.id);
+        setTimes({ createdAt: result.createdAt, updatedAt: result.updatedAt });
+      } else { saveScript(id, draft, publish, times); }
       setSavedDraft(JSON.stringify(draft));
       if (returnPath) {
         // 房間大廳的編輯頁：儲存後關閉編輯頁、回到大廳
         setPendingPath(returnPath);
         return;
       }
-      setMessage(publish ? '已儲存發布預覽，僅留在本機。' : '已儲存草稿，可重新進入此頁繼續編輯。');
-      if (!scriptId) setPendingPath(`/scripts/${encodeURIComponent(id)}/edit`);
-    } catch {
-      setMessage('儲存失敗，請確認瀏覽器是否有可用空間。');
-    }
+      setMessage(useScriptApi ? '已儲存至資料庫。' : '已儲存至本機瀏覽器。');
+      if (!scriptId) setPendingPath(`/scripts/${encodeURIComponent(savedId)}/edit`);
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : '儲存失敗，內容仍保留。');
+    } finally { operation.current = false; setSaving(false); }
   }
 
-  function removeScript() {
+  async function removeScript() {
+    if (operation.current) return;
+    operation.current = true;
+    setSaving(true);
     try {
-      if (scriptId) deleteScript(id);
+      if (scriptId) { if (useScriptApi) await deleteApiScript(id); else deleteScript(id); }
       setSavedDraft(JSON.stringify(draft));
       setIsDeleteConfirmOpen(false);
       setPendingPath('/scripts');
-    } catch {
-      setDeleteError('刪除失敗，劇本仍保留。請確認瀏覽器是否有可用空間。');
-    }
+    } catch (reason) {
+      setDeleteError(reason instanceof Error ? reason.message : '刪除失敗，內容仍保留。');
+    } finally { operation.current = false; setSaving(false); }
   }
 
   /** 房間大廳的編輯頁按「取消」或返回鍵：不儲存，回到大廳；有未儲存的變更時由離頁確認框詢問。 */
@@ -271,7 +299,7 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
     return (
       <>
         {topNav}
-        <main className="script-editor">
+        <main className="script-editor" inert={saving || pendingImages > 0}>
           <p role="alert">{initial.error}</p>
           {returnPath ? (
             <Link to={returnPath}>返回房間大廳</Link>
@@ -492,157 +520,22 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
                     )}
                   </div>
                 </>
-              ) : tab === '素材管理' ? (
-                <section aria-label="素材管理" className="script-editor__assets">
-                  <div className="script-editor__asset-controls">
-                    <div role="group" aria-label="素材分類">
-                      {ASSET_TYPES.map((kind) => (
-                        <button
-                          key={kind}
-                          type="button"
-                          aria-pressed={kind === assetType}
-                          onClick={() => {
-                            setAssetType(kind);
-                            setAssetMessage('');
-                          }}
-                        >
-                          {kind}
-                        </button>
-                      ))}
-                    </div>
-                    <select
-                      aria-label="素材管理預覽身分"
-                      value={isPlayerPreview ? 'player' : 'gm'}
-                      onChange={(event) => setIsPlayerPreview(event.target.value === 'player')}
-                    >
-                      <option value="gm">GM 預覽</option>
-                      <option value="player">玩家預覽</option>
-                    </select>
-                  </div>
-                  {canEditAssets && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (assetType === '道具') {
-                          const asset = { ...newEntry(''), kind: assetType };
-                          setDraft((current) => ({
-                            ...current,
-                            assets: [...current.assets, asset],
-                          }));
-                        } else {
-                          assetInput.current?.click();
-                        }
-                      }}
-                    >
-                      ＋ {assetType === '道具' ? '新增道具' : `上傳${assetType}`}
-                    </button>
-                  )}
-                  <input
-                    ref={assetInput}
-                    hidden
-                    type="file"
-                    accept={ASSET_IMAGE_TYPES.join(',')}
-                    onChange={uploadAsset}
-                  />
-                  {assetType !== '道具' && (
-                    <p className="script-editor__asset-help">
-                      {assetType === '背景' && '背景由 GM 管理。'}
-                      {assetType === '立繪' && 'GM 和玩家都可上傳立繪。'}
-                      {canEditAssets && ' 支援 1 MB 以下的 JPG、PNG、WebP。'}
-                    </p>
-                  )}
-                  {assetMessage && <p role="status">{assetMessage}</p>}
-                  {assets.length === 0 && <p>目前沒有{assetType}。</p>}
-                  <div className="script-editor__asset-grid">
-                    {assets.map((asset) => (
-                      <div className="script-editor__panel script-editor__asset" key={asset.id}>
-                        {asset.image && (
-                          <img
-                            className={assetType === '立繪' ? 'script-editor__portrait' : undefined}
-                            src={asset.image}
-                            alt={asset.name || assetType}
-                          />
-                        )}
-                        {canEditAssets ? (
-                          <>
-                            <input
-                              aria-label={`${assetType}名稱`}
-                              placeholder={`輸入${assetType}名稱`}
-                              value={asset.name}
-                              onChange={(event) =>
-                                updateEntry('assets', asset.id, { name: event.target.value })
-                              }
-                            />
-                            {assetType === '道具' && (
-                              <textarea
-                                aria-label="道具說明"
-                                placeholder="用途或備註"
-                                value={asset.notes}
-                                onChange={(event) =>
-                                  updateEntry('assets', asset.id, { notes: event.target.value })
-                                }
-                              />
-                            )}
-                            <button
-                              type="button"
-                              aria-label={`移除${asset.name || assetType}`}
-                              onClick={() =>
-                                setDraft((current) => ({
-                                  ...current,
-                                  assets: current.assets.filter((item) => item.id !== asset.id),
-                                }))
-                              }
-                            >
-                              移除
-                            </button>
-                          </>
-                        ) : (
-                          <p>{asset.name || '未命名背景'}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
+              ) : tab === '場景設定' ? (
+                <ScriptSceneManager
+                  scenes={draft.scenes}
+                  onChange={(update) => setDraft((current) => ({
+                    ...current, scenes: update(current.scenes),
+                  }))}
+                  onBusyChange={imageBusyChanged}
+                />
               ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setField(entryKey, [...draft[entryKey], newEntry('')])}
-                  >
-                    ＋ 新增{tab === '場景設定' ? '場景' : ' NPC'}
-                  </button>
-                  {draft[entryKey].map((entry) => (
-                    <div className="script-editor__panel" key={entry.id}>
-                      <input
-                        aria-label="名稱"
-                        placeholder="輸入名稱"
-                        value={entry.name}
-                        onChange={(event) =>
-                          updateEntry(entryKey, entry.id, { name: event.target.value })
-                        }
-                      />
-                      <textarea
-                        aria-label="內容"
-                        placeholder="內容與備註"
-                        value={entry.notes}
-                        onChange={(event) =>
-                          updateEntry(entryKey, entry.id, { notes: event.target.value })
-                        }
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setField(
-                            entryKey,
-                            draft[entryKey].filter((item) => item.id !== entry.id),
-                          )
-                        }
-                      >
-                        移除
-                      </button>
-                    </div>
-                  ))}
-                </>
+                <ScriptNpcManager
+                  npcs={draft.npcs}
+                  onChange={(update) => setDraft((current) => ({
+                    ...current, npcs: update(current.npcs),
+                  }))}
+                  onBusyChange={imageBusyChanged}
+                />
               )}
             </div>
           </section>
@@ -758,12 +651,13 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
             <span role="status">{message}</span>
             {isRoomEdit ? (
               <>
-                <button type="button" onClick={cancelRoomEdit}>
+                <button type="button" disabled={saving} onClick={cancelRoomEdit}>
                   取消
                 </button>
                 <button
                   className="script-editor__primary"
                   type="button"
+                  disabled={pendingImages > 0}
                   onClick={() => save(false)}
                 >
                   儲存
@@ -774,6 +668,7 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
                 <button
                   type="button"
                   className="script-editor__delete"
+                  disabled={pendingImages > 0}
                   aria-label="刪除劇本"
                   title="刪除劇本"
                   onClick={() => {
@@ -795,10 +690,10 @@ function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnP
                     <path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" />
                   </svg>
                 </button>
-                <button type="button" onClick={() => save(false)}>
+                <button type="button" disabled={pendingImages > 0} onClick={() => save(false)}>
                   儲存草稿
                 </button>
-                <button className="script-editor__primary" type="button" onClick={() => save(true)}>
+                <button className="script-editor__primary" type="button" disabled={pendingImages > 0} onClick={() => save(true)}>
                   發布劇本
                 </button>
               </>

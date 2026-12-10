@@ -1,11 +1,12 @@
-import type { Script } from '@takoyaki/shared';
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import type { Script, ScriptApiSummary } from '@takoyaki/shared';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { startPlaySettings } from '../../data/roomWhispers';
 import {
   getRoomLobby,
   isMockData,
+  lobbyFromSnapshot,
   mockReadyNextPlayer,
   setRoomAnnouncement,
   setRoomGuide,
@@ -14,6 +15,7 @@ import {
   type LobbyGuide,
   type RoomLobbyState,
 } from '../../data/roomLobby';
+import { createRoom, startRoom, subscribeRoomState, updateRoomSettings } from '../../data/roomState';
 import GuideDialog from './components/GuideDialog';
 import LobbyNotice from './components/LobbyNotice';
 
@@ -44,24 +46,49 @@ interface GmRoomLobbyPageProps {
 }
 
 export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
-  const [lobby, setLobby] = useState<RoomLobbyState | null>(null);
+  const isDraft = !isMockData && !roomCode;
+  const [params] = useSearchParams();
+  const isPublicDraft = isDraft && params.get('public') === '1';
+  const [scheduledAt, setScheduledAt] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+  const creating = useRef(false);
+  const [lobby, setLobby] = useState<RoomLobbyState | null>(() => isDraft ? {
+    room: {
+      id: '', roomCode: '', gmId: '', scriptId: null, ruleSystem: 'CoC 7e', maxPlayers: 4,
+      scheduledAt: null, status: 'waiting', members: [],
+      settings: {
+        disallowExistingCharacters: false, disallowPlayerUploads: true, enableEffects: true,
+        allowGmToPlayerWhispers: true, allowPlayerToPlayerWhispers: true,
+      },
+    },
+    script: null, currentUserId: '', announcement: null, guide: null, ruleName: 'Call of Cthulhu', playStyle: '文字團',
+  } : null);
   const [hasLoadError, setHasLoadError] = useState(false);
   const [isPickingScript, setIsPickingScript] = useState(false);
   const [isPreviewingScript, setIsPreviewingScript] = useState(false);
   const [isEditingAnnouncement, setIsEditingAnnouncement] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [connectionStatus, setConnectionStatus] = useState('connecting');
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (isDraft) return;
     const controller = new AbortController();
+    if (!isMockData) {
+      const stop = subscribeRoomState(roomCode, (state) => {
+        setLobby(lobbyFromSnapshot(state));
+        if (state.room.status === 'playing') navigate(`/rooms/${encodeURIComponent(roomCode)}/game`, { replace: true });
+      }, setConnectionStatus);
+      return () => { controller.abort(); stop(); };
+    }
     getRoomLobby(roomCode, controller.signal)
       .then(setLobby)
       .catch(() => {
         if (!controller.signal.aborted) setHasLoadError(true);
       });
     return () => controller.abort();
-  }, [roomCode]);
+  }, [isDraft, roomCode, navigate]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 
@@ -86,7 +113,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   if (!lobby) {
     return (
       <p className="gm-lobby-page__message" role="status">
-        讀取房間資料中…
+        {!isMockData && connectionStatus === 'error' ? '無法連線，請確認已登入且是房間成員。' : '讀取房間資料中…'}
       </p>
     );
   }
@@ -101,12 +128,39 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
     setLobby((current) => current && { ...current, room: { ...current.room, ...patch } });
   }
 
-  function changeSetting(key: keyof RoomSettings, value: boolean) {
-    updateRoom({ settings: { ...room.settings, [key]: value } });
+  async function changeSetting(key: keyof RoomSettings, value: boolean) {
+    try {
+      if (!isMockData && !isDraft) await updateRoomSettings(roomCode, { [key]: value });
+      updateRoom({ settings: { ...room.settings, [key]: value } });
+    } catch (error) { setNotice(error instanceof Error ? error.message : '修改設定失敗'); }
   }
 
   /** 選擇或更換劇本。已經有劇本、而且有玩家按了準備時不能更換。 */
-  async function chooseScript(chosen: Script) {
+  async function chooseScript(chosen: Script | ScriptApiSummary) {
+    if (isDraft) {
+      if (creating.current) return;
+      const time = scheduledAt ? Date.parse(scheduledAt) : Number.NaN;
+      if (isPublicDraft && (!Number.isFinite(time) || time <= Date.now())) {
+        setNotice('公開房間請設定未來的遊玩時間。');
+        return;
+      }
+      creating.current = true;
+      setIsCreating(true);
+      try {
+        const created = await createRoom({
+          scriptId: chosen.id, ruleSystem: chosen.ruleSystem, settings: room.settings,
+          maxPlayers: room.maxPlayers, isPublic: isPublicDraft,
+          ...(isPublicDraft ? { scheduledAt: new Date(time).toISOString() } : {}),
+        });
+        navigate(`/rooms/${encodeURIComponent(created.roomCode)}`, { replace: true });
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : '建立房間失敗');
+      } finally {
+        creating.current = false;
+        setIsCreating(false);
+      }
+      return;
+    }
     try {
       await setRoomScript(room.roomCode, chosen);
     } catch (error) {
@@ -151,19 +205,27 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   }
 
   // TODO(room-lobby 3.2)：改成送出開始跑團，由即時事件通知全員後再進入這個房間的遊戲房。
-  function startGame() {
-    startPlaySettings(room.roomCode, room.settings);
-    navigate('/preview/game-room/gm');
+  async function startGame() {
+    if (isMockData) {
+      startPlaySettings(room.roomCode, room.settings);
+      navigate('/preview/game-room/gm');
+      return;
+    }
+    try { await startRoom(roomCode); }
+    catch (error) { setNotice(error instanceof Error ? error.message : '開始遊戲失敗'); }
   }
 
   let statusMessage = '等待所有玩家準備';
-  if (isStarted) statusMessage = '跑團已開始';
+  if (!isMockData && !isDraft && connectionStatus !== 'connected') statusMessage = connectionStatus === 'ended' ? '房間已結束' : '重新連線中…';
+  else if (isStarted) statusMessage = '跑團已開始';
   else if (!script) statusMessage = '等待 GM 選擇劇本';
   else if (canStart) statusMessage = '等待GM開始遊戲';
 
   return (
     <>
       <RoomLobbyLayout
+        roomCode={roomCode}
+        isGm
         scriptInfo={
           <ScriptInfoPanel
             script={script}
@@ -193,16 +255,18 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
           <GameSettingsPanel
             ruleSystem={room.ruleSystem}
             settings={room.settings}
+            canChangeRule={isMockData}
+            isDisconnected={!isMockData && !isDraft && connectionStatus !== 'connected'}
             onRuleSystemChange={(ruleSystem) => updateRoom({ ruleSystem })}
-            onSettingChange={changeSetting}
+            onSettingChange={(key, value) => { void changeSetting(key, value); }}
           />
         }
         aside={
           <GmToolsPanel
             announcement={lobby.announcement}
             gmName={gm?.displayName ?? '—'}
-            onEditAnnouncement={() => setIsEditingAnnouncement(true)}
-            onOpenGuide={() => setIsGuideOpen(true)}
+            onEditAnnouncement={() => isDraft ? setNotice('請先選擇劇本以建立房間。') : setIsEditingAnnouncement(true)}
+            onOpenGuide={() => isDraft ? setNotice('請先選擇劇本以建立房間。') : setIsGuideOpen(true)}
             hasScript={script !== null}
             roomCode={roomCode}
           />
@@ -216,9 +280,9 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
             action={
               <StartGameButton
                 hasScript={script !== null}
-                canStart={canStart}
+                canStart={canStart && (isMockData || connectionStatus === 'connected')}
                 isStarted={isStarted}
-                onStart={startGame}
+                onStart={() => { void startGame(); }}
               />
             }
           />
@@ -228,6 +292,8 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
       {isPickingScript && !isScriptLocked && (
         <ScriptPickerDialog
           currentScriptId={script?.id ?? null}
+          isSubmitting={isCreating}
+          extraOptions={isPublicDraft && <label>預定遊玩時間 <input type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} /></label>}
           onSelect={(chosen) => void chooseScript(chosen)}
           onClose={() => setIsPickingScript(false)}
         />

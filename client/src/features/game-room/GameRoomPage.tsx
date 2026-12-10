@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import RoomTopNav from '../../components/RoomTopNav';
+import GameRoomLayout from './GameRoomLayout';
 import type { GameRoomPreview } from '../../data';
 import {
   canEditRoomStats,
@@ -24,9 +24,9 @@ import {
 } from '../../data/roomWhispers';
 import type { RoomMessage } from '../../data/roomChatPreview';
 import { flushSync } from 'react-dom';
+import { useRoomEffects } from './useRoomEffects';
 import SanStatic from './SanStatic';
 import libraryPreview from './library-preview.jpg';
-import './GameRoomPage.css';
 
 interface GameRoomPageProps {
   role: 'gm' | 'pl';
@@ -75,63 +75,12 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
   const defaults = preview.room.settings;
   const me = isGm ? 'gm' : preview.character.id;
   const [settings, setSettings] = useState(() => readPlaySettings(code, defaults));
-  const previousPlayers = useRef(players);
-  const damageSequence = useRef(0);
-  const [damage, setDamage] = useState<{ id: number; amounts: Record<string, number> } | null>(
-    null,
+  const { damage, sanShock, ownDamage } = useRoomEffects(
+    players,
+    me,
+    isGm,
+    settings.enableEffects && !actor.readOnly,
   );
-  const previousSan = useRef(ownPlayer?.san);
-  const sanSequence = useRef(0);
-  const [sanShock, setSanShock] = useState<number | null>(null);
-
-  useEffect(() => {
-    const before = previousPlayers.current;
-    previousPlayers.current = players;
-    if (!settings.enableEffects || actor.readOnly) {
-      setDamage(null);
-      return;
-    }
-    const amounts: Record<string, number> = {};
-    for (const player of players) {
-      if (!isGm && player.id !== me) continue;
-      const previous = before.find(({ id }) => id === player.id);
-      if (!previous) continue;
-      const loss = Number(previous.hp.split('/')[0]) - Number(player.hp.split('/')[0]);
-      if (loss > 0) amounts[player.id] = loss;
-    }
-    if (Object.keys(amounts).length) {
-      damageSequence.current += 1;
-      setDamage({ id: damageSequence.current, amounts });
-    }
-  }, [players, settings.enableEffects, actor.readOnly, isGm, me]);
-
-  useEffect(() => {
-    const previous = previousSan.current;
-    previousSan.current = ownPlayer?.san;
-    if (isGm || actor.readOnly || !settings.enableEffects || !previous || !ownPlayer) {
-      setSanShock(null);
-      return;
-    }
-    const before = Number(previous.split('/')[0]);
-    const current = Number(ownPlayer.san.split('/')[0]);
-    if (current < before) {
-      sanSequence.current += 1;
-      setSanShock(sanSequence.current);
-    }
-  }, [ownPlayer, isGm, actor.readOnly, settings.enableEffects]);
-
-  useEffect(() => {
-    if (!sanShock) return;
-    const timer = window.setTimeout(() => setSanShock(null), 320);
-    return () => window.clearTimeout(timer);
-  }, [sanShock]);
-
-  useEffect(() => {
-    if (!damage) return;
-    const timer = window.setTimeout(() => setDamage(null), 850);
-    return () => window.clearTimeout(timer);
-  }, [damage]);
-  const ownDamage = !isGm && settings.enableEffects ? damage?.amounts[me] : undefined;
   const [whispers, setWhispers] = useState<RoomMessage[]>([]);
   const rememberPeer = useCallback(
     (peer: string) => {
@@ -210,15 +159,13 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
   }
 
   return (
-    <main className="game-room">
-      <RoomTopNav
-        roomCode={preview.room.roomCode}
-        backLabel="返回首頁"
-        onBack={() => navigate('/')}
-      />
-
-      <div className="game-room__layout">
-        <aside className="game-room__sidebar" aria-label={isGm ? 'GM 控制區' : '我的角色'}>
+    <GameRoomLayout
+      roomCode={preview.room.roomCode}
+      isGm={isGm}
+      onBack={() => navigate('/')}
+      overlay={sanShock && !isSceneStatic && <SanStatic key={sanShock} />}
+      sidebar={
+        <>
           {isGm ? (
             <>
               <PlayerList
@@ -249,92 +196,111 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
               }
             />
           )}
-        </aside>
-
-        <div className="game-room__center">
-          <div className="game-room__scene-anchor">
-            <section
-              className={`game-room__panel game-room__scene${ownDamage ? ' game-room__scene--hit' : ''}`}
-              aria-labelledby="scene-title"
-            >
-              <h2 id="scene-title">場景：{preview.scene}</h2>
-              <div className="game-room__scene-image">
-                <img src={libraryPreview} alt={preview.scene} />
-                {sanShock && isSceneStatic && <SanStatic key={sanShock} />}
-              </div>
-              {ownDamage && (
-                <span key={damage?.id} className="game-room__hit-overlay" aria-hidden="true" />
-              )}
-            </section>
-            {abilityPlayer && (
-              <aside
-                className="game-room__player-flyout"
-                aria-label={`${abilityPlayer.name} 的能力值`}
-                onPointerEnter={() => window.clearTimeout(abilityCloseTimer.current)}
-                onPointerLeave={scheduleAbilityClose}
-              >
-                <div className="game-room__player-flyout-bar">
-                  <strong>能力值</strong>
-                  <button
-                    type="button"
-                    aria-label={`關閉 ${abilityPlayer.name} 的能力值`}
-                    onClick={closeAbilityPreview}
-                  >
-                    ×
-                  </button>
-                </div>
-                <CharacterPanel
-                  character={abilityPlayer}
-                  stats={abilityPlayer}
-                  onEdit={
-                    canEditRoomStats(actor, abilityPlayer.id)
-                      ? () => setEditPlayer(abilityPlayer)
-                      : undefined
-                  }
-                />
-              </aside>
+        </>
+      }
+      scene={
+        <>
+          <section
+            className={`game-room__panel game-room__scene${ownDamage ? ' game-room__scene--hit' : ''}`}
+            aria-labelledby="scene-title"
+          >
+            <h2 id="scene-title">場景：{preview.scene}</h2>
+            <div className="game-room__scene-image">
+              <img src={libraryPreview} alt={preview.scene} />
+              {sanShock && isSceneStatic && <SanStatic key={sanShock} />}
+            </div>
+            {ownDamage && (
+              <span key={damage?.id} className="game-room__hit-overlay" aria-hidden="true" />
             )}
-          </div>
-          <div>
-            <RoomChat
-              senderId={me}
-              onUpdateWhisper={(message) => {
-                updateWhisper(code, me, message);
-                setWhispers((current) =>
-                  message.deleted
-                    ? current.filter((item) => item.id !== message.id)
-                    : current.map((item) => (item.id === message.id ? message : item)),
-                );
-              }}
-              whispers={whispers}
-              whisperEnabled={!actor.readOnly && whisperAllowed(settings, me, activeChat.slice(3))}
-              onWhisper={(message) => {
-                const peer = activeChat.slice(3);
-                if (actor.readOnly || !activeChat.startsWith('dm:'))
-                  throw new Error('無法傳送密語。');
-                sendWhisper(code, defaults, me, peer, message);
-                setWhispers((current) => [message, ...current]);
-              }}
-              roomId={roomId}
-              composer={composer}
-              speakerId={speakerId}
-              onChooseSpeaker={chooseSpeaker}
-              role={isGm ? 'GM' : 'PL'}
-              name={isGm ? gmName : preview.character.name}
-              threads={privateThreads}
-              activeTab={activeChat}
-              onTabChange={setActiveChat}
-              onCloseThread={(id) => {
-                setPrivateThreads((current) => current.filter((thread) => thread.id !== id));
-                setActiveChat((current) => (current === id ? 'ooc' : current));
-              }}
-            />
-
-          </div>
-        </div>
-        {sanShock && !isSceneStatic && <SanStatic key={sanShock} />}
-
-        <aside className="game-room__sidebar" aria-label="擲骰、房間資訊與備忘錄">
+          </section>
+          {abilityPlayer && (
+            <aside
+              className="game-room__player-flyout"
+              aria-label={`${abilityPlayer.name} 的能力值`}
+              onPointerEnter={() => window.clearTimeout(abilityCloseTimer.current)}
+              onPointerLeave={scheduleAbilityClose}
+            >
+              <div className="game-room__player-flyout-bar">
+                <strong>能力值</strong>
+                <button
+                  type="button"
+                  aria-label={`關閉 ${abilityPlayer.name} 的能力值`}
+                  onClick={closeAbilityPreview}
+                >
+                  ×
+                </button>
+              </div>
+              <CharacterPanel
+                character={abilityPlayer}
+                stats={abilityPlayer}
+                onEdit={
+                  canEditRoomStats(actor, abilityPlayer.id)
+                    ? () => setEditPlayer(abilityPlayer)
+                    : undefined
+                }
+              />
+            </aside>
+          )}
+        </>
+      }
+      chat={
+        <>
+          <RoomChat
+            senderId={me}
+            onUpdateWhisper={(message) => {
+              updateWhisper(code, me, message);
+              setWhispers((current) =>
+                message.deleted
+                  ? current.filter((item) => item.id !== message.id)
+                  : current.map((item) => (item.id === message.id ? message : item)),
+              );
+            }}
+            whispers={whispers}
+            whisperEnabled={!actor.readOnly && whisperAllowed(settings, me, activeChat.slice(3))}
+            onWhisper={(message) => {
+              const peer = activeChat.slice(3);
+              if (actor.readOnly || !activeChat.startsWith('dm:'))
+                throw new Error('無法傳送密語。');
+              sendWhisper(code, defaults, me, peer, message);
+              setWhispers((current) => [message, ...current]);
+            }}
+            roomId={roomId}
+            composer={composer}
+            speakerId={speakerId}
+            onChooseSpeaker={chooseSpeaker}
+            role={isGm ? 'GM' : 'PL'}
+            name={isGm ? gmName : preview.character.name}
+            threads={privateThreads}
+            activeTab={activeChat}
+            onTabChange={setActiveChat}
+            onCloseThread={(id) => {
+              setPrivateThreads((current) => current.filter((thread) => thread.id !== id));
+              setActiveChat((current) => (current === id ? 'ooc' : current));
+            }}
+          />
+        </>
+      }
+      players={
+        <>
+          <PlayerList
+            gmName={gmName}
+            onWhisperGm={
+              settings.allowGmToPlayerWhispers && !actor.readOnly
+                ? () => openPrivateThread('gm')
+                : undefined
+            }
+            players={players}
+            ownPlayerName={preview.character.name}
+            onWhisper={
+              settings.allowPlayerToPlayerWhispers && !actor.readOnly
+                ? openPrivateThread
+                : undefined
+            }
+          />
+        </>
+      }
+      tools={
+        <>
           <section className="game-room__panel game-room__dice" aria-labelledby="dice-title">
             <h2 id="dice-title">擲骰</h2>
             <div className="game-room__panel-body">
@@ -376,37 +342,30 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
               </div>
             </section>
           ) : (
-            <PlayerList
-              gmName={gmName}
-              onWhisperGm={
-                settings.allowGmToPlayerWhispers && !actor.readOnly
-                  ? () => openPrivateThread('gm')
-                  : undefined
-              }
-              players={players}
-              ownPlayerName={preview.character.name}
-              onWhisper={
-                settings.allowPlayerToPlayerWhispers && !actor.readOnly
-                  ? openPrivateThread
-                  : undefined
-              }
-            />
+            <section className="game-room__panel game-room__map" aria-labelledby="map-title">
+              <h2 id="map-title">場景地圖</h2>
+              <div className="game-room__map-content">目前沒有場景地圖</div>
+            </section>
           )}
           <ClueMemo key={memoKey} storageKey={memoKey} />
-        </aside>
-      </div>
-      {editPlayer && canEditRoomStats(actor, editPlayer.id) && (
-        <RoomStatEditor
-          key={editPlayer.id}
-          player={editPlayer}
-          canEditAttributes={actor.role === 'gm'}
-          onClose={() => setEditPlayer(null)}
-          onSave={async (changes) => {
-            await saveRoomStats(roomId, actor, editPlayer, changes);
-            setPlayers(readPlayers());
-          }}
-        />
-      )}
-    </main>
+        </>
+      }
+      dialogs={
+        <>
+          {editPlayer && canEditRoomStats(actor, editPlayer.id) && (
+            <RoomStatEditor
+              key={editPlayer.id}
+              player={editPlayer}
+              canEditAttributes={actor.role === 'gm'}
+              onClose={() => setEditPlayer(null)}
+              onSave={async (changes) => {
+                await saveRoomStats(roomId, actor, editPlayer, changes);
+                setPlayers(readPlayers());
+              }}
+            />
+          )}
+        </>
+      }
+    />
   );
 }

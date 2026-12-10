@@ -1,15 +1,15 @@
+import { useScriptApi, loadApiCards, loadApiFavorites, saveApiFavorite } from '../data/scriptApi';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import type { Script } from '@takoyaki/shared';
 import TopNav from '../components/TopNav';
-import { getScriptCards, sortScriptCards, type ScriptLibrarySort } from '../data/scriptLibrary';
+import { getScriptCards, sortScriptCards, type ScriptLibrarySort, type ScriptLibraryStatus } from '../data/scriptLibrary';
 
-const labels: Record<Script['status'], string> = {
+const labels: Record<Exclude<ScriptLibraryStatus, 'published'>, string> = {
   'in-progress': '進行中',
   draft: '草稿',
   completed: '已完成',
 };
-const statuses = Object.keys(labels) as Script['status'][];
+const statuses = Object.keys(labels) as Exclude<ScriptLibraryStatus, 'published'>[];
 const pageSize = 4;
 const favoritesKey = 'takoyaki.script-library.favorites';
 
@@ -25,25 +25,39 @@ function loadFavorites(): string[] {
 }
 
 export function ScriptLibraryPage() {
-  const [library] = useState(() => {
+  const [loading, setLoading] = useState(useScriptApi);
+  const [library, setLibrary] = useState<{ cards: ReturnType<typeof getScriptCards>; error: string }>(() => {
+    if (useScriptApi) return { cards: [], error: "" };
     try {
       return { cards: getScriptCards(), error: '' };
     } catch {
       return { cards: [], error: '無法讀取本機劇本庫，請保留瀏覽器資料並聯絡開發人員。' };
     }
   });
+  useEffect(() => {
+    if (!useScriptApi) return;
+    const controller = new AbortController();
+    Promise.all([loadApiCards(controller.signal), loadApiFavorites(controller.signal)]).then(([cards, favoriteIds]) => {
+      if (!controller.signal.aborted) { setLibrary({ cards, error: '' }); setFavorites(favoriteIds); setSortFavorites(favoriteIds); setLoading(false); }
+    }).catch(error => {
+      if (!controller.signal.aborted) { setLibrary({ cards: [], error: error instanceof Error ? error.message : '讀取劇本失敗' }); setLoading(false); }
+    });
+    return () => controller.abort();
+  }, []);
   const scripts = library.cards;
   const rules = [...new Set(scripts.map((script) => script.rule))];
   const tags = [...new Set(scripts.flatMap((script) => script.tags))];
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<Script['status'] | 'favorites' | ''>('');
+  const [status, setStatus] = useState<Exclude<ScriptLibraryStatus, 'published'> | 'favorites' | ''>('');
   const [rule, setRule] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [list, setList] = useState(false);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<ScriptLibrarySort>('updated');
-  const [favorites, setFavorites] = useState<string[]>(loadFavorites);
-  const [sortFavorites] = useState(() => favorites);
+  const [favorites, setFavorites] = useState<string[]>(() => useScriptApi ? [] : loadFavorites());
+  const [sortFavorites, setSortFavorites] = useState(() => favorites);
+  const favoriteRequests = useRef(new Set<string>());
+  const [pendingFavorites, setPendingFavorites] = useState<string[]>([]);
   const tagFilter = useRef<HTMLDetailsElement>(null);
   const [favoritesError, setFavoritesError] = useState('');
 
@@ -69,12 +83,33 @@ export function ScriptLibraryPage() {
 
   useEffect(() => {
     try {
+      if (useScriptApi) return;
       localStorage.setItem(favoritesKey, JSON.stringify(favorites));
       setFavoritesError('');
     } catch {
       setFavoritesError('收藏暫時無法保存，重新整理後可能不會保留。');
     }
   }, [favorites]);
+  async function toggleFavorite(id: string) {
+    if (favoriteRequests.current.has(id)) return;
+    const wasFavorite = favorites.includes(id);
+    const nextFavorite = !wasFavorite;
+    const setMembership = (enabled: boolean) => setFavorites(current =>
+      enabled ? [...new Set([...current, id])] : current.filter(value => value !== id));
+    setMembership(nextFavorite);
+    if (!useScriptApi) return;
+    favoriteRequests.current.add(id);
+    setPendingFavorites(current => [...current, id]);
+    setFavoritesError('');
+    try { await saveApiFavorite(id, nextFavorite); }
+    catch (reason) {
+      setMembership(wasFavorite);
+      setFavoritesError(reason instanceof Error ? reason.message : '收藏儲存失敗，已復原。');
+    } finally {
+      favoriteRequests.current.delete(id);
+      setPendingFavorites(current => current.filter(value => value !== id));
+    }
+  }
   const navigate = useNavigate();
 
   const filtered = sortScriptCards(scripts.filter((script) => {
@@ -233,9 +268,10 @@ export function ScriptLibraryPage() {
           </label>
         </div>
 
+        {loading && <p role="status">載入劇本中…</p>}
         {library.error && <p role="alert">{library.error}</p>}
         {favoritesError && <p role="status">{favoritesError}</p>}
-        {filtered.length === 0 && <p role="status">找不到符合條件的劇本。</p>}
+        {!loading && !library.error && filtered.length === 0 && <p role="status">找不到符合條件的劇本。</p>}
         <div className={list ? 'script-grid script-list' : 'script-grid'}>
           {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((script) => (
             <article
@@ -253,7 +289,9 @@ export function ScriptLibraryPage() {
                 ) : (
                   <div className="script-cover__placeholder" aria-label="尚未上傳封面">▤</div>
                 )}
-                <span className={`script-badge ${script.status}`}>{labels[script.status]}</span>
+                {script.status !== 'published' && (
+                  <span className={`script-badge ${script.status}`}>{labels[script.status]}</span>
+                )}
               </div>
               <div className="script-card-body">
                 <div className="script-card-heading">
@@ -266,13 +304,10 @@ export function ScriptLibraryPage() {
                     type="button"
                     aria-label={`收藏「${script.title}」`}
                     aria-pressed={favorites.includes(script.id)}
+                    disabled={pendingFavorites.includes(script.id)}
                     onClick={(event) => {
                       event.stopPropagation();
-                      setFavorites((current) =>
-                        current.includes(script.id)
-                          ? current.filter((value) => value !== script.id)
-                          : [...current, script.id],
-                      );
+                      void toggleFavorite(script.id);
                     }}
                   >
                     {favorites.includes(script.id) ? '★' : '☆'}
