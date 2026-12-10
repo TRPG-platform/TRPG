@@ -1345,3 +1345,30 @@
 .sheet__lock {
   display: contents;
 }
+
+/* 使用中的角色：照片右上角斜貼一條灰色緞帶，從左上斜到右下（character-sheet「Character in use」） */
+.polaroid__ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 86px;
+  height: 86px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.polaroid__ribbon > span {
+  position: absolute;
+  top: 20px;
+  right: -34px;
+  width: 132px;
+  padding: 4px 0;
+  background: color-mix(in srgb, var(--color-text-secondary) 65%, var(--color-bg-deepest));
+  box-shadow: 0 3px 6px -2px var(--paper-shadow);
+  color: var(--color-text-primary);
+  font: 700 14px var(--font-body);
+  letter-spacing: 0.25em;
+  text-indent: 0.25em;
+  text-align: center;
+  transform: rotate(45deg);
+}
