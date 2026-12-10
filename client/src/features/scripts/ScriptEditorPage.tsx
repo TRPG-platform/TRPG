@@ -52,13 +52,31 @@ function validRange(min: string, max: string, limit: number) {
   );
 }
 
-export function ScriptEditorPage() {
-  const { scriptId } = useParams();
-  const location = useLocation();
-  return <ScriptEditorForm key={`${scriptId ?? 'new'}:${location.key}`} scriptId={scriptId} />;
+interface ScriptEditorPageProps {
+  /** 不從網址讀劇本 id 時傳入（房間大廳的編輯劇本頁）。 */
+  scriptId?: string;
+  /**
+   * 房間大廳的編輯劇本頁（/rooms/:roomCode/script）傳入大廳網址：右下角只有「取消」「儲存」，
+   * 儲存不改劇本狀態，儲存或取消後回到這個網址。沒傳時是劇本與素材管理的編輯頁。
+   */
+  returnPath?: string;
 }
 
-function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
+export function ScriptEditorPage({ scriptId: scriptIdProp, returnPath }: ScriptEditorPageProps) {
+  const params = useParams();
+  const scriptId = scriptIdProp ?? params.scriptId;
+  const location = useLocation();
+  return (
+    <ScriptEditorForm
+      key={`${scriptId ?? 'new'}:${location.key}`}
+      scriptId={scriptId}
+      returnPath={returnPath}
+    />
+  );
+}
+
+function ScriptEditorForm({ scriptId, returnPath }: { scriptId?: string; returnPath?: string }) {
+  const isRoomEdit = returnPath !== undefined;
   const navigate = useNavigate();
   const [id] = useState(() => scriptId ?? crypto.randomUUID());
   const [initial] = useState(() => {
@@ -66,7 +84,10 @@ function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
     try {
       const draft = scriptId ? getScriptDraft(scriptId) : createScriptDraft();
       const times = scriptId ? getScriptTimes(scriptId) : { createdAt: now, updatedAt: now };
-      return { draft, times, error: draft ? '' : '找不到這份劇本，請返回劇本庫重新選擇。' };
+      const notFound = returnPath
+        ? '找不到這份劇本，請返回房間大廳重新選擇。'
+        : '找不到這份劇本，請返回劇本庫重新選擇。';
+      return { draft, times, error: draft ? '' : notFound };
     } catch {
       return { draft: null, times: { createdAt: '', updatedAt: '' },
         error: '無法讀取本機劇本資料，請保留瀏覽器資料並聯絡開發人員。' };
@@ -208,8 +229,14 @@ function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
       return;
     }
     try {
+      // publish 為 false 時保留劇本原本的狀態（房間大廳的「儲存」也走這裡）
       saveScript(id, draft, publish, times);
       setSavedDraft(JSON.stringify(draft));
+      if (returnPath) {
+        // 房間大廳的編輯頁：儲存後關閉編輯頁、回到大廳
+        setPendingPath(returnPath);
+        return;
+      }
       setMessage(publish ? '已儲存發布預覽，僅留在本機。' : '已儲存草稿，可重新進入此頁繼續編輯。');
       if (!scriptId) setPendingPath(`/scripts/${encodeURIComponent(id)}/edit`);
     } catch {
@@ -228,13 +255,29 @@ function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
     }
   }
 
+  /** 房間大廳的編輯頁按「取消」或返回鍵：不儲存，回到大廳；有未儲存的變更時由離頁確認框詢問。 */
+  function cancelRoomEdit() {
+    if (returnPath) void navigate(returnPath, { replace: true });
+  }
+
+  // 房間大廳的編輯頁和大廳一樣隱藏頁面切換選項，返回鍵回到大廳
+  const topNav = isRoomEdit ? (
+    <TopNav hasNavItems={false} hasLogoLink={false} onBack={cancelRoomEdit} />
+  ) : (
+    <TopNav />
+  );
+
   if (initial.error) {
     return (
       <>
-        <TopNav />
+        {topNav}
         <main className="script-editor">
           <p role="alert">{initial.error}</p>
-          <Link to="/scripts">返回劇本庫</Link>
+          {returnPath ? (
+            <Link to={returnPath}>返回房間大廳</Link>
+          ) : (
+            <Link to="/scripts">返回劇本庫</Link>
+          )}
         </main>
       </>
     );
@@ -266,7 +309,7 @@ function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
           你有尚未儲存的變更，離開後這些變更將不會保留。
         </ConfirmDialog>
       )}
-      <TopNav />
+      {topNav}
       <main className="script-editor">
         <div className="script-editor__grid">
           <aside className="script-editor__panel script-editor__sidebar">
@@ -713,36 +756,53 @@ function ScriptEditorForm({ scriptId }: { scriptId?: string }) {
           </aside>
           <footer className="script-editor__actions">
             <span role="status">{message}</span>
-            <button
-              type="button"
-              className="script-editor__delete"
-              aria-label="刪除劇本"
-              title="刪除劇本"
-              onClick={() => {
-                setDeleteError('');
-                setIsDeleteConfirmOpen(true);
-              }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="22"
-                height="22"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" />
-              </svg>
-            </button>
-            <button type="button" onClick={() => save(false)}>
-              儲存草稿
-            </button>
-            <button className="script-editor__primary" type="button" onClick={() => save(true)}>
-              發布劇本
-            </button>
+            {isRoomEdit ? (
+              <>
+                <button type="button" onClick={cancelRoomEdit}>
+                  取消
+                </button>
+                <button
+                  className="script-editor__primary"
+                  type="button"
+                  onClick={() => save(false)}
+                >
+                  儲存
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="script-editor__delete"
+                  aria-label="刪除劇本"
+                  title="刪除劇本"
+                  onClick={() => {
+                    setDeleteError('');
+                    setIsDeleteConfirmOpen(true);
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="22"
+                    height="22"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" />
+                  </svg>
+                </button>
+                <button type="button" onClick={() => save(false)}>
+                  儲存草稿
+                </button>
+                <button className="script-editor__primary" type="button" onClick={() => save(true)}>
+                  發布劇本
+                </button>
+              </>
+            )}
           </footer>
         </div>
       </main>

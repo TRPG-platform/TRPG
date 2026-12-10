@@ -204,6 +204,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
             onEditAnnouncement={() => setIsEditingAnnouncement(true)}
             onOpenGuide={() => setIsGuideOpen(true)}
             hasScript={script !== null}
+            roomCode={roomCode}
           />
         }
         isWidePlayers
