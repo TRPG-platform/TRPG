@@ -1,0 +1,58 @@
+import type { ReactNode } from 'react';
+import RoomTopNav from '../../components/RoomTopNav';
+import './GameRoomPage.css';
+
+interface Props {
+  roomCode: string;
+  onBack: () => void;
+  isGm: boolean;
+  sidebar: ReactNode;
+  scene: ReactNode;
+  chat: ReactNode;
+  players: ReactNode;
+  tools: ReactNode;
+  overlay?: ReactNode;
+  dialogs?: ReactNode;
+  ended?: boolean;
+}
+
+export default function GameRoomLayout({
+  roomCode,
+  onBack,
+  isGm,
+  sidebar,
+  scene,
+  chat,
+  players,
+  tools,
+  overlay,
+  dialogs,
+  ended,
+}: Props) {
+  return (
+    <main className="game-room">
+      <RoomTopNav roomCode={roomCode} backLabel="返回首頁" onBack={onBack} />
+      {ended ? (
+        <p role="alert">房間已結束。</p>
+      ) : (
+        <div className="game-room__layout">
+          <aside className="game-room__sidebar" aria-label={isGm ? 'GM 控制區' : '我的角色'}>
+            {sidebar}
+          </aside>
+          <div className="game-room__center">
+            <div className="game-room__scene-anchor">{scene}</div>
+            <div className={isGm ? undefined : 'game-room__pl-conversation'}>
+              {chat}
+              {!isGm && <div className="game-room__pl-players">{players}</div>}
+            </div>
+          </div>
+          {overlay}
+          <aside className="game-room__sidebar" aria-label="擲骰、房間資訊與備忘錄">
+            {tools}
+          </aside>
+        </div>
+      )}
+      {dialogs}
+    </main>
+  );
+}

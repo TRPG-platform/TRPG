@@ -1,0 +1,392 @@
+// Takoyaki 資料庫結構（PostgreSQL + Prisma）。
+// 資料表依「Takoyaki 資料表草案」分成五組，各組把 model 寫在自己的段落裡，減少多人同時改同一段的衝突。
+// 改完執行 npm run db:migrate -w server，會產生 prisma/migrations/ 下的遷移檔並更新資料庫；遷移檔要一起 commit。
+//
+// Prisma 產生的型別（src/generated/prisma）只在 server 內部使用；
+// API 回傳前轉成 shared/ 的共用型別，共用型別只放 shared/（AGENTS.md 第 3 節）。
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ===== 帳號 =====
+// 命名：資料庫用底線 deleted_at（@map／@@map），程式和 API 用駝峰 deletedAt。
+// Prisma 寫不出來的 CHECK 約束，手寫在 migrations/20261207000000_auth_tables/migration.sql 最後面。
+// 次數限制的 3 張表（login_attempts、verification_code_sends、password_reset_requests）是提案，全組還沒定。
+// 主鍵：users 用 UUID。下面 6 張刻意不用 UUID（原因見 PR #128「主鍵為什麼不全用 UUID」）：
+//   - 自動編號：login_attempts、verification_code_sends、password_reset_requests
+//     只是紀錄，像排隊號碼牌，照順序發就好；不會出現在網址上。
+//   - 直接用值：sessions、password_resets（token 雜湊）、email_verification_codes（Email）
+//     本身就不會重複，像車牌，不用再另外發號碼。
+//   改成 UUID 功能不會變，只是要重做 migration，請不要改。
+
+// 使用者
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  // 一律存小寫（後端存入前轉）。故意沒有「只看沒刪除的」：刪除過的信箱不能再註冊
+  email        String    @unique
+  displayName  String    @map("display_name") // 1–20 字（CHECK）
+  passwordHash String    @map("password_hash") // 只存 bcrypt 雜湊，不存原文
+  avatarUrl    String?   @map("avatar_url")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3) // NULL＝沒刪除
+
+  sessions       Session[]
+  passwordResets PasswordReset[]
+
+  @@map("users")
+}
+
+// 登入狀態：cookie 放 token 原文，資料庫只放 SHA-256 雜湊
+// 一次登入（一台瀏覽器）一筆；PR 110「登入中的裝置」靠 id、user_agent、last_seen_at
+// isCurrent 不存：拿這次請求的 cookie 比對 token_hash 就知道
+model Session {
+  tokenHash  String   @id @map("token_hash") // 只在後端用，絕不回傳給前端
+  id         String   @unique @default(uuid()) @db.Uuid // 給前端指定「登出哪一台」
+  userId     String   @map("user_id") @db.Uuid
+  userAgent  String?  @map("user_agent") // 登入時的 User-Agent 原文（後端截到 500 字）
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3) // 每次 /me 成功時更新
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3) // 後端算：現在＋7 天，每次造訪往後延
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// 註冊驗證碼：一個 Email 只留最新一筆，重寄就覆蓋
+model EmailVerificationCode {
+  email     String   @id // 小寫（CHECK）
+  codeHash  String   @map("code_hash")
+  attempts  Int      @default(0) // 猜錯幾次（CHECK ≥ 0）
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(3) // 60 秒內不能重寄
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@map("email_verification_codes")
+}
+
+// 忘記密碼連結：1 小時內有效，只能用一次
+model PasswordReset {
+  tokenHash String    @id @map("token_hash")
+  userId    String    @map("user_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3) // 後端算：現在＋1 小時
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
+}
+
+// 登入密碼猜錯紀錄（練習用，次數規則全組還沒定）
+// 同一個 Email 15 分鐘內錯 5 次 → 429；登入成功就刪掉這個 Email 的紀錄
+model LoginAttempt {
+  id        BigInt   @id @default(autoincrement())
+  email     String // 小寫（CHECK）
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([email, createdAt])
+  @@map("login_attempts")
+}
+
+// 寄驗證碼紀錄（練習用，次數規則全組還沒定）
+// 同一個 IP 1 小時內寄了 10 封 → 429；只記真的寄出去的
+model VerificationCodeSend {
+  id        BigInt   @id @default(autoincrement())
+  ip        String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([ip, createdAt])
+  @@map("verification_code_sends")
+}
+
+// 忘記密碼請求紀錄（練習用，次數規則全組還沒定）
+// 同一個 IP 1 小時內請求 10 次 → 429；跟寄驗證碼分開算。
+// 每次請求都記（沒註冊的 Email 也算），免得被試出哪些 Email 有帳號
+model PasswordResetRequest {
+  id        BigInt   @id @default(autoincrement())
+  ip        String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([ip, createdAt])
+  @@map("password_reset_requests")
+}
+
+
+// ===== 角色 =====
+
+// 角色卡（character-card）。2026-12-05 決定，見「Takoyaki 資料表草案」：
+// - 按「確定新增」才建立，所以沒有 is_confirmed。
+// - 屬性、技能、HP／SAN、裝備、背景都在 rule_data（jsonb），內容由規則模組決定；只存使用者輸入的原始值，
+//   衍生數值（困難值、上限、技能最終值……）不存，讀取時用 shared 的 deriveSheet 計算。
+// - 版本號只存 data_version，rule_data 裡不另外存。
+// - 軟刪除（後端共用規格 三-3、七）：刪除角色或刪除帳號時只填 deleted_at，資料列和肖像檔都留著；
+//   所有查詢都要排除 deleted_at 不是 NULL 的角色。房間成員的 character_id 因此不會指到不存在的資料列。
+model Character {
+  id          String    @id @default(uuid()) @db.Uuid
+  // TODO(帳號組建好 User 後)：改成關聯 users。刪帳號是軟刪除，角色跟著填 deleted_at；外鍵用 Restrict，不用 Cascade
+  //   owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  ownerId     String    @map("owner_id") @db.Uuid
+  name        String    @default("未命名調查員")
+  // 職業：列表和搜尋要用，所以從 rule_data 拉出來
+  occupation  String    @default("")
+  // 肖像檔案路徑；檔案存哪裡等部署方式決定
+  portraitUrl String?   @map("portrait_url")
+  // 例如 CoC 7e
+  ruleSystem  String    @map("rule_system")
+  ruleData    Json      @map("rule_data")
+  // rule_data 的資料版本，欄位改了要靠它把舊資料轉成新版
+  dataVersion Int       @default(1) @map("data_version")
+  tags        String[]  @default([])
+  // 房間設定「禁止 PL 使用既有角色」要拿 created_at 和加入房間的時間比
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  // 存檔時用來判斷是不是在別處被改過（不一樣就回 409）
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  // NULL＝沒刪除
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  // 「我的角色」列表：依擁有者、最後更新時間排序
+  @@index([ownerId, updatedAt(sort: Desc)])
+  @@map("characters")
+}
+
+// ===== 劇本素材 =====
+
+enum ScriptStatus {
+  draft
+  published
+  in_progress @map("in-progress")
+  completed
+}
+
+model Script {
+  id                String       @id @default(uuid()) @db.Uuid
+  ownerId           String       @map("owner_id") @db.Uuid
+  title             String       @default("")
+  ruleSystem        String       @default("CoC 7e") @map("rule_system")
+  category          String       @default("")
+  synopsis          String       @default("")
+  coverUrl          String? @map("cover_url")
+  tags              String[]     @default([])
+  playerMin         Int? @map("player_min")
+  playerMax         Int? @map("player_max")
+  estimatedHoursMin Int? @map("estimated_hours_min")
+  estimatedHoursMax Int? @map("estimated_hours_max")
+  status            ScriptStatus @default(draft)
+  // Whole-document content: chapters[], scenes[] (including child investigation points/actions), npcs[].
+  content           Json
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt         DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  favorites ScriptFavorite[]
+
+  @@index([ownerId, updatedAt])
+  @@index([ownerId, createdAt])
+  @@index([ownerId, status])
+  @@map("scripts")
+}
+
+model ScriptFavorite {
+  userId String @map("user_id") @db.Uuid
+  scriptId String @map("script_id") @db.Uuid
+  script Script @relation(fields: [scriptId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, scriptId])
+  @@index([scriptId])
+  @@map("script_favorites")
+}
+
+// ===== 房間大廳 =====
+
+// 帳號、劇本、角色的跨組關聯待各組 model 合併後再補。
+model Room {
+  id                    String       @id @default(uuid()) @db.Uuid
+  roomCode              String       @unique @map("room_code") @db.VarChar(6)
+  gmId                  String       @map("gm_id") @db.Uuid
+  scriptId              String       @map("script_id")
+  ruleSystem            String       @map("rule_system")
+  maxPlayers            Int          @map("max_players")
+  scheduledAt           DateTime?    @map("scheduled_at") @db.Timestamptz(3)
+  isPublic              Boolean      @default(false) @map("is_public")
+  status                String       @default("waiting")
+  /// 跑團設定的布林開關，整筆讀寫。
+  settings              Json
+  announcement          String?
+  announcementUpdatedAt DateTime?    @map("announcement_updated_at") @db.Timestamptz(3)
+  guide                 String?
+  version               Int          @default(1)
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt             DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  members               RoomMember[]
+
+  @@map("rooms")
+}
+
+model RoomMember {
+  roomId      String   @map("room_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  characterId String?  @map("character_id") @db.Uuid
+  isReady     Boolean  @default(false) @map("is_ready")
+  joinedAt    DateTime @default(now()) @map("joined_at") @db.Timestamptz(3)
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@id([roomId, userId])
+  @@map("room_members")
+}
+
+// ===== 遊戲互動 =====
+
+// 第五組的 4 張 table：
+//   Message    訊息：主要頻道、場外、私訊
+//   DiceRoll   擲骰紀錄（不進聊天，只在擲骰紀錄面板顯示）
+//   RoomScene  房間場景
+//   Note       個人筆記（只有本人看得到）
+//
+// 外鍵：這一版先不加（不在別組的 model 寫反向欄位）
+//   房間、使用者、角色、素材是別組的 model，還沒合併進 dev；等合併後另外發 PR 補上外鍵：
+//   一律 onDelete: Restrict（AGENTS.md 12.4）：房間、使用者、角色、素材都是軟刪除（填 deletedAt），
+//   資料列不會真的被刪，所以訊息、擲骰紀錄、場景、筆記都留著；已刪除的由 API 讀取時過濾。
+//   指到 ④ Room、① User、② Character、③ Asset → onDelete: Restrict
+//
+// UUID 沒有先後順序，所以「新到舊」一律用 createdAt 排，時間一樣再用 id 決定順序。
+//
+// 和規格（docs/spectra/changes/）不同的地方：
+//   - 聊天分頁改成「主要頻道、場外、私訊」，拿掉 Dice 和 GM公告 分頁
+//   - 擲骰結果不當成聊天訊息
+//   - 備忘錄改成個人筆記，不做共用線索
+
+/// 訊息
+/// 限制（在 migration.sql 最後手動加的 CHECK）：channel 只能是 main／ooc／whisper／clue；body ≤1000 字；
+/// 私訊一定有收件人、其他頻道一定沒有；不能私訊自己
+model Message {
+  id          String    @id @default(uuid()) @db.Uuid
+  roomId      String    @map("room_id") @db.Uuid
+  senderId    String    @map("sender_id") @db.Uuid
+  /// main = 主要頻道、ooc = 場外、whisper = 私訊、clue = GM 發布的線索
+  channel     String
+  /// 私訊的收件人；主要頻道和場外是 null
+  recipientId String?   @map("recipient_id") @db.Uuid
+  /// NPC 發言時保存當下名稱；舊訊息不隨劇本修改而改名。
+  speakerNpcId String? @map("speaker_npc_id")
+  speakerName String? @map("speaker_name")
+  /// 只存純文字；刪除後是空字串
+  body        String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// 有值 = 顯示（已編輯）
+  editedAt    DateTime? @map("edited_at") @db.Timestamptz(3)
+  /// 軟刪除：有值 = 已刪除（刪除時間）。保留這一列，讓紀錄順序不亂；API 回傳時轉成 deleted: true
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  // 讀某個分頁的歷史訊息：房間 + 頻道 + 由新到舊
+  @@index([roomId, channel, createdAt(sort: Desc), id(sort: Desc)], map: "messages_room_channel_idx")
+  @@map("messages")
+}
+
+/// 擲骰紀錄：一般擲骰和技能檢定都存在這裡
+/// 限制（在 migration.sql 最後手動加的 CHECK）：
+///   purpose 只能是 free／skill／sanity；resultLevel 只能是 best／positive／negative／worst；
+///   difficulty 只能是 normal／hard／extreme；bonusDice 介於 -2 到 2；
+///   技能檢定一定有 skillId、skillName、difficulty、target、isPassed，一般擲骰一定沒有
+///
+/// 檢定的技能名稱、技能值、難度都是「擲的當下抄一份」：角色之後技能成長或被刪掉，舊紀錄也不會變。
+model DiceRoll {
+  id          String   @id @default(uuid()) @db.Uuid
+  roomId      String   @map("room_id") @db.Uuid
+  rollerId    String   @map("roller_id") @db.Uuid
+  /// 用哪個角色擲的（檢定才有）
+  characterId String?  @map("character_id") @db.Uuid
+  /// free = 一般擲骰、skill = 技能檢定、sanity = 理智檢定（理智檢定還沒做）
+  purpose     String
+  /// 例如 3d6+2；技能檢定是 1d100
+  expression  String
+  /// 每顆骰子的原始點數，例如 [4, 2, 6]；技能檢定是每個候選的 d100 點數（有獎懲骰時不只一個）
+  diceValues  Int[]    @map("dice_values")
+  /// 保留下來的點數（kh / kl 用）；技能檢定是最後採用的 d100 點數
+  keptValues  Int[]    @map("kept_values")
+  total       Int
+  /// 檢定哪個技能或屬性：技能用 shared 的技能 id（例如 spot-hidden），屬性用 ATTRIBUTE_KEYS（例如 INT、LUCK）（技能檢定才有）
+  skillId     String?  @map("skill_id")
+  /// 技能或屬性的名稱，擲的當下抄一份，例如 偵察、智力（技能檢定才有）
+  skillName   String?  @map("skill_name")
+  /// 技能值：角色卡上原本的值，不是除過難度的值（技能檢定才有）
+  target      Int?
+  /// 判定難度：normal = 普通、hard = 困難、extreme = 極限（技能檢定才有）
+  difficulty  String?
+  /// 正數 = 獎勵骰幾顆、負數 = 懲罰骰幾顆
+  bonusDice   Int      @default(0) @map("bonus_dice")
+  resultLevel String?  @map("result_level")
+  /// 例如 困難成功（檢定才有）
+  resultLabel String?  @map("result_label")
+  /// 這次有沒有過：成功等級有沒有達到難度要求（技能檢定才有）
+  isPassed    Boolean? @map("is_passed")
+  /// 擲骰細節，畫面顯示用：一般擲骰是算式每一段的點數，技能檢定只存十位數和個位數 { percentile: { tens, units } }
+  /// （候選點數就是 diceValues、最後採用的點數就是 total，不重複存）。
+  /// 擲完不會改、每次整筆讀出來，不會用裡面的某一顆骰子查詢，所以放一個 JSON 欄位，不另開 table
+  detail      Json     @default("{}")
+  /// 暗骰：只有擲骰者和 GM 看得到結果
+  isHidden    Boolean  @default(false) @map("is_hidden")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([roomId, createdAt(sort: Desc), id(sort: Desc)], map: "dice_rolls_room_idx")
+  @@map("dice_rolls")
+}
+
+/// 房間場景：每個房間一列
+/// ⚠️ 規格把場景放在 ④ 的房間狀態裡，要不要併進 Room 開會確認
+/// 限制（在 migration.sql 最後手動加的 CHECK）：立繪最多 3 張；caption ≤50 字
+model RoomScene {
+  roomId            String   @id @map("room_id") @db.Uuid
+  backgroundAssetId String?  @map("background_asset_id") @db.Uuid
+  /// 場景標題，畫面顯示「場景：<caption>」；沒有背景時是空字串
+  caption           String   @default("")
+  /// 最多 3 張立繪，舊的在前。是陣列，資料庫沒辦法對它建外鍵，由 API 檢查
+  shownPortraitIds  String[] @default([]) @map("shown_portrait_ids") @db.Uuid
+  /// 最多 1 個道具
+  shownPropId       String?  @map("shown_prop_id") @db.Uuid
+  /// @updatedAt：Prisma 每次 update 自動填現在時間
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("room_scenes")
+}
+
+/// 個人筆記：每人在每個房間一份，只有本人看得到（GM 也看不到）
+/// 限制（在 migration.sql 最後手動加的 CHECK）：content ≤5000 字
+model Note {
+  roomId    String   @map("room_id") @db.Uuid
+  ownerId   String   @map("owner_id") @db.Uuid
+  content   String   @default("")
+  /// @updatedAt：Prisma 每次 update 自動填現在時間
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([roomId, ownerId])
+  @@map("notes")
+}
+
+/// Uploaded image scoped to one room.
+model RoomAsset {
+  id         String    @id @default(uuid()) @db.Uuid
+  roomId     String    @map("room_id") @db.Uuid
+  uploaderId String    @map("uploader_id") @db.Uuid
+  category   String
+  name       String
+  mimeType   String    @map("mime_type")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([roomId, deletedAt, createdAt])
+  @@map("room_assets")
+}

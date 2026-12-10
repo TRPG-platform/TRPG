@@ -11,10 +11,11 @@ interface RuleSelectProps {
   labelId: string;
   value: string;
   options: readonly string[];
+  disabled?: boolean;
   onChange: (value: string) => void;
 }
 
-export default function RuleSelect({ labelId, value, options, onChange }: RuleSelectProps) {
+export default function RuleSelect({ labelId, value, options, disabled = false, onChange }: RuleSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -97,6 +98,7 @@ export default function RuleSelect({ labelId, value, options, onChange }: RuleSe
         ref={buttonRef}
         id={buttonId}
         type="button"
+        disabled={disabled}
         className="rule-select__button"
         aria-haspopup="listbox"
         aria-expanded={isOpen}

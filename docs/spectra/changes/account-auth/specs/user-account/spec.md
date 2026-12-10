@@ -1,6 +1,6 @@
 ## Purpose
 
-User accounts identify who owns each script, character, and room. This capability covers registering, logging in and out, keeping the login across page reloads, renaming the display name, and deleting the account.
+User accounts identify who owns each script, character, and room. This capability covers registering, logging in and out, keeping the login across page reloads, and the account settings page: avatar, display name, password, and deleting the account.
 
 ## ADDED Requirements
 
@@ -66,16 +66,85 @@ The avatar in the top bar SHALL open a menu containing 帳號設定 and 登出. 
 
 ### Requirement: Account settings
 
-The account settings page SHALL let the user change the display name (same 1–20 character rule) and delete the account. Deleting SHALL require typing the account name to confirm, SHALL log the user out, and SHALL remove the user's characters and scripts; rooms where the user is GM SHALL be ended.
+The account settings page, opened from 帳號設定 in the avatar menu at /account, SHALL use the login page's card style and show four sections, fitting in one screen at 1280 × 720 without scrolling:
+
+1. 個人資料: the avatar, the display name, and the date the account was created (for example 2026-11-21 加入). The user SHALL be able to upload a new avatar (JPG, PNG, or WebP, at most 5 MB), remove it to go back to the default avatar, and change the display name (same 1–20 character rule) with a character count such as 2 / 20 beside it.
+2. 帳號安全: the login email, shown read-only, a 修改密碼 button, and the number of devices logged in with a 管理 button.
+3. 偏好設定: a 背景音樂 switch and a 減少動畫 switch.
+4. 刪除帳號: marked as dangerous, with a 刪除帳號 button.
+
+管理 SHALL open a dialog listing every device logged in to the account, each with its browser and system (for example Safari · iPhone) and its last use time; the current device SHALL be marked 這台裝置. The user SHALL be able to log out any other device, or all other devices at once, without logging out the current one.
+
+The 背景音樂 switch SHALL be on by default, SHALL apply to this browser only, and SHALL stay after a reload. While it is on, every page except the GM and PL game screens SHALL loop the background music Fabulous Slow Mysterious Piano (Pixabay, by Ashot_Danielyan) at a low volume. The music SHALL keep playing without restarting when the user moves between pages, SHALL fade out and pause on the game screens, which have their own music control, and SHALL resume where it stopped when the user leaves them. Because browsers block sound before the user interacts with the page, the music SHALL start on the first click or key press. While the switch is off, no page SHALL play background music. The music SHALL pause while the browser tab is in the background.
+
+The 減少動畫 switch SHALL apply to this browser only and SHALL stay after a reload. While it is on, pages outside the game room SHALL behave as when the user's system asks for reduced motion: page turns, coin bursts, and other animations SHALL be skipped or end at once. The switch SHALL NOT affect the game room, which has its own animation control. When the system already asks for reduced motion, the page SHALL say so beside the switch.
+
+The page SHALL NOT offer changing the email, linking Google or Discord, notification settings, or a donation history.
+
+修改密碼 SHALL open a dialog with the current password, a new password following the same rule as registration, and its confirmation; every password field SHALL have a show/hide button. A wrong current password SHALL be rejected with 目前密碼錯誤 without changing anything, and the dialog SHALL stay open with the error. After a successful change the dialog SHALL close, the page SHALL show 密碼已更新, and the server SHALL end the user's logins on every other device while keeping this one.
+
+刪除帳號 SHALL open a dialog that lists what will happen, naming each room that will be affected: rooms where the user is GM, which will end, and other waiting or playing rooms the user joined, which they will leave. The dialog's delete button SHALL stay disabled until the user types their login email, and the focus SHALL start on 取消.
+
+Deleting the account SHALL log the user out and return them to the home page. It SHALL remove the user's characters and scripts, end rooms where the user is GM, and remove the user from the members of every other room they joined, whether waiting or playing. Chat messages and dice rolls the user sent SHALL stay, shown with the sender name 已刪除的使用者 and no avatar. Copies other users made of the user's shared scripts SHALL stay, as SHALL donation records.
 
 #### Scenario: Rename
 
 - **WHEN** the user changes the display name from 翎 to 玲 and saves
-- **THEN** the top bar and the user's future chat messages show 玲
+- **THEN** the account settings page and the user's future chat messages show 玲
+
+#### Scenario: Change password with a wrong current password
+
+- **WHEN** the user clicks 修改密碼, types a wrong current password and two matching valid new passwords, then saves
+- **THEN** the dialog stays open showing 目前密碼錯誤 and the password is not changed
+
+#### Scenario: Other devices are logged out after a password change
+
+- **WHEN** the user is logged in on a laptop and a phone and changes the password on the laptop
+- **THEN** the laptop stays logged in and the phone's next request is sent to the login page
+
+#### Scenario: Delete dialog names the affected rooms
+
+- **WHEN** the user is GM of 夜行的圖書館 and a player in 雪夜列車, and clicks 刪除帳號
+- **THEN** the dialog says 夜行的圖書館 will end and the user will leave 雪夜列車
 
 #### Scenario: Delete requires confirmation
 
-- **WHEN** the user clicks 刪除帳號 but types a different account name in the confirmation box
+- **WHEN** the user opens the delete dialog but types a different email in the confirmation box
 - **THEN** the delete button stays disabled and nothing is deleted
+
+#### Scenario: Log out another device
+
+- **WHEN** the user opens 管理, sees Safari · iPhone in the list, and clicks its 登出
+- **THEN** the iPhone disappears from the list, its next request is sent to the login page, and the current device stays logged in
+
+#### Scenario: Turn off background music
+
+- **WHEN** the user turns off 背景音樂 and reloads the page
+- **THEN** the switch is still off, and pages outside the game room play no background music
+
+#### Scenario: Background music stops on the game screen
+
+- **WHEN** the background music is playing on the room lobby and the game starts
+- **THEN** the music fades out on the game screen and resumes from the same point after the user returns to a page outside the game
+
+#### Scenario: Reduce motion on this browser
+
+- **WHEN** the user turns on 減少動畫 and then switches tabs in the my-characters notebook
+- **THEN** the tab changes at once without a page turn, and the switch is still on after a reload
+
+#### Scenario: Reduce motion does not affect the game room
+
+- **WHEN** the user turns on 減少動畫 and then enters a playing room
+- **THEN** the game room's animations follow the game room's own control, not this switch
+
+#### Scenario: Remove the avatar
+
+- **WHEN** the user who uploaded an avatar clicks 移除頭像
+- **THEN** the page and the top bar show the default avatar
+
+#### Scenario: Messages after deleting the account
+
+- **WHEN** a player who sent messages in a room deletes their account
+- **THEN** the other members still see those messages, with the sender shown as 已刪除的使用者, and the player is no longer in the room's member list
 
 

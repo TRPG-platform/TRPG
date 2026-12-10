@@ -1,9 +1,10 @@
-import type { Character, Room, Script, User } from '@takoyaki/shared';
+import type { Character, CharacterListItem, CharacterSummary, Room, Script, ScriptApiSummary, User } from '@takoyaki/shared';
 import { dataSource, readData } from './index';
 import { listMyCharacters } from './characters';
 import { mockCharacters } from './mockCharacters';
 import { DEFAULT_GUIDE } from './roomGuide';
 import { mockScripts } from './scripts';
+import { loadRoomState, updateRoomScript, updateRoomText, type RoomStateSnapshot } from './roomState';
 
 // 房間大廳（room-lobby，TV-5／TV-6）的資料。
 // 正式版由 GET /api/rooms/:id/state 回傳完整房間狀態（room-realtime「Server-authoritative state with versions」）。
@@ -12,20 +13,30 @@ import { mockScripts } from './scripts';
 type RoomMember = Room['members'][number];
 
 /** 大廳成員：房間成員狀態，加上顯示用的使用者名稱與頭像。 */
-export type LobbyMember = RoomMember & Pick<User, 'displayName' | 'avatarUrl'>;
+export type LobbyMember = RoomMember &
+  Pick<User, 'displayName' | 'avatarUrl'> & {
+    /**
+     * 這位成員選的角色名字，PL 大廳玩家列表顯示用；還沒選角色是 null。
+     * TODO（試做）：大廳 API（/api/rooms/:roomCode/state）要多回傳這個欄位，串接前跟後端確認。
+     */
+    characterName: string | null;
+    /** 這位成員選的角色立繪，PL 大廳玩家列表的頭像；還沒選角色或沒有立繪是 null。TODO 同上。 */
+    characterPortraitUrl: string | null;
+    presenceKnown?: boolean;
+  };
 
 /** GM 公告（room-lobby「GM announcement」）：最多 1000 字純文字。 */
 export interface LobbyAnnouncement {
   body: string;
   /** ISO 8601，最後編輯時間。 */
-  updatedAt: string;
+  updatedAt: string | null;
 }
 
 /** 團務須知（試做）：GM 編輯的房間規範，內容格式見 roomGuide.ts。 */
 export interface LobbyGuide {
   body: string;
   /** ISO 8601，最後編輯時間。 */
-  updatedAt: string;
+  updatedAt: string | null;
 }
 
 /** 房間大廳畫面需要的完整狀態。 */
@@ -36,7 +47,7 @@ export interface RoomLobbyState {
    */
   room: Omit<Room, 'members' | 'scriptId'> & { scriptId: string | null; members: LobbyMember[] };
   /** GM 還沒選劇本時是 null。 */
-  script: Script | null;
+  script: Script | ScriptApiSummary | null;
   /** 目前登入的使用者。 */
   currentUserId: string;
   announcement: LobbyAnnouncement | null;
@@ -56,7 +67,7 @@ const mockRoomLobby: RoomLobbyState = {
     // 試做：剛建立的房間還沒選劇本，由 GM 在大廳裡選；玩家都還沒準備（沒有劇本不能準備）
     scriptId: null,
     ruleSystem: 'CoC 7e',
-    // 試做：一團最多 10 位玩家（GM 大廳左右各排 5 位）
+    // 試做：一團最多 10 位玩家（GM 大廳左右交錯排列）；假資料先放 7 位玩家，看未滿人數時的樣子
     maxPlayers: 10,
     // 台灣時間 2026-11-21（六）20:00
     scheduledAt: '2026-11-21T12:00:00Z',
@@ -74,6 +85,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '投沒透',
         avatarUrl: null,
         characterId: null,
+        characterName: null,
+        characterPortraitUrl: null,
         isReady: false,
         isOnline: true,
       },
@@ -82,6 +95,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '波太透',
         avatarUrl: null,
         characterId: 'character-1',
+        characterName: '艾德溫',
+        characterPortraitUrl: '/mock-portraits/a.svg',
         isReady: false,
         isOnline: true,
       },
@@ -90,6 +105,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '斯卓貝瑞',
         avatarUrl: null,
         characterId: 'character-2',
+        characterName: '莉莉安',
+        characterPortraitUrl: '/mock-portraits/b.svg',
         isReady: false,
         isOnline: true,
       },
@@ -98,6 +115,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '補路貝瑞',
         avatarUrl: null,
         characterId: 'character-3',
+        characterName: '老約翰',
+        characterPortraitUrl: '/mock-portraits/c.svg',
         isReady: false,
         isOnline: true,
       },
@@ -106,15 +125,19 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '藍莓派',
         avatarUrl: null,
         characterId: 'character-4',
+        characterName: '湯瑪斯',
+        characterPortraitUrl: '/mock-portraits/d.svg',
         isReady: false,
         isOnline: true,
       },
-      // 試做：補滿 10 位玩家，看 GM 大廳左右各 5 位的排版
+      // 試做：多放幾位玩家，看 GM 大廳左右交錯的排版和長名稱
       {
         userId: 'user-pl-5',
         displayName: '草莓塔',
         avatarUrl: null,
         characterId: 'character-5',
+        characterName: '來自阿卡姆的私家偵探兼業餘考古學家亞瑟',
+        characterPortraitUrl: '/mock-portraits/e.svg',
         isReady: false,
         isOnline: true,
       },
@@ -123,6 +146,8 @@ const mockRoomLobby: RoomLobbyState = {
         displayName: '芒果冰',
         avatarUrl: null,
         characterId: 'character-6',
+        characterName: 'Professor Montgomery',
+        characterPortraitUrl: '/mock-portraits/f.svg',
         isReady: false,
         isOnline: true,
       },
@@ -130,31 +155,9 @@ const mockRoomLobby: RoomLobbyState = {
         userId: 'user-pl-7',
         displayName: '抹茶捲',
         avatarUrl: null,
-        characterId: 'character-7',
-        isReady: false,
-        isOnline: true,
-      },
-      {
-        userId: 'user-pl-8',
-        displayName: '焦糖布丁',
-        avatarUrl: null,
-        characterId: 'character-8',
-        isReady: false,
-        isOnline: true,
-      },
-      {
-        userId: 'user-pl-9',
-        displayName: '紅豆餅',
-        avatarUrl: null,
-        characterId: 'character-9',
-        isReady: false,
-        isOnline: false,
-      },
-      {
-        userId: 'user-pl-10',
-        displayName: '檸檬派',
-        avatarUrl: null,
-        characterId: 'character-10',
+        characterId: null,
+        characterName: null,
+        characterPortraitUrl: null,
         isReady: false,
         isOnline: true,
       },
@@ -187,11 +190,26 @@ export type MockViewer = 'gm' | 'pl';
 /** PL 視角（TV-5）：目前使用者是第 4 位玩家，剛用邀請連結進來，還沒選角色。 */
 const MOCK_PL_USER_ID = 'user-pl-4';
 
+/** API 僅提供玩家可見的劇本摘要，不包含劇本正文。 */
+export function lobbyFromSnapshot(snapshot: RoomStateSnapshot): RoomLobbyState {
+  const { room, members } = snapshot;
+  return {
+    room: { ...room, members: members.map((member) => ({ ...member, isOnline: false, presenceKnown: false })) },
+    script: snapshot.script,
+    currentUserId: snapshot.currentUserId,
+    announcement: room.announcement ? { body: room.announcement, updatedAt: room.announcementUpdatedAt } : null,
+    guide: room.guide ? { body: room.guide, updatedAt: null } : null,
+    ruleName: room.ruleSystem,
+    playStyle: '—',
+  };
+}
+
 export function getRoomLobby(
   roomCode: string,
   signal?: AbortSignal,
   mockViewer: MockViewer = 'gm',
 ): Promise<RoomLobbyState> {
+  if (dataSource === 'api') return loadRoomState(roomCode, signal).then(lobbyFromSnapshot);
   return readData(
     `/api/rooms/${encodeURIComponent(roomCode)}/state`,
     () => {
@@ -201,7 +219,13 @@ export function getRoomLobby(
         lobby.currentUserId = MOCK_PL_USER_ID;
         const me = lobby.room.members.find((member) => member.userId === MOCK_PL_USER_ID);
         // 剛進房間的 PL 還沒選角色
-        if (me) Object.assign(me, { characterId: null, isReady: false });
+        if (me)
+          Object.assign(me, {
+            characterId: null,
+            characterName: null,
+            characterPortraitUrl: null,
+            isReady: false,
+          });
         // PL 是拿 GM 複製的邀請連結進來的，這時 GM 已經選好劇本（假資料用「白雪之下」）
         if (!lobby.script) {
           const script =
@@ -223,9 +247,10 @@ export function getRoomLobby(
  * TODO(room-lobby)：寫入用的 HTTP 方式（Fetch／Axios）還在【待討論】，決定後改接 API 與即時事件，
  * 伺服器也要做同樣的檢查。
  */
-export async function setRoomScript(roomCode: string, script: Script): Promise<void> {
+export async function setRoomScript(roomCode: string, script: Script | ScriptApiSummary): Promise<void> {
   if (dataSource !== 'mock') {
-    throw new Error(`尚未接上更換劇本的 API（房號 ${roomCode}）。`);
+    await updateRoomScript(roomCode, script.id);
+    return;
   }
   const { room } = mockRoomLobby;
   const hasReadyPlayers = room.members.some(
@@ -249,7 +274,8 @@ export async function setRoomAnnouncement(
   announcement: LobbyAnnouncement | null,
 ): Promise<void> {
   if (dataSource !== 'mock') {
-    throw new Error(`尚未接上編輯公告的 API（房號 ${roomCode}）。`);
+    await updateRoomText(roomCode, 'announcement', announcement?.body ?? null);
+    return;
   }
   mockRoomLobby.announcement = structuredClone(announcement);
 }
@@ -261,7 +287,8 @@ export async function setRoomAnnouncement(
  */
 export async function setRoomGuide(roomCode: string, guide: LobbyGuide | null): Promise<void> {
   if (dataSource !== 'mock') {
-    throw new Error(`尚未接上編輯團務須知的 API（房號 ${roomCode}）。`);
+    await updateRoomText(roomCode, 'guide', guide?.body ?? null);
+    return;
   }
   mockRoomLobby.guide = structuredClone(guide);
 }
@@ -300,7 +327,7 @@ const mockMyCharacters: LobbyCharacter[] = [
     id: 'character-strawberry',
     name: '斯卓貝瑞',
     occupation: '考古學家',
-    portraitUrl: null,
+    portraitUrl: '/mock-portraits/d.svg',
     hp: 50,
     hpMax: 50,
     san: 70,
@@ -312,7 +339,7 @@ const mockMyCharacters: LobbyCharacter[] = [
     id: 'character-banana',
     name: '芭娜娜',
     occupation: '傭兵',
-    portraitUrl: null,
+    portraitUrl: '/mock-portraits/c.svg',
     hp: 73,
     hpMax: 82,
     san: 63,
@@ -324,7 +351,7 @@ const mockMyCharacters: LobbyCharacter[] = [
     id: 'character-granny',
     name: '阿婆',
     occupation: '小說家',
-    portraitUrl: null,
+    portraitUrl: '/mock-portraits/f.svg',
     hp: 49,
     hpMax: 54,
     san: 71,
@@ -336,7 +363,7 @@ const mockMyCharacters: LobbyCharacter[] = [
     id: 'character-crawler',
     name: '爬爬牙',
     occupation: '警察',
-    portraitUrl: null,
+    portraitUrl: '/mock-portraits/e.svg',
     hp: 65,
     hpMax: 65,
     san: 40,
@@ -365,7 +392,7 @@ export async function getLobbyCharacterSheet(
     if (created) return created;
   }
   return readData(
-    `/api/characters/${encodeURIComponent(characterId)}`,
+    `/api/v1/characters/${encodeURIComponent(characterId)}`,
     () => {
       const index = Math.max(
         mockMyCharacters.findIndex((character) => character.id === characterId),
@@ -403,6 +430,16 @@ export async function getLobbyCharacterSheet(
   );
 }
 
-export function getMyLobbyCharacters(signal?: AbortSignal): Promise<LobbyCharacter[]> {
-  return readData('/api/characters', () => structuredClone(mockMyCharacters), signal);
+export async function getMyLobbyCharacters(signal?: AbortSignal): Promise<LobbyCharacter[]> {
+  if (dataSource === 'mock') return structuredClone(mockMyCharacters);
+  const items = await readData<CharacterListItem[]>('/api/v1/characters', () => [], signal);
+  return Promise.all(items.map(async (item) => {
+    const summary = await readData<CharacterSummary>(
+      `/api/v1/characters/${encodeURIComponent(item.id)}/summary`,
+      () => { throw new Error('無法讀取角色摘要'); }, signal,
+    );
+    return { id: summary.id, name: summary.name, occupation: summary.occupation,
+      portraitUrl: summary.portraitUrl, hp: summary.hp.current, hpMax: summary.hp.max,
+      san: summary.san.current, sanMax: summary.san.max, summary: summary.excerpt };
+  }));
 }

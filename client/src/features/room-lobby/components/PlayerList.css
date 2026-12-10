@@ -25,7 +25,9 @@
   gap: 8px;
   min-height: 0;
   margin: 0;
-  padding: 10px 2px;
+  /* 捲軸滑塊左側有 2px 透明邊（RoomLobbyLayout.css），右邊 4px + 2px = 左邊 6px，
+     列到面板左緣、列到捲軸滑塊的距離一樣 */
+  padding: 10px 4px 10px 6px;
   overflow-y: auto;
   list-style: none;
 }
@@ -35,7 +37,7 @@
   outline-offset: -2px;
 }
 
-/* GM 大廳：GM 在上，玩家左右兩排各 5 位（先排滿左邊再排右邊） */
+/* GM 大廳：GM 在上，玩家分左右兩欄，依序左、右、左、右排；人少時列表比較矮，不用捲動 */
 .player-list--two-columns .player-list__title {
   padding: 12px 16px;
 }
@@ -67,9 +69,7 @@
 
 .player-list__grid {
   display: grid;
-  grid-auto-flow: column;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(5, auto);
   gap: 8px 12px;
 }
 
@@ -83,22 +83,66 @@
   height: 48px;
 }
 
-.player-list--two-columns .player-row__name {
-  font-size: 16px;
+/* 玩家框比較窄：頭像在左；右邊第一行是 PL 標籤和「已準備」，第二行是名字，名字有整行可以用。
+   上下兩條 1fr 空列讓內容垂直置中 */
+.player-list--two-columns .player-row {
+  display: grid;
+  grid-template-areas:
+    'avatar . .'
+    'avatar badge ready'
+    'avatar name name'
+    'avatar . .';
+  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 0 6px;
 }
 
+.player-list--two-columns .player-row__avatar-wrap {
+  grid-area: avatar;
+  align-self: center;
+  margin-right: 4px;
+}
+
+/* 讓標籤和名字直接排進上面的格子 */
 .player-list--two-columns .player-row__info {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
+  display: contents;
 }
 
-.player-row--empty {
-  justify-content: center;
-  border: 1px dashed var(--color-border);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 13px;
+.player-list--two-columns .player-row__badge {
+  grid-area: badge;
+  justify-self: start;
+}
+
+.player-list--two-columns .player-row__ready {
+  grid-area: ready;
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.player-list--two-columns .player-row__name {
+  grid-area: name;
+  min-width: 0;
+  margin-top: 3px;
+}
+
+/* 名字字級：6 字以內 14px；7 字以上 12px、13 字以上 11px，最多兩行，一行至少 5 個字 */
+.player-list--two-columns
+  .player-row__name:not(
+    .player-row__name--medium,
+    .player-row__name--long,
+    .player-row__name--choosing
+  ) {
+  font-size: 14px;
+}
+
+.player-list--two-columns .player-row__name--medium {
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.player-list--two-columns .player-row__name--long {
+  font-size: 11px;
+  line-height: 14px;
 }
 
 .player-row {
@@ -113,6 +157,11 @@
   padding: 8px 10px;
   border-radius: 4px;
   background: var(--color-bg-page);
+}
+
+.player-row--self {
+  /* 目前使用者自己：主色紫底（螢幕閱讀器另外會讀到「（你）」） */
+  background: color-mix(in srgb, var(--color-primary) 45%, var(--color-bg-page));
 }
 
 .player-row__avatar-wrap {
@@ -178,6 +227,48 @@
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.player-row__name--medium,
+.player-row__name--long {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+}
+
+/* 7–12 字：縮小、最多兩行 */
+.player-row__name--medium {
+  font-size: 13px;
+  line-height: 17px;
+  -webkit-line-clamp: 2;
+}
+
+/* 13–20 字：再縮小、最多兩行，放不下的顯示「…」 */
+.player-row__name--long {
+  font-size: 12px;
+  line-height: 15px;
+  -webkit-line-clamp: 2;
+}
+
+/* PL 還沒選角色：頭像改成虛線圓框加問號，「未選擇角色」用 13px 次要文字色、一般字重，跟角色名字區分 */
+.player-row__avatar--choosing {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--color-text-secondary);
+  background: transparent;
+}
+
+.player-row__avatar-mark {
+  color: var(--color-text-secondary);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.player-row__name--choosing {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .player-row__ready {

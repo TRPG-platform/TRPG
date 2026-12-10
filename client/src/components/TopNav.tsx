@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { loginPath, signOut, useSignedIn } from '../auth/session';
+import UserAvatar from './UserAvatar';
 import './TopNav.css';
 
 // 全站頂部導覽列（project-foundation / app-shell「Top navigation bar」，票 #5）。
@@ -184,6 +185,7 @@ function DonateLink() {
 /** 頭像選單：帳號設定、登出（account-auth「Log out」）。 */
 function AvatarMenu() {
   const [open, setOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -216,20 +218,7 @@ function AvatarMenu() {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <svg
-          viewBox="0 0 28 28"
-          width="28"
-          height="28"
-          aria-hidden="true"
-          className="top-nav__avatar-svg"
-        >
-          <circle cx="14" cy="14" r="14" className="top-nav__avatar-bg" />
-          <circle cx="14" cy="11" r="4.6" className="top-nav__avatar-fg" />
-          <path
-            d="M5.6 22.6c1.9-3.6 5-5.3 8.4-5.3s6.5 1.7 8.4 5.3"
-            className="top-nav__avatar-fg"
-          />
-        </svg>
+        <UserAvatar />
       </button>
       {open && (
         <div className="top-nav__menu" role="menu">
@@ -241,14 +230,16 @@ function AvatarMenu() {
             role="menuitem"
             className="top-nav__menu-item"
             onClick={() => {
-              // TODO(account-auth)：先呼叫 POST /api/auth/logout。
-              setOpen(false);
-              signOut();
-              navigate('/');
+              setLogoutError('');
+              void signOut().then(() => {
+                setOpen(false);
+                navigate('/');
+              }).catch(() => setLogoutError('登出失敗，請稍後再試。'));
             }}
           >
             登出
           </button>
+          {logoutError && <p role="alert">{logoutError}</p>}
         </div>
       )}
     </div>

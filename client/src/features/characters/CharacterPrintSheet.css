@@ -1,0 +1,196 @@
+/*
+ * 列印版角色卡（#108）：平常看不到，列印時只印這張，其他畫面全部藏起來。
+ *
+ * 紙本要白底黑字，但 tokens.css 只有深色主題的顏色，所以這裡用 CSS 內建的系統顏色：
+ * Canvas（紙張底色）、CanvasText（文字色）、GrayText（次要文字與框線），配合 color-scheme: light，
+ * 印出來就是白底黑字，不用寫死色碼。
+ */
+
+.print-sheet {
+  display: none;
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  /* 只印角色卡：body 底下其他東西（React 的 #root 等）全部不印 */
+  body > :not(.print-sheet) {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: Canvas;
+    color-scheme: light;
+  }
+
+  .print-sheet {
+    display: block;
+    color: CanvasText;
+    font-family: var(--font-body);
+    font-size: 9.5pt;
+    line-height: 1.45;
+    color-scheme: light;
+  }
+
+  .print-sheet h1,
+  .print-sheet h2,
+  .print-sheet h3 {
+    font-family: var(--font-heading);
+    color: CanvasText;
+  }
+
+  .print-sheet section {
+    margin-top: 5mm;
+    break-inside: avoid-page;
+  }
+
+  .print-sheet h2 {
+    margin: 0 0 2mm;
+    padding-bottom: 1mm;
+    border-bottom: 0.4mm solid CanvasText;
+    font-size: 12pt;
+  }
+
+  .print-sheet h2 small {
+    font-family: var(--font-body);
+    font-size: 8pt;
+    font-weight: 400;
+    color: GrayText;
+  }
+
+  .print-sheet h3 {
+    margin: 0 0 1mm;
+    font-size: 9.5pt;
+  }
+
+  /* ===== 標題：名字、職業、肖像 ===== */
+  .print-sheet__header {
+    display: flex;
+    justify-content: space-between;
+    gap: 6mm;
+  }
+
+  .print-sheet__header h1 {
+    margin: 1mm 0;
+    font-size: 22pt;
+  }
+
+  .print-sheet__eyebrow,
+  .print-sheet__tags {
+    margin: 0;
+    font-size: 8pt;
+    color: GrayText;
+  }
+
+  .print-sheet__subtitle {
+    margin: 0 0 1mm;
+    font-size: 11pt;
+  }
+
+  .print-sheet__portrait {
+    width: 32mm;
+    height: 40mm;
+    border: 0.3mm solid GrayText;
+    object-fit: cover;
+  }
+
+  /* ===== 欄位格子 ===== */
+  .print-sheet__grid {
+    display: grid;
+    gap: 1.5mm 4mm;
+    margin: 0;
+  }
+
+  .print-sheet__grid--4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .print-sheet__grid div,
+  .print-sheet__texts div {
+    border-bottom: 0.2mm solid GrayText;
+  }
+
+  .print-sheet__grid dt,
+  .print-sheet__texts dt {
+    font-size: 7.5pt;
+    color: GrayText;
+  }
+
+  .print-sheet__grid dd,
+  .print-sheet__texts dd {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+
+  .print-sheet__texts {
+    display: grid;
+    gap: 2mm;
+    margin: 2mm 0 0;
+  }
+
+  .print-sheet__note,
+  .print-sheet__empty {
+    margin: 2mm 0 0;
+    white-space: pre-wrap;
+  }
+
+  .print-sheet__empty {
+    color: GrayText;
+  }
+
+  /* ===== 表格 ===== */
+  .print-sheet__table {
+    width: 100%;
+    margin-bottom: 2mm;
+    border-collapse: collapse;
+  }
+
+  .print-sheet__table th,
+  .print-sheet__table td {
+    padding: 0.8mm 1.5mm;
+    border: 0.2mm solid GrayText;
+    text-align: center;
+  }
+
+  .print-sheet__table thead th {
+    font-size: 8pt;
+  }
+
+  .print-sheet__attributes tbody th {
+    font-size: 8pt;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  /* ===== 技能：分組排成三欄 ===== */
+  .print-sheet__skills {
+    columns: 3;
+    column-gap: 5mm;
+  }
+
+  .print-sheet__skill-group {
+    margin-bottom: 2.5mm;
+    break-inside: avoid;
+  }
+
+  .print-sheet__skill-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .print-sheet__skill-group li {
+    display: flex;
+    justify-content: space-between;
+    gap: 2mm;
+    border-bottom: 0.1mm dotted GrayText;
+  }
+
+  .print-sheet__skill-group li.is-trained {
+    font-weight: 700;
+  }
+}

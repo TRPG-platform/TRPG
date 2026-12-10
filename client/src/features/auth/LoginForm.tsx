@@ -5,6 +5,8 @@ import { getEmailError } from './email';
 import { getPasswordError } from './password';
 import PasswordInput from './PasswordInput';
 import { isEmailTaken } from './registerMock';
+import { dataSource } from '../../data';
+import { login } from '../../data/auth';
 import googleLogo from './google-logo.svg';
 import discordLogo from './discord-logo.svg';
 
@@ -26,6 +28,8 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [errors, setErrors] = useState<Errors>({});
+  const [serverError, setServerError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSocialNoticeShown, setIsSocialNoticeShown] = useState(false);
   // 0 是不顯示；每次要顯示就換一個新的數字，連按兩次才會重新計時
   const [toastId, setToastId] = useState(0);
@@ -36,9 +40,11 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
     return () => window.clearTimeout(timer);
   }, [toastId]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     // 用 <form> 的 onSubmit：在任一欄按 Enter 都等於按「立即登入」
     event.preventDefault();
+    if (isSubmitting) return;
+    setServerError('');
 
     const nextErrors: Errors = {};
     const emailError = getEmailError(email);
@@ -53,7 +59,7 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
 
     // 沒註冊過的 Email：跳出提示並清空密碼，Email 留著讓使用者改。
     // TODO(後端登入票)：改看登入 API 的回應。
-    if (!isEmailTaken(email)) {
+    if (dataSource === 'mock' && !isEmailTaken(email)) {
       setPassword('');
       setToastId((id) => id + 1);
       return;
@@ -62,12 +68,19 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
     // 假登入（#10）：切成「已登入」，再導回原本被擋下來的頁面（網址的 ?redirect=，沒有就回首頁）。
     // replace：登入頁不留在瀏覽紀錄裡，按上一頁不會又回到登入頁。
     // TODO(後端登入票)：改成呼叫 api/ 資料存取層的登入，成功後才 signIn()。
-    signIn();
-    navigate(redirectAfterLogin(location.search), { replace: true });
+    try {
+      setIsSubmitting(true);
+      if (dataSource === 'api') await login(email.trim(), password);
+      signIn();
+      navigate(redirectAfterLogin(location.search), { replace: true });
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : '登入失敗');
+      setPassword('');
+    } finally { setIsSubmitting(false); }
   }
 
   return (
-    <form className="login-form" onSubmit={handleSubmit} noValidate>
+    <form className="login-form" onSubmit={(event) => { void handleSubmit(event); }} noValidate>
       <div className="login-form__field">
         <label htmlFor="login-email">Email</label>
         <input
@@ -107,7 +120,12 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
               ⚠ {errors.password}
             </p>
           )}
-          <Link to="/forgot-password" className="login-form__forgot">
+          {/* 帶 fromLogin：忘記密碼頁的「返回登入」就能回上一頁，不會多疊一頁登入頁（#115） */}
+          <Link
+            to="/forgot-password"
+            state={{ fromLogin: true }}
+            className="login-form__forgot"
+          >
             忘記密碼？
           </Link>
         </div>
@@ -118,8 +136,9 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
         )}
       </div>
 
-      <button type="submit" className="login-form__submit">
-        立即登入
+      {serverError && <p role="alert" className="login-form__error">{serverError}</p>}
+      <button type="submit" className="login-form__submit" disabled={isSubmitting}>
+        {isSubmitting ? '登入中…' : '立即登入'}
       </button>
 
       {/* Google／Discord 登入要不要做、哪一階段做，開會再決定；先放按鈕 */}

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { URL } from 'node:url';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { stripTypeScriptTypes } from 'node:module';
@@ -36,6 +37,68 @@ blockedWrite = true;
 assert.throws(() => run('first.title = "Must not save"; saveScript("library", first, false);'));
 assert.equal(run('getScriptDraft("library").title'), 'Edited A');
 blockedWrite = false;
+run(`
+  var hierarchy = createScriptDraft();
+  hierarchy.title = '場景階層測試';
+  hierarchy.scenes = [
+    {id:'east', name:'東邊藏書區', notes:'大場景', image:'script-image:east'},
+    {id:'shelf', name:'書架', notes:'可調查', parentId:'east', image:'script-image:shelf'},
+    {id:'door', name:'鎖上的鐵門', notes:'上鎖', parentId:'east'},
+    {id:'floor', name:'地板', notes:'足跡', parentId:'east'},
+    {id:'west', name:'西邊走廊', notes:''},
+  ];
+  hierarchy.npcs = [{id:'librarian', name:'管理員', notes:'NPC 資料', image:'script-image:npc'}];
+  saveScript('hierarchy', hierarchy, false);
+`);
+assert.equal(run('getScriptDraft("hierarchy").scenes.find(scene => scene.id === "shelf").parentId'), 'east');
+assert.equal(run('getScriptDraft("hierarchy").scenes.find(scene => scene.id === "shelf").image'), 'script-image:shelf');
+assert.equal(run('getScriptDraft("hierarchy").npcs[0].image'), 'script-image:npc');
+assert.equal(run('getScriptCards().find(card => card.id === "hierarchy").scenes'), 2);
+assert.equal(run('removeScriptScene(hierarchy.scenes, "east").map(scene => scene.id).join()'), 'west');
+assert.equal(run('removeScriptScene(hierarchy.scenes, "shelf").length'), 4);
+assert.equal(run('hierarchy.scenes.length'), 5);
+assert.throws(() => run('var brokenScene = createScriptDraft(); brokenScene.scenes = [{id:"orphan",name:"Orphan",notes:"",parentId:"missing"}]; saveScript("broken-scene",brokenScene,false);'));
+assert.throws(() => run('var deepScene = createScriptDraft(); deepScene.scenes = [{id:"one",name:"One",notes:""},{id:"two",name:"Two",notes:"",parentId:"one"},{id:"three",name:"Three",notes:"",parentId:"two"}]; saveScript("deep-scene",deepScene,false);'));
+assert.throws(() => run('var badImage = createScriptDraft(); badImage.npcs = [{id:"bad",name:"Bad",notes:"",image:42}]; saveScript("bad-image",badImage,false);'));
+run(`
+  var oldAssets = createScriptDraft();
+  delete oldAssets.assetMigrationVersion;
+  oldAssets.title = '舊素材測試';
+  oldAssets.assets = [
+    {id:'background', kind:'背景', name:'舊背景', notes:'環境', image:'data:image/png;base64,old'},
+    {id:'portrait', kind:'立繪', name:'舊立繪', notes:'身分', image:'data:image/png;base64,npc'},
+    {id:'prop', kind:'道具', name:'舊鑰匙', notes:'線索'},
+  ];
+  saveScript('old-assets', oldAssets, false);
+`);
+assert.equal(run('getScriptDraft("old-assets").scenes[0].name'), '舊背景');
+assert.equal(run('getScriptDraft("old-assets").npcs[0].name'), '舊立繪');
+assert.equal(run('getScriptDraft("old-assets").assets[2].notes'), '線索');
+run('var migrated = getScriptDraft("old-assets"); saveScript("old-assets", migrated, false);');
+assert.equal(run('getScriptDraft("old-assets").scenes.length'), 3);
+assert.equal(run('getScriptDraft("old-assets").scenes.find(scene => scene.id === "asset-prop-prop").parentId'), 'asset-imported-props');
+run('migrated.scenes = []; migrated.npcs = []; saveScript("old-assets", migrated, false);');
+assert.equal(run('getScriptDraft("old-assets").scenes.length'), 0);
+assert.equal(run('getScriptDraft("old-assets").npcs.length'), 0);
+run(`
+  var actionDraft = createScriptDraft();
+  actionDraft.title = 'PL 行動測試';
+  actionDraft.scenes = [
+    {id:'room',name:'場景',notes:'環境敘述',actions:[{id:'look',action:'觀察四周',content:'看到一道鐵門'}]},
+    {id:'shelf-detail',name:'書架',parentId:'room',notes:'調查處敘述',image:'script-image:shelf',actions:[
+      {id:'search',action:'調查書架',content:'找到一把鑰匙'},
+      {id:'move',action:'移動書架',content:'露出隱藏通道'},
+    ]},
+  ];
+  saveScript('actions',actionDraft,false);
+`);
+assert.equal(run('getScriptDraft("actions").scenes[1].actions[1].content'), '露出隱藏通道');
+assert.equal(run('getScriptDraft("actions").scenes[0].actions[0].content'), '看到一道鐵門');
+run('var changedActions = getScriptDraft("actions"); changedActions.scenes[1].actions.shift(); saveScript("actions",changedActions,false);');
+assert.equal(run('getScriptDraft("actions").scenes[1].actions.length'), 1);
+assert.equal(run('getScriptDraft("actions").scenes[1].image'), 'script-image:shelf');
+assert.equal(run('getScriptDraft("actions").scenes[0].notes'), '環境敘述');
+assert.throws(() => run('var invalidActions = createScriptDraft(); invalidActions.scenes = [{id:"bad-action",name:"Invalid",notes:"",actions:[{id:"bad",action:42,content:"no"}]}]; saveScript("invalid-actions",invalidActions,false);'));
 values.set('takoyaki.script-editor.draft', run('JSON.stringify({...createScriptDraft(), title:"Legacy draft", assets:[{id:"old",name:"Prop",notes:"keep"}]})'));
 assert.equal(run('getScriptDraft("legacy-draft").assets[0].notes'), 'keep');
 assert.equal(run('getScriptCards().filter(card => card.id === "legacy-draft").length'), 1);
@@ -101,4 +164,35 @@ assert.equal(run('getScriptTimes("timed").updatedAt'), '2026-12-03T05:10:00Z');
 blockedWrite = false;
 
 
+});
+
+// Publication and gameplay progress are separate transitions.
+test('publishing does not complete a game and later saves preserve progress', () => {
+  const sampleSource = fs.readFileSync(new URL('../client/src/pages/scriptSamples.ts', import.meta.url), 'utf8');
+  const scriptSamples = vm.runInNewContext('(' + sampleSource.slice(sampleSource.indexOf('= [') + 2).trim().replace(/;$/, '') + ')');
+  const moduleSource = fs.readFileSync(new URL('../client/src/data/scriptLibrary.ts', import.meta.url), 'utf8');
+  const source = stripTypeScriptTypes(moduleSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, ''));
+  const values = new Map();
+  const context = vm.createContext({ scriptSamples, crypto: webcrypto, localStorage: {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  }});
+  vm.runInContext(source, context);
+  const run = code => vm.runInContext(code, context);
+  run('var draft = createScriptDraft(); saveScript("fresh", draft, false);');
+  const status = id => run('getScriptCards().find(card => card.id === ' + JSON.stringify(id) + ').status');
+  assert.equal(status('fresh'), 'draft');
+  run('saveScript("fresh", draft, true);');
+  assert.equal(status('fresh'), 'published');
+  run('saveScript("fresh", draft, false); saveScript("fresh", draft, true);');
+  assert.equal(status('fresh'), 'published');
+  assert.equal(run('getScriptCards().filter(card => card.id === "fresh").length'), 1);
+  for (const [id, expected] of [['library', 'in-progress'], ['snow', 'completed']]) {
+    run('saveScript(' + JSON.stringify(id) + ', draft, true);');
+    assert.equal(status(id), expected);
+    run('saveScript(' + JSON.stringify(id) + ', draft, false);');
+    assert.equal(status(id), expected);
+  }
+  values.set('takoyaki.script-editor.published', run('JSON.stringify(draft)'));
+  assert.equal(status('legacy-published'), 'published');
 });

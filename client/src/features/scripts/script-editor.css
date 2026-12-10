@@ -4,6 +4,59 @@
   padding: 24px 20px 20px;
 }
 
+/* 只在劇本編輯頁套用，包括文件本身與所有內部捲動區。 */
+html:has(.script-editor),
+html:has(.script-editor) * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) var(--color-bg-deepest);
+}
+
+html:has(.script-editor)::-webkit-scrollbar,
+html:has(.script-editor) *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html:has(.script-editor)::-webkit-scrollbar-track,
+html:has(.script-editor) *::-webkit-scrollbar-track {
+  border-radius: var(--radius-button);
+  background: var(--color-bg-deepest);
+}
+
+html:has(.script-editor)::-webkit-scrollbar-thumb,
+html:has(.script-editor) *::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 1px solid var(--color-bg-deepest);
+  border-radius: var(--radius-button);
+  background: var(--color-border);
+}
+
+html:has(.script-editor)::-webkit-scrollbar-thumb:hover,
+html:has(.script-editor) *::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primary);
+}
+
+html:has(.script-editor)::-webkit-scrollbar-corner,
+html:has(.script-editor) *::-webkit-scrollbar-corner {
+  background: var(--color-bg-deepest);
+}
+
+html:has(.script-editor)::-webkit-scrollbar-button,
+html:has(.script-editor) *::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Chrome／Safari 使用圓角滑塊；其他瀏覽器沿用上方標準樣式。 */
+@supports selector(::-webkit-scrollbar) {
+  html:has(.script-editor),
+  html:has(.script-editor) * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+}
+
 .script-editor__breadcrumb,
 .script-editor__actions,
 .script-editor__toolbar,
@@ -417,63 +470,835 @@
   }
 }
 
-.script-editor__assets,
-.script-editor__asset {
+.script-editor__workspace:has(> .script-editor__manager) {
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+}
+
+.script-editor__manager {
   display: grid;
+  grid-template-columns: minmax(180px, 0.95fr) minmax(0, 1.45fr);
   gap: 12px;
-  align-content: start;
   min-width: 0;
+  min-height: 360px;
+  height: 100%;
+  max-height: 640px;
+  max-height: max(360px, calc(100dvh - 260px));
 }
 
-.script-editor__asset-controls,
-.script-editor__asset-controls > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+.script-editor__entry-list,
+.script-editor__entry-detail {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-page);
 }
 
-.script-editor__asset-controls {
-  justify-content: space-between;
-}
-
-.script-editor__asset-controls select {
-  width: auto;
-}
-
-.script-editor__assets > button,
-.script-editor__asset > button {
-  justify-self: start;
-}
-
-.script-editor__assets p {
+.script-editor__scene-tree,
+.script-editor__scene-tree ul,
+.script-editor__npc-list {
+  display: grid;
+  gap: 6px;
+  padding: 0;
   margin: 0;
+  list-style: none;
+}
+
+.script-editor__scene-tree ul {
+  margin: 6px 0 10px 16px;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--color-border);
+}
+
+.script-editor__scene-tree ul[hidden] {
+  display: none;
+}
+
+.script-editor__scene-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 4px;
+}
+
+.script-editor button.script-editor__folder-toggle {
+  padding: 4px;
+  background: transparent;
+  border-color: transparent;
+}
+
+.script-editor__entry-list button {
+  width: 100%;
+  text-align: start;
+}
+
+.script-editor button.script-editor__entry-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   overflow-wrap: anywhere;
 }
 
-.script-editor__asset-help {
+.script-editor__entry-select svg {
+  flex: none;
+}
+
+.script-editor__entry-select span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.script-editor__entry-select small {
+  margin-inline-start: auto;
+}
+
+.script-editor__entry-heading,
+.script-editor__image-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.script-editor__entry-heading > span {
+  color: var(--color-accent-gold);
+}
+
+.script-editor__entry-path,
+.script-editor__manager-empty,
+.script-editor__image-actions small {
+  margin: 0;
+  font-size: 13px;
   color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
-.script-editor__asset-grid {
+.script-editor__entry-image {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  gap: 12px;
+  gap: 8px;
+  font-size: 14px;
 }
 
-.script-editor__asset {
+.script-editor button.script-editor__image-upload {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 160px;
+  padding: 0;
+  overflow: hidden;
+  border-style: dashed;
   background: var(--color-bg-panel);
 }
 
-.script-editor__asset img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: var(--radius-button);
-  background: var(--color-bg-deepest);
+.script-editor button.script-editor__image-upload--portrait {
+  height: 200px;
 }
 
-.script-editor__asset img.script-editor__portrait {
+.script-editor__image-upload img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+}
+
+.script-editor__entry-notes textarea {
+  min-height: 160px;
+}
+
+.script-editor__entry-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+.script-editor button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.script-editor__entry-select:focus-visible,
+.script-editor__folder-toggle:focus-visible,
+.script-editor__image-upload:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+@media (max-width: 575px) {
+  .script-editor__manager {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+  }
+
+  .script-editor__entry-list {
+    max-height: 220px;
+  }
+
+  .script-editor__entry-detail {
+    max-height: 600px;
+  }
+}
+
+.script-editor__manager.script-editor__manager--npc {
+  display: block;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.script-editor__npc-cards {
+  display: grid;
+  gap: 20px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.script-editor__npc-card-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  gap: 12px;
+}
+
+.script-editor__npc-card {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  min-width: 0;
+  min-height: 154px;
+  padding: 16px;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel-raised);
+}
+
+.script-editor__npc-copy {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.script-editor__npc-copy h3 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.script-editor__npc-copy p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.script-editor__npc-placeholder {
+  color: var(--color-text-secondary);
+}
+
+.script-editor__npc-copy textarea {
+  min-height: 130px;
+}
+
+.script-editor__npc-card-actions {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+}
+
+.script-editor__npc-card-actions button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+}
+
+.script-editor button.script-editor__npc-edit {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.script-editor button.script-editor__npc-add {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 20px;
+  border-style: dashed;
+  background: transparent;
+}
+
+.script-editor__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.script-editor__entry-image--compact {
+  gap: 6px;
+}
+
+.script-editor__entry-image--compact button.script-editor__image-upload {
+  width: 120px;
+  height: 120px;
+  background: var(--color-text-secondary);
+  color: var(--color-bg-page);
+  font-size: 28px;
+}
+
+.script-editor__entry-image--compact .script-editor__image-actions small {
+  display: none;
+}
+
+.script-editor__entry-image--compact .script-editor__image-actions button {
+  padding: 2px 6px;
+  background: transparent;
+  font-size: 12px;
+}
+
+.script-editor__scene-tree > .script-editor__scene-folder {
+  padding: 0;
+  margin-bottom: 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.script-editor__scene-row > .script-editor__entry-select {
+  font-weight: 700;
+}
+
+.script-editor__scene-tree .script-editor__scene-children {
+  margin: 0 0 4px 20px;
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--color-text-secondary);
+}
+
+.script-editor__scene-children > li {
+  position: relative;
+}
+
+.script-editor__scene-children > li::before {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: -14px;
+  width: 12px;
+  border-top: 1px solid var(--color-text-secondary);
+  content: '';
+}
+
+.script-editor button.script-editor__scene-child-select {
+  display: flex;
+}
+
+.script-editor__scene-child-empty {
+  padding: 6px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.script-editor button.script-editor__scene-child-add {
+  font-size: 12px;
+}
+
+.script-editor .script-editor__scene-directory button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.script-editor__scene-directory .script-editor__scene-row,
+.script-editor__scene-directory .script-editor__scene-child-select {
+  position: relative;
+  isolation: isolate;
+}
+
+.script-editor__scene-directory .script-editor__scene-row::before,
+.script-editor__scene-directory .script-editor__scene-child-select::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--color-primary);
+  opacity: 0;
+  content: '';
+  pointer-events: none;
+}
+
+.script-editor__scene-directory .script-editor__scene-row:is(:hover, :focus-within, [data-selected='true'])::before,
+.script-editor__scene-directory .script-editor__scene-child-select:is(:hover, :focus-visible, [aria-pressed='true'])::before {
+  opacity: 0.3;
+}
+
+.script-editor__scene-directory .script-editor__scene-row[data-selected='true'],
+.script-editor__scene-directory .script-editor__scene-child-select[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--color-primary);
+}
+
+.script-editor__scene-directory .script-editor__scene-row > .script-editor__entry-select {
+  padding-inline-start: 0;
+  font-size: 16px;
+}
+
+.script-editor__scene-directory .script-editor__entry-select small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.script-editor__scene-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  color: var(--color-accent-gold);
+}
+
+.script-editor__scene-breadcrumb button {
+  padding: 2px;
+  border-color: transparent;
+  background: transparent;
+  font-size: inherit;
+  color: var(--color-text-secondary);
+}
+
+.script-editor__manager.script-editor__scene-editor {
+  grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.6fr);
+  min-height: 0;
+  max-height: none;
+  align-items: stretch;
+}
+
+.script-editor__entry-detail.script-editor__scene-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.script-editor__scene-form > .script-editor__entry-heading {
+  flex: none;
+}
+
+.script-editor__scene-directory-title {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.script-editor__entry-list.script-editor__scene-directory {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  overflow: hidden;
+}
+
+.script-editor__scene-directory-scroll {
+  min-height: 0;
+  overflow: auto;
+}
+
+.script-editor__scene-directory-footer {
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.script-editor .script-editor__scene-directory-footer button {
+  min-height: 40px;
+  text-align: center;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-button);
+  background: var(--color-primary);
+}
+
+.script-editor__scene-form-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.script-editor__scene-form-title h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-accent-gold);
+}
+
+.script-editor button.script-editor__scene-panel-toggle {
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.script-editor button.script-editor__scene-panel-toggle[aria-pressed='true'] {
+  background: transparent;
+  color: var(--color-accent-gold);
+}
+
+.script-editor button.script-editor__scene-panel-toggle:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 4px;
+}
+
+.script-editor__scene-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.script-editor__scene-panel > .script-editor__entry-notes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.script-editor__scene-panel > .script-editor__entry-notes textarea {
+  flex: 1;
+}
+
+.script-editor__scene-panel > .script-editor__scene-actions {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.script-editor__scene-panel > .script-editor__scene-actions > .script-editor__entry-heading {
+  flex: none;
+}
+
+.script-editor .script-editor__scene-actions > fieldset.script-editor__scene-action:last-child {
+  flex: 1;
+  grid-template-rows: auto minmax(120px, 1fr) auto;
+}
+
+.script-editor__scene-action > label:last-of-type {
+  display: flex;
+  flex-direction: column;
+}
+
+.script-editor__scene-action > label:last-of-type textarea {
+  flex: 1;
+}
+
+.script-editor__scene-directory-title h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--color-accent-gold);
+}
+
+.script-editor__scene-directory-title small {
+  color: var(--color-text-secondary);
+}
+
+
+.script-editor__scene-form-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.script-editor__scene-form-tools button {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.script-editor button.script-editor__scene-create {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.script-editor__scene-directory button.script-editor__scene-child-select {
+  font-size: 13px;
+}
+
+.script-editor__scene-actions {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.script-editor__scene-actions h3,
+.script-editor__scene-form > .script-editor__entry-heading h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--color-accent-gold);
+}
+
+.script-editor fieldset.script-editor__scene-action {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+}
+
+.script-editor__scene-action legend {
+  padding-inline: 6px;
+  color: var(--color-accent-gold);
+}
+
+.script-editor__scene-action textarea {
+  min-height: 120px;
+}
+
+.script-editor__scene-action-remove {
+  justify-self: end;
+}
+
+@media (max-width: 575px) {
+  .script-editor__manager.script-editor__scene-editor {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .script-editor__entry-detail.script-editor__scene-form {
+    min-height: 420px;
+  }
+
+  .script-editor__npc-card {
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .script-editor__entry-image--compact button.script-editor__image-upload {
+    width: 80px;
+    height: 80px;
+  }
+
+  .script-editor__npc-card-row {
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) 36px;
+  }
+
+  .script-editor__npc-card-actions button {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* 編輯頁固定在可視高度；溢出僅由各面板處理。 */
+html:has(.script-editor-page),
+html:has(.script-editor-page) body,
+html:has(.script-editor-page) #root {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.script-editor-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.script-editor-page > .top-nav {
+  flex: none;
+}
+
+.script-editor-page > .script-editor {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.script-editor-page .script-editor__grid {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.script-editor-page .script-editor__sidebar {
+  grid-template-rows: auto auto minmax(60px, 1fr) auto;
+  align-content: stretch;
+  min-height: 0;
+  overflow: auto;
+}
+
+.script-editor-page .script-editor__chapters {
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+}
+
+.script-editor-page .script-editor__main {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.script-editor-page .script-editor__title,
+.script-editor-page .script-editor__section-header {
+  flex: none;
+}
+
+.script-editor-page .script-editor__workspace {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.script-editor-page .script-editor__body,
+.script-editor-page .script-editor__body textarea {
+  min-height: 0;
+  overflow: auto;
+}
+
+.script-editor-page .script-editor__manager {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+
+.script-editor-page .script-editor__manager--npc {
+  overflow: auto;
+}
+
+.script-editor-page .script-editor__entry-list,
+.script-editor-page .script-editor__entry-detail {
+  min-height: 0;
+  max-height: none;
+}
+
+.script-editor-page .script-editor__entry-detail {
+  overflow: auto;
+}
+
+.script-editor-page .script-editor__info {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.script-editor-page .script-editor__info > .script-editor__panel {
+  min-height: 0;
+  overflow: auto;
+}
+
+.script-editor-page :is(.script-editor__chapters, .script-editor__scene-directory-scroll, .script-editor__entry-detail, .script-editor__manager--npc, textarea) {
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 880px) {
+  .script-editor-page .script-editor__grid {
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr) auto;
+  }
+
+  .script-editor-page .script-editor__sidebar,
+  .script-editor-page .script-editor__main {
+    grid-row: 1;
+  }
+
+  .script-editor-page .script-editor__main {
+    overflow: auto;
+  }
+
+  .script-editor-page .script-editor__workspace {
+    flex: none;
+    min-height: 300px;
+  }
+
+  .script-editor-page .script-editor__info {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
+  }
+
+  .script-editor-page .script-editor__actions {
+    grid-row: 3;
+  }
+}
+
+@media (max-width: 575px) {
+  .script-editor-page .script-editor__grid {
+    grid-template-rows: 60px minmax(0, 3fr) minmax(0, 2fr) auto;
+  }
+
+  .script-editor-page .script-editor__sidebar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+  }
+
+  .script-editor-page .script-editor__sidebar > * {
+    flex: none;
+  }
+
+  .script-editor-page .script-editor__chapters {
+    display: flex;
+    overflow: visible;
+  }
+
+  .script-editor-page .script-editor__main {
+    grid-row: 2;
+  }
+
+  .script-editor-page .script-editor__info {
+    grid-row: 3;
+  }
+
+  .script-editor-page .script-editor__actions {
+    grid-row: 4;
+  }
+
+  .script-editor-page .script-editor__scene-directory {
+    height: 220px;
+  }
+
+  .script-editor-page .script-editor__scene-form {
+    height: 420px;
+  }
+}
+
+@media (min-width: 881px) and (max-height: 640px) {
+  .script-editor-page .script-editor__main {
+    overflow: auto;
+  }
+
+  .script-editor-page .script-editor__workspace {
+    flex: none;
+    min-height: 300px;
+  }
 }

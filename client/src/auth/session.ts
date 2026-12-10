@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react';
+import { resolveDataSource } from '../data/config';
+import { hasSession, logout } from '../data/auth';
 
 // 假的登入狀態（app-shell「Login redirect for protected pages」，票 #10）。
 // account-auth 完成後改成 GET /api/auth/me，對外的函式名稱維持不變。
@@ -8,6 +10,7 @@ import { useSyncExternalStore } from 'react';
 // 預設是已登入，免得大家開發各自頁面時一直被導去登入頁。
 
 const STORAGE_KEY = 'takoyaki.fakeSignedIn';
+const isApi = resolveDataSource(import.meta.env.VITE_DATA_SOURCE) === 'api';
 const listeners = new Set<() => void>();
 
 function readStored(): boolean {
@@ -30,17 +33,26 @@ function applyUrlSwitch(): void {
   }
 }
 
-let signedIn = readStored();
-applyUrlSwitch();
+let signedIn = isApi ? false : readStored();
+let sessionReady = !isApi;
+let sessionVersion = 0;
+if (!isApi) applyUrlSwitch();
 
 function setSignedIn(value: boolean): void {
+  sessionVersion += 1;
   signedIn = value;
-  try {
-    localStorage.setItem(STORAGE_KEY, String(value));
-  } catch {
-    // 同上
+  if (!isApi) {
+    try { localStorage.setItem(STORAGE_KEY, String(value)); }
+    catch { /* 本次分頁仍可使用 */ }
   }
   listeners.forEach((listener) => listener());
+}
+
+if (isApi) {
+  const version = sessionVersion;
+  void hasSession().then((value) => { if (sessionVersion === version) signedIn = value; })
+    .catch(() => { if (sessionVersion === version) signedIn = false; })
+    .finally(() => { sessionReady = true; listeners.forEach((listener) => listener()); });
 }
 
 /** 登入成功後呼叫（#17 登入頁接上）。 */
@@ -49,7 +61,13 @@ export function signIn(): void {
 }
 
 /** 登出（導覽列頭像選單）。 */
-export function signOut(): void {
+export async function signOut(): Promise<void> {
+  if (isApi) await logout();
+  setSignedIn(false);
+}
+
+/** 帳號已刪除且伺服器已撤銷 session 時，清除畫面的登入狀態。 */
+export function clearDeletedAccountSession(): void {
   setSignedIn(false);
 }
 
@@ -61,6 +79,10 @@ function subscribe(listener: () => void): () => void {
 /** 目前是否已登入；狀態改變時元件會重新渲染。 */
 export function useSignedIn(): boolean {
   return useSyncExternalStore(subscribe, () => signedIn);
+}
+
+export function useSessionReady(): boolean {
+  return useSyncExternalStore(subscribe, () => sessionReady);
 }
 
 /** 登入頁網址；`from` 是登入後要回去的頁面。 */

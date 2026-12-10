@@ -11,11 +11,13 @@
 - [ ] 2.3 做數值分頁（九項屬性、HP／MP／SAN／LUCK 的 −/+、體格、傷害加成、移動力、傷勢、瘋狂狀態），試算值用 1.2 的共用函式；驗證：比對 char_2-stats.png，STR 45→50 時困難值顯示 25 [after: 2.2, 1.2]
 - [ ] 2.4 做技能一、技能二分頁（分組、搜尋、只看有加點、其他／其他語言自訂列、點數使用量），試算值用 1.3 的共用函式；驗證：比對 char_3-skills1.png、char_4-skills2.png，「只看有加點」只剩有加點的列 [after: 2.2, 1.3]
 - [ ] 2.5 依「按確定才存檔」做 Save with server-computed values 與 Leave with unsaved edits 的前端：確定新增／確定修改按鈕、「確定修改？」與「確定離開？」視窗（用 ConfirmDialog）、尚未儲存提示、被拒時保留輸入並顯示訊息（假資料層模擬成功與被拒）；驗證：手動走過 Save with 確定修改、No automatic save、Cancel leaving、Leave a new character、Rejected save 情境 [after: 2.3, 2.4]
+- [ ] 2.6 做 Sort my characters：搜尋框旁加排序切換按鈕（「⇅ 最新」↔「⇅ 最早」），存檔後馬上換位置，新增格固定第一格，選擇記在瀏覽器；驗證：手動走過 Oldest first、Edited character moves to the front，重新整理後排序不變 [after: 2.1]
 
 ## 3. 後端票
 
-- [ ] 3.1 依「ruleData 結構」與「衍生數值由伺服器計算」做角色卡資料表與 `POST`、`GET`、`PATCH /api/characters`：PATCH 只收原始輸入、用 1.2／1.3 的共用函式計算後回傳完整卡；驗證：API 測試改 STR 45→50 後回傳困難值 25、職業點數超支回 400 [after: 1.2, 1.3]
-- [ ] 3.2 實作 Delete a character（使用中回 409）、Character in use（角色卡頁儲存使用中回 409，遊戲房的數值變動照常存）、Read-only character summary 與 Field visibility（擁有者完整、同房 GM 完整、同房玩家只有摘要、其他人 403）；驗證：API 測試涵蓋四種身分，以及使用中時角色卡頁儲存被拒、GM 調整 HP 仍成功 [after: 3.1]
+- [x] 3.1 依「ruleData 結構」與「衍生數值由伺服器計算」做角色卡資料表與 `POST`、`GET`、`PUT /api/v1/characters`：PUT 只收原始輸入（整張卡加上次讀到的 `updatedAt`）、用 1.2／1.3 的共用函式計算後回傳完整卡；驗證：API 測試改 STR 45→50 後回傳困難值 25、職業點數超支回 400 [after: 1.2, 1.3]
+- [ ] 3.2 實作 Delete a character（使用中回 409）、Character in use（角色卡頁儲存使用中回 409，遊戲房的數值變動照常存）、Read-only character summary 與 Field visibility（擁有者完整、同房 GM 完整、同房玩家只有摘要、其他人 404）；驗證：API 測試涵蓋四種身分，以及使用中時角色卡頁儲存被拒、GM 調整 HP 仍成功 [after: 3.1]
+- [x] 3.3 依「肖像存在伺服器本機」實作 Character portrait 的後端：`PUT /api/v1/characters/:id/portrait` 存檔並回傳完整卡，換新或移除肖像時刪掉舊檔，刪除角色是軟刪除，肖像檔留著；驗證：手動上傳 1 MB PNG 成功、4 MB JPG 回 400、改了副檔名的文字檔回 400 [after: 3.1]
 
 ## 4. 串接票
 
@@ -27,3 +29,7 @@
 - [ ] 5.1 做裝備、背景、紀錄三個分頁（武器列新增刪除並自動帶入技能值、人際關係新增刪除），前後端一起完成；驗證：比對 char_5-equipment.png、char_6-background.png、char_7-log.png，新增手槍武器列顯示 30 / 15 / 6 [after: 4.1]
 
 
+
+## 6. 匯出角色卡（#108）
+
+- [ ] 6.1 依 Export a character 與 design.md「匯出 PDF 用瀏覽器列印」「匯出 Excel 自己產生 .xlsx」在編輯器加上「匯出角色卡」，按下後選 PDF 或 Excel；PDF 列印已存檔版本的角色卡（白底黑字 A4，含肖像、屬性、全部技能、裝備、背景、紀錄），Excel 下載五張工作表的 .xlsx；有未存修改時提示不包含；驗證：假資料下匯出沈映月，列印預覽的欄位與數值和編輯器一致、PDF 預設檔名是角色名稱；Excel 檔名是角色名稱、用 Excel 打得開、數值是數字、技能表和編輯器一致；改職業不存檔再匯出仍是舊職業並顯示提示

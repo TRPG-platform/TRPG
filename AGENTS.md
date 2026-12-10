@@ -23,15 +23,16 @@
 
 ## 2. 技術統一
 
-| 項目         | 選擇                                                                                   | 狀態       |
-| ------------ | -------------------------------------------------------------------------------------- | ---------- |
-| 專案結構     | npm workspaces（`shared`、`server`、`client`），需要 Node.js 20 以上                   | 【既有】   |
-| 前端         | React + Vite + TypeScript、HTML、CSS                                                   | 【既有】   |
-| 後端         | Node.js + Express（TypeScript）                                                        | 【既有】   |
-| API 串接     | Axios、Fetch（目前骨架用原生 `fetch`）                                                 | 【待討論】 |
-| 即時同步     | Socket.IO，11/30 試做後定案（`project-foundation/design.md` 寫已定案，狀態待開會對齊） | 【試行】   |
-| 程式碼格式   | ESLint + Stylelint + Prettier                                                          | 【既有】   |
-| 資料庫、部署 | 還沒決定                                                                               | 【待討論】 |
+| 項目       | 選擇                                                                                   | 狀態       |
+| ---------- | -------------------------------------------------------------------------------------- | ---------- |
+| 專案結構   | npm workspaces（`shared`、`server`、`client`），需要 Node.js 20 以上                   | 【既有】   |
+| 前端       | React + Vite + TypeScript、HTML、CSS                                                   | 【既有】   |
+| 後端       | Node.js + Express（TypeScript）                                                        | 【既有】   |
+| API 串接   | Axios、Fetch（目前骨架用原生 `fetch`）                                                 | 【待討論】 |
+| 即時同步   | Socket.IO，11/30 試做後定案（`project-foundation/design.md` 寫已定案，狀態待開會對齊） | 【試行】   |
+| 程式碼格式 | ESLint + Stylelint + Prettier                                                          | 【既有】   |
+| 資料庫     | PostgreSQL + Prisma（`7.10.1`），規範見第 12 節                                        | 【既有】   |
+| 部署       | 還沒決定                                                                               | 【待討論】 |
 
 - 頁面不能直接呼叫 `fetch`（或之後選定的 HTTP 套件），一律經過 `client/src/data/` 資料存取層。【既有】
 - 資料存取層用 `VITE_DATA_SOURCE=mock|api` 切換假資料和真資料。【既有】
@@ -64,11 +65,22 @@ features/    各功能，一個功能一個資料夾
 components/  共用元件
 ```
 
+`server/src/` 照後端共用規格五.1、五.2：一組一個資料夾 `server/src/<功能>/`，只改自己的；共用的放 `server/src/` 最上層；`server/src/index.ts` 每組只加一行掛路由。【待確認】
+
+```
+db.ts、errors.ts、currentUser.ts   共用檔，改之前先在 DC 問負責的人
+auth/              帳號
+characters/        角色卡
+scripts/           劇本
+rooms/             房間大廳
+game-interaction/  遊戲互動
+```
+
 - 資料存取層沿用目前骨架的 `client/src/data/`，不改名為 `api/`。【既有】
 - 共用型別只放在 `shared/`，其他地方不能重新宣告。【既有】
   - 目前 lint 還無法檢查是否重新宣告（任務 2.2／#9 尚未完成），請自行注意。
   - 修改 `shared/` 後要重新 build（`npm run build -w shared`），因為前後端讀取的是 `shared/dist`；執行 `npm run dev` 時會自動先 build 一次。
-- 架構確定前，不要搬動或重新命名資料夾。
+- 前端架構確定前，不要搬動或重新命名 `client/` 的資料夾。後端照上面的結構放。
 
 ## 4. 檔案、元件與變數命名規範【試行】
 
@@ -163,3 +175,93 @@ AI 必須遵守：
 - 規格要修改，透過 Spectra change 進行，不能直接改已封存的規格（目前還沒有已封存的規格）。【既有】
 - 開發注意事項過時，要開新的 change 修改，不能直接忽略。【既有】
 - 「相關文件」包含哪些（README、規格、API 說明……）；目前 repo 有 `README.md`、`docs/guidelines/`、`docs/planning/`、`docs/design/figma/README.md`、`docs/spectra/`。【待討論】
+
+## 12. 資料庫與 Prisma 規範【待確認】
+
+> 第一次設定和常用指令見 `README.md` 的「資料庫（PostgreSQL + Prisma）」。
+
+### 12.1 工具與共用檔案
+
+- 資料庫用 PostgreSQL，讀寫和建表用 Prisma，版本固定 `7.10.1`（不加 `^`）。
+- 下面的共用檔案各只有一份，不能自己另建：
+  - `server/prisma/schema.prisma`：全專案唯一的 schema，依「帳號、角色、劇本素材、房間大廳、遊戲互動」分段，各組只寫自己的段落。由 Ling 統一管理：要新增或修改 model，先跟 Ling 說；PR 裡動到 `schema.prisma` 的地方，要 Ling 看過才合併。
+  - `server/prisma.config.ts`：Prisma 設定。
+  - `server/src/db.ts`：全後端唯一的 `PrismaClient`。一律 `import { db } from './db.js'`，不能自己 `new PrismaClient()`。
+- 讀 `.env` 用 Node 內建的 `process.loadEnvFile`，不另外安裝 `dotenv`。
+- `server/src/generated/prisma` 由 `prisma generate` 產生，不進 git。
+- `server/.env` 不能 commit；新增環境變數時，同步更新 `server/.env.example`。
+
+### 12.2 建表與改表
+
+- 一律用 Prisma migrate，流程：
+  1. 改 `schema.prisma` 自己組的段落。
+  2. 執行 `npm run db:migrate -w server`，產生新的 migration 並更新自己的資料庫。
+  3. 把 `schema.prisma` 和新的 migration 資料夾放在同一個 PR。
+- 拉到別人的新 migration 後，在 `server/` 執行 `npx prisma migrate deploy`，讓自己的資料庫跟上。
+- 不能做的事：
+  - 自己寫 SQL 建表或改表（Prisma 不認得，之後會要求清空資料庫）
+  - `prisma db push`（不留 migration，別人的資料庫會跟你不一樣）
+  - 對共用資料庫執行 `prisma migrate reset`（會清空所有資料）
+  - 修改已經合併進 `dev` 的 migration；要改就新增一個 migration
+- Prisma 寫不出來的 CHECK 限制，手動加在同一個 migration 的 `migration.sql` 最後一段，並寫註解說明。
+- 發 PR 前同步 `dev`。migration 衝突時，後合併的人重新產生：先合併的不用動；後合併的人刪掉自己還沒合併的 migration，再執行 `db:migrate` 重新產生。
+
+### 12.3 命名與型別
+
+| 對象            | 規則                                  | 例子                                      |
+| --------------- | ------------------------------------- | ----------------------------------------- |
+| model           | 大駝峰、單數                          | `RoomMember`                              |
+| table           | 小寫加底線、複數，用 `@@map`          | `@@map("room_members")`                   |
+| 欄位            | 程式用小駝峰，資料庫用底線，用 `@map` | `roomId String @map("room_id")`           |
+| 外鍵欄位        | 對方 model 名稱加 `Id`                | `roomId`、`senderId`                      |
+| 主鍵            | 一般資料用 UUID，由 Prisma 產生       | `id String @id @default(uuid()) @db.Uuid` |
+| 主鍵（紀錄類）  | 自動編號，例如登入紀錄                | `id BigInt @id @default(autoincrement())` |
+| 指到別張表的 id | 型別和對方主鍵一樣                    | `gmId String @map("gm_id") @db.Uuid`      |
+| 時間            | 帶時區、毫秒                          | `@db.Timestamptz(3)`                      |
+
+- 欄位用 `Json` 還是陣列，各組自己決定；用 `Json` 的話，要在 model 註解寫明內容格式。
+- 固定選項（例如狀態）用 Prisma `enum` 還是 `String` 加 CHECK，各組自己決定。
+- 布林欄位照第 4 節用 is／has 開頭，資料庫一樣用 `@map` 轉成底線，例如 `isHidden Boolean @default(false) @map("is_hidden")`。
+
+### 12.4 跨組外鍵與刪除
+
+- 要連到別組的 table 前，先在 DC 問對方 model 名稱和主鍵型別。
+- Prisma 規定 relation 兩邊都要寫。要在別組的 model 加反向欄位，先問那一組，對方同意後再改。
+- 被指到的 model 要先合併進 `dev`；對方還沒合併時，先不寫 `@relation`，之後另發 PR 補外鍵。
+- 帳號刪除時的處理照 `docs/planning/backend-shared-spec.md`（#148）。
+- 房間、角色、劇本、素材一律軟刪除：
+  - model 加 `deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)`，刪除時寫入時間，不真的刪掉資料列。
+  - 查詢時一律加 `deletedAt: null` 條件，已刪除的資料不回傳給前端。
+  - 連到這些 model 的外鍵 `onDelete` 用 `Restrict`，避免真的刪除時把別組的資料一起刪掉。
+  - 目前劇本（#154）是真的刪除，資料表也沒有 `deletedAt`，要另發 PR 補上。
+
+### 12.5 API 讀寫資料
+
+- Prisma 產生的型別只在 `server/` 內使用；API 回傳前轉成 `shared/` 的共用型別（camelCase），不能直接回傳資料表的原始資料列。
+- 原始 SQL 只在 Prisma 寫不出來時使用，一律用 `$queryRaw` 樣板字串帶參數，不用 `$queryRawUnsafe`、`$executeRawUnsafe`。
+- 多個寫入要一起成功或一起失敗時，用 `db.$transaction`。跨組的操作由負責的組提供可以傳入 transaction 的函式。
+- 錯誤一律丟 `server/src/errors.ts` 的 `ApiError`，由共用的 `errorHandler` 回傳 `{ error: { code, message, fields? } }`，不在各自的 router 另寫錯誤處理。
+- 網址前綴一律 `/api/v1/<功能>`，例如 `/api/v1/auth/login`、`/api/v1/characters`；健康檢查維持 `/api/health`，不加 `v1`。
+- 網址上的房間用六碼房號（`/api/v1/rooms/:roomCode/...`），進來後再查房間的 UUID。
+
+### 12.6 登入身分
+
+- 取得目前使用者，一律用 `server/src/currentUser.ts` 的 `getCurrentUserId`／`requireAuth`（沿用 #121），不在各組自己讀 cookie 或 header。
+  - 帳號組接上真的登入後，由帳號組修改 `currentUser.ts`，各組再把自己的假登入換掉。
+  - `currentUser.ts` 和 `db.ts`、`errors.ts` 一樣是共用檔，要改先在 DC 問負責的人。
+- 開發時可以用 header `X-Dev-User-Id` 指定測試身分（由 `currentUser.ts` 處理，各組不要自己讀）：
+  - 值必須是 UUID。
+  - `NODE_ENV=production` 時一律不接受。
+- 各組需要的測試資料怎麼加進 `prisma/seed.ts`。【待確認】
+
+### 12.7 測試
+
+- 不能對共用或正式的資料庫跑測試；測試用自己本機另建的資料庫。
+- 測試工具和測試檔的位置。【待確認】（同第 9 節）
+
+### 12.8 AI 限制（補充第 7 節）
+
+1. 不能自己執行 `prisma migrate dev`、`prisma migrate reset`、`prisma db push`，要先問人。
+2. 不能修改已經合併的 migration。
+3. 只能改自己組在 `schema.prisma` 的段落；要動別組的 model（包括加反向欄位）先問人。
+4. `schema.prisma`、`prisma.config.ts`、`server/src/db.ts`、`server/.env.example` 視同設定檔，改之前要先問人。
