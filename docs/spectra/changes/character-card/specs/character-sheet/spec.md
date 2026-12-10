@@ -186,7 +186,12 @@ The user SHALL be able to delete their own character after confirming. Deleting 
 
 ### Requirement: Character in use
 
-A character SHALL be in use while it is selected in a room that is waiting or playing. A character in use SHALL NOT be selectable in any other room; the server SHALL refuse such a selection. In 我的角色 the owner SHALL still be able to open a character in use and switch its tabs, but every field SHALL be read-only, 確定修改 and 刪除調查員 SHALL NOT be available, and the page SHALL show 這個角色正在房間中使用，無法編輯. The server SHALL refuse saves from the character page while the character is in use. Changes made in the game room — GM stat adjustments, sanity checks, and the player's own current HP, MP, SAN, and LUCK — SHALL still be saved to the character. When the room ends or the player leaves it or selects another character, the character SHALL no longer be in use.
+A character SHALL be in use while it is selected in a room that is waiting or playing. A character in use SHALL NOT be selectable in any other room; the server SHALL refuse such a selection. In the 我的角色 overview, the photo of a character in use SHALL show a gray ribbon labelled 使用中 across its top-right corner, running from upper left to lower right. In 我的角色 the owner SHALL still be able to open a character in use and switch its tabs, but every field SHALL be read-only, 確定修改 and 刪除調查員 SHALL NOT be available, and the page SHALL show 這個角色正在房間中使用，無法編輯. The server SHALL refuse saves from the character page while the character is in use. Changes made in the game room — GM stat adjustments, sanity checks, and the player's own current HP, MP, SAN, and LUCK — SHALL still be saved to the character. When the room ends or the player leaves it or selects another character, the character SHALL no longer be in use.
+
+#### Scenario: Ribbon on a character in use
+
+- **WHEN** the owner opens the 我的角色 overview while 斯卓貝瑞 is selected in waiting room A7F3K9
+- **THEN** the photo of 斯卓貝瑞 shows a gray 使用中 ribbon across its top-right corner, and characters not in use show no ribbon
 
 #### Scenario: Open a character in use
 
