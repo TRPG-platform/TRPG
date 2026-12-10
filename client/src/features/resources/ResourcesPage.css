@@ -8,6 +8,12 @@
   min-height: 100vh;
 }
 
+/* 導覽列固定在視窗頂端（只改這一頁，不動共用的 TopNav.css）；寬螢幕高 48px，760px 以下換兩行約 90px */
+.resources > .top-nav {
+  position: sticky;
+  top: 0;
+}
+
 .resources__main {
   max-width: 1200px;
   margin: 0 auto;
@@ -42,7 +48,8 @@
 
 .resources__toc {
   position: sticky;
-  top: 24px;
+  /* 導覽列 48px 下方再留 24px */
+  top: 72px;
   padding: 16px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -93,8 +100,15 @@
 }
 
 .resources__section {
-  /* 點目錄跳過來時，標題不要貼齊視窗頂端 */
-  scroll-margin-top: 24px;
+  /* 點目錄跳過來時，標題不要被固定的導覽列（48px）蓋住，下方再留 24px */
+  scroll-margin-top: 72px;
+}
+
+/* 窄螢幕導覽列換成兩行（TopNav.css 的 760px 斷點），約 90px 高 */
+@media (max-width: 760px) {
+  .resources__section {
+    scroll-margin-top: 114px;
+  }
 }
 
 .resources__section-head {
