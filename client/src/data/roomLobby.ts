@@ -194,7 +194,7 @@ const MOCK_PL_USER_ID = 'user-pl-4';
 export function lobbyFromSnapshot(snapshot: RoomStateSnapshot): RoomLobbyState {
   const { room, members } = snapshot;
   return {
-    room: { ...room, members: members.map((member) => ({ ...member, isOnline: false, presenceKnown: false })) },
+    room: { ...room, members: members.map((member) => ({ ...member, presenceKnown: true })) },
     script: snapshot.script,
     currentUserId: snapshot.currentUserId,
     announcement: room.announcement ? { body: room.announcement, updatedAt: room.announcementUpdatedAt } : null,

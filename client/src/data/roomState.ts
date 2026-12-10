@@ -18,7 +18,7 @@ export interface RoomStateSnapshot {
     announcementUpdatedAt: string | null;
     guide: string | null;
   };
-  members: Omit<RoomStateMember, 'isOnline'>[];
+  members: RoomStateMember[];
   currentUserId: string;
   eligibleCharacterIds: string[];
   script: ScriptApiSummary | null;
@@ -120,12 +120,24 @@ export function subscribeRoomState(
   let version = -1;
   const controllers = new Set<AbortController>();
   const socket: Socket = io({ auth: { roomCode: code }, autoConnect: false });
-  const refresh = async () => {
+  let sequence = 0;
+  let appliedSequence = 0;
+  const refresh = async (checkEnded = false) => {
+    const request = ++sequence;
     const controller = new AbortController();
     controllers.add(controller);
     try {
       const next = await loadRoomState(code, controller.signal);
-      if (!closed && socket.connected && next.version >= version) {
+      if (closed || ended || controller.signal.aborted) return;
+      if (next.room.status === 'ended') {
+        ended = true;
+        onState(next);
+        onStatus('ended');
+        socket.disconnect();
+        return;
+      }
+      if (!checkEnded && socket.connected && next.version >= version && request > appliedSequence) {
+        appliedSequence = request;
         version = next.version;
         onState(next);
         onStatus('connected');
@@ -139,7 +151,12 @@ export function subscribeRoomState(
     for (const controller of controllers) controller.abort();
     if (!closed && !ended) onStatus('disconnected');
   });
-  socket.on('connect_error', () => { if (!closed) onStatus('error'); });
+  socket.on('presence.changed', () => { void refresh(); });
+  socket.on('connect_error', (error: Error) => {
+    if (closed || ended) return;
+    onStatus('error');
+    if (error.message === 'forbidden') void refresh(true);
+  });
   socket.on('room.event', (event: { type?: unknown; payload?: { status?: unknown } }) => {
     if (event?.type !== 'room.updated') return;
     if (event.payload?.status === 'ended') {

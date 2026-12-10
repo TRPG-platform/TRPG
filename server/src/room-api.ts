@@ -117,11 +117,14 @@ export function roomRouter(db: PrismaClient): Router {
           ...(room.settings.disallowExistingCharacters ? { createdAt: { gte: currentMember.joinedAt } } : {}),
           ruleSystem: room.rule_system }, select: { id: true } }),
       ]);
+      const io = req.app.locals.realtime as import('socket.io').Server | undefined;
+      const online = new Set([...(io?.sockets.adapter.rooms.get(`room:${room.id}`) ?? [])]
+        .map((id) => io?.sockets.sockets.get(id)?.data.userId));
       const decorated = members.rows.map((item) => {
         const user = users.find((entry) => entry.id === item.userId);
         const character = characters.find((entry) => entry.id === item.characterId && entry.ownerId === item.userId);
         const summary = character ? toCharacterSummary(character) : null;
-        return { ...item, occupation: summary?.occupation ?? null, hp: summary?.hp ?? null, san: summary?.san ?? null,
+        return { ...item, isOnline: online.has(item.userId), occupation: summary?.occupation ?? null, hp: summary?.hp ?? null, san: summary?.san ?? null,
           displayName: user?.displayName ?? '已刪除的使用者',
           avatarUrl: user?.avatarUrl ?? null, characterName: character?.name ?? null,
           characterPortraitUrl: character?.portraitUrl ?? null };

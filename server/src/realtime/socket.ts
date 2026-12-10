@@ -112,7 +112,14 @@ export function attachRealtime(server: HttpServer, db: PrismaClient) {
   });
 
   io.on('connection', (socket) => {
-    void socket.join(`room:${socket.data.roomId}`);
+    const channel = `room:${socket.data.roomId}`;
+    const hasOtherConnection = () => [...(io.sockets.adapter.rooms.get(channel) ?? [])]
+      .some((id) => id !== socket.id && io.sockets.sockets.get(id)?.data.userId === socket.data.userId);
+    void socket.join(channel);
+    if (!hasOtherConnection()) socket.to(channel).emit('presence.changed');
+    socket.on('disconnect', () => {
+      if (!hasOtherConnection()) io.to(channel).emit('presence.changed');
+    });
     socket.on('preview.message', async (input: unknown, acknowledge?: (value: { ok: boolean; code?: string }) => void) => {
       const reply = typeof acknowledge === 'function' ? acknowledge : () => {};
       try {
