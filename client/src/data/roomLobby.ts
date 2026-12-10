@@ -67,7 +67,7 @@ const mockRoomLobby: RoomLobbyState = {
     // 試做：剛建立的房間還沒選劇本，由 GM 在大廳裡選；玩家都還沒準備（沒有劇本不能準備）
     scriptId: null,
     ruleSystem: 'CoC 7e',
-    // 試做：一團最多 10 位玩家（GM 大廳左右各排 5 位）
+    // 試做：一團最多 10 位玩家（GM 大廳左右交錯排列）；假資料先放 7 位玩家，看未滿人數時的樣子
     maxPlayers: 10,
     // 台灣時間 2026-11-21（六）20:00
     scheduledAt: '2026-11-21T12:00:00Z',
@@ -130,7 +130,7 @@ const mockRoomLobby: RoomLobbyState = {
         isReady: false,
         isOnline: true,
       },
-      // 試做：補滿 10 位玩家，看 GM 大廳左右各 5 位的排版
+      // 試做：多放幾位玩家，看 GM 大廳左右交錯的排版和長名稱
       {
         userId: 'user-pl-5',
         displayName: '草莓塔',
@@ -157,36 +157,6 @@ const mockRoomLobby: RoomLobbyState = {
         avatarUrl: null,
         characterId: null,
         characterName: null,
-        characterPortraitUrl: null,
-        isReady: false,
-        isOnline: true,
-      },
-      {
-        userId: 'user-pl-8',
-        displayName: '焦糖布丁',
-        avatarUrl: null,
-        characterId: 'character-8',
-        characterName: '瑪格麗特',
-        characterPortraitUrl: '/mock-portraits/a.svg',
-        isReady: false,
-        isOnline: true,
-      },
-      {
-        userId: 'user-pl-9',
-        displayName: '紅豆餅',
-        avatarUrl: null,
-        characterId: 'character-9',
-        characterName: '陳警探',
-        characterPortraitUrl: '/mock-portraits/b.svg',
-        isReady: false,
-        isOnline: false,
-      },
-      {
-        userId: 'user-pl-10',
-        displayName: '檸檬派',
-        avatarUrl: null,
-        characterId: 'character-10',
-        characterName: '桃樂絲',
         characterPortraitUrl: null,
         isReady: false,
         isOnline: true,

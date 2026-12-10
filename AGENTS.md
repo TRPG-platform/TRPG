@@ -65,11 +65,22 @@ features/    各功能，一個功能一個資料夾
 components/  共用元件
 ```
 
+`server/src/` 照後端共用規格五.1、五.2：一組一個資料夾 `server/src/<功能>/`，只改自己的；共用的放 `server/src/` 最上層；`server/src/index.ts` 每組只加一行掛路由。【待確認】
+
+```
+db.ts、errors.ts、currentUser.ts   共用檔，改之前先在 DC 問負責的人
+auth/              帳號
+characters/        角色卡
+scripts/           劇本
+rooms/             房間大廳
+game-interaction/  遊戲互動
+```
+
 - 資料存取層沿用目前骨架的 `client/src/data/`，不改名為 `api/`。【既有】
 - 共用型別只放在 `shared/`，其他地方不能重新宣告。【既有】
   - 目前 lint 還無法檢查是否重新宣告（任務 2.2／#9 尚未完成），請自行注意。
   - 修改 `shared/` 後要重新 build（`npm run build -w shared`），因為前後端讀取的是 `shared/dist`；執行 `npm run dev` 時會自動先 build 一次。
-- 架構確定前，不要搬動或重新命名資料夾。
+- 前端架構確定前，不要搬動或重新命名 `client/` 的資料夾。後端照上面的結構放。
 
 ## 4. 檔案、元件與變數命名規範【試行】
 
@@ -173,7 +184,7 @@ AI 必須遵守：
 
 - 資料庫用 PostgreSQL，讀寫和建表用 Prisma，版本固定 `7.10.1`（不加 `^`）。
 - 下面的共用檔案各只有一份，不能自己另建：
-  - `server/prisma/schema.prisma`：全專案唯一的 schema，依「帳號、角色、劇本素材、房間大廳、遊戲互動」分段，各組只寫自己的段落。
+  - `server/prisma/schema.prisma`：全專案唯一的 schema，依「帳號、角色、劇本素材、房間大廳、遊戲互動」分段，各組只寫自己的段落。由 Ling 統一管理：要新增或修改 model，先跟 Ling 說；PR 裡動到 `schema.prisma` 的地方，要 Ling 看過才合併。
   - `server/prisma.config.ts`：Prisma 設定。
   - `server/src/db.ts`：全後端唯一的 `PrismaClient`。一律 `import { db } from './db.js'`，不能自己 `new PrismaClient()`。
 - 讀 `.env` 用 Node 內建的 `process.loadEnvFile`，不另外安裝 `dotenv`。
@@ -193,7 +204,7 @@ AI 必須遵守：
   - 對共用資料庫執行 `prisma migrate reset`（會清空所有資料）
   - 修改已經合併進 `dev` 的 migration；要改就新增一個 migration
 - Prisma 寫不出來的 CHECK 限制，手動加在同一個 migration 的 `migration.sql` 最後一段，並寫註解說明。
-- 發 PR 前同步 `dev`。如果 `dev` 上有比自己新的 migration，刪掉自己還沒合併的 migration，重新執行 `db:migrate` 產生。
+- 發 PR 前同步 `dev`。migration 衝突時，後合併的人重新產生：先合併的不用動；後合併的人刪掉自己還沒合併的 migration，再執行 `db:migrate` 重新產生。
 
 ### 12.3 命名與型別
 
@@ -203,11 +214,12 @@ AI 必須遵守：
 | table           | 小寫加底線、複數，用 `@@map`          | `@@map("room_members")`                   |
 | 欄位            | 程式用小駝峰，資料庫用底線，用 `@map` | `roomId String @map("room_id")`           |
 | 外鍵欄位        | 對方 model 名稱加 `Id`                | `roomId`、`senderId`                      |
-| 主鍵            | UUID，由 Prisma 產生                  | `id String @id @default(uuid()) @db.Uuid` |
+| 主鍵            | 一般資料用 UUID，由 Prisma 產生       | `id String @id @default(uuid()) @db.Uuid` |
+| 主鍵（紀錄類）  | 自動編號，例如登入紀錄                | `id BigInt @id @default(autoincrement())` |
 | 指到別張表的 id | 型別和對方主鍵一樣                    | `gmId String @map("gm_id") @db.Uuid`      |
 | 時間            | 帶時區、毫秒                          | `@db.Timestamptz(3)`                      |
 
-- JSON 欄位只放「整筆讀寫、不會用裡面的值查詢」的資料，並在 model 註解寫明內容格式。
+- 欄位用 `Json` 還是陣列，各組自己決定；用 `Json` 的話，要在 model 註解寫明內容格式。
 - 固定選項（例如狀態）用 Prisma `enum` 還是 `String` 加 CHECK，各組自己決定。
 - 布林欄位照第 4 節用 is／has 開頭，資料庫一樣用 `@map` 轉成底線，例如 `isHidden Boolean @default(false) @map("is_hidden")`。
 
@@ -221,7 +233,7 @@ AI 必須遵守：
   - model 加 `deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)`，刪除時寫入時間，不真的刪掉資料列。
   - 查詢時一律加 `deletedAt: null` 條件，已刪除的資料不回傳給前端。
   - 連到這些 model 的外鍵 `onDelete` 用 `Restrict`，避免真的刪除時把別組的資料一起刪掉。
-  - 目前 #121（角色）、#125（劇本）是真的刪除，資料表也沒有 `deletedAt`，要另發 PR 補上。
+  - 目前劇本（#154）是真的刪除，資料表也沒有 `deletedAt`，要另發 PR 補上。
 
 ### 12.5 API 讀寫資料
 
@@ -229,13 +241,16 @@ AI 必須遵守：
 - 原始 SQL 只在 Prisma 寫不出來時使用，一律用 `$queryRaw` 樣板字串帶參數，不用 `$queryRawUnsafe`、`$executeRawUnsafe`。
 - 多個寫入要一起成功或一起失敗時，用 `db.$transaction`。跨組的操作由負責的組提供可以傳入 transaction 的函式。
 - 錯誤一律丟 `server/src/errors.ts` 的 `ApiError`，由共用的 `errorHandler` 回傳 `{ error: { code, message, fields? } }`，不在各自的 router 另寫錯誤處理。
-- 網址上的房間用六碼房號（`/api/rooms/:roomCode/...`），進來後再查房間的 UUID。
+- 網址前綴一律 `/api/v1/<功能>`，例如 `/api/v1/auth/login`、`/api/v1/characters`；健康檢查維持 `/api/health`，不加 `v1`。
+- 網址上的房間用六碼房號（`/api/v1/rooms/:roomCode/...`），進來後再查房間的 UUID。
 
 ### 12.6 登入身分
 
-- 取得目前使用者，一律用帳號組提供的共用函式，不在各組自己讀 cookie。
-- 共用函式還沒接上時，開發用的測試身分統一用 header `x-dev-user-id`：
-  - 值必須是 UUID，而且要對應到 seed 建好的測試帳號。
+- 取得目前使用者，一律用 `server/src/currentUser.ts` 的 `getCurrentUserId`／`requireAuth`（沿用 #121），不在各組自己讀 cookie 或 header。
+  - 帳號組接上真的登入後，由帳號組修改 `currentUser.ts`，各組再把自己的假登入換掉。
+  - `currentUser.ts` 和 `db.ts`、`errors.ts` 一樣是共用檔，要改先在 DC 問負責的人。
+- 開發時可以用 header `X-Dev-User-Id` 指定測試身分（由 `currentUser.ts` 處理，各組不要自己讀）：
+  - 值必須是 UUID。
   - `NODE_ENV=production` 時一律不接受。
 - 各組需要的測試資料怎麼加進 `prisma/seed.ts`。【待確認】
 
