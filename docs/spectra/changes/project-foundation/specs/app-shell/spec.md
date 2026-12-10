@@ -111,7 +111,7 @@ The frontend SHALL define the colors, fonts, and corner radii from the Figma des
 
 ### Requirement: Tutorials and resources page
 
-The 教學與資源 navigation item SHALL open a tutorials page at `/resources` that renders the top navigation bar with 教學與資源 in the selected state. The page SHALL teach the platform's features with screenshots of the actual pages, each paired with written steps, grouped into these sections in this order: 建立與加入房間, 角色卡, 劇本與遊戲房, 贊助章魚燒. The 贊助章魚燒 section SHALL briefly and playfully introduce the 贊助 coin button and the donate page. The page SHALL show a table of contents that links to each section, and each section SHALL link to its feature page. Every screenshot SHALL have alternative text that describes what it shows. On each screenshot, buttons whose purpose is not clear from their look (icon-only buttons, or buttons whose text does not say what they do) SHALL be outlined with a gold frame and labelled with a short name; buttons whose text already says what they do SHALL NOT be outlined, and labels SHALL NOT cover one another. The page SHALL NOT start or stop the site-wide background music itself; it plays wherever the shared background music rule allows.
+The 教學與資源 navigation item SHALL open a tutorials page at `/resources` that renders the top navigation bar with 教學與資源 in the selected state. The page SHALL teach the platform's features with screenshots of the actual pages, each paired with written steps, grouped into these sections in this order: 建立與加入房間, 角色卡, 劇本與遊戲房, 贊助章魚燒. The 贊助章魚燒 section SHALL briefly and playfully introduce the 贊助 coin button and the donate page. The top navigation bar SHALL stay fixed at the top of the window while the page scrolls, and SHALL NOT cover the table of contents or the heading of a section the user jumps to. The page SHALL show a table of contents that links to each section, and each section SHALL link to its feature page. Every screenshot SHALL have alternative text that describes what it shows. On each screenshot, buttons whose purpose is not clear from their look (icon-only buttons, or buttons whose text does not say what they do) SHALL be outlined with a gold frame and labelled with a short name; buttons whose text already says what they do SHALL NOT be outlined, and labels SHALL NOT cover one another. The page SHALL NOT start or stop the site-wide background music itself; it plays wherever the shared background music rule allows.
 
 #### Scenario: Open the tutorials page
 
@@ -121,7 +121,12 @@ The 教學與資源 navigation item SHALL open a tutorials page at `/resources` 
 #### Scenario: Jump to a section
 
 - **WHEN** the user clicks 角色卡 in the table of contents, or opens `/resources#characters` directly
-- **THEN** the page scrolls to the 角色卡 section
+- **THEN** the page scrolls to the 角色卡 section, and the 角色卡 heading shows below the top navigation bar
+
+#### Scenario: Top navigation bar stays fixed
+
+- **WHEN** the user scrolls down the tutorials page
+- **THEN** the top navigation bar stays at the top of the window, and the table of contents stays visible below it on a wide screen
 
 #### Scenario: Table of contents follows the reading position
 
