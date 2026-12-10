@@ -422,7 +422,13 @@ export default function CharactersPage() {
                 {isCreating ? '確定新增' : '確定修改'}
               </button>
             ) : (
-              <button type="button" className="characters__button" onClick={() => void create()}>
+              // 列表讀完才能新增，否則讀完的列表會把剛新增的角色蓋掉
+              <button
+                type="button"
+                className="characters__button"
+                disabled={!characters}
+                onClick={() => void create()}
+              >
                 新增調查員
               </button>
             )}
