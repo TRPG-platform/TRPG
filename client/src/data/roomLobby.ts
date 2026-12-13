@@ -320,6 +320,8 @@ export type LobbyCharacter = Pick<Character, 'id' | 'name' | 'occupation' | 'por
   san: number;
   sanMax: number;
   summary: string;
+  /** 正在其他房間（或這間房間）使用時的房號（#151）；大廳剛建立的角色沒有這個欄位。 */
+  inUseRoomCode?: string | null;
 };
 
 const mockMyCharacters: LobbyCharacter[] = [
@@ -338,6 +340,8 @@ const mockMyCharacters: LobbyCharacter[] = [
   {
     id: 'character-banana',
     name: '芭娜娜',
+    // mock：芭娜娜被選在別的房間（L3W8N6），用來看角色庫「使用中」的樣子
+    inUseRoomCode: 'L3W8N6',
     occupation: '傭兵',
     portraitUrl: '/mock-portraits/c.svg',
     hp: 73,
@@ -373,7 +377,6 @@ const mockMyCharacters: LobbyCharacter[] = [
   },
 ];
 
-/** 目前使用者的角色清單（角色庫分頁）。TODO(character-card)：確認正式 API 網址。 */
 /**
  * 讀取一個角色的完整角色卡（大廳「查看角色卡」用，只讀）。
  * mock：大廳的假角色沒有完整數值，借用角色卡頁的假資料（mockCharacters）的數值，
@@ -430,6 +433,7 @@ export async function getLobbyCharacterSheet(
   );
 }
 
+/** 目前使用者的角色清單（角色庫分頁）：列表帶使用中房號，HP、SAN、簡介讀各角色的摘要。 */
 export async function getMyLobbyCharacters(signal?: AbortSignal): Promise<LobbyCharacter[]> {
   if (dataSource === 'mock') return structuredClone(mockMyCharacters);
   const items = await readData<CharacterListItem[]>('/api/v1/characters', () => [], signal);
@@ -440,6 +444,6 @@ export async function getMyLobbyCharacters(signal?: AbortSignal): Promise<LobbyC
     );
     return { id: summary.id, name: summary.name, occupation: summary.occupation,
       portraitUrl: summary.portraitUrl, hp: summary.hp.current, hpMax: summary.hp.max,
-      san: summary.san.current, sanMax: summary.san.max, summary: summary.excerpt };
+      san: summary.san.current, sanMax: summary.san.max, summary: summary.excerpt, inUseRoomCode: item.inUseRoomCode };
   }));
 }

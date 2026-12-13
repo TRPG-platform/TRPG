@@ -3,8 +3,11 @@ import './CharacterLibraryList.css';
 
 // 「角色庫」分頁：列出自己的角色，點一下就選定為本次使用的角色。
 // GM 開啟「禁止PL使用既有角色」時，既有角色全部反黑不能選，只有在大廳新建的角色可以選。
+// 正在其他房間使用的角色也反黑不能選，標上「使用中（房號 X）」（#151）。
 
 interface CharacterLibraryListProps {
+  /** 目前這間房間的房號；角色被選在這間房間不算「其他房間使用中」。 */
+  roomCode: string;
   characters: LobbyCharacter[];
   selectedId: string | null;
   /** GM 開啟「禁止PL使用既有角色」。 */
@@ -15,6 +18,7 @@ interface CharacterLibraryListProps {
 }
 
 export default function CharacterLibraryList({
+  roomCode,
   characters,
   selectedId,
   isExistingDisallowed,
@@ -36,7 +40,15 @@ export default function CharacterLibraryList({
         <ul className="character-library">
           {characters.map((character) => {
             const isSelected = character.id === selectedId;
-            const isLocked = isExistingDisallowed && !newCharacterIds.includes(character.id);
+            const isDisallowed = isExistingDisallowed && !newCharacterIds.includes(character.id);
+            const inUseRoomCode =
+              character.inUseRoomCode && character.inUseRoomCode !== roomCode.toUpperCase()
+                ? character.inUseRoomCode
+                : null;
+            const isLocked = isDisallowed || inUseRoomCode !== null;
+            let lockedReason: string | undefined;
+            if (inUseRoomCode) lockedReason = `這個角色正在其他房間使用（房號 ${inUseRoomCode}）`;
+            else if (isDisallowed) lockedReason = 'GM 已禁止使用既有角色';
             return (
               <li key={character.id}>
                 <button
@@ -44,7 +56,7 @@ export default function CharacterLibraryList({
                   className="character-library__item"
                   aria-pressed={isSelected}
                   disabled={isLocked}
-                  title={isLocked ? 'GM 已禁止使用既有角色' : undefined}
+                  title={lockedReason}
                   onClick={() => onSelect(character.id)}
                 >
                   {character.portraitUrl ? (
@@ -68,6 +80,9 @@ export default function CharacterLibraryList({
                       </span>
                     </span>
                   </span>
+                  {inUseRoomCode && (
+                    <span className="character-library__in-use">使用中（房號 {inUseRoomCode}）</span>
+                  )}
                   {isSelected && <span className="character-library__selected">使用中</span>}
                 </button>
               </li>

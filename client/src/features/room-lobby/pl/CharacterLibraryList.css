@@ -105,3 +105,11 @@
   font-size: 11px;
   font-weight: 700;
 }
+
+/* 正在其他房間使用（#151）；按鈕整個反黑，這裡只排文字 */
+.character-library__in-use {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+}
