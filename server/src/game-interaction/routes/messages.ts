@@ -5,7 +5,9 @@
 //   GET    /api/v1/rooms/:roomCode/messages?channel=whisper&participants=<a>,<b>&before=<id>&limit=50
 //   GET    /api/v1/rooms/:roomCode/messages/speakers     GM 可使用的劇本 NPC
 //   POST   /api/v1/rooms/:roomCode/messages              { channel, body, recipientId? }
-//   PATCH  /api/v1/rooms/:roomCode/messages/:messageId   { body }
+//          附圖片時改用 multipart/form-data：同樣的欄位 + file（一張 JPG／PNG／WebP／GIF，≤5 MB），有圖時 body 可以空白
+//   GET    /api/v1/rooms/:roomCode/messages/:messageId/image   附圖（只有看得到這則訊息的人讀得到）
+//   PATCH  /api/v1/rooms/:roomCode/messages/:messageId   { body, removeImage? }（removeImage: true = 只移除附圖）
 //   DELETE /api/v1/rooms/:roomCode/messages/:messageId
 //   GET    /api/v1/rooms/:roomCode/whisper-threads       私訊分頁的對話列表（依對象分開）
 //
@@ -13,6 +15,10 @@
 // ============================================================
 import { Router, type Request } from 'express';
 import type { Server } from 'socket.io';
+import multer from 'multer';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { PrismaClient, Message as MessageRow, Prisma } from '../../generated/prisma/client.js';
 import { ApiError } from '../../errors.js'; // ① 帳號組的錯誤格式
 import { checkText, isUuid, roomContext, type RoomContext } from '../http.js';
@@ -20,11 +26,21 @@ import { canDeleteMessage, canSeeMessage, canWhisper } from '../permissions.js';
 import { isRoomMember } from '../other-groups.js'; // 房間成員是 ④ 房間大廳的資料
 import type { Message, WhisperThread } from '../types.js';
 import { versionedImageUrl } from '../../scripts/script-image-url.js';
+import { scriptImageType } from '../../scripts/script-image-api.js';
+import { UPLOADS_DIR } from '../../uploads.js';
 import { publishMessage } from '../../realtime/socket.js';
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MESSAGES_PER_SECOND = 3;
 const PAGE_SIZE = 50;
+/** 聊天附圖的存放位置；和場景素材一樣放在 server/uploads 底下，不進 git */
+const IMAGE_STORAGE = join(UPLOADS_DIR, '.chat-images');
+const IMAGE_MEDIA = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' } as const;
+const IMAGE_RULE = '只接受 JPG、PNG、WebP、GIF，且不能超過 5 MB';
+const uploadImage = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 4 },
+}).single('file');
 const CHANNELS = ['main', 'ooc', 'whisper', 'clue'] as const;
 /** 由新到舊：先比時間，時間一樣再比 id */
 const NEWEST_FIRST = [
@@ -53,10 +69,25 @@ function toMessage(r: MessageRow): Message {
     speakerNpcId: r.speakerNpcId,
     speakerName: r.speakerName,
     body: r.body,
+    hasImage: r.imageId !== null && r.deletedAt === null,
     createdAt: r.createdAt.toISOString(),
     editedAt: r.editedAt ? r.editedAt.toISOString() : null,
     deleted: r.deletedAt !== null,
   };
+}
+
+/** 看檔案內容判斷圖片格式（不信任副檔名）：JPG／PNG／WebP 沿用劇本圖片的判斷，聊天另外多收 GIF */
+function chatImageType(bytes: Buffer): keyof typeof IMAGE_MEDIA | null {
+  const type = scriptImageType(bytes);
+  if (type) return type;
+  const header = bytes.toString('ascii', 0, 6);
+  return bytes.length >= 14 && (header === 'GIF87a' || header === 'GIF89a') ? 'gif' : null;
+}
+
+/** 訊息文字：一般要有內容；有附圖時可以空白 */
+function checkBody(value: unknown, hasImage: boolean): string {
+  if (hasImage && (value === undefined || (typeof value === 'string' && value.trim() === ''))) return '';
+  return checkText(value, MAX_MESSAGE_LENGTH, `訊息不能超過 ${MAX_MESSAGE_LENGTH} 字`);
 }
 
 export function messagesRouter(prisma: PrismaClient) {
@@ -169,9 +200,34 @@ export function messagesRouter(prisma: PrismaClient) {
     res.json(rows.reverse().map(toMessage));
   });
 
-  // ---------- 送出訊息 ----------
-  router.post('/', async (req, res) => {
+  // ---------- 讀附圖：跟讀訊息一樣的權限（私訊的圖只有對話雙方拿得到） ----------
+  router.get('/:messageId/image', async (req, res) => {
     const ctx = roomContext(res);
+    const message = await findVisibleMessage(ctx, req.params.messageId).catch(() => null);
+    const row = message?.hasImage
+      ? await prisma.message.findUnique({ where: { id: message.id }, select: { imageId: true, imageMimeType: true } })
+      : null;
+    if (!row?.imageId || !row.imageMimeType) throw new ApiError(404, 'not-found', '找不到這張圖片');
+    const bytes = await readFile(join(IMAGE_STORAGE, row.imageId)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') throw new ApiError(404, 'not-found', '找不到這張圖片');
+      throw error;
+    });
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+    res.type(row.imageMimeType).send(bytes);
+  });
+
+  // ---------- 送出訊息（可以附一張圖） ----------
+  router.post('/', (req, res, next) => {
+    // 不是 multipart（只有文字）時 multer 會直接跳過
+    uploadImage(req, res, (error: unknown) => {
+      if (error instanceof multer.MulterError) next(new ApiError(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400, 'validation', IMAGE_RULE));
+      else next(error);
+    });
+  }, async (req, res) => {
+    const ctx = roomContext(res);
+    const file = req.file;
+    const imageType = file ? chatImageType(file.buffer) : null;
+    if (file && !imageType) throw new ApiError(415, 'unsupported-image', IMAGE_RULE);
     const channel = req.body?.channel;
     if (!CHANNELS.includes(channel))
       throw new ApiError(400, 'validation', 'channel 要是 main、ooc、clue 或 whisper');
@@ -187,11 +243,7 @@ export function messagesRouter(prisma: PrismaClient) {
       speakerNpcId = requestedId;
       speakerName = npc.name;
     }
-    const body = checkText(
-      req.body?.body,
-      MAX_MESSAGE_LENGTH,
-      `訊息不能超過 ${MAX_MESSAGE_LENGTH} 字`,
-    );
+    const body = checkBody(req.body?.body, Boolean(file));
 
     // 私訊：一定要有收件人，收件人要是成員，而且房間設定允許
     let recipientId: string | null = null;
@@ -218,9 +270,25 @@ export function messagesRouter(prisma: PrismaClient) {
     });
     if (recent >= MESSAGES_PER_SECOND) throw new ApiError(429, 'rate-limited', '發言太快了');
 
-    const row = await prisma.message.create({
-      data: { roomId: ctx.roomId, senderId: ctx.userId, channel, recipientId, body, speakerNpcId, speakerName },
-    });
+    // 先存檔再寫資料庫；寫資料庫失敗就把檔案刪掉，不留沒有訊息的圖
+    const imageId = file && imageType ? randomUUID() : null;
+    const imagePath = imageId ? join(IMAGE_STORAGE, imageId) : null;
+    if (file && imagePath) {
+      await mkdir(IMAGE_STORAGE, { recursive: true });
+      await writeFile(imagePath, file.buffer, { flag: 'wx' });
+    }
+    let row: MessageRow;
+    try {
+      row = await prisma.message.create({
+        data: {
+          roomId: ctx.roomId, senderId: ctx.userId, channel, recipientId, body, speakerNpcId, speakerName,
+          imageId, imageMimeType: imageType ? IMAGE_MEDIA[imageType] : null,
+        },
+      });
+    } catch (error) {
+      if (imagePath) await unlink(imagePath).catch(() => undefined);
+      throw error;
+    }
     const message = toMessage(row);
     await notify(req, 'message.created', message);
     res.status(201).json(message);
@@ -232,16 +300,18 @@ export function messagesRouter(prisma: PrismaClient) {
     const message = await findVisibleMessage(ctx, req.params.messageId);
     if (message.channel === 'clue' && !ctx.isGm) throw new ApiError(403, 'forbidden', '只有 GM 可以修改線索');
     if (message.senderId !== ctx.userId) throw new ApiError(403, 'forbidden', '只能編輯自己的訊息');
-    const body = checkText(
-      req.body?.body,
-      MAX_MESSAGE_LENGTH,
-      `訊息不能超過 ${MAX_MESSAGE_LENGTH} 字`,
-    );
+    // 附圖訊息可以把文字改成空白（只留圖）；可以移除附圖，但不能換圖
+    const removeImage = req.body?.removeImage === true && message.hasImage;
+    const body = checkBody(req.body?.body, message.hasImage && !removeImage);
 
+    const before = removeImage
+      ? await prisma.message.findUnique({ where: { id: message.id }, select: { imageId: true } })
+      : null;
     const row = await prisma.message.update({
       where: { id: message.id },
-      data: { body, editedAt: new Date() },
+      data: { body, editedAt: new Date(), ...(removeImage ? { imageId: null, imageMimeType: null } : {}) },
     });
+    if (before?.imageId) await unlink(join(IMAGE_STORAGE, before.imageId)).catch(() => undefined);
     const updated = toMessage(row);
     await notify(req, 'message.updated', updated);
     res.json(updated);
@@ -259,6 +329,8 @@ export function messagesRouter(prisma: PrismaClient) {
       where: { id: message.id },
       data: { deletedAt: new Date(), body: '' },
     });
+    // 軟刪除保留資料列，但附圖檔案直接刪掉（刪除後本來就讀不到）
+    if (row.imageId) await unlink(join(IMAGE_STORAGE, row.imageId)).catch(() => undefined);
     const deleted = toMessage(row);
     await notify(req, 'message.deleted', deleted);
     res.json(deleted);
