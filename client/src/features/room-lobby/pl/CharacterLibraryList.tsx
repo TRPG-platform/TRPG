@@ -1,4 +1,5 @@
 import type { LobbyCharacter } from '../../../data/roomLobby';
+import { formatStat } from '../lobbyFormat';
 import './CharacterLibraryList.css';
 
 // 「角色庫」分頁：列出自己的角色，點一下就選定為本次使用的角色。
@@ -73,10 +74,10 @@ export default function CharacterLibraryList({
                     <span className="character-library__occupation">{character.occupation}</span>
                     <span className="character-library__stats">
                       <span className="character-library__stat">
-                        HP {character.hp}/{character.hpMax}
+                        HP {formatStat(character.hp, character.hpMax)}
                       </span>
                       <span className="character-library__stat">
-                        SAN {character.san}/{character.sanMax}
+                        SAN {formatStat(character.san, character.sanMax)}
                       </span>
                     </span>
                   </span>

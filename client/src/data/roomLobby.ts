@@ -315,10 +315,11 @@ export function mockReadyNextPlayer(): RoomLobbyState['room']['members'] | null 
  * TODO(#18)：Ling 的百分骰規則型別（PercentileRuleData）合併後，HP、SAN、簡介改從 Character.ruleData 計算。
  */
 export type LobbyCharacter = Pick<Character, 'id' | 'name' | 'occupation' | 'portraitUrl'> & {
-  hp: number;
-  hpMax: number;
-  san: number;
-  sanMax: number;
+  /** HP、SAN 讀不到摘要時是 null，畫面顯示「—」，角色仍可選。 */
+  hp: number | null;
+  hpMax: number | null;
+  san: number | null;
+  sanMax: number | null;
   summary: string;
   /** 正在其他房間（或這間房間）使用時的房號（#151）；大廳剛建立的角色沒有這個欄位。 */
   inUseRoomCode?: string | null;
@@ -433,17 +434,46 @@ export async function getLobbyCharacterSheet(
   );
 }
 
-/** 目前使用者的角色清單（角色庫分頁）：列表帶使用中房號，HP、SAN、簡介讀各角色的摘要。 */
+/**
+ * 目前使用者的角色清單（角色庫分頁）：列表帶使用中房號，HP、SAN、簡介讀各角色的摘要。
+ * 某個角色的摘要讀不到時，那個角色照樣列出（名字、職業、肖像用列表的資料），HP、SAN 顯示「—」，
+ * 不讓整個大廳讀取失敗。只有列表本身讀不到才算失敗。
+ */
 export async function getMyLobbyCharacters(signal?: AbortSignal): Promise<LobbyCharacter[]> {
   if (dataSource === 'mock') return structuredClone(mockMyCharacters);
   const items = await readData<CharacterListItem[]>('/api/v1/characters', () => [], signal);
-  return Promise.all(items.map(async (item) => {
-    const summary = await readData<CharacterSummary>(
-      `/api/v1/characters/${encodeURIComponent(item.id)}/summary`,
-      () => { throw new Error('無法讀取角色摘要'); }, signal,
-    );
-    return { id: summary.id, name: summary.name, occupation: summary.occupation,
-      portraitUrl: summary.portraitUrl, hp: summary.hp.current, hpMax: summary.hp.max,
-      san: summary.san.current, sanMax: summary.san.max, summary: summary.excerpt, inUseRoomCode: item.inUseRoomCode };
-  }));
+  const results = await Promise.allSettled(
+    items.map((item) =>
+      readData<CharacterSummary>(
+        `/api/v1/characters/${encodeURIComponent(item.id)}/summary`,
+        () => {
+          throw new Error('無法讀取角色摘要');
+        },
+        signal,
+      ),
+    ),
+  );
+  signal?.throwIfAborted();
+  return items.map((item, index): LobbyCharacter => {
+    const result = results[index];
+    const base = {
+      id: item.id,
+      name: item.name,
+      occupation: item.occupation,
+      portraitUrl: item.portraitUrl,
+      inUseRoomCode: item.inUseRoomCode,
+    };
+    if (result.status === 'rejected') {
+      return { ...base, hp: null, hpMax: null, san: null, sanMax: null, summary: '' };
+    }
+    const summary = result.value;
+    return {
+      ...base,
+      hp: summary.hp.current,
+      hpMax: summary.hp.max,
+      san: summary.san.current,
+      sanMax: summary.san.max,
+      summary: summary.excerpt,
+    };
+  });
 }
