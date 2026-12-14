@@ -268,6 +268,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
             onEditAnnouncement={() => isDraft ? setNotice('請先選擇劇本以建立房間。') : setIsEditingAnnouncement(true)}
             onOpenGuide={() => isDraft ? setNotice('請先選擇劇本以建立房間。') : setIsGuideOpen(true)}
             hasScript={script !== null}
+            roomCode={roomCode}
           />
         }
         isWidePlayers

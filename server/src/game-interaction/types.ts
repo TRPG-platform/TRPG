@@ -18,6 +18,8 @@ export interface Message {
   speakerNpcId: string | null;
   speakerName: string | null;
   body: string;
+  /** 有沒有附圖；圖片從 GET /messages/:id/image 讀取（已刪除的訊息是 false） */
+  hasImage: boolean;
   createdAt: string;
   editedAt: string | null;
   deleted: boolean;

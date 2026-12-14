@@ -4,6 +4,7 @@ import { isMockData } from '../../data/roomLobby';
 import { loadRoomState } from '../../data/roomState';
 import GmRoomLobbyPage from './GmRoomLobbyPage';
 import PlRoomLobbyPage from './PlRoomLobbyPage';
+import RoomScriptEditPage from './gm/RoomScriptEditPage';
 
 // 房間大廳（room-lobby）。路由由 client/src/App.tsx 自動收集。
 // 預設顯示 GM 大廳；網址加上 ?view=pl 顯示 PL 大廳（例如 /rooms/A7F3K9?view=pl）。
@@ -46,4 +47,6 @@ export default [
   // 固定路徑 /rooms/new 會優先於 /rooms/:roomCode 比對，不會被當成房號
   { path: '/rooms/new', element: isMockData ? <Navigate to={`/rooms/${MOCK_ROOM_CODE}`} replace /> : <GmRoomLobbyPage roomCode="" /> },
   { path: '/rooms/:roomCode', element: <RoomLobbyRoute /> },
+  // GM 大廳「編輯劇本」：直接編輯這個房間的劇本，儲存或取消後回到大廳
+  { path: '/rooms/:roomCode/script', element: <RoomScriptEditPage /> },
 ] satisfies RouteObject[];

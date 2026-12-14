@@ -1,7 +1,7 @@
 export type { User, Script, Character, Room, Message } from './models.js';
 export type { HealthResponse } from './health.js';
 export type { RealtimePreviewEvent } from './realtime.js';
-export type { Me } from './auth.js';
+export type { AccountRoom, AccountSession, Me } from './auth.js';
 export type {
   CharacterDetail,
   CharacterInUse,

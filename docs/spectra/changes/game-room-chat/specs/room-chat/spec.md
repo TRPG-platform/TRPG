@@ -90,7 +90,7 @@ The GM公告 tab SHALL show the announcement maintained by room-lobby with the G
 
 ### Requirement: Image messages
 
-The ＋ button at the left of the chat input SHALL let a member attach one image (JPG, PNG, or WebP, at most 5 MB) to a message, public or whisper. The image SHALL be shown in the message as a thumbnail that enlarges when clicked, and SHALL be visible only to the members who can see that message. Image files SHALL be stored the same way as scene assets and served only to room members.
+The ＋ button at the left of the chat input SHALL let a member attach one image (JPG, PNG, WebP, or GIF, at most 5 MB) to a message, public or whisper. The image SHALL be shown in the message as a thumbnail at most 6rem tall that enlarges in a pop-up viewer when clicked, and SHALL be visible only to the members who can see that message. Image files SHALL be stored the same way as scene assets and served only to room members.
 
 #### Scenario: Send an image
 
@@ -100,6 +100,6 @@ The ＋ button at the left of the chat input SHALL let a member attach one image
 #### Scenario: Rejected image
 
 - **WHEN** a member attaches a 6 MB image or a PDF file
-- **THEN** the message is not sent and the input shows 只接受 JPG、PNG、WebP，且不能超過 5 MB
+- **THEN** the message is not sent and the input shows 只接受 JPG、PNG、WebP、GIF，且不能超過 5 MB
 
 

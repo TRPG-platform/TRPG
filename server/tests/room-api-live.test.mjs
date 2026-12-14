@@ -91,6 +91,31 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
   }
 });
 
+test('使用中的角色：已選在其他等待中房間的角色不能再選（#151）', async () => {
+  const codes = [];
+  try {
+    for (const scriptId of scriptIds.slice(0, 2)) {
+      const created = await call('POST', '', gm, { scriptId, ruleSystem: 'CoC 7e', maxPlayers: 2 });
+      expectStatus(created, 201);
+      codes.push(created.body.roomCode);
+    }
+    const [first, second] = codes.map((code) => `/${code}`);
+    for (const room of [first, second]) expectStatus(await call('POST', `${room}/join`, pl), 200);
+    expectStatus(await call('PATCH', `${first}/character`, pl, { characterId: characterIds[0] }), 200);
+    const refused = await call('PATCH', `${second}/character`, pl, { characterId: characterIds[0] });
+    expectStatus(refused, 409);
+    assert.equal(refused.body.error.code, 'character-in-use');
+    assert.match(refused.body.error.message, new RegExp(codes[0]));
+    // 在同一間房間重新選同一個角色不算使用中
+    expectStatus(await call('PATCH', `${first}/character`, pl, { characterId: characterIds[0] }), 200);
+    // 離開第一間房間後就不再使用中
+    expectStatus(await call('POST', `${first}/leave`, pl), 200);
+    expectStatus(await call('PATCH', `${second}/character`, pl, { characterId: characterIds[0] }), 200);
+  } finally {
+    for (const code of codes) await call('POST', `/${code}/disband`, gm);
+  }
+});
+
 test('最後一個空位：多人同時加入只能一人成功', async () => {
   const created = await call('POST', '', gm, { scriptId: scriptIds[2], ruleSystem: 'CoC 7e', maxPlayers: 1 });
   expectStatus(created, 201);
