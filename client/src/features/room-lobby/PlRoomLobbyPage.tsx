@@ -144,11 +144,15 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
       setNotice('重新連線中，請稍後再選擇角色。');
       return;
     }
-    // 換角色會重置準備狀態（room-lobby「Ready state」）
+    // 已準備時不能換角色，要先取消準備（room-lobby「Ready state」）
+    if (me?.isReady && characterId !== me.characterId) {
+      setNotice('已準備，請先取消準備再更換角色。');
+      return;
+    }
     if (characterId !== me?.characterId) {
       try {
         if (!isMockData) await updateRoomCharacter(roomCode, characterId);
-        updateMe({ characterId, isReady: false });
+        updateMe({ characterId });
       } catch (error) {
         setNotice(error instanceof Error ? error.message : '選擇角色失敗');
         return;
@@ -212,6 +216,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
             activeTab={activeTab}
             onTabChange={setActiveTab}
             onCreateCharacter={() => { if (isMockData || connectionStatus === 'connected') setIsCreatingCharacter(true); }}
+            isSelectionLocked={me?.isReady ?? false}
           >
             {activeTab === 'library' ? (
               <CharacterLibraryList
@@ -221,6 +226,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
                 isExistingDisallowed={room.settings.disallowExistingCharacters}
                 newCharacterIds={newCharacterIds}
                 onSelect={(id) => { void chooseCharacter(id); }}
+                isSelectionLocked={me?.isReady ?? false}
               />
             ) : myCharacter ? (
               <CharacterSummaryCard
