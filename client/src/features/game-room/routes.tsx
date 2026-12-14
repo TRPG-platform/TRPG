@@ -6,13 +6,13 @@ import {
   changeRoomScene, listRoomAssets, loadRoomScene, removeRoomAsset, roomAssetUrl,
   type RoomAsset, type RoomScene,
 } from '../../data/roomScenes';
-import ConfirmDialog from '../../components/ConfirmDialog';
 import SanStatic from './SanStatic';
 import LeaveGameDialog from './LeaveGameDialog';
 import { useRoomEffects } from './useRoomEffects';
 import GameRoomLayout from './GameRoomLayout';
 import { listRoomScriptNpcs } from '../../data/scripts';
 import GameRoomPage from './GameRoomPage';
+import SceneSwitchGrid from './SceneSwitchGrid';
 import LiveRoomChat from './LiveRoomChat';
 import LiveRoomDice from './LiveRoomDice';
 import LiveRoomMemo from './LiveRoomMemo';
@@ -61,7 +61,6 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const [scene, setScene] = useState<RoomScene | null>(null);
   const [assets, setAssets] = useState<RoomAsset[]>([]);
   const [assetError, setAssetError] = useState('');
-  const [pendingBackground, setPendingBackground] = useState<RoomAsset | null>(null);
   const [isChangingAssets, setIsChangingAssets] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const roomVersion = state?.version;
@@ -233,7 +232,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
                 onClick={() => setAssetCategory(category)}>{category}</button>
             ))}
           </div>
-          {!pendingBackground && assetError && <p role="alert">{assetError}</p>}
+          {assetError && <p role="alert">{assetError}</p>}
           {assetCategory === 'NPC' && isGm && <>
           {!gmScriptId && <p className="game-room__panel-body">尚未選擇劇本。</p>}
           {currentNpcList?.error && <p role="alert">{currentNpcList.error}</p>}
@@ -246,15 +245,15 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
             </button>)}
           </div>
           </>}
-          {assetCategory === '背景' && isGm && <div className="game-room__asset-grid">
-            {assets.filter((asset) => asset.category === 'background').map((asset) => (
-              <button key={asset.id} type="button" aria-label={`切換場景至${asset.name}`} title={asset.name}
-                aria-pressed={scene?.backgroundAssetId === asset.id} disabled={isChangingAssets}
-                onClick={() => { setAssetError(''); setPendingBackground(asset); }}>
-                <img src={roomAssetUrl(roomCode, asset.id)} alt={asset.name} />
-              </button>
-            ))}
-          </div>}
+          {assetCategory === '背景' && isGm && <SceneSwitchGrid
+            scenes={assets.filter((asset) => asset.category === 'background')
+              .map((asset) => ({ id: asset.id, name: asset.name, imageUrl: roomAssetUrl(roomCode, asset.id) }))}
+            players={players}
+            playerScenes={Object.fromEntries((scene?.memberScenes ?? []).map((item) => [item.userId, item.backgroundAssetId]))}
+            currentSceneId={scene?.backgroundAssetId ?? null}
+            isDisabled={isChangingAssets || status !== 'connected'}
+            onSwitch={(sceneId, playerIds) => void updateAssets(() => changeRoomScene(roomCode, 'background', sceneId, playerIds))}
+          />}
           {manageableAssets.length > 0 && <ul className="game-room__asset-grid">
             {manageableAssets.map((asset) => {
               const shown = scene?.shownPortraitIds.includes(asset.id) || scene?.shownPropId === asset.id;
@@ -274,17 +273,6 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
         <LiveRoomMemo code={roomCode} />
       </>}
       dialogs={<>
-        {isGm && status !== 'ended' && pendingBackground && <ConfirmDialog
-      title={`切換場景至「${pendingBackground.name}」？`}
-      confirmLabel="確認切換"
-      busy={isChangingAssets}
-      error={assetError}
-      onCancel={() => { setPendingBackground(null); setAssetError(''); }}
-      onConfirm={() => void updateAssets(async () => {
-        await changeRoomScene(roomCode, 'background', pendingBackground.id);
-        setPendingBackground(null);
-      })}
-    />}
     {isLeaving && status !== 'ended' && <LeaveGameDialog
       isGm={state.currentUserId === state.room.gmId}
       onCancel={() => setIsLeaving(false)}

@@ -1,6 +1,14 @@
 type AssetCategory = 'background' | 'portrait' | 'prop';
 export interface RoomAsset { id: string; name: string; category: AssetCategory; uploaderId: string | null }
-export interface RoomScene { backgroundAssetId: string | null; caption: string; shownPortraitIds: string[]; shownPropId: string | null }
+/** 只有 GM 拿得到：每位玩家目前所在的場景 */
+export interface RoomMemberScene { userId: string; backgroundAssetId: string | null; caption: string }
+export interface RoomScene {
+  backgroundAssetId: string | null;
+  caption: string;
+  shownPortraitIds: string[];
+  shownPropId: string | null;
+  memberScenes?: RoomMemberScene[];
+}
 
 function path(code: string, resource: string) {
   return `/api/v1/rooms/${encodeURIComponent(code)}/${resource}`;
@@ -38,8 +46,11 @@ export async function removeRoomAsset(code: string, id: string) {
   await request(path(code, `assets/${encodeURIComponent(id)}`), { method: 'DELETE' });
 }
 
-export async function changeRoomScene(code: string, action: 'background' | 'show' | 'hide', assetId: string) {
+/** playerIds：切換背景時要移到這個場景的玩家；沒帶就是全部玩家 */
+export async function changeRoomScene(
+  code: string, action: 'background' | 'show' | 'hide', assetId: string, playerIds?: string[],
+) {
   await request(path(code, 'scene'), {
-    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, assetId }),
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, assetId, playerIds }),
   });
 }
