@@ -292,7 +292,7 @@ export function CharacterPanel({ character, stats, onEdit, damage }: CharacterPa
       </details>
       <details className="game-room__panel" open>
         <summary>技能（{stats.skills.length}）</summary>
-        <dl className="game-room__skills">
+        <dl className="game-room__skills" tabIndex={0} aria-label="技能列表">
           {stats.skills.map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
