@@ -35,6 +35,8 @@ try {
       if ($LASTEXITCODE -ne 0) { throw '房間 API 資料庫測試未通過。' }
       & $taskNode --test (Join-Path $taskServer 'tests\integration-auth-live.test.mjs')
       if ($LASTEXITCODE -ne 0) { throw '帳號與房間串接測試未通過。' }
+      & $taskNode --test (Join-Path $taskServer 'tests\script-assets-live.test.mjs')
+      if ($LASTEXITCODE -ne 0) { throw '劇本素材與收藏測試未通過。' }
     } finally {
       if ($taskProcess -and -not $taskProcess.HasExited) { Stop-Process -Id $taskProcess.Id }
     }
