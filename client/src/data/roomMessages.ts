@@ -6,6 +6,8 @@ export type RoomApiMessage = Omit<Message, 'channel' | 'recipientIds'> & {
   recipientId: string | null;
   speakerNpcId: string | null;
   speakerName: string | null;
+  /** 有沒有附圖；圖片網址用 roomMessageImageUrl 取得 */
+  hasImage: boolean;
 };
 
 const base = (code: string) => `/api/v1/rooms/${encodeURIComponent(code)}`;
@@ -25,16 +27,34 @@ export function listRoomMessages(code: string, channel: RoomApiMessage['channel'
   return request<RoomApiMessage[]>(`${base(code)}/messages?${query}`, { signal });
 }
 
-export function sendRoomMessage(code: string, channel: RoomApiMessage['channel'], body: string, recipientId?: string, speakerNpcId?: string) {
+/** 聊天附圖的限制，和後端一致 */
+export const CHAT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+export const MAX_CHAT_IMAGE_BYTES = 5 * 1024 * 1024;
+
+export function sendRoomMessage(code: string, channel: RoomApiMessage['channel'], body: string, recipientId?: string, speakerNpcId?: string, image?: File) {
+  const fields = { channel, body, ...(recipientId ? { recipientId } : {}), ...(speakerNpcId ? { speakerNpcId } : {}) };
+  if (image) {
+    // 有圖片時用 multipart/form-data；瀏覽器會自己加上 content-type
+    const form = new FormData();
+    Object.entries(fields).forEach(([key, value]) => form.append(key, value));
+    form.append('file', image);
+    return request<RoomApiMessage>(`${base(code)}/messages`, { method: 'POST', body: form });
+  }
   return request<RoomApiMessage>(`${base(code)}/messages`, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ channel, body, ...(recipientId ? { recipientId } : {}), ...(speakerNpcId ? { speakerNpcId } : {}) }),
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(fields),
   });
 }
 
-export function editRoomMessage(code: string, id: string, body: string) {
+/** 訊息附圖的網址（只有看得到這則訊息的人讀得到） */
+export function roomMessageImageUrl(code: string, id: string) {
+  return `${base(code)}/messages/${encodeURIComponent(id)}/image`;
+}
+
+/** 編輯訊息文字；removeImage 為 true 時同時移除附圖（文字不能是空的） */
+export function editRoomMessage(code: string, id: string, body: string, removeImage = false) {
   return request<RoomApiMessage>(`${base(code)}/messages/${encodeURIComponent(id)}`, {
-    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body }),
+    method: 'PATCH', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ body, ...(removeImage ? { removeImage: true } : {}) }),
   });
 }
 
