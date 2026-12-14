@@ -83,16 +83,17 @@ export default function LeaveGameDialog({ isGm, onLeave, onEnd, onCancel }: Leav
             </>
           ) : (
             <>
-              <button ref={cancelRef} type="button" className="confirm-dialog__button" onClick={onCancel}>
-                取消
+              {/* 由左至右：暫時離開、結束劇本（只有 GM）、取消 */}
+              <button type="button" className="confirm-dialog__button confirm-dialog__button--primary" onClick={onLeave}>
+                暫時離開
               </button>
               {isGm && (
                 <button type="button" className="confirm-dialog__button" onClick={() => setIsConfirmingEnd(true)}>
                   結束劇本
                 </button>
               )}
-              <button type="button" className="confirm-dialog__button confirm-dialog__button--primary" onClick={onLeave}>
-                暫時離開
+              <button ref={cancelRef} type="button" className="confirm-dialog__button" onClick={onCancel}>
+                取消
               </button>
             </>
           )}
