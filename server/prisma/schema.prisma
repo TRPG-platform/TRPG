@@ -254,6 +254,8 @@ model RoomMember {
 //   Message    訊息：主要頻道、場外、私訊
 //   DiceRoll   擲骰紀錄（不進聊天，只在擲骰紀錄面板顯示）
 //   RoomScene  房間場景
+//   RoomMemberScene   每位成員目前所在的場景（分頭行動）
+//   RoomSceneOverlay  每個場景上展示中的立繪與道具
 //   Note       個人筆記（只有本人看得到）
 //
 // 外鍵：這一版先不加（不在別組的 model 寫反向欄位）
@@ -366,6 +368,40 @@ model RoomScene {
   updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("room_scenes")
+}
+
+/// 每位成員目前所在的場景：分頭行動時，GM 只把部分玩家移到另一個場景（#票號）
+/// 沒有這一列的成員沿用 RoomScene（開場或全體切換的場景）；GM 自己的這一列是「GM 最後切換的場景」
+/// 限制（在 migration.sql 最後手動加的 CHECK）：caption ≤50 字
+model RoomMemberScene {
+  roomId            String   @map("room_id") @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  /// 背景：房間上傳的素材，或劇本場景（由 scriptBackgrounds 算出的 id）
+  backgroundAssetId String   @map("background_asset_id") @db.Uuid
+  /// 場景標題，畫面顯示「場景：<caption>」
+  caption           String   @default("")
+  /// @updatedAt：Prisma 每次 update 自動填現在時間
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([roomId, userId])
+  @@index([roomId, backgroundAssetId])
+  @@map("room_member_scenes")
+}
+
+/// 每個場景上展示中的立繪與道具：只有在這個場景的成員看得到
+/// 限制（在 migration.sql 最後手動加的 CHECK）：立繪最多 3 張
+model RoomSceneOverlay {
+  roomId            String   @map("room_id") @db.Uuid
+  backgroundAssetId String   @map("background_asset_id") @db.Uuid
+  /// 最多 3 張立繪，舊的在前。是陣列，資料庫沒辦法對它建外鍵，由 API 檢查
+  shownPortraitIds  String[] @default([]) @map("shown_portrait_ids") @db.Uuid
+  /// 最多 1 個道具
+  shownPropId       String?  @map("shown_prop_id") @db.Uuid
+  /// @updatedAt：Prisma 每次 update 自動填現在時間
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([roomId, backgroundAssetId])
+  @@map("room_scene_overlays")
 }
 
 /// 個人筆記：每人在每個房間一份，只有本人看得到（GM 也看不到）
