@@ -1,9 +1,12 @@
 import { useState, type FormEvent, type MouseEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { dataSource } from '../../data';
+import { requestPasswordReset } from '../../data/passwordReset';
 import { getEmailError } from '../auth/email';
 
 /**
- * 忘記密碼表單。目前只做畫面和假送出，真的寄信等後端的票。
+ * 忘記密碼表單：送出後請後端寄重設連結（POST /api/v1/auth/password-resets）。
+ * 正式寄信還沒串，本機開發時連結印在後端日誌。
  * 只收 Email：寄信幾乎免費，簡訊要錢，主流 TRPG 平台也都只用 Email。
  */
 export default function ForgotPasswordForm() {
@@ -12,10 +15,11 @@ export default function ForgotPasswordForm() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [isSent, setIsSent] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [serverError, setServerError] = useState('');
 
   // 從登入頁「忘記密碼？」點進來的會帶 fromLogin（#115）
-  const isFromLogin =
-    (location.state as { fromLogin?: boolean } | null)?.fromLogin === true;
+  const isFromLogin = (location.state as { fromLogin?: boolean } | null)?.fromLogin === true;
 
   // 回登入頁：從登入頁來的就回上一頁，登入頁的 ✕ 才會回到進登入前那頁，
   // ?redirect= 也還在；直接打開這頁的（沒有上一頁）才跳到登入頁。
@@ -30,11 +34,7 @@ export default function ForgotPasswordForm() {
   // 「返回登入」連結：只攔一般左鍵；Ctrl／中鍵開新分頁照連結原本的做法
   function handleBackLinkClick(event: MouseEvent<HTMLAnchorElement>) {
     const isPlainClick =
-      event.button === 0 &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.shiftKey &&
-      !event.altKey;
+      event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
     if (!isFromLogin || !isPlainClick) {
       return;
     }
@@ -42,7 +42,7 @@ export default function ForgotPasswordForm() {
     navigate(-1);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     // 用 <form> 的 onSubmit：在欄位按 Enter 也等於按按鈕
     event.preventDefault();
 
@@ -51,6 +51,7 @@ export default function ForgotPasswordForm() {
       backToLogin();
       return;
     }
+    if (isSending) return;
 
     const emailError = getEmailError(email);
     if (emailError) {
@@ -59,8 +60,18 @@ export default function ForgotPasswordForm() {
     }
 
     setError('');
-    // TODO(後端重設密碼票)：改成呼叫 api/ 資料存取層，真的寄信。
-    setIsSent(true);
+    setServerError('');
+    setIsSending(true);
+    try {
+      // 沒註冊的 Email 後端也回成功，畫面一律顯示同一段說明
+      await requestPasswordReset(email.trim());
+      setIsSent(true);
+    } catch (submitError) {
+      // 太多次（429）或寄信服務還沒設定（503）等：顯示後端的訊息
+      setServerError(submitError instanceof Error ? submitError.message : '寄送失敗，請稍後再試。');
+    } finally {
+      setIsSending(false);
+    }
   }
 
   return (
@@ -97,9 +108,15 @@ export default function ForgotPasswordForm() {
           </div>
         )}
 
+        {serverError && (
+          <p className="forgot-form__error" role="alert">
+            ⚠ {serverError}
+          </p>
+        )}
+
         {!isSent && (
-          <button type="submit" className="forgot-form__submit">
-            重設密碼
+          <button type="submit" className="forgot-form__submit" disabled={isSending}>
+            {isSending ? '寄送中…' : '重設密碼'}
           </button>
         )}
 
@@ -112,7 +129,11 @@ export default function ForgotPasswordForm() {
                 <br />
                 請開啟信件中的連結設定新密碼（連結 1 小時內有效，且只能用一次）。
               </p>
-              <p className="forgot-form__notice-hint">收不到信？檢查垃圾信件夾，或聯繫客服協助。</p>
+              <p className="forgot-form__notice-hint">
+                {dataSource === 'api'
+                  ? '本機測試：重設信未寄出，連結請查看後端測試日誌。'
+                  : '收不到信？檢查垃圾信件夾，或聯繫客服協助。'}
+              </p>
             </>
           )}
         </div>
@@ -127,7 +148,8 @@ export default function ForgotPasswordForm() {
         {/* 寄出後已經有「完成」會回登入頁，這行就不重複顯示 */}
         {!isSent && (
           <p className="forgot-form__back">
-            想起來了？<Link to="/login" onClick={handleBackLinkClick}>
+            想起來了？
+            <Link to="/login" onClick={handleBackLinkClick}>
               返回登入
             </Link>
           </p>
