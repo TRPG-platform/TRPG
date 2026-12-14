@@ -11,6 +11,7 @@ import type { Prisma, PrismaClient, RoomAsset } from '../../generated/prisma/cli
 import { scriptBackgrounds } from '../../scripts/script-backgrounds.js';
 import { scriptImageType } from '../../scripts/script-image-api.js';
 import { isUuid, requireGm, roomContext } from '../http.js';
+import { changeOverlay, forgetAsset, memberScenes, moveToScene, playerIdsOf, sceneFor } from '../scene-state.js';
 
 const STORAGE = join(UPLOADS_DIR, '.room-assets');
 const CATEGORIES = ['background', 'portrait', 'prop'];
@@ -98,8 +99,9 @@ export function roomAssetsRouter(prisma: PrismaClient) {
     if (!isUuid(id)) throw new ApiError(404, 'not-found', '找不到素材');
     const asset = await prisma.roomAsset.findFirst({ where: { id, roomId: ctx.roomId, deletedAt: null } });
     if (!ctx.isGm && asset?.uploaderId !== ctx.userId) {
-      const scene = await prisma.roomScene.findUnique({ where: { roomId: ctx.roomId } });
-      const shown = scene && (scene.backgroundAssetId === id || scene.shownPropId === id || scene.shownPortraitIds.includes(id));
+      // 玩家只讀得到自己所在場景的背景、立繪與道具；別的場景一律當作找不到
+      const scene = await sceneFor(prisma, ctx.roomId, ctx.userId);
+      const shown = scene.backgroundAssetId === id || scene.shownPropId === id || scene.shownPortraitIds.includes(id);
       if (!shown) throw new ApiError(404, 'not-found', '找不到素材');
     }
     const scriptAsset = asset ? undefined : (await scriptBackgrounds(prisma, ctx.roomId)).find((item) => item.id === id);
@@ -131,6 +133,7 @@ export function roomAssetsRouter(prisma: PrismaClient) {
       await tx.roomAsset.update({ where: { id }, data: { deletedAt: new Date() } });
       const scene = await tx.roomScene.findUnique({ where: { roomId: ctx.roomId } });
       await tx.room.update({ where: { id: ctx.roomId }, data: { version: { increment: 1 } } });
+      await forgetAsset(tx, ctx.roomId, id);
       if (!scene) return;
       const wasBackground = scene.backgroundAssetId === id;
       await tx.roomScene.update({ where: { roomId: ctx.roomId }, data: {
@@ -148,20 +151,23 @@ export function roomAssetsRouter(prisma: PrismaClient) {
 export function roomSceneRouter(prisma: PrismaClient) {
   const router = Router({ mergeParams: true });
   router.get('/', async (_req, res) => {
-    const { roomId } = roomContext(res);
-    const row = await prisma.roomScene.findUnique({ where: { roomId } });
-    res.json({
-      backgroundAssetId: row?.backgroundAssetId ?? null, caption: row?.caption ?? '',
-      shownPortraitIds: row?.shownPortraitIds ?? [], shownPropId: row?.shownPropId ?? null,
-    });
+    const ctx = roomContext(res);
+    // 玩家只拿到自己所在的場景；GM 拿到自己最後切換的場景，另外加上每位玩家在哪
+    const scene = await sceneFor(prisma, ctx.roomId, ctx.userId);
+    res.json(ctx.isGm ? { ...scene, memberScenes: await memberScenes(prisma, ctx.roomId, ctx.userId) } : scene);
   });
   router.patch('/', async (req, res) => {
     const ctx = roomContext(res);
     requireGm(ctx);
-    const { action, assetId, caption } = req.body ?? {};
+    const { action, assetId, caption, playerIds } = req.body ?? {};
     if (!['background', 'show', 'hide'].includes(action) || !isUuid(assetId) ||
         (caption !== undefined && (typeof caption !== 'string' || caption.trim().length > 50))) {
       throw new ApiError(400, 'validation', '場景操作或標題不正確');
+    }
+    // playerIds：要移到這個場景的玩家；沒帶就是全部玩家
+    if (playerIds !== undefined && (action !== 'background' || !Array.isArray(playerIds) ||
+        playerIds.length === 0 || !playerIds.every(isUuid) || new Set(playerIds).size !== playerIds.length)) {
+      throw new ApiError(400, 'validation', '請至少選擇一位玩家');
     }
     await prisma.$transaction(async (tx) => {
       await lockRoom(tx, ctx.roomId);
@@ -171,12 +177,27 @@ export function roomSceneRouter(prisma: PrismaClient) {
       if ((action === 'background') !== (asset.category === 'background')) {
         throw new ApiError(400, 'validation', '素材類別與場景操作不符');
       }
+      if (asset.category === 'background') {
+        if (playerIds) {
+          const players = new Set(await playerIdsOf(tx, ctx.roomId, ctx.userId));
+          if (!playerIds.every((id: string) => players.has(id))) {
+            throw new ApiError(400, 'validation', '只能選擇這個房間的玩家');
+          }
+        }
+        await moveToScene(tx, ctx.roomId, ctx.userId,
+          { backgroundAssetId: assetId, caption: caption?.trim() || asset.name.slice(0, 50) }, playerIds);
+        await tx.room.update({ where: { id: ctx.roomId }, data: { version: { increment: 1 } } });
+        return;
+      }
+      // 立繪、道具放在 GM 最後切換的場景上；還沒有任何場景時，沿用舊的做法存在房間場景
+      if (await changeOverlay(tx, ctx.roomId, ctx.userId, asset, action)) {
+        await tx.room.update({ where: { id: ctx.roomId }, data: { version: { increment: 1 } } });
+        return;
+      }
       const current = await tx.roomScene.findUnique({ where: { roomId: ctx.roomId } });
       const portraits = current?.shownPortraitIds.filter((item) => item !== assetId) ?? [];
       let data: Prisma.RoomSceneUncheckedCreateInput;
-      if (asset.category === 'background') {
-        data = { roomId: ctx.roomId, backgroundAssetId: assetId, caption: caption?.trim() || asset.name.slice(0, 50) };
-      } else if (asset.category === 'portrait') {
+      if (asset.category === 'portrait') {
         data = { roomId: ctx.roomId, shownPortraitIds: action === 'show' ? [...portraits, assetId].slice(-3) : portraits };
       } else {
         data = { roomId: ctx.roomId, shownPropId: action === 'show' ? assetId : current?.shownPropId === assetId ? null : current?.shownPropId };

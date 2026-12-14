@@ -30,7 +30,7 @@
 ## 6. 場景開放給部分玩家（2026-12-14）
 
 - [ ] 6.1 依「場景依玩家分開保存」新增每位玩家目前場景的資料表與 migration；驗證：`npm run db:migrate -w server` 產生 migration，舊房間沒有資料時沿用房間場景
-- [ ] 6.2 實作 Choose who sees the scene 與 Players see only their own scene：`PATCH` 多帶 `playerIds`、`GET` 依身分回傳；驗證：測試 Split the party、Hidden scene is not sent、Reconnect after a split，玩家送切換請求被拒 [after: 6.1]
-- [ ] 6.3 實作 Show and hide portraits and props 跟著場景：只有同一個場景的玩家看得到；驗證：測試 Portrait stays with its scene [after: 6.2]
+- [x] 6.2 實作 Choose who sees the scene 與 Players see only their own scene：`PATCH` 多帶 `playerIds`、`GET` 依身分回傳；驗證：測試 Split the party、Hidden scene is not sent、Reconnect after a split，玩家送切換請求被拒 [after: 6.1]
+- [x] 6.3 實作 Show and hide portraits and props 跟著場景：只有同一個場景的玩家看得到；驗證：測試 Portrait stays with its scene [after: 6.2]
 - [ ] 6.4 做背景縮圖的切換選單（全選、逐一勾選、已在此、預設不勾、選單同寬、觸控點一下打開）；驗證：GM 與兩位玩家三個瀏覽器手動走過 Split the party、Players already in the scene、Nobody selected [after: 6.2]
 - [ ] 6.5 依「場景顏色從圖片取色」做 GM sees where each player is：玩家列表與背景縮圖的顏色圓點；驗證：單元測試 scene colors 範例表四列，手動確認玩家看不到場景標示 [after: 6.2]
