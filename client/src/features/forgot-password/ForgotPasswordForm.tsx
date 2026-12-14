@@ -131,7 +131,7 @@ export default function ForgotPasswordForm() {
               </p>
               <p className="forgot-form__notice-hint">
                 {dataSource === 'api'
-                  ? '本機測試：重設信未寄出，連結請查看後端測試日誌。'
+                  ? '收不到信？請檢查垃圾郵件。'
                   : '收不到信？檢查垃圾信件夾，或聯繫客服協助。'}
               </p>
             </>
