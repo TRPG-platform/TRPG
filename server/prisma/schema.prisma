@@ -272,6 +272,7 @@ model RoomMember {
 /// 訊息
 /// 限制（在 migration.sql 最後手動加的 CHECK）：channel 只能是 main／ooc／whisper／clue；body ≤1000 字；
 /// 私訊一定有收件人、其他頻道一定沒有；不能私訊自己
+/// 附圖的 imageId 和 imageMimeType 要嘛都有、要嘛都沒有；格式只能是 JPG／PNG／WebP／GIF
 model Message {
   id          String    @id @default(uuid()) @db.Uuid
   roomId      String    @map("room_id") @db.Uuid
@@ -283,8 +284,12 @@ model Message {
   /// NPC 發言時保存當下名稱；舊訊息不隨劇本修改而改名。
   speakerNpcId String? @map("speaker_npc_id")
   speakerName String? @map("speaker_name")
-  /// 只存純文字；刪除後是空字串
+  /// 只存純文字；刪除後是空字串；附圖訊息可以沒有文字
   body        String
+  /// 附圖的檔名（UUID），檔案在 server/uploads/.chat-images/；沒附圖是 null
+  imageId       String? @map("image_id") @db.Uuid
+  /// 附圖的格式：image/jpeg、image/png、image/webp、image/gif；沒附圖是 null
+  imageMimeType String? @map("image_mime_type")
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   /// 有值 = 顯示（已編輯）
   editedAt    DateTime? @map("edited_at") @db.Timestamptz(3)

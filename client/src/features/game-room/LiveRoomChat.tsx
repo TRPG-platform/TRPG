@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import ImageViewer from './ImageViewer';
 import { io } from 'socket.io-client';
 import type { RoomStateSnapshot } from '../../data/roomState';
-import { deleteRoomMessage, editRoomMessage, listRoomMessages, listWhisperPeers, sendRoomMessage, type RoomApiMessage } from '../../data/roomMessages';
+import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, deleteRoomMessage, editRoomMessage, listRoomMessages, listWhisperPeers, roomMessageImageUrl, sendRoomMessage, type RoomApiMessage } from '../../data/roomMessages';
 import type { listRoomScriptNpcs } from '../../data/scripts';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 interface LiveRoomChatProps {
   code: string;
@@ -21,13 +23,31 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   const [peers, setPeers] = useState<string[]>([]);
   const [history, setHistory] = useState<{ key: string; items: RoomApiMessage[] }>({ key: '', items: [] });
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  /** 每個分頁各自待傳送的圖片（preview 是本機預覽網址） */
+  const [images, setImages] = useState<Record<string, { file: File; preview: string }>>({});
+  const imagesRef = useRef(images);
+  imagesRef.current = images;
+  const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [connected, setConnected] = useState(false);
   const [pending, setPending] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
+  /** 刪除訊息或移除附圖前的確認視窗 */
+  const [confirming, setConfirming] = useState<{ message: RoomApiMessage; action: 'delete' | 'remove-image' } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmError, setConfirmError] = useState('');
+  /** 點縮圖後放大顯示的圖片網址 */
+  const [viewingImage, setViewingImage] = useState<string | null>(null);
   const requestNumber = useRef(0);
   const composer = useRef<HTMLTextAreaElement>(null);
+  /** 聊天紀錄：舊的在上、新的在下；使用者停在最底部時，新訊息進來就自動捲到底 */
+  const historyBox = useRef<HTMLDivElement>(null);
+  const isAtBottom = useRef(true);
+  const scrollToBottom = useCallback(() => {
+    const box = historyBox.current;
+    if (box && isAtBottom.current) box.scrollTop = box.scrollHeight;
+  }, []);
   useEffect(() => {
     if (!speakerRequest) return;
     setChannel('main');
@@ -40,11 +60,38 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   const currentKey = useRef(draftKey);
   currentKey.current = draftKey;
   const text = drafts[draftKey] ?? '';
+  const image = images[draftKey];
+  const canSend = !!text.trim() || !!image;
   const messages = history.key === draftKey ? history.items : [];
+  // 切換分頁時回到最底部
+  useEffect(() => { isAtBottom.current = true; }, [draftKey]);
+  useEffect(() => { scrollToBottom(); }, [history, scrollToBottom]);
   const isGm = state.currentUserId === state.room.gmId;
   const speakerName = npcs.find((npc) => npc.id === speaker)?.name;
   const canWhisper = channel !== 'whisper' || (!!peer && state.members.some((member) => member.userId === peer) &&
     (peer === state.room.gmId || (isGm ? state.room.settings.allowGmToPlayerWhispers : state.room.settings.allowPlayerToPlayerWhispers)));
+  // 離開遊戲房時釋放所有本機預覽網址
+  useEffect(() => () => Object.values(imagesRef.current).forEach((item) => URL.revokeObjectURL(item.preview)), []);
+  function setImage(key: string, file: File | null) {
+    setImages((current) => {
+      const next = { ...current };
+      if (next[key]) URL.revokeObjectURL(next[key].preview);
+      if (file) next[key] = { file, preview: URL.createObjectURL(file) };
+      else delete next[key];
+      return next;
+    });
+  }
+  function selectImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!CHAT_IMAGE_TYPES.includes(file.type) || file.size > MAX_CHAT_IMAGE_BYTES) {
+      setError('只接受 JPG、PNG、WebP、GIF，且不能超過 5 MB');
+      return;
+    }
+    setImage(draftKey, file);
+    setError('');
+  }
   useEffect(() => {
     function closeMenus(event: PointerEvent) {
       document.querySelectorAll<HTMLDetailsElement>('.game-room__message-menu[open]').forEach((menu) => {
@@ -104,28 +151,71 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!connected || pending || !text.trim() || !canWhisper || (channel === 'clue' && !isGm)) return;
+    if (!connected || pending || !canSend || !canWhisper || (channel === 'clue' && !isGm)) return;
     setPending(true);
+    const sentKey = draftKey;
+    const sentImage = image;
     try {
-      await sendRoomMessage(code, channel, text.trim(), channel === 'whisper' ? peer : undefined, isGm && channel === 'main' ? speaker || undefined : undefined);
-      setDrafts((previous) => previous[draftKey] === text ? { ...previous, [draftKey]: '' } : previous);
+      await sendRoomMessage(code, channel, text.trim(), channel === 'whisper' ? peer : undefined, isGm && channel === 'main' ? speaker || undefined : undefined, sentImage?.file);
+      setDrafts((previous) => previous[sentKey] === text ? { ...previous, [sentKey]: '' } : previous);
+      if (sentImage && imagesRef.current[sentKey] === sentImage) setImage(sentKey, null);
       await refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : '傳送失敗。'); }
     finally { setPending(false); }
   }
 
-  async function changeMessage(message: RoomApiMessage, remove: boolean) {
-    if (remove && !window.confirm('確定刪除這則訊息？')) return;
-    if (!remove && !editText.trim()) return;
+  async function saveEdit(message: RoomApiMessage) {
+    if (!editText.trim() && !message.hasImage) return;
     try {
-      if (remove) await deleteRoomMessage(code, message.id);
-      else await editRoomMessage(code, message.id, editText.trim());
+      await editRoomMessage(code, message.id, editText.trim());
       setEditing(null);
       await refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : '更新失敗。'); }
   }
 
+  async function confirmChange() {
+    if (!confirming) return;
+    const { message, action } = confirming;
+    setConfirmBusy(true);
+    setConfirmError('');
+    try {
+      // 刪除附件時，如果訊息只有這張圖片、沒有文字，就整則刪除
+      if (action === 'delete' || !message.body.trim()) await deleteRoomMessage(code, message.id);
+      else await editRoomMessage(code, message.id, message.body, true);
+      if (editing === message.id) setEditing(null);
+      setConfirming(null);
+      await refresh();
+    } catch (reason) { setConfirmError(reason instanceof Error ? reason.message : '更新失敗。'); }
+    finally { setConfirmBusy(false); }
+  }
+
+  /** 發言者的頭像、身分標籤、名稱（列表和確認視窗共用） */
+  function describeSender(message: RoomApiMessage) {
+    const sender = state.members.find((member) => member.userId === message.senderId);
+    const gm = message.senderId === state.room.gmId;
+    return {
+      portrait: message.speakerName ? undefined : sender?.characterPortraitUrl ?? sender?.avatarUrl ?? undefined,
+      dataRole: gm ? 'GM' : 'PL',
+      role: message.speakerName ? 'NPC' : gm ? 'GM' : 'PL',
+      name: message.speakerName ?? sender?.characterName ?? sender?.displayName ?? '已離開或刪除的成員',
+    };
+  }
+
+  async function deleteNow(message: RoomApiMessage) {
+    try {
+      await deleteRoomMessage(code, message.id);
+      if (editing === message.id) setEditing(null);
+      await refresh();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : '刪除失敗。'); }
+  }
+
+  function askToConfirm(message: RoomApiMessage, action: 'delete' | 'remove-image') {
+    setConfirmError('');
+    setConfirming({ message, action });
+  }
+
   return (
+    <>
     <section className="game-room__panel game-room__chat" aria-label="聊天室">
       <div className="game-room__chat-tabs">
         {(['main', 'ooc', 'clue'] as const).map((item) => (
@@ -146,33 +236,47 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
         })}
       </div>
       {!connected && <p role="status">連線中或連線中斷，訊息暫停傳送</p>}
-      <div className="game-room__chat-history" role="log" aria-label="聊天紀錄">
+      <div className="game-room__chat-history" role="log" aria-label="聊天紀錄" ref={historyBox} onScroll={(event) => {
+        const box = event.currentTarget;
+        isAtBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+      }}>
         <ol>
-          {[...messages].reverse().map((message) => {
+          {messages.map((message) => {
             const owner = message.senderId === state.currentUserId;
-            const sender = state.members.find((member) => member.userId === message.senderId);
-            const gm = message.senderId === state.room.gmId;
-            const portrait = message.speakerName ? undefined : sender?.characterPortraitUrl ?? sender?.avatarUrl;
+            const { portrait, dataRole, role, name } = describeSender(message);
             return <li key={message.id}>
               {portrait ? <img className="game-room__avatar" src={portrait} alt="" /> : <span className="game-room__avatar" aria-hidden="true" />}
               <div className="game-room__chat-message">
-                <strong><span className="game-room__role" data-role={gm ? 'GM' : 'PL'}>{message.speakerName ? 'NPC' : gm ? 'GM' : 'PL'}</span> {message.speakerName ?? sender?.characterName ?? sender?.displayName ?? '已離開或刪除的成員'}</strong>
-                {editing === message.id ? <form className="game-room__edit-message" onSubmit={(event) => { event.preventDefault(); void changeMessage(message, false); }}>
+                <strong><span className="game-room__role" data-role={dataRole}>{role}</span> {name}</strong>
+                {editing === message.id ? <form className="game-room__edit-message" onSubmit={(event) => { event.preventDefault(); void saveEdit(message); }}>
                   <textarea aria-label="編輯訊息" rows={1} maxLength={1000} value={editText} onChange={(event) => {
                     setEditText(event.target.value);
                     event.currentTarget.style.height = 'auto';
                     event.currentTarget.style.height = `${event.currentTarget.scrollHeight}px`;
                   }} />
                   <div><button type="button" onClick={() => setEditing(null)}>取消</button><button type="submit">儲存</button></div>
-                </form> : <p>{message.body}{message.editedAt && <small>（已編輯）</small>}</p>}
+                </form> : (message.body || message.editedAt) && <p>{message.body}{message.editedAt && <small>（已編輯）</small>}</p>}
+                {message.hasImage && <span className="game-room__chat-image-wrap">
+                  <button type="button" className="game-room__chat-image-button" aria-label="放大圖片" onClick={() => setViewingImage(roomMessageImageUrl(code, message.id))}>
+                    <img className="game-room__chat-image" src={roomMessageImageUrl(code, message.id)} alt="訊息附圖" onLoad={scrollToBottom} />
+                  </button>
+                  {/* 自己的訊息：滑鼠移到圖片上，右上角出現刪除附件（只有圖片沒有文字時，會整則刪除） */}
+                  {owner && editing !== message.id && <button type="button" className="game-room__chat-image-remove" aria-label="刪除附件"
+                    onClick={() => askToConfirm(message, 'remove-image')}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" /></svg>
+                  </button>}
+                </span>}
               </div>
               {(owner || (state.currentUserId === state.room.gmId && channel === 'main')) && <details className="game-room__message-menu">
                 <summary aria-label="訊息選單"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg></summary>
                 <div className="game-room__message-actions">
-                  {owner && <button type="button" className="game-room__message-action" aria-label="編輯" title="編輯" data-tooltip="編輯" onClick={(event) => { setEditing(message.id); setEditText(message.body); event.currentTarget.closest('details')?.removeAttribute('open'); }}>
+                  {owner && <button type="button" className="game-room__message-action" aria-label="編輯" data-tooltip="編輯" onClick={(event) => { setEditing(message.id); setEditText(message.body); event.currentTarget.closest('details')?.removeAttribute('open'); }}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11a2.8 2.8 0 0 0-4-4L4 15zM13.5 5.5l5 5" /></svg>
                   </button>}
-                  <button type="button" className="game-room__message-action game-room__message-delete" aria-label="刪除" title="刪除" data-tooltip="刪除" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); void changeMessage(message, true); }}>
+                  <button type="button" className="game-room__message-action game-room__message-delete" aria-label="刪除" data-tooltip="刪除" onClick={(event) => {
+                    event.currentTarget.closest('details')?.removeAttribute('open');
+                    if (event.shiftKey) void deleteNow(message); else askToConfirm(message, 'delete');
+                  }}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" /></svg>
                   </button>
                 </div>
@@ -183,7 +287,12 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       </div>
       {error && <p role="alert">{error}</p>}
       {channel === 'clue' && !isGm ? <p className="game-room__clue-note">線索由 GM 發布，玩家可以在這裡閱讀。</p> : channel === 'whisper' && !canWhisper ? <p className="game-room__clue-note">目前無法傳送私訊，仍可閱讀先前對話。</p> : <form className="game-room__composer" onSubmit={(event) => void submit(event)}>
-        <button type="button" className="game-room__attach-button" aria-label="圖片上傳尚未串接" title="圖片上傳尚未串接" disabled>＋</button>
+        {image && <div className="game-room__attachment">
+          <img src={image.preview} alt="待傳送的圖片" />
+          <button type="button" onClick={() => setImage(draftKey, null)}>移除圖片</button>
+        </div>}
+        <input ref={fileInput} type="file" accept={CHAT_IMAGE_TYPES.join(',')} hidden onChange={selectImage} />
+        <button type="button" className="game-room__attach-button" aria-label="選擇圖片" title="選擇圖片（JPG、PNG、WebP、GIF，≤5 MB）" disabled={pending} onClick={() => fileInput.current?.click()}>＋</button>
         <div className="game-room__composer-input">
           {isGm && channel === 'main' && (
             <details className="game-room__speaker"
@@ -211,8 +320,47 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
           <textarea ref={composer} aria-label="輸入訊息" placeholder={channel === 'clue' ? '輸入要發布的線索…' : channel === 'main' && speakerName ? `以${speakerName}的身分發言…` : '輸入訊息…'} rows={2} maxLength={1000} value={text} onChange={(event) => { const value = event.target.value; setDrafts((previous) => ({ ...previous, [draftKey]: value })); }} onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!event.repeat) event.currentTarget.form?.requestSubmit(); }
         }} /></div>
-        <button type="submit" disabled={!connected || pending || !text.trim() || !canWhisper}>{channel === 'clue' ? '發布線索' : '送出'}</button>
+        <button type="submit" disabled={!connected || pending || !canSend || !canWhisper}>{channel === 'clue' ? '發布線索' : '送出'}</button>
       </form>}
     </section>
+    {viewingImage && <ImageViewer src={viewingImage} onClose={() => setViewingImage(null)} />}
+    {confirming && <div className="game-room__chat-confirm">
+      <ConfirmDialog
+        title={confirming.action === 'delete' ? '刪除訊息' : '刪除附件'}
+        confirmLabel="刪除"
+        busy={confirmBusy}
+        busyLabel="刪除中…"
+        error={confirmError}
+        onConfirm={() => void confirmChange()}
+        onCancel={() => setConfirming(null)}
+      >
+        {/* ConfirmDialog 把內容放在 <p> 裡，所以這裡只能用 span */}
+        <span className="game-room__chat-confirm-question">
+          {confirming.action === 'delete' ? '確定要刪除這則訊息嗎？' : '確定要刪除這個附件嗎？'}
+        </span>
+        <MessagePreview message={confirming.message} sender={describeSender(confirming.message)}
+          imageUrl={confirming.message.hasImage ? roomMessageImageUrl(code, confirming.message.id) : undefined} />
+      </ConfirmDialog>
+    </div>}
+    </>
+  );
+}
+
+/** 確認視窗裡的訊息預覽：頭像、名稱、時間、文字、縮圖 */
+function MessagePreview({ message, sender, imageUrl }: {
+  message: RoomApiMessage;
+  sender: { portrait?: string; dataRole: string; role: string; name: string };
+  imageUrl?: string;
+}) {
+  const time = new Date(message.createdAt).toLocaleTimeString('zh-TW', { hour: 'numeric', minute: '2-digit' });
+  return (
+    <span className="game-room__chat-confirm-preview">
+      {sender.portrait ? <img className="game-room__avatar" src={sender.portrait} alt="" /> : <span className="game-room__avatar" aria-hidden="true" />}
+      <span className="game-room__chat-confirm-body">
+        <span><strong><span className="game-room__role" data-role={sender.dataRole}>{sender.role}</span> {sender.name}</strong> <time dateTime={message.createdAt}>{time}</time></span>
+        {message.body && <span className="game-room__chat-confirm-text">{message.body}</span>}
+        {imageUrl && <img className="game-room__chat-image" src={imageUrl} alt="訊息附圖" />}
+      </span>
+    </span>
   );
 }
