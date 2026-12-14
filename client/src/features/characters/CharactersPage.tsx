@@ -13,7 +13,9 @@ import {
   createCharacter,
   deleteCharacter,
   listMyCharacters,
+  PortraitUploadError,
   saveCharacter,
+  type MyCharacter,
 } from '../../data/characters';
 import notebookImage from '../../assets/notebook.webp';
 import { toChanges, toDraft, type Draft, type UpdateDraft } from './draft';
@@ -105,7 +107,7 @@ function useStageScale() {
 }
 
 export default function CharactersPage() {
-  const [characters, setCharacters] = useState<Character[] | null>(null);
+  const [characters, setCharacters] = useState<MyCharacter[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [tab, setTabNow] = useState<TabId>('roster');
@@ -115,6 +117,8 @@ export default function CharactersPage() {
   const [sort, setSort] = useState<RosterSort>(readRosterSort);
   const [rosterPage, setRosterPage] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  // 存檔失敗的原因（版本衝突、肖像上傳失敗等），saveState 是 error 時顯示。
+  const [saveError, setSaveError] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [confirmingEdit, setConfirmingEdit] = useState(false);
@@ -157,6 +161,12 @@ export default function CharactersPage() {
     });
   }, []);
 
+  /** 存檔後更新草稿的版本和角色列表。 */
+  const applySaved = (saved: MyCharacter) => {
+    setDraft((draft) => (draft?.id === saved.id ? { ...draft, updatedAt: saved.updatedAt } : draft));
+    setCharacters((list) => list?.map((item) => (item.id === saved.id ? saved : item)) ?? list);
+  };
+
   /** 存檔目前的草稿，成功回傳 true。 */
   const persist = async (): Promise<boolean> => {
     const current = draftRef.current;
@@ -164,12 +174,14 @@ export default function CharactersPage() {
     setSaveState('saving');
     try {
       const saved = await saveCharacter(current.id, toChanges(current));
-      setDraft((draft) => draft?.id === saved.id ? { ...draft, updatedAt: saved.updatedAt } : draft);
-      setCharacters((list) => list?.map((item) => (item.id === saved.id ? saved : item)) ?? list);
+      applySaved(saved);
       setDirty(false);
       setSaveState('idle');
       return true;
-    } catch {
+    } catch (error) {
+      // 欄位已經存好、只有肖像失敗：更新版本，再按一次確定才不會變成版本衝突
+      if (error instanceof PortraitUploadError) applySaved(error.saved);
+      setSaveError(error instanceof Error ? error.message : SAVE_MESSAGES.error);
       setSaveState('error');
       return false;
     }
@@ -202,6 +214,13 @@ export default function CharactersPage() {
   // 按下後存檔並回到角色總覽。總覽時顯示「新增調查員」。
   const isEditing = tab !== 'roster' && draft !== null;
   const isCreating = isEditing && draft.id === creatingId;
+  // 使用中的角色（character-sheet「Character in use」）：可以打開、換分頁，但全部唯讀，
+  // 沒有「確定修改」和「刪除調查員」；遊戲房的數值修改由房間 API 存回
+  const inUseRoomCode =
+    isEditing && !isCreating
+      ? (characters?.find((item) => item.id === draft.id)?.inUseRoomCode ?? null)
+      : null;
+  const isInUse = inUseRoomCode !== null;
   const confirmEdit = async () => {
     if (!(await persist())) return;
     setConfirmingEdit(false);
@@ -408,28 +427,38 @@ export default function CharactersPage() {
               />
             ) : (
               <span className="characters__save-state" role="status">
-                {saveState !== 'idle'
-                  ? SAVE_MESSAGES[saveState]
-                  : exportMessage || (dirty ? '尚未儲存' : '')}
+                {isInUse
+                  ? `這個角色正在房間中使用，無法編輯（房號 ${inUseRoomCode}）`
+                  : saveState !== 'idle'
+                    ? (saveState === 'error' && saveError) || SAVE_MESSAGES[saveState]
+                    : exportMessage || (dirty ? '尚未儲存' : '')}
               </span>
             )}
             {isEditing ? (
+              !isInUse && (
+                <button
+                  type="button"
+                  className="characters__button characters__button--primary"
+                  onClick={onConfirmButton}
+                >
+                  {isCreating ? '確定新增' : '確定修改'}
+                </button>
+              )
+            ) : (
+              // 列表讀完才能新增，否則讀完的列表會把剛新增的角色蓋掉
               <button
                 type="button"
-                className="characters__button characters__button--primary"
-                onClick={onConfirmButton}
+                className="characters__button"
+                disabled={!characters}
+                onClick={() => void create()}
               >
-                {isCreating ? '確定新增' : '確定修改'}
-              </button>
-            ) : (
-              <button type="button" className="characters__button" onClick={() => void create()}>
                 新增調查員
               </button>
             )}
             {/* 匯出已存檔的角色卡成 PDF 或 Excel（#108）；剛建立、還沒按「確定新增」的角色還不能匯出 */}
             {isEditing && !isCreating && <ExportMenu onExport={exportCharacter} />}
-            {/* 刪除的是正在編輯的角色，總覽沒有選定角色，所以只在編輯分頁顯示 */}
-            {isEditing && (
+            {/* 刪除的是正在編輯的角色，總覽沒有選定角色，所以只在編輯分頁顯示；使用中不能刪 */}
+            {isEditing && !isInUse && (
               <button
                 type="button"
                 className="characters__button"
@@ -462,7 +491,10 @@ export default function CharactersPage() {
             <div className="characters__stage" style={{ transform: `scale(${scale})` }}>
               <div className="notebook" style={{ backgroundImage: `url(${notebookImage})` }}>
                 <div className="sheet" role="tabpanel" id={`characters-panel-${tab}`}>
-                  {renderTab()}
+                  {/* 使用中的角色：fieldset disabled 停用頁面上所有欄位與按鈕（分頁籤在外面，仍可切換） */}
+                  <fieldset className="sheet__lock" disabled={isInUse}>
+                    {renderTab()}
+                  </fieldset>
                 </div>
                 {flip && (
                   <PageLeaf
@@ -515,7 +547,7 @@ export default function CharactersPage() {
             onCancel={() => setConfirmingEdit(false)}
             busy={saveState === 'saving'}
             busyLabel="存檔中…"
-            error={saveState === 'error' ? '存檔失敗，請再試一次。' : undefined}
+            error={saveState === 'error' ? saveError || '存檔失敗，請再試一次。' : undefined}
           >
             「{draft.name || '未命名調查員'}」的修改會儲存，並回到角色總覽。
           </ConfirmDialog>

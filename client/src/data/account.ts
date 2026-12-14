@@ -80,9 +80,11 @@ const MOCK_ACTIVE_ROOMS: AccountRoom[] = [
 // ===== 讓導覽列頭像、帳號設定頁共用同一份資料，改了會一起更新 =====
 
 let current: MyAccount | null = dataSource === 'mock' ? mockAccount : null;
+let currentVersion = 0;
 const listeners = new Set<() => void>();
 
 function setCurrent(next: MyAccount | null): void {
+  currentVersion += 1;
   current = next;
   listeners.forEach((listener) => listener());
 }
@@ -115,12 +117,21 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-/** 讀取目前使用者；api 模式下第一次進帳號設定頁時呼叫。 */
+/**
+ * 讀取目前使用者；api 模式下登入後（auth/session.ts）與進帳號設定頁時呼叫。
+ * 讀取途中如果登出、換帳號或改了資料，就不拿這次的舊結果蓋掉新的。
+ */
 export async function loadMyAccount(signal?: AbortSignal): Promise<MyAccount> {
   if (dataSource === 'mock') return mockAccount;
+  const version = currentVersion;
   const account = await request<MyAccount>('/api/v1/auth/me', { signal });
-  setCurrent(account);
+  if (version === currentVersion) setCurrent(account);
   return account;
+}
+
+/** 登出或換帳號時清掉上一個人的資料；mock 模式的假使用者要留著。 */
+export function clearMyAccount(): void {
+  if (dataSource === 'api') setCurrent(null);
 }
 
 /** 修改顯示名稱（1–20 個字，前端與伺服器都會檢查）。 */
@@ -130,7 +141,7 @@ export async function updateDisplayName(displayName: string): Promise<MyAccount>
     setCurrent(mockAccount);
     return mockAccount;
   }
-  const account = await request<MyAccount>('/api/users/me', {
+  const account = await request<MyAccount>('/api/v1/auth/me', {
     method: 'PATCH',
     body: JSON.stringify({ displayName }),
   });
@@ -148,7 +159,7 @@ export async function uploadAvatar(file: File): Promise<MyAccount> {
   }
   const body = new FormData();
   body.append('avatar', file);
-  const account = await request<MyAccount>('/api/users/me/avatar', { method: 'PUT', body });
+  const account = await request<MyAccount>('/api/v1/auth/me/avatar', { method: 'PUT', body });
   setCurrent(account);
   return account;
 }
@@ -161,7 +172,7 @@ export async function removeAvatar(): Promise<MyAccount> {
     setCurrent(mockAccount);
     return mockAccount;
   }
-  const account = await request<MyAccount>('/api/users/me/avatar', { method: 'DELETE' });
+  const account = await request<MyAccount>('/api/v1/auth/me/avatar', { method: 'DELETE' });
   setCurrent(account);
   return account;
 }
@@ -169,7 +180,7 @@ export async function removeAvatar(): Promise<MyAccount> {
 /** 等待中或跑團中、目前使用者擔任 GM 或以玩家加入的房間（刪除帳號彈窗用）。 */
 export async function listMyActiveRooms(signal?: AbortSignal): Promise<AccountRoom[]> {
   if (dataSource === 'mock') return structuredClone(MOCK_ACTIVE_ROOMS);
-  return request<AccountRoom[]>('/api/users/me/rooms', { signal });
+  return request<AccountRoom[]>('/api/v1/auth/me/rooms', { signal });
 }
 
 /**
@@ -183,7 +194,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
     mockSessions = mockSessions.filter((session) => session.isCurrent);
     return;
   }
-  await request<void>('/api/users/me/password', {
+  await request<void>('/api/v1/auth/me/password', {
     method: 'PUT',
     body: JSON.stringify({ currentPassword, newPassword }),
   });
@@ -192,7 +203,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
 /** 登入中的裝置，目前這台排第一，其他依最後使用時間由新到舊。 */
 export async function listMySessions(signal?: AbortSignal): Promise<AccountSession[]> {
   if (dataSource === 'mock') return structuredClone(mockSessions);
-  return request<AccountSession[]>('/api/users/me/sessions', { signal });
+  return request<AccountSession[]>('/api/v1/auth/me/sessions', { signal });
 }
 
 /** 登出某一台裝置（不能是目前這台；登出自己請用頭像選單的「登出」）。 */
@@ -201,7 +212,7 @@ export async function signOutSession(id: string): Promise<void> {
     mockSessions = mockSessions.filter((session) => session.isCurrent || session.id !== id);
     return;
   }
-  await request<void>(`/api/users/me/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await request<void>(`/api/v1/auth/me/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 /** 登出目前這台以外的所有裝置。 */
@@ -210,7 +221,7 @@ export async function signOutOtherSessions(): Promise<void> {
     mockSessions = mockSessions.filter((session) => session.isCurrent);
     return;
   }
-  await request<void>('/api/users/me/sessions?others=true', { method: 'DELETE' });
+  await request<void>('/api/v1/auth/me/sessions?others=true', { method: 'DELETE' });
 }
 
 /** 刪除帳號。伺服器會連帶處理角色卡、劇本、房間與訊息（見 user-account 規格）。 */
@@ -223,6 +234,6 @@ export async function deleteMyAccount(): Promise<void> {
     setCurrent(mockAccount);
     return;
   }
-  await request<void>('/api/users/me', { method: 'DELETE' });
+  await request<void>('/api/v1/auth/me', { method: 'DELETE' });
   setCurrent(null);
 }

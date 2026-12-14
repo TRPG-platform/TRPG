@@ -16,13 +16,13 @@
 ## 3. 後端票
 
 - [x] 3.1 依「ruleData 結構」與「衍生數值由伺服器計算」做角色卡資料表與 `POST`、`GET`、`PUT /api/v1/characters`：PUT 只收原始輸入（整張卡加上次讀到的 `updatedAt`）、用 1.2／1.3 的共用函式計算後回傳完整卡；驗證：API 測試改 STR 45→50 後回傳困難值 25、職業點數超支回 400 [after: 1.2, 1.3]
-- [ ] 3.2 實作 Delete a character（使用中回 409）、Read-only character summary 與 Field visibility（擁有者完整、同房 GM 完整、同房玩家只有摘要、其他人 404）；驗證：API 測試涵蓋四種身分 [after: 3.1]
+- [ ] 3.2 實作 Delete a character（使用中回 409）、Character in use（角色卡頁儲存使用中回 409，遊戲房的數值變動照常存）、Read-only character summary 與 Field visibility（擁有者完整、同房 GM 完整、同房玩家只有摘要、其他人 404）；驗證：API 測試涵蓋四種身分，以及使用中時角色卡頁儲存被拒、GM 調整 HP 仍成功 [after: 3.1]
 - [x] 3.3 依「肖像存在伺服器本機」實作 Character portrait 的後端：`PUT /api/v1/characters/:id/portrait` 存檔並回傳完整卡，換新或移除肖像時刪掉舊檔，刪除角色是軟刪除，肖像檔留著；驗證：手動上傳 1 MB PNG 成功、4 MB JPG 回 400、改了副檔名的文字檔回 400 [after: 3.1]
 
 ## 4. 串接票
 
 - [ ] 4.1 列表、編輯器、確定新增／確定修改存檔改接 API，以伺服器回傳的衍生數值為準；離開時取消新增的角色要呼叫 DELETE；驗證：`VITE_DATA_SOURCE=api` 時手動走過 Save with 確定修改、Leave a new character 與 Rejected save [after: 2.5, 3.1]
-- [ ] 4.2 刪除與角色摘要改接 API；驗證：使用中角色刪除時顯示拒絕訊息，摘要在房間大廳顯示 HP、SAN 與簡介開頭 [after: 4.1, 3.2]
+- [ ] 4.2 刪除與角色摘要改接 API，使用中角色唯讀顯示；驗證：使用中角色打開時全部唯讀並顯示「這個角色正在房間中使用，無法編輯」、刪除時顯示拒絕訊息，摘要在房間大廳顯示 HP、SAN 與簡介開頭 [after: 4.1, 3.2]
 
 ## 5. 第二階段（12/24 之後）
 

@@ -76,7 +76,7 @@ const codeFor = (email: string) =>
 const tokenFor = (email: string) =>
   [
     ...out.matchAll(
-      new RegExp(`\\[重設密碼\\] ${email}：/reset-password\\?token=([A-Za-z0-9_-]+)`, 'g'),
+      new RegExp(`\\[重設密碼\\] ${email}：/forgot-password\\?token=([A-Za-z0-9_-]+)`, 'g'),
     ),
   ].at(-1)?.[1] ?? '';
 const isClearCookie = (sc: string) => /sid=;/.test(sc) && /Expires=Thu, 01 Jan 1970/.test(sc);

@@ -24,7 +24,7 @@ function formatSchedule(iso: string): string {
   return `${date.getMonth() + 1}/${date.getDate()}（${WEEKDAYS[date.getDay()]}）${time}`;
 }
 
-// TODO(join-room)：加入房間流程做好前，先導向邀請連結的網址。
+// 點卡片進加入房間頁（邀請連結的網址），由加入房間頁處理登入與加入。
 const joinHref = (roomCode: string) => `/join/${encodeURIComponent(roomCode)}`;
 
 function RecruitingCard({ room }: { room: RecruitingRoom }) {
@@ -117,7 +117,6 @@ export default function RecruitingSection() {
       ) : rooms.length === 0 ? (
         <div className="recruiting__empty">
           <p className="recruiting__message">目前沒有開團，來當第一個開團的人吧！</p>
-          {/* TODO(room-lobby)：建立房間流程做好後改成開啟建立房間視窗。 */}
           <Link className="hero-button hero-button--primary" to="/rooms/new?public=1">
             建立房間
           </Link>

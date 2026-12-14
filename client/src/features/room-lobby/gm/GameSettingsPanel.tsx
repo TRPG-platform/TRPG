@@ -7,7 +7,7 @@ import './GameSettingsPanel.css';
 // GM 的跑團設定面板（room-lobby「GM game settings」）：規則下拉選單和四個開關。
 // 「禁止PL上傳素材」改成「特效」（settings.enableEffects，SAN 值畫面特效，遊戲房 atmosphere-effects 的「特效」開關，預設開）。
 // 規格（room-lobby）原本列的是禁止PL上傳素材，待組員確認；disallowPlayerUploads 不在大廳顯示，維持預設值。
-// TODO(room-lobby 3.2)：改成送出到伺服器，由即時事件 settings.updated 回來更新畫面。
+// 開關由 GmRoomLobbyPage 送到伺服器（PATCH /api/v1/rooms/:roomCode/settings），畫面跟著房間即時狀態更新。
 
 type RoomSettings = RoomLobbyState['room']['settings'];
 

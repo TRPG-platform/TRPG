@@ -45,8 +45,7 @@ export function JoinRoomPage() {
 
     const preview = getMockPreview();
     if (preview && code === preview.room.roomCode) {
-      // 用房號加入的人是玩家，進 PL 大廳（room-lobby/routes.tsx：?view=pl）。
-      // TODO(account-auth)：大廳改成依登入使用者自動判斷 GM／PL 後，拿掉 ?view=pl。
+      // mock 模式：用房號加入的人是玩家，進 PL 大廳（room-lobby/routes.tsx：?view=pl）。
       navigate(`/rooms/${encodeURIComponent(code)}?view=pl`);
       return;
     }

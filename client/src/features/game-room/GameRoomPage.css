@@ -345,7 +345,6 @@
   overflow: auto;
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
-  scrollbar-color: var(--color-border) transparent;
 }
 
 .game-room__memo-form {
@@ -364,7 +363,6 @@
   background: var(--color-bg-deepest);
   color: var(--color-text-primary);
   resize: none;
-  scrollbar-color: var(--color-border) transparent;
 }
 
 .game-room__memo-actions {
@@ -605,7 +603,19 @@
 }
 
 .game-room__composer textarea {
+  overflow-x: hidden;
   resize: none;
+}
+
+/* 訊息輸入框只有兩行高，不顯示捲軸（超過兩行仍可用滾輪或方向鍵捲動） */
+.game-room .game-room__composer textarea::-webkit-scrollbar {
+  display: none;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .game-room .game-room__composer textarea {
+    scrollbar-width: none;
+  }
 }
 
 .game-room__composer button {
@@ -661,6 +671,13 @@
   max-width: min(100%, 15rem);
   max-height: 10rem;
   object-fit: contain;
+}
+
+/* 附圖自己佔一行，不跟發言者名稱擠在同一行；聊天區不高，縮圖最高 6rem，點擊放大 */
+.game-room__chat-image {
+  display: block;
+  max-height: 6rem;
+  margin-top: 0.3rem;
 }
 
 .game-room__chat-message {
@@ -779,16 +796,42 @@
   white-space: pre-wrap;
 }
 
-:root:has(.game-room),
-.game-room {
-  scrollbar-color: var(--color-border) transparent;
-  scrollbar-width: thin;
+/* 遊戲房裡所有捲軸（整頁、聊天、備忘錄、視窗）統一用深紫灰圓角細捲軸，軌道透明，寫法同大廳（RoomLobbyLayout.css）。
+   用 ::-webkit-scrollbar 是因為 Safari 不支援 scrollbar-color，Chrome 和 Safari 都吃這一套，看起來一樣；
+   Chrome 只要元素設了 scrollbar-color／scrollbar-width 就會忽略 ::-webkit-scrollbar，所以這個檔案不要再寫這兩個屬性。 */
+:root:has(.game-room)::-webkit-scrollbar,
+.game-room ::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+
+:root:has(.game-room)::-webkit-scrollbar-track,
+.game-room ::-webkit-scrollbar-track,
+:root:has(.game-room)::-webkit-scrollbar-corner,
+.game-room ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+:root:has(.game-room)::-webkit-scrollbar-thumb,
+.game-room ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--color-border) padding-box;
+}
+
+/* Firefox 沒有 ::-webkit-scrollbar，退回標準寫法 */
+@supports not selector(::-webkit-scrollbar) {
+  :root:has(.game-room),
+  .game-room,
+  .game-room * {
+    scrollbar-color: var(--color-border) transparent;
+    scrollbar-width: thin;
+  }
 }
 
 .game-room__chat-history,
 .game-room__chat-tabs {
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .game-room__chat-history {
@@ -922,7 +965,6 @@
   padding: 0.65rem;
   background: color-mix(in srgb, var(--color-bg-deepest) 87%, transparent);
   backdrop-filter: blur(10px);
-  scrollbar-width: thin;
 }
 
 .game-room__player-flyout-bar {
@@ -1051,4 +1093,149 @@
 .room-stat-editor [role='alert'] {
   padding-inline: 1.1rem;
   color: var(--color-danger);
+}
+
+/* 刪除訊息／移除圖片的確認視窗：附上訊息預覽，刪除按鈕用危險色 */
+.game-room__chat-confirm-question {
+  display: block;
+  color: var(--color-text-secondary);
+}
+
+/* align-items: start：頭像和圖片維持原本大小，不被拉成跟整列一樣高或寬 */
+.game-room__chat-confirm-preview {
+  display: flex;
+  align-items: start;
+  max-height: 14rem;
+  gap: 0.6rem;
+  margin-block: 0.9rem;
+  padding: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-deepest);
+}
+
+.game-room__chat-confirm-preview .game-room__avatar {
+  border-radius: 50%;
+}
+
+.game-room__chat-confirm-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
+}
+
+.game-room__chat-confirm-body time {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.game-room__chat-confirm-text {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.game-room__chat-confirm .confirm-dialog__button--primary {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+}
+
+/* 聊天縮圖：整張圖是按鈕，點擊放大 */
+.game-room__chat-image-button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+/* 放大檢視：點圖片外面或按 Esc 關閉 */
+.game-room__image-viewer {
+  max-width: 92vw;
+  max-height: 92vh;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+.game-room__image-viewer::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deepest) 85%, transparent);
+}
+
+.game-room__image-viewer img {
+  display: block;
+  max-width: 92vw;
+  max-height: 92vh;
+  object-fit: contain;
+  border-radius: var(--radius-button);
+}
+
+.game-room__image-viewer-close {
+  position: absolute;
+  top: -0.75rem;
+  right: -0.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* 聊天附圖右上角的刪除按鈕：滑鼠移到圖片上（或用鍵盤移到按鈕上）才出現；觸控裝置一直顯示 */
+.game-room__chat-image-wrap {
+  position: relative;
+  display: block;
+  width: fit-content;
+}
+
+.game-room .game-room__chat-image-remove {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.25rem;
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0.35rem;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.game-room__chat-image-wrap:hover .game-room__chat-image-remove,
+.game-room .game-room__chat-image-remove:focus-visible {
+  opacity: 1;
+}
+
+.game-room .game-room__chat-image-remove:hover {
+  background: var(--color-danger);
+}
+
+.game-room__chat-image-remove svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: none) {
+  .game-room .game-room__chat-image-remove {
+    opacity: 1;
+  }
 }

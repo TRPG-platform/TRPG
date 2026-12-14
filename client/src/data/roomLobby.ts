@@ -7,8 +7,8 @@ import { mockScripts } from './scripts';
 import { loadRoomState, updateRoomScript, updateRoomText, type RoomStateSnapshot } from './roomState';
 
 // 房間大廳（room-lobby，TV-5／TV-6）的資料。
-// 正式版由 GET /api/rooms/:id/state 回傳完整房間狀態（room-realtime「Server-authoritative state with versions」）。
-// TODO(room-lobby 3.1)：串接時確認網址用房間 id 還是房號，並改接即時事件。
+// api 模式由 GET /api/v1/rooms/:roomCode/state 回傳完整房間狀態（room-realtime「Server-authoritative state with versions」），
+// 大廳頁面再訂閱即時狀態（roomState.ts 的 subscribeRoomState）。
 
 type RoomMember = Room['members'][number];
 
@@ -17,10 +17,9 @@ export type LobbyMember = RoomMember &
   Pick<User, 'displayName' | 'avatarUrl'> & {
     /**
      * 這位成員選的角色名字，PL 大廳玩家列表顯示用；還沒選角色是 null。
-     * TODO（試做）：大廳 API（/api/rooms/:roomCode/state）要多回傳這個欄位，串接前跟後端確認。
      */
     characterName: string | null;
-    /** 這位成員選的角色立繪，PL 大廳玩家列表的頭像；還沒選角色或沒有立繪是 null。TODO 同上。 */
+    /** 這位成員選的角色立繪，PL 大廳玩家列表的頭像；還沒選角色或沒有立繪是 null。 */
     characterPortraitUrl: string | null;
     presenceKnown?: boolean;
   };
@@ -55,7 +54,7 @@ export interface RoomLobbyState {
   guide: LobbyGuide | null;
   /** 規則全名，例如 Call of Cthulhu。TODO：之後改由規則模組提供。 */
   ruleName: string;
-  /** 玩法，例如 文字團。TODO：shared 的 Script 目前沒有這個欄位，串接時確認來源。 */
+  /** 玩法：劇本類型（調查劇本／冒險劇本／其他），沒有劇本或沒填時是「—」。 */
   playStyle: string;
 }
 
@@ -181,7 +180,7 @@ const mockRoomLobby: RoomLobbyState = {
   },
   guide: { body: DEFAULT_GUIDE, updatedAt: '2026-11-12T10:32:00Z' },
   ruleName: 'Call of Cthulhu',
-  playStyle: '文字團',
+  playStyle: '調查劇本',
 };
 
 /** 假資料模式下要模擬哪一種視角。正式版由伺服器依登入身分回傳，不需要這個參數。 */
@@ -200,7 +199,7 @@ export function lobbyFromSnapshot(snapshot: RoomStateSnapshot): RoomLobbyState {
     announcement: room.announcement ? { body: room.announcement, updatedAt: room.announcementUpdatedAt } : null,
     guide: room.guide ? { body: room.guide, updatedAt: null } : null,
     ruleName: room.ruleSystem,
-    playStyle: '—',
+    playStyle: snapshot.script?.category || '—',
   };
 }
 
@@ -244,8 +243,7 @@ export function getRoomLobby(
 /**
  * GM 選擇或更換房間劇本（試做）。已經有劇本、而且有玩家按了準備時不能更換。
  * mock 模式：記在這個分頁的記憶體裡，離開大廳再回來（例如預覽房間後返回）劇本還在；重新整理會清掉。
- * TODO(room-lobby)：寫入用的 HTTP 方式（Fetch／Axios）還在【待討論】，決定後改接 API 與即時事件，
- * 伺服器也要做同樣的檢查。
+ * api 模式：PATCH /api/v1/rooms/:roomCode/script，伺服器做同樣的檢查。
  */
 export async function setRoomScript(roomCode: string, script: Script | ScriptApiSummary): Promise<void> {
   if (dataSource !== 'mock') {
@@ -267,7 +265,7 @@ export async function setRoomScript(roomCode: string, script: Script | ScriptApi
 /**
  * GM 發布、修改或清除公告（room-lobby「GM announcement」：最多 1000 字）。
  * 傳 null 代表清除。mock 模式記在這個分頁的記憶體裡，重新整理會回到原本的假資料。
- * TODO(room-lobby)：寫入方式【待討論】，決定後改接 API 與即時事件 announcement.updated。
+ * api 模式：PATCH /api/v1/rooms/:roomCode/announcement。
  */
 export async function setRoomAnnouncement(
   roomCode: string,
@@ -283,7 +281,7 @@ export async function setRoomAnnouncement(
 /**
  * GM 修改或清空團務須知（試做）。傳 null 代表清空。
  * mock 模式記在這個分頁的記憶體裡，重新整理會回到預設內容。
- * TODO(room-lobby)：寫入方式【待討論】，決定後改接 API；PL 端要能讀到同一份內容。
+ * api 模式：PATCH /api/v1/rooms/:roomCode/guide，PL 從房間狀態讀到同一份內容。
  */
 export async function setRoomGuide(roomCode: string, guide: LobbyGuide | null): Promise<void> {
   if (dataSource !== 'mock') {
@@ -312,14 +310,17 @@ export function mockReadyNextPlayer(): RoomLobbyState['room']['members'] | null 
 
 /**
  * 大廳角色選擇用的角色摘要。
- * TODO(#18)：Ling 的百分骰規則型別（PercentileRuleData）合併後，HP、SAN、簡介改從 Character.ruleData 計算。
+ * api 模式：HP、SAN、簡介來自 GET /api/v1/characters/:id/summary。
  */
 export type LobbyCharacter = Pick<Character, 'id' | 'name' | 'occupation' | 'portraitUrl'> & {
-  hp: number;
-  hpMax: number;
-  san: number;
-  sanMax: number;
+  /** HP、SAN 讀不到摘要時是 null，畫面顯示「—」，角色仍可選。 */
+  hp: number | null;
+  hpMax: number | null;
+  san: number | null;
+  sanMax: number | null;
   summary: string;
+  /** 正在其他房間（或這間房間）使用時的房號（#151）；大廳剛建立的角色沒有這個欄位。 */
+  inUseRoomCode?: string | null;
 };
 
 const mockMyCharacters: LobbyCharacter[] = [
@@ -338,6 +339,8 @@ const mockMyCharacters: LobbyCharacter[] = [
   {
     id: 'character-banana',
     name: '芭娜娜',
+    // mock：芭娜娜被選在別的房間（L3W8N6），用來看角色庫「使用中」的樣子
+    inUseRoomCode: 'L3W8N6',
     occupation: '傭兵',
     portraitUrl: '/mock-portraits/c.svg',
     hp: 73,
@@ -373,7 +376,6 @@ const mockMyCharacters: LobbyCharacter[] = [
   },
 ];
 
-/** 目前使用者的角色清單（角色庫分頁）。TODO(character-card)：確認正式 API 網址。 */
 /**
  * 讀取一個角色的完整角色卡（大廳「查看角色卡」用，只讀）。
  * mock：大廳的假角色沒有完整數值，借用角色卡頁的假資料（mockCharacters）的數值，
@@ -430,16 +432,46 @@ export async function getLobbyCharacterSheet(
   );
 }
 
+/**
+ * 目前使用者的角色清單（角色庫分頁）：列表帶使用中房號，HP、SAN、簡介讀各角色的摘要。
+ * 某個角色的摘要讀不到時，那個角色照樣列出（名字、職業、肖像用列表的資料），HP、SAN 顯示「—」，
+ * 不讓整個大廳讀取失敗。只有列表本身讀不到才算失敗。
+ */
 export async function getMyLobbyCharacters(signal?: AbortSignal): Promise<LobbyCharacter[]> {
   if (dataSource === 'mock') return structuredClone(mockMyCharacters);
   const items = await readData<CharacterListItem[]>('/api/v1/characters', () => [], signal);
-  return Promise.all(items.map(async (item) => {
-    const summary = await readData<CharacterSummary>(
-      `/api/v1/characters/${encodeURIComponent(item.id)}/summary`,
-      () => { throw new Error('無法讀取角色摘要'); }, signal,
-    );
-    return { id: summary.id, name: summary.name, occupation: summary.occupation,
-      portraitUrl: summary.portraitUrl, hp: summary.hp.current, hpMax: summary.hp.max,
-      san: summary.san.current, sanMax: summary.san.max, summary: summary.excerpt };
-  }));
+  const results = await Promise.allSettled(
+    items.map((item) =>
+      readData<CharacterSummary>(
+        `/api/v1/characters/${encodeURIComponent(item.id)}/summary`,
+        () => {
+          throw new Error('無法讀取角色摘要');
+        },
+        signal,
+      ),
+    ),
+  );
+  signal?.throwIfAborted();
+  return items.map((item, index): LobbyCharacter => {
+    const result = results[index];
+    const base = {
+      id: item.id,
+      name: item.name,
+      occupation: item.occupation,
+      portraitUrl: item.portraitUrl,
+      inUseRoomCode: item.inUseRoomCode,
+    };
+    if (result.status === 'rejected') {
+      return { ...base, hp: null, hpMax: null, san: null, sanMax: null, summary: '' };
+    }
+    const summary = result.value;
+    return {
+      ...base,
+      hp: summary.hp.current,
+      hpMax: summary.hp.max,
+      san: summary.san.current,
+      sanMax: summary.san.max,
+      summary: summary.excerpt,
+    };
+  });
 }
