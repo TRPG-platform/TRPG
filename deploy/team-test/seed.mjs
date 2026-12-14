@@ -33,15 +33,37 @@ async function restorePortraits(ownerId) {
     }
   }
 }
-try {
-    for (const name of ['gm', 'pl1', 'pl2', 'pl3', 'pl4']) {
-      const email = name + '@team.example.test';
-      const password = createHmac('sha256', key).update(email).digest('base64url');
+// 只改原帳號的 Email。保留舊識別字作為初始密碼的輸入，重啟時不重設密碼。
+async function prepareAccounts() {
+  const roles = ['gm', 'pl1', 'pl2', 'pl3', 'pl4'];
+  const operations = [];
+  for (const name of roles) {
+    const original = name + '@team.example.test';
+    const email = 'test' + original;
+    const old = await db.user.findUnique({ where: { email: original } });
+    const current = await db.user.findUnique({ where: { email } });
+    if (old && current) throw new Error('Conflicting team test accounts: ' + name);
+    const password = createHmac('sha256', key).update(original).digest('base64url');
+    if (old) {
+      if (old.deletedAt || !await bcrypt.compare(password, old.passwordHash)) {
+        throw new Error('Unexpected original test account: ' + name);
+      }
+      operations.push(db.user.update({ where: { id: old.id, email: original }, data: { email } }));
+    } else if (current) {
+      if (current.deletedAt || !await bcrypt.compare(password, current.passwordHash)) {
+        throw new Error('Unexpected team test account: ' + name);
+      }
+      operations.push(db.user.findUniqueOrThrow({ where: { id: current.id } }));
+    } else {
       const passwordHash = await bcrypt.hash(password, 10);
-      const account = await db.user.upsert({
-        where: { email }, update: { passwordHash },
-        create: { email, displayName: name.toUpperCase(), passwordHash },
-      });
+      operations.push(db.user.create({ data: { email, displayName: name.toUpperCase(), passwordHash } }));
+    }
+  }
+  return db.$transaction(operations);
+}
+try {
+    for (const account of await prepareAccounts()) {
+      const name = account.email.slice(4).split('@')[0];
       await restorePortraits(account.id);
       if (name === 'gm') {
         await db.script.upsert({
