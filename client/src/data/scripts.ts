@@ -11,8 +11,8 @@ export async function listRoomScriptNpcs(roomCode: string, signal?: AbortSignal)
 }
 
 // 「我的劇本」清單（script-library）。房間大廳的 GM 選劇本會用到。
-// 試做：假資料沿用劇本庫頁（pages/scriptSamples.ts）的六本範例，封面在 public/script-covers/。
-// TODO(script-library)：確認正式 API 網址（暫定 GET /api/scripts）與排序方式。
+// api 模式讀 GET /api/v1/scripts（分頁讀完）。
+// mock 模式沿用劇本庫頁（pages/scriptSamples.ts）的六本範例，封面在 public/script-covers/。
 
 const updatedAt = '2026-11-12T10:32:00Z';
 

@@ -3,10 +3,10 @@ import { resolveDataSource } from '../data/config';
 import { clearMyAccount, loadMyAccount } from '../data/account';
 import { hasSession, logout } from '../data/auth';
 
-// 假的登入狀態（app-shell「Login redirect for protected pages」，票 #10）。
-// account-auth 完成後改成 GET /api/auth/me，對外的函式名稱維持不變。
+// 登入狀態（app-shell「Login redirect for protected pages」，票 #10）。
+// api 模式用 GET /api/v1/auth/me 確認登入；mock 模式是假的登入狀態。
 //
-// 切換方式（會記在 localStorage，重新整理後仍有效）：
+// mock 模式的切換方式（會記在 localStorage，重新整理後仍有效）：
 //   網址加 ?auth=out → 變成未登入；加 ?auth=in → 變成已登入
 // 預設是已登入，免得大家開發各自頁面時一直被導去登入頁。
 

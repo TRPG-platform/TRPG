@@ -57,17 +57,17 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
       return;
     }
 
-    // 沒註冊過的 Email：跳出提示並清空密碼，Email 留著讓使用者改。
-    // TODO(後端登入票)：改看登入 API 的回應。
+    // mock 模式：沒註冊過的 Email 跳出提示並清空密碼，Email 留著讓使用者改。
+    // api 模式由登入 API 的回應判斷，錯誤訊息顯示在下面的 catch。
     if (dataSource === 'mock' && !isEmailTaken(email)) {
       setPassword('');
       setToastId((id) => id + 1);
       return;
     }
 
-    // 假登入（#10）：切成「已登入」，再導回原本被擋下來的頁面（網址的 ?redirect=，沒有就回首頁）。
+    // api 模式先呼叫登入 API，成功後才 signIn()；mock 模式直接切成「已登入」（#10）。
+    // 接著導回原本被擋下來的頁面（網址的 ?redirect=，沒有就回首頁）。
     // replace：登入頁不留在瀏覽紀錄裡，按上一頁不會又回到登入頁。
-    // TODO(後端登入票)：改成呼叫 api/ 資料存取層的登入，成功後才 signIn()。
     try {
       setIsSubmitting(true);
       if (dataSource === 'api') await login(email.trim(), password);

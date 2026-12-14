@@ -5,10 +5,10 @@ import UserAvatar from './UserAvatar';
 import './TopNav.css';
 
 // 全站頂部導覽列（project-foundation / app-shell「Top navigation bar」，票 #5）。
-// 房間以外的每一頁都用這一條；房間內改用精簡頂欄（票 #6，尚未實作）。
+// 房間以外的每一頁都用這一條；房間內改用精簡頂欄 RoomTopNav（票 #6）。
 //
 // 連結都用 React Router 的 <Link>，切換頁面不會整頁重新載入。
-// TODO(account-auth)：頭像改用登入使用者的 avatarUrl；「登出」接 POST /api/auth/logout。
+// 頭像用登入使用者的 avatarUrl（UserAvatar）；「登出」經 auth/session.ts 呼叫 POST /api/v1/auth/logout。
 
 const NAV_ITEMS = [
   { id: 'home', label: '首頁', href: '/' },

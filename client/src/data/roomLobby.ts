@@ -7,8 +7,8 @@ import { mockScripts } from './scripts';
 import { loadRoomState, updateRoomScript, updateRoomText, type RoomStateSnapshot } from './roomState';
 
 // 房間大廳（room-lobby，TV-5／TV-6）的資料。
-// 正式版由 GET /api/rooms/:id/state 回傳完整房間狀態（room-realtime「Server-authoritative state with versions」）。
-// TODO(room-lobby 3.1)：串接時確認網址用房間 id 還是房號，並改接即時事件。
+// api 模式由 GET /api/v1/rooms/:roomCode/state 回傳完整房間狀態（room-realtime「Server-authoritative state with versions」），
+// 大廳頁面再訂閱即時狀態（roomState.ts 的 subscribeRoomState）。
 
 type RoomMember = Room['members'][number];
 
@@ -17,10 +17,9 @@ export type LobbyMember = RoomMember &
   Pick<User, 'displayName' | 'avatarUrl'> & {
     /**
      * 這位成員選的角色名字，PL 大廳玩家列表顯示用；還沒選角色是 null。
-     * TODO（試做）：大廳 API（/api/rooms/:roomCode/state）要多回傳這個欄位，串接前跟後端確認。
      */
     characterName: string | null;
-    /** 這位成員選的角色立繪，PL 大廳玩家列表的頭像；還沒選角色或沒有立繪是 null。TODO 同上。 */
+    /** 這位成員選的角色立繪，PL 大廳玩家列表的頭像；還沒選角色或沒有立繪是 null。 */
     characterPortraitUrl: string | null;
     presenceKnown?: boolean;
   };
@@ -244,8 +243,7 @@ export function getRoomLobby(
 /**
  * GM 選擇或更換房間劇本（試做）。已經有劇本、而且有玩家按了準備時不能更換。
  * mock 模式：記在這個分頁的記憶體裡，離開大廳再回來（例如預覽房間後返回）劇本還在；重新整理會清掉。
- * TODO(room-lobby)：寫入用的 HTTP 方式（Fetch／Axios）還在【待討論】，決定後改接 API 與即時事件，
- * 伺服器也要做同樣的檢查。
+ * api 模式：PATCH /api/v1/rooms/:roomCode/script，伺服器做同樣的檢查。
  */
 export async function setRoomScript(roomCode: string, script: Script | ScriptApiSummary): Promise<void> {
   if (dataSource !== 'mock') {
@@ -267,7 +265,7 @@ export async function setRoomScript(roomCode: string, script: Script | ScriptApi
 /**
  * GM 發布、修改或清除公告（room-lobby「GM announcement」：最多 1000 字）。
  * 傳 null 代表清除。mock 模式記在這個分頁的記憶體裡，重新整理會回到原本的假資料。
- * TODO(room-lobby)：寫入方式【待討論】，決定後改接 API 與即時事件 announcement.updated。
+ * api 模式：PATCH /api/v1/rooms/:roomCode/announcement。
  */
 export async function setRoomAnnouncement(
   roomCode: string,
@@ -283,7 +281,7 @@ export async function setRoomAnnouncement(
 /**
  * GM 修改或清空團務須知（試做）。傳 null 代表清空。
  * mock 模式記在這個分頁的記憶體裡，重新整理會回到預設內容。
- * TODO(room-lobby)：寫入方式【待討論】，決定後改接 API；PL 端要能讀到同一份內容。
+ * api 模式：PATCH /api/v1/rooms/:roomCode/guide，PL 從房間狀態讀到同一份內容。
  */
 export async function setRoomGuide(roomCode: string, guide: LobbyGuide | null): Promise<void> {
   if (dataSource !== 'mock') {
@@ -312,7 +310,7 @@ export function mockReadyNextPlayer(): RoomLobbyState['room']['members'] | null 
 
 /**
  * 大廳角色選擇用的角色摘要。
- * TODO(#18)：Ling 的百分骰規則型別（PercentileRuleData）合併後，HP、SAN、簡介改從 Character.ruleData 計算。
+ * api 模式：HP、SAN、簡介來自 GET /api/v1/characters/:id/summary。
  */
 export type LobbyCharacter = Pick<Character, 'id' | 'name' | 'occupation' | 'portraitUrl'> & {
   /** HP、SAN 讀不到摘要時是 null，畫面顯示「—」，角色仍可選。 */
