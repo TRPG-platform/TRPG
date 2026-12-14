@@ -15,6 +15,8 @@ interface CharacterPickerPanelProps {
   activeTab: CharacterTab;
   onTabChange: (tab: CharacterTab) => void;
   onCreateCharacter: () => void;
+  /** 已準備時不能換角色，也不能建立新角色（room-lobby「Ready state」）。 */
+  isSelectionLocked?: boolean;
   /** 目前分頁的內容。 */
   children: ReactNode;
 }
@@ -23,6 +25,7 @@ export default function CharacterPickerPanel({
   activeTab,
   onTabChange,
   onCreateCharacter,
+  isSelectionLocked = false,
   children,
 }: CharacterPickerPanelProps) {
   const id = useId();
@@ -67,7 +70,13 @@ export default function CharacterPickerPanel({
       </div>
 
       <div className="character-picker__toolbar">
-        <button type="button" className="character-picker__create" onClick={onCreateCharacter}>
+        <button
+          type="button"
+          className="character-picker__create"
+          disabled={isSelectionLocked}
+          title={isSelectionLocked ? '已準備，取消準備後才能建立新角色' : undefined}
+          onClick={onCreateCharacter}
+        >
           建立新角色
         </button>
       </div>
