@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_SKILLS, deriveSheet, normalizeRuleData, type Character } from '@takoyaki/shared';
 import { io } from 'socket.io-client';
 import { listRoomDice, rollRoomDiceBatch, rollRoomSkill, type RoomDiceDisplay } from '../../data/roomDice';
@@ -118,6 +118,11 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
 
   const sharedName = shared && (state.members.find((member) => member.userId === shared.rollerId)?.displayName ?? DELETED_USER_NAME);
   const lockedMessage = sharedName ? `${sharedName} 正在擲骰…` : undefined;
+  // 物件要固定，不然每次重繪都會讓動畫重播
+  const sharedRoll = useMemo(
+    () => (shared && sharedName ? { key: shared.key, roll: shared.roll, rollerName: sharedName } : null),
+    [shared, sharedName],
+  );
 
   const groups: RoomDiceDisplay[][] = [];
   const byBatch = new Map<string, RoomDiceDisplay[]>();
@@ -145,7 +150,7 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     <h2 id="dice-title">擲骰</h2>
     <div className="game-room__panel-body">
       <DiceTool skills={skills} enableEffects={enableEffects} onRemoteRoll={submit} remoteHistory={history}
-        sharedRoll={shared} onSharedRollEnd={endShared} lockedMessage={lockedMessage}
+        sharedRoll={sharedRoll} onSharedRollEnd={endShared} lockedMessage={lockedMessage}
         onRoll={() => { pendingAnimation.current = false; void refresh(); }} />
       {!connected && <p role="status">重新連線中，暫停擲骰。</p>}
       {lockedMessage && <p role="status">{lockedMessage}</p>}
