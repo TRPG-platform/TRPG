@@ -1,11 +1,26 @@
-import { createBlankRuleData, type Character, type CharacterListItem } from '@takoyaki/shared';
+import {
+  createBlankRuleData,
+  type Character,
+  type CharacterInUse,
+  type CharacterListItem,
+} from '@takoyaki/shared';
 import { dataSource } from './index';
+import { sampleCharacter } from './mock';
 import { mockCharacters } from './mockCharacters';
 
 // 角色卡的資料存取（character-card）。API 路徑依 character-card design.md。
 // mock 模式下資料存在記憶體，重新整理頁面就會回到初始假資料。
 
-let mockStore: Character[] = structuredClone(mockCharacters);
+/** 我的角色：角色卡＋使用中的房號（character-sheet「Character in use」）。 */
+export type MyCharacter = Character & CharacterInUse;
+
+/** mock 模式：斯卓貝瑞被選在房間 A7F3K9（等待中），用來看使用中角色的唯讀畫面。 */
+const MOCK_IN_USE: Record<string, string> = { [sampleCharacter.id]: 'A7F3K9' };
+
+let mockStore: MyCharacter[] = mockCharacters.map((character) => ({
+  ...structuredClone(character),
+  inUseRoomCode: MOCK_IN_USE[character.id] ?? null,
+}));
 
 const now = () => new Date().toISOString();
 
@@ -30,18 +45,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 /** 目前使用者的角色，最後編輯的排在前面。 */
-export async function listMyCharacters(signal?: AbortSignal): Promise<Character[]> {
+export async function listMyCharacters(signal?: AbortSignal): Promise<MyCharacter[]> {
   if (dataSource === 'mock') {
     return structuredClone(mockStore).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
   const items = await request<CharacterListItem[]>('/api/v1/characters', { signal });
-  return Promise.all(items.map((item) => request<Character>(`/api/v1/characters/${encodeURIComponent(item.id)}`, { signal })));
+  return Promise.all(
+    items.map((item) =>
+      request<MyCharacter>(`/api/v1/characters/${encodeURIComponent(item.id)}`, { signal }),
+    ),
+  );
 }
 
 /** 建立名為「未命名調查員」的新角色。 */
-export async function createCharacter(): Promise<Character> {
+export async function createCharacter(): Promise<MyCharacter> {
   if (dataSource === 'mock') {
-    const created: Character = {
+    const created: MyCharacter = {
       id: `char-${crypto.randomUUID()}`,
       ownerId: mockStore[0]?.ownerId ?? 'sample-player',
       name: '未命名調查員',
@@ -51,6 +70,7 @@ export async function createCharacter(): Promise<Character> {
       ruleData: createBlankRuleData() as unknown as Record<string, unknown>,
       tags: [],
       updatedAt: now(),
+      inUseRoomCode: null,
     };
     mockStore = [...mockStore, created];
     return structuredClone(created);
@@ -67,11 +87,15 @@ export type CharacterChanges = Pick<
 >;
 
 /** 存檔。正式版只送原始輸入，伺服器回傳含衍生數值的完整角色卡。 */
-export async function saveCharacter(id: string, changes: CharacterChanges): Promise<Character> {
+export async function saveCharacter(id: string, changes: CharacterChanges): Promise<MyCharacter> {
   if (dataSource === 'mock') {
     const current = mockStore.find((item) => item.id === id);
     if (!current) throw new Error('找不到這個角色。');
-    const saved: Character = { ...current, ...structuredClone(changes), updatedAt: now() };
+    // 和伺服器一樣：使用中的角色不能從角色卡頁存檔（409 character-in-use）
+    if (current.inUseRoomCode) {
+      throw new Error(`這個角色正在房間中使用，無法編輯（房號 ${current.inUseRoomCode}）`);
+    }
+    const saved: MyCharacter = { ...current, ...structuredClone(changes), updatedAt: now() };
     mockStore = mockStore.map((item) => (item.id === id ? saved : item));
     return structuredClone(saved);
   }
@@ -83,6 +107,10 @@ export async function saveCharacter(id: string, changes: CharacterChanges): Prom
 
 export async function deleteCharacter(id: string): Promise<void> {
   if (dataSource === 'mock') {
+    const current = mockStore.find((item) => item.id === id);
+    if (current?.inUseRoomCode) {
+      throw new Error(`這個角色正在房間中使用，無法刪除（房號 ${current.inUseRoomCode}）`);
+    }
     mockStore = mockStore.filter((item) => item.id !== id);
     return;
   }
@@ -90,7 +118,7 @@ export async function deleteCharacter(id: string): Promise<void> {
     method: 'DELETE',
   });
   if (!response.ok) {
-    // 409：角色正在房間中使用（房間大廳組接上後才會出現）
+    // 409 character-in-use：角色正在房間中使用
     const fallback =
       response.status === 409
         ? '這個角色正在房間中使用，無法刪除'

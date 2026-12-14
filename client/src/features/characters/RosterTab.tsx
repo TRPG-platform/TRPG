@@ -1,5 +1,5 @@
-import type { Character } from '@takoyaki/shared';
 import type { CSSProperties } from 'react';
+import type { MyCharacter } from '../../data/characters';
 import { PageHeading, Silhouette } from './fields';
 import { SLOTS_PER_PAGE, SLOTS_PER_SPREAD, pageCount } from './roster';
 
@@ -7,15 +7,16 @@ import { SLOTS_PER_PAGE, SLOTS_PER_SPREAD, pageCount } from './roster';
 // 每頁 3 欄 × 2 列拍立得（上下置中），名字寫在照片下方的本子上，第一格是「新增」（character-sheet「My characters list」）。
 // 先擺左頁；超過 6 格時接著擺右頁；左右兩頁都滿了才翻到下一頁。
 // 不滿 6 格的頁面用看不見的空位補滿，每一頁都從左上排起，位置和滿頁時一樣，不會擠到中間。
+// 使用中的角色（character-sheet「Character in use」）在照片右上角斜貼灰色「使用中」緞帶。
 
 const ADD_SLOT = 'add' as const;
-type Slot = Character | typeof ADD_SLOT;
+type Slot = MyCharacter | typeof ADD_SLOT;
 
 /** 每張拍立得的傾斜角度，依位置輪流套用。 */
 const TILTS = [-2.2, 1.8, -1, 2.4, -1.6];
 
 interface RosterTabProps {
-  characters: Character[];
+  characters: MyCharacter[];
   selectedId: string | null;
   page: number;
   onPageChange: (page: number) => void;
@@ -57,13 +58,18 @@ export default function RosterTab({
         type="button"
         className={`polaroid${slot.id === selectedId ? ' polaroid--selected' : ''}`}
         style={{ '--tilt': `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
-        aria-label={`開啟調查員 ${slot.name || '未命名調查員'}`}
+        aria-label={`開啟調查員 ${slot.name || '未命名調查員'}${slot.inUseRoomCode ? '（使用中）' : ''}`}
         onClick={() => onPick(slot.id)}
       >
         <span className="polaroid__frame">
           <span className="polaroid__photo">
             {slot.portraitUrl ? <img src={slot.portraitUrl} alt="" /> : <Silhouette />}
           </span>
+          {slot.inUseRoomCode && (
+            <span className="polaroid__ribbon" aria-hidden="true">
+              <span>使用中</span>
+            </span>
+          )}
         </span>
         <span className="polaroid__name">{slot.name || '未命名'}</span>
       </button>
