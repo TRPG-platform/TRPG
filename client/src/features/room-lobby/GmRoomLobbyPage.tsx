@@ -49,7 +49,6 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   const isDraft = !isMockData && !roomCode;
   const [params] = useSearchParams();
   const isPublicDraft = isDraft && params.get('public') === '1';
-  const [scheduledAt, setScheduledAt] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const creating = useRef(false);
   const [lobby, setLobby] = useState<RoomLobbyState | null>(() => isDraft ? {
@@ -122,13 +121,15 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   const { gm, players, sortedMembers, readyCount, canStart } = getLobbyStats(room);
   const isStarted = room.status === 'playing';
   // 已經有劇本、而且有玩家按了準備，就不能換劇本（第一次選劇本不受限制）
-  const isScriptLocked = script !== null && readyCount > 0;
+  const isDisconnected = !isMockData && !isDraft && connectionStatus !== 'connected';
+  const isScriptLocked = isDisconnected || (script !== null && readyCount > 0);
 
   function updateRoom(patch: Partial<RoomLobbyState['room']>) {
     setLobby((current) => current && { ...current, room: { ...current.room, ...patch } });
   }
 
   async function changeSetting(key: keyof RoomSettings, value: boolean) {
+    if (isDisconnected) return;
     try {
       if (!isMockData && !isDraft) await updateRoomSettings(roomCode, { [key]: value });
       updateRoom({ settings: { ...room.settings, [key]: value } });
@@ -137,20 +138,15 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
 
   /** 選擇或更換劇本。已經有劇本、而且有玩家按了準備時不能更換。 */
   async function chooseScript(chosen: Script | ScriptApiSummary) {
+    if (isDisconnected) return;
     if (isDraft) {
       if (creating.current) return;
-      const time = scheduledAt ? Date.parse(scheduledAt) : Number.NaN;
-      if (isPublicDraft && (!Number.isFinite(time) || time <= Date.now())) {
-        setNotice('公開房間請設定未來的遊玩時間。');
-        return;
-      }
       creating.current = true;
       setIsCreating(true);
       try {
         const created = await createRoom({
           scriptId: chosen.id, ruleSystem: chosen.ruleSystem, settings: room.settings,
           maxPlayers: room.maxPlayers, isPublic: isPublicDraft,
-          ...(isPublicDraft ? { scheduledAt: new Date(time).toISOString() } : {}),
         });
         navigate(`/rooms/${encodeURIComponent(created.roomCode)}`, { replace: true });
       } catch (error) {
@@ -181,6 +177,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
 
   /** 發布、修改或清除公告（null = 清除）。 */
   async function saveAnnouncement(next: LobbyAnnouncement | null) {
+    if (isDisconnected) return;
     try {
       await setRoomAnnouncement(room.roomCode, next);
     } catch (error) {
@@ -194,6 +191,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
 
   /** 修改或清空團務須知（null = 清空）。 */
   async function saveGuide(next: LobbyGuide | null) {
+    if (isDisconnected) return;
     try {
       await setRoomGuide(room.roomCode, next);
     } catch (error) {
@@ -206,6 +204,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
 
   // TODO(room-lobby 3.2)：改成送出開始跑團，由即時事件通知全員後再進入這個房間的遊戲房。
   async function startGame() {
+    if (isDisconnected) return;
     if (isMockData) {
       startPlaySettings(room.roomCode, room.settings);
       navigate('/preview/game-room/gm');
@@ -224,7 +223,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   return (
     <>
       <RoomLobbyLayout
-        roomCode={roomCode}
+        roomCode={connectionStatus === 'ended' ? undefined : roomCode}
         isGm
         scriptInfo={
           <ScriptInfoPanel
@@ -256,7 +255,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
             ruleSystem={room.ruleSystem}
             settings={room.settings}
             canChangeRule={isMockData}
-            isDisconnected={!isMockData && !isDraft && connectionStatus !== 'connected'}
+            isDisconnected={isDisconnected}
             onRuleSystemChange={(ruleSystem) => updateRoom({ ruleSystem })}
             onSettingChange={(key, value) => { void changeSetting(key, value); }}
           />
@@ -292,7 +291,6 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
         <ScriptPickerDialog
           currentScriptId={script?.id ?? null}
           isSubmitting={isCreating}
-          extraOptions={isPublicDraft && <label>預定遊玩時間 <input type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} /></label>}
           onSelect={(chosen) => void chooseScript(chosen)}
           onClose={() => setIsPickingScript(false)}
         />

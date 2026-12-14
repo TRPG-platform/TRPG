@@ -60,7 +60,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   useEffect(() => {
     const controller = new AbortController();
     if (!isMockData) {
-      getMyLobbyCharacters(controller.signal).then(setCharacters).catch(() => {
+      getMyLobbyCharacters(controller.signal, roomCode).then(setCharacters).catch(() => {
         if (!controller.signal.aborted) setHasLoadError(true);
       });
       const stop = subscribeRoomState(roomCode, (state) => {
@@ -160,6 +160,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   }
 
   async function toggleReady() {
+    if (!isMockData && connectionStatus !== 'connected') return;
     try {
       if (!isMockData) await updateRoomReady(roomCode, !me?.isReady);
       updateMe({ isReady: !me?.isReady });
@@ -183,7 +184,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   return (
     <>
       <RoomLobbyLayout
-        roomCode={roomCode}
+        roomCode={connectionStatus === 'ended' ? undefined : roomCode}
         scriptInfo={
           <ScriptInfoPanel
             script={script}
@@ -212,7 +213,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
           <CharacterPickerPanel
             activeTab={activeTab}
             onTabChange={setActiveTab}
-            onCreateCharacter={() => setIsCreatingCharacter(true)}
+            onCreateCharacter={() => { if (isMockData || connectionStatus === 'connected') setIsCreatingCharacter(true); }}
           >
             {activeTab === 'library' ? (
               <CharacterLibraryList

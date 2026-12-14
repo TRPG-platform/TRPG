@@ -14,6 +14,7 @@ import {
   deleteCharacter,
   listMyCharacters,
   saveCharacter,
+  type MyCharacter,
 } from '../../data/characters';
 import notebookImage from '../../assets/notebook.webp';
 import { toChanges, toDraft, type Draft, type UpdateDraft } from './draft';
@@ -105,7 +106,7 @@ function useStageScale() {
 }
 
 export default function CharactersPage() {
-  const [characters, setCharacters] = useState<Character[] | null>(null);
+  const [characters, setCharacters] = useState<MyCharacter[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [tab, setTabNow] = useState<TabId>('roster');
@@ -202,6 +203,13 @@ export default function CharactersPage() {
   // 按下後存檔並回到角色總覽。總覽時顯示「新增調查員」。
   const isEditing = tab !== 'roster' && draft !== null;
   const isCreating = isEditing && draft.id === creatingId;
+  // 使用中的角色（character-sheet「Character in use」）：可以打開、換分頁，但全部唯讀，
+  // 沒有「確定修改」和「刪除調查員」；遊戲房的數值修改由房間 API 存回
+  const inUseRoomCode =
+    isEditing && !isCreating
+      ? (characters?.find((item) => item.id === draft.id)?.inUseRoomCode ?? null)
+      : null;
+  const isInUse = inUseRoomCode !== null;
   const confirmEdit = async () => {
     if (!(await persist())) return;
     setConfirmingEdit(false);
@@ -408,19 +416,23 @@ export default function CharactersPage() {
               />
             ) : (
               <span className="characters__save-state" role="status">
-                {saveState !== 'idle'
-                  ? SAVE_MESSAGES[saveState]
-                  : exportMessage || (dirty ? '尚未儲存' : '')}
+                {isInUse
+                  ? `這個角色正在房間中使用，無法編輯（房號 ${inUseRoomCode}）`
+                  : saveState !== 'idle'
+                    ? SAVE_MESSAGES[saveState]
+                    : exportMessage || (dirty ? '尚未儲存' : '')}
               </span>
             )}
             {isEditing ? (
-              <button
-                type="button"
-                className="characters__button characters__button--primary"
-                onClick={onConfirmButton}
-              >
-                {isCreating ? '確定新增' : '確定修改'}
-              </button>
+              !isInUse && (
+                <button
+                  type="button"
+                  className="characters__button characters__button--primary"
+                  onClick={onConfirmButton}
+                >
+                  {isCreating ? '確定新增' : '確定修改'}
+                </button>
+              )
             ) : (
               <button type="button" className="characters__button" onClick={() => void create()}>
                 新增調查員
@@ -428,8 +440,8 @@ export default function CharactersPage() {
             )}
             {/* 匯出已存檔的角色卡成 PDF 或 Excel（#108）；剛建立、還沒按「確定新增」的角色還不能匯出 */}
             {isEditing && !isCreating && <ExportMenu onExport={exportCharacter} />}
-            {/* 刪除的是正在編輯的角色，總覽沒有選定角色，所以只在編輯分頁顯示 */}
-            {isEditing && (
+            {/* 刪除的是正在編輯的角色，總覽沒有選定角色，所以只在編輯分頁顯示；使用中不能刪 */}
+            {isEditing && !isInUse && (
               <button
                 type="button"
                 className="characters__button"
@@ -462,7 +474,10 @@ export default function CharactersPage() {
             <div className="characters__stage" style={{ transform: `scale(${scale})` }}>
               <div className="notebook" style={{ backgroundImage: `url(${notebookImage})` }}>
                 <div className="sheet" role="tabpanel" id={`characters-panel-${tab}`}>
-                  {renderTab()}
+                  {/* 使用中的角色：fieldset disabled 停用頁面上所有欄位與按鈕（分頁籤在外面，仍可切換） */}
+                  <fieldset className="sheet__lock" disabled={isInUse}>
+                    {renderTab()}
+                  </fieldset>
                 </div>
                 {flip && (
                   <PageLeaf

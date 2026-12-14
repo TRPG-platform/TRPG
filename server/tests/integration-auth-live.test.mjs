@@ -123,6 +123,7 @@ test('第七位乘客：登入、權限、遊戲互動及即時連線', async ()
     assert.equal(publicList.status, 200);
     const publicCard = (await publicList.json()).find((item) => item.roomCode === publicRoomCode);
     assert.equal(publicCard.title, '第七位乘客');
+    assert.equal(publicCard.coverUrl, fixture.coverUrl);
     assert.equal(publicCard.joinedCount, 0);
     assert.equal(publicCard.content, undefined);
     await delay(10);
@@ -170,7 +171,7 @@ test('第七位乘客：登入、權限、遊戲互動及即時連線', async ()
     assert.equal((await send(`/api/v1/rooms/${roomCode}/join`, { cookie: cookieB, method: 'POST' })).status, 200);
     const otherCharacter = await db.character.create({ data: { ownerId: users[0].id, name: 'GM test',
       ruleSystem: 'CoC 7e', ruleData: {} } });
-    const ownCharacter = await db.character.create({ data: { ownerId: users[1].id, name: 'PL test',
+    const ownCharacter = await db.character.create({ data: { ownerId: users[1].id, name: 'PL test', portraitUrl: '/api/uploads/test-pl.png',
       ruleSystem: 'CoC 7e', ruleData: {} } });
     const choose = (characterId) => send(`/api/v1/rooms/${roomCode}/character`, { cookie: cookieB,
       method: 'PATCH', body: { characterId } });
@@ -413,6 +414,11 @@ test('第七位乘客：登入、權限、遊戲互動及即時連線', async ()
       body: { isReady: true } })).status, 200);
     assert.equal((await send(`${base}/ready`, { cookie: cookieC, method: 'PATCH',
       body: { isReady: true } })).status, 200);
+    const gmLobby = await (await send(base + '/state', { cookie: cookieA })).json();
+    const playerRow = gmLobby.members.find((item) => item.userId === users[1].id);
+    assert.equal(playerRow.isReady, true);
+    assert.equal(playerRow.characterName, 'PL test');
+    assert.equal(playerRow.characterPortraitUrl, '/api/uploads/test-pl.png');
     const beforeStart = await send(`${base}/state`, { cookie: cookieB });
     const previousVersion = (await beforeStart.json()).version;
     const waitingForStart = waitForRoomEvent(socketB, (item) =>
@@ -494,14 +500,22 @@ test('第七位乘客：登入、權限、遊戲互動及即時連線', async ()
     assert.equal(rosterPlayer.hp.current, 0);
     assert.equal(rosterPlayer.occupation, storedCharacter.occupation);
     assert.equal(rosterPlayer.san.current, storedData.status.san);
-    const libraryEvent = waitForRoomEvent(socketB, (item) => item.type === 'room.updated' && item.version > beforeLibraryEdit.version);
+    assert.equal(rosterPlayer.characterPortraitUrl, '/api/uploads/test-pl.png');
+    assert.equal(storedCharacter.inUseRoomCode, roomCode);
+    const second = '/api/v1/rooms/' + secondRoomCode;
+    assert.equal((await send(second + '/join', { cookie: cookieB, method: 'POST' })).status, 200);
+    const selectAgain = () => send(second + '/character', {
+      cookie: cookieB, method: 'PATCH', body: { characterId: ownCharacter.id },
+    });
+    assert.equal((await selectAgain()).status, 409);
     await delay(10);
     const librarySave = await send(`/api/v1/characters/${ownCharacter.id}`, { cookie: cookieB, method: 'PUT',
       body: { ...storedCharacter, name: '角色庫已更新' } });
-    assert.equal(librarySave.status, 200, await librarySave.clone().text());
-    await libraryEvent;
-    const afterLibraryEdit = await (await send(`${base}/state`, { cookie: cookieB })).json();
-    assert.equal(afterLibraryEdit.members.find((item) => item.userId === users[1].id).characterName, '角色庫已更新');
+    assert.equal(librarySave.status, 409);
+    assert.equal((await librarySave.json()).error.code, 'character-in-use');
+    const unchanged = await (await send(base + '/state', { cookie: cookieB })).json();
+    assert.equal(unchanged.version, beforeLibraryEdit.version);
+    assert.equal(unchanged.members.find((item) => item.userId === users[1].id).characterName, 'PL test');
     const scriptAssetResponse = await send(`${base}/assets`, { cookie: cookieA });
     assert.equal(scriptAssetResponse.status, 200);
     const scriptAssets = (await scriptAssetResponse.json()).filter((asset) => asset.uploaderId === null);
@@ -557,6 +571,21 @@ test('第七位乘客：登入、權限、遊戲互動及即時連線', async ()
     assert.equal((await send('/api/v1/scripts', { cookie: cookieA })).status, 401);
     const afterLogout = await new Promise((resolve) => socketA.emit('preview.message', '登出後', resolve));
     assert.equal(afterLogout.code, 'forbidden');
+    const gmSession = await login(users[0]);
+    const ended = waitForRoomEvent(socketB, (event) => event.type === 'room.updated' && event.payload.status === 'ended');
+    assert.equal((await send(base + '/disband', { cookie: gmSession, method: 'POST' })).status, 200);
+    await ended;
+    const released = await (await send('/api/v1/characters/' + ownCharacter.id, { cookie: cookieB })).json();
+    assert.equal(released.inUseRoomCode, null);
+    const saved = await send('/api/v1/characters/' + ownCharacter.id, { cookie: cookieB, method: 'PUT',
+      body: { ...released, name: '角色庫已更新' } });
+    assert.equal(saved.status, 200, await saved.clone().text());
+    const beforeSelect = await (await send(second + '/state', { cookie: cookieD })).json();
+    const libraryEvent = waitForRoomEvent(socketD, (item) => item.type === 'room.updated' && item.version > beforeSelect.version);
+    assert.equal((await selectAgain()).status, 200);
+    await libraryEvent;
+    const afterLibraryEdit = await (await send(second + '/state', { cookie: cookieD })).json();
+    assert.equal(afterLibraryEdit.members.find((item) => item.userId === users[1].id).characterName, '角色庫已更新');
   } finally {
     for (const socket of sockets) socket.disconnect();
     if (roomCode) await db.room.updateMany({ where: { roomCode }, data: { status: 'ended' } });

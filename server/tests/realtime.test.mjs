@@ -1,3 +1,4 @@
+/* global AbortSignal */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -38,6 +39,31 @@ test('同房傳送、跨房隔離、拒絕非成員並在登出後中止連線',
     const a = make('a', 'AAAAAA'), b = make('b', 'AAAAAA'), c = make('c', 'BBBBBB');
     const gm = make('gm', 'AAAAAA');
     await Promise.all([once(a, 'connect'), once(b, 'connect'), once(c, 'connect'), once(gm, 'connect')]);
+    const nextPresence = () => once(gm, 'room.presence', { signal: AbortSignal.timeout(3000) });
+    const duplicate = nextPresence();
+    const tab = make('a', 'AAAAAA');
+    await once(tab, 'connect');
+    assert.deepEqual((await duplicate)[0].sort(), ['a', 'b', 'gm']);
+    const stillOnline = nextPresence();
+    tab.disconnect();
+    assert.deepEqual((await stillOnline)[0].sort(), ['a', 'b', 'gm']);
+    const duringDrop = nextPresence();
+    a.disconnect();
+    assert.deepEqual((await duringDrop)[0].sort(), ['a', 'b', 'gm']);
+    await delay(5000);
+    const shortReconnect = nextPresence();
+    a.connect();
+    assert.deepEqual((await shortReconnect)[0].sort(), ['a', 'b', 'gm']);
+    const grace = nextPresence();
+    a.disconnect();
+    assert.deepEqual((await grace)[0].sort(), ['a', 'b', 'gm']);
+    const since = Date.now();
+    const offline = once(gm, 'room.presence', { signal: AbortSignal.timeout(13000) });
+    assert.deepEqual((await offline)[0].sort(), ['b', 'gm']);
+    assert.ok(Date.now() - since >= 9800);
+    const back = nextPresence();
+    a.connect();
+    assert.deepEqual((await back)[0].sort(), ['a', 'b', 'gm']);
     const outsider = make('outsider', 'AAAAAA');
     const [error] = await once(outsider, 'connect_error');
     assert.equal(error.message, 'forbidden');
