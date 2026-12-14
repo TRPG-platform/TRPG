@@ -45,6 +45,32 @@ npm run dev
 
 Prisma 產生的型別只在 `server/` 內部使用，API 回傳前轉成 `shared/` 的共用型別。
 
+## 贊助金流（綠界測試環境）
+
+贊助頁用綠界 ECPay 的信用卡付款，規格見 `docs/spectra/changes/donate-payment/`。
+開發時一律用綠界的**測試環境**：用測試卡號付款，不會真的扣款。
+
+不測付款就不用設定：`server/.env` 沒填綠界設定時，按「前往付款」會顯示「金流尚未設定，目前無法付款。」，其他功能照常。
+
+要在本機走完一次付款：
+
+1. 把 `server/.env.example` 裡綠界那一段（`ECPAY_` 開頭的四行和 `PUBLIC_API_URL`）複製到 `server/.env`。`ECPAY_` 那四行是綠界公開的測試商店，直接用就好。
+2. 付款成功後，綠界會從它自己的伺服器打通知到我們的後端，所以後端要有外網連得到的網址。本機用 ngrok：
+   1. 到 [ngrok.com](https://ngrok.com) 註冊免費帳號，安裝（`winget install ngrok.ngrok`），再執行 `ngrok config add-authtoken <你的 token>`。
+   2. 執行 `ngrok http 3001`，`Forwarding` 那一行就是你的固定網址（免費帳號每次都一樣，不用另外「建立 domain」，那是付費功能）。
+   3. 把這個網址填進 `server/.env` 的 `PUBLIC_API_URL`，例如 `PUBLIC_API_URL="https://xxxx.ngrok-free.app"`。
+3. 前端用 api 模式（`client/.env` 的 `VITE_DATA_SOURCE=api`），照常 `npm run dev`，**另外開一個終端機**執行 `ngrok http 3001`，測試期間不要關。
+4. 登入後到贊助頁按「前往付款」，在綠界頁面先關掉「測試環境」的提示，再填：
+   - 卡號 `4311-9522-2222-2222`，有效期限填今天以後的月份，安全碼 `222`
+   - 持卡人姓名、手機、Email 填假的就好
+5. 付完會回到 `/donate/result/:id` 顯示結果，「我的贊助紀錄」會多一筆。
+
+注意：
+
+- 付完導回網站時走的是 `APP_URL`（預設 `http://localhost:5173`），不經過 ngrok，所以前端要開在 5173。
+- 沒開 ngrok 也能付款，但綠界的通知進不來，結果頁會一直停在「付款處理中…」。
+- 綠界的商店代號和金鑰只能放在 `server/.env`，不能 commit，也不能寫進前端。之後換成正式商店時，`ECPAY_ENV` 改成 `production`，並換成自己商店的值；正式環境用測試商店代號時，後端會直接啟動失敗。
+
 ## 新增頁面（路由）
 
 前端用 React Router，路由會**自動收集**，新增頁面不用改 `client/src/App.tsx`：

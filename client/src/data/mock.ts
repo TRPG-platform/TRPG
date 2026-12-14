@@ -1,4 +1,4 @@
-import type { Character, Room, Script } from '@takoyaki/shared';
+import type { Character, Donation, Room, Script } from '@takoyaki/shared';
 
 const updatedAt = '2026-11-22T13:30:00Z';
 
@@ -57,3 +57,38 @@ export const sampleRoom: Room = {
     },
   ],
 };
+
+/**
+ * 贊助假資料（donate-payment）。結果頁用網址上的 id 切換四種狀態：
+ * /donate/result/mock-paid、mock-failed、mock-pending；其他 id 是「找不到」。
+ */
+export const mockDonations: Donation[] = [
+  {
+    id: 'mock-paid',
+    amount: 300,
+    status: 'paid',
+    paidAt: '2026-12-12T04:00:00Z',
+    createdAt: '2026-12-12T03:59:00Z',
+  },
+  {
+    id: 'mock-paid-earlier',
+    amount: 100,
+    status: 'paid',
+    paidAt: '2026-12-10T04:00:00Z',
+    createdAt: '2026-12-10T03:58:00Z',
+  },
+  {
+    id: 'mock-failed',
+    amount: 500,
+    status: 'failed',
+    paidAt: null,
+    createdAt: '2026-12-11T05:00:00Z',
+  },
+  {
+    id: 'mock-pending',
+    amount: 100,
+    status: 'pending',
+    paidAt: null,
+    createdAt: '2026-12-13T06:00:00Z',
+  },
+];

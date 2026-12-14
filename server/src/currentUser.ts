@@ -61,6 +61,8 @@ export const teamAccess: RequestHandler = (req, _res, next) => {
   if (!teamOnly()) return next();
   if (req.method === 'GET' && req.path === '/api/health') return next();
   if (req.method === 'POST' && ['/api/v1/auth/login', '/api/v1/auth/logout'].includes(req.path)) return next();
+  // 綠界的付款通知（伺服器打來，靠檢查碼驗證）與付完導回（只轉址）都不會帶登入 cookie
+  if (req.method === 'POST' && ['/api/v1/donations/ecpay/notify', '/api/v1/donations/ecpay/return'].includes(req.path)) return next();
   if (!getCurrentUserId(req)) return next(new ApiError(401, 'unauthorized', '請先登入組員測試帳號'));
   if (/^\/api\/v1\/auth(?:\/|$)/i.test(req.path) && !req.path.startsWith('/api/v1/auth/me/') && req.path !== '/api/v1/auth/me') {
     return next(new ApiError(403, 'team-only', '組員站僅提供指定帳號登入'));
