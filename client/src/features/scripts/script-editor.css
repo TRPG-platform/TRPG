@@ -1149,7 +1149,7 @@ html:has(.script-editor-page) #root {
 }
 
 .script-editor-page .script-editor__sidebar {
-  grid-template-rows: auto auto minmax(60px, 1fr) auto;
+  grid-template-rows: auto auto minmax(60px, 1fr);
   align-content: stretch;
   min-height: 0;
   overflow: auto;
@@ -1301,4 +1301,64 @@ html:has(.script-editor-page) #root {
     flex: none;
     min-height: 300px;
   }
+}
+
+.script-editor__chapter-name {
+  width: 100%;
+  min-width: 0;
+}
+
+.script-editor__required-mark {
+  color: var(--color-danger);
+  font-size: 9px;
+  line-height: 0;
+  vertical-align: super;
+  margin-inline-start: 2px;
+}
+
+.script-editor .script-editor__required-title {
+  position: relative;
+  display: flex;
+  gap: 0;
+  font: inherit;
+}
+
+.script-editor__title-marker {
+  position: absolute;
+  inset-inline-start: 13px;
+  inset-inline-end: 25px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: baseline;
+  pointer-events: none;
+  font: inherit;
+}
+
+.script-editor__title-measure {
+  min-width: 0;
+  overflow: hidden;
+  white-space: pre;
+  visibility: hidden;
+}
+
+.script-editor__title-marker > .script-editor__required-mark {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+
+.script-editor .script-editor__required-title > input {
+  width: 100%;
+  padding-inline-start: 12px;
+  padding-inline-end: 25px;
+}
+
+.script-editor :is(input, textarea, button)[aria-invalid="true"],
+.script-editor .script-editor__scene-directory[data-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.script-editor__actions [data-error="true"] {
+  color: var(--color-danger);
 }

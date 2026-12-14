@@ -5,11 +5,12 @@ import ScriptEntryImage from './ScriptEntryImage';
 
 interface ScriptSceneManagerProps {
   scenes: ScriptScene[];
+  invalid?: boolean;
   onChange: (update: (current: ScriptScene[]) => ScriptScene[]) => void;
   onBusyChange: (change: number) => void;
 }
 
-export default function ScriptSceneManager({ scenes, onChange, onBusyChange }: ScriptSceneManagerProps) {
+export default function ScriptSceneManager({ scenes, invalid = false, onChange, onBusyChange }: ScriptSceneManagerProps) {
   const [selectedId, setSelectedId] = useState(scenes[0]?.id ?? '');
   const [collapsedIds, setCollapsedIds] = useState<string[]>([]);
   const [deletingId, setDeletingId] = useState('');
@@ -57,9 +58,9 @@ export default function ScriptSceneManager({ scenes, onChange, onBusyChange }: S
 
   return (
     <section className="script-editor__manager script-editor__scene-editor" aria-label="場景管理">
-      <aside className="script-editor__entry-list script-editor__scene-directory" aria-label="場景目錄">
+      <aside className="script-editor__entry-list script-editor__scene-directory" aria-label="場景目錄" data-invalid={invalid}>
         <div className="script-editor__scene-directory-title">
-          <h3>場景目錄</h3>
+          <h3>場景目錄 <span className="script-editor__required-mark" aria-hidden="true">＊</span></h3>
           <small>{roots.length} 場景 · {scenes.length - roots.length} 調查處</small>
         </div>
         <div className="script-editor__scene-directory-scroll">
@@ -159,6 +160,8 @@ export default function ScriptSceneManager({ scenes, onChange, onBusyChange }: S
             <ScriptEntryImage
               key={selected.id}
               image={selected.image}
+              required={!selected.parentId}
+              invalid={invalid && !selected.parentId}
               label={selected.parentId ? '調查處圖片' : '場景圖片'}
               onChange={(image) => updateScene(selected.id, { image })}
               onBusyChange={onBusyChange}

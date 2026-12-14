@@ -26,10 +26,21 @@ test('seventh passenger rejects invalid metadata and incomplete ranges', () => {
 });
 
 test('scene limit counts parents only and image references are checked', () => {
-  const scene = { id: 'room', name: '', notes: '', parentId: null };
+  const scene = { id: 'room', name: '', notes: '', parentId: null, imageUrl: 'https://example.test/scene.png' };
   validateScriptFields({ ...fixture, content: { ...fixture.content, scenes: Array.from({ length: 50 }, (_, i) => ({ ...scene, id: String(i) })) } });
   assert.throws(() => validateScriptFields({ ...fixture, content: { ...fixture.content, scenes: Array.from({ length: 51 }, (_, i) => ({ ...scene, id: String(i) })) } }));
   assert.throws(() => validateScriptFields({ ...fixture, content: { ...fixture.content, npcs: [{ id: 'npc', name: '', notes: '', imageUrl: 'blob:local' }] } }));
   assert.equal(fixture.content.scenes.filter(scene => !scene.parentId).length, 6);
   assert.equal(fixture.content.scenes.filter(scene => scene.parentId).length, 30);
+});
+
+
+test('drafts require synopsis, cover and at least one top-level scene image', () => {
+  for (const change of [{ synopsis: '' }, { synopsis: '   ' }, { coverUrl: null }, { coverUrl: ' ' },
+    { content: { ...fixture.content, scenes: [] } },
+    { content: { ...fixture.content, scenes: [{id:'root',name:'Root',notes:''}, {id:'child',name:'Child',notes:'',parentId:'root',imageUrl:'https://example.test/child.png'}] } },
+  ]) assert.throws(() => validateScriptFields({ ...fixture, ...change }));
+  validateScriptFields({ ...fixture, content: { ...fixture.content, scenes: [
+    {id:'empty',name:'Empty',notes:''}, {id:'pictured',name:'Pictured',notes:'',imageUrl:'https://example.test/scene.png'},
+  ] } });
 });

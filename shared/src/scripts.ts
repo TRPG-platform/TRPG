@@ -3,6 +3,7 @@ export type ScriptApiStatus = 'draft' | 'published' | 'in-progress' | 'completed
 export interface ScriptChapterContent { id: string; name: string; notes: string }
 export interface ScriptActionContent { id: string; action: string; content: string }
 export interface ScriptSceneContent extends ScriptChapterContent {
+  chapterId?: string;
   parentId?: string | null;
   imageUrl?: string;
   actions?: ScriptActionContent[];

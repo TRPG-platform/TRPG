@@ -260,7 +260,7 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
         )}
         <p className="login-form__code-notice" role="status">
           {isCodeSent && (dataSource === 'api'
-            ? `本機測試：驗證碼未寄信，請查看後端測試日誌。`
+            ? <>驗證碼已寄到 {codeSentTo}<br />請在 10 分鐘內輸入。沒收到的話，請檢查垃圾郵件。</>
             : `驗證碼已寄到 ${codeSentTo}（測試用，沒有真的寄信，請填 ${MOCK_VERIFICATION_CODE}）`)}
         </p>
       </div>

@@ -6,12 +6,14 @@ interface ScriptEntryImageProps {
   label: string;
   portrait?: boolean;
   compact?: boolean;
+  required?: boolean;
+  invalid?: boolean;
   onChange: (image: string | undefined) => void;
   onBusyChange: (change: number) => void;
 }
 
 export default function ScriptEntryImage({
-  image, label, portrait = false, compact = false, onChange, onBusyChange,
+  image, label, portrait = false, compact = false, required = false, invalid = false, onChange, onBusyChange,
 }: ScriptEntryImageProps) {
   const input = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState('');
@@ -58,10 +60,12 @@ export default function ScriptEntryImage({
 
   return (
     <div className={`script-editor__entry-image${compact ? ' script-editor__entry-image--compact' : ''}`}>
-      <span className={compact ? 'script-editor__sr-only' : undefined}>{label}</span>
+      <span className={compact ? 'script-editor__sr-only' : undefined}>{label}{required && <span className="script-editor__required-mark" aria-hidden="true">＊</span>}</span>
       <button
         type="button"
         className={`script-editor__image-upload${portrait ? ' script-editor__image-upload--portrait' : ''}`}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? 'script-required-message' : undefined}
         aria-label={`${image ? '更換' : '上傳'}${label}`}
         title={`${image ? '更換' : '上傳'}${label}（JPG、PNG、WebP，每張最多 2 MB）`}
         disabled={isBusy}
