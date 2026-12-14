@@ -224,3 +224,18 @@
   font-size: 14px;
   color: var(--color-accent-gold);
 }
+
+/* 提示沒有內容時不佔高度，避免付款按鈕下方多一塊空白 */
+.donate__note:empty {
+  display: none;
+}
+
+.donate__history-link {
+  font-size: 14px;
+  color: var(--color-primary-light);
+}
+
+.donate__history-link:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
