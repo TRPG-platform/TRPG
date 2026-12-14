@@ -239,3 +239,38 @@
   outline: 2px solid var(--color-primary-light);
   outline-offset: 2px;
 }
+
+/* ===== 付款結果頁（DonationResultPage） ===== */
+
+.donate__result {
+  grid-template-columns: auto;
+  justify-items: center;
+  gap: 16px;
+  width: min(100%, 563px);
+  /* 結果頁標題下沒有副標題，自己留出和贊助頁一樣的距離 */
+  margin-top: 32px;
+}
+
+.donate__result-text {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.donate__result-text--success {
+  color: var(--color-accent-gold);
+}
+
+.donate__result-amount {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* 「重新贊助」是連結，外觀和付款按鈕一樣 */
+.donate__result-retry {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  text-decoration: none;
+}
