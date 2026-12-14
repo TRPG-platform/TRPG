@@ -61,7 +61,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
         allowGmToPlayerWhispers: true, allowPlayerToPlayerWhispers: true,
       },
     },
-    script: null, currentUserId: '', announcement: null, guide: null, ruleName: 'Call of Cthulhu', playStyle: '文字團',
+    script: null, currentUserId: '', announcement: null, guide: null, ruleName: 'Call of Cthulhu', playStyle: '—',
   } : null);
   const [hasLoadError, setHasLoadError] = useState(false);
   const [isPickingScript, setIsPickingScript] = useState(false);

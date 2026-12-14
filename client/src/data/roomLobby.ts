@@ -54,7 +54,7 @@ export interface RoomLobbyState {
   guide: LobbyGuide | null;
   /** 規則全名，例如 Call of Cthulhu。TODO：之後改由規則模組提供。 */
   ruleName: string;
-  /** 玩法，例如 文字團。TODO：shared 的 Script 目前沒有這個欄位，串接時確認來源。 */
+  /** 玩法：劇本類型（調查劇本／冒險劇本／其他），沒有劇本或沒填時是「—」。 */
   playStyle: string;
 }
 
@@ -180,7 +180,7 @@ const mockRoomLobby: RoomLobbyState = {
   },
   guide: { body: DEFAULT_GUIDE, updatedAt: '2026-11-12T10:32:00Z' },
   ruleName: 'Call of Cthulhu',
-  playStyle: '文字團',
+  playStyle: '調查劇本',
 };
 
 /** 假資料模式下要模擬哪一種視角。正式版由伺服器依登入身分回傳，不需要這個參數。 */
@@ -199,7 +199,7 @@ export function lobbyFromSnapshot(snapshot: RoomStateSnapshot): RoomLobbyState {
     announcement: room.announcement ? { body: room.announcement, updatedAt: room.announcementUpdatedAt } : null,
     guide: room.guide ? { body: room.guide, updatedAt: null } : null,
     ruleName: room.ruleSystem,
-    playStyle: '—',
+    playStyle: snapshot.script?.category || '—',
   };
 }
 

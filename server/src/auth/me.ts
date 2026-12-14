@@ -7,19 +7,25 @@
 //   GET    /sessions        登入中的裝置
 //   DELETE /sessions/:id    登出某一台（不能是目前這台）
 //   DELETE /sessions?others=true  登出目前這台以外的全部
-// 刪除帳號（DELETE /）會動到房間、角色卡、劇本，等組員確認後另開票做。
+//   DELETE /                刪除帳號（連同角色卡、劇本、房間一起處理，見最下面）
 import bcrypt from 'bcryptjs';
 import multer from 'multer';
 import { Router, type Request, type Response } from 'express';
+import type { Server } from 'socket.io';
 import type { AccountRoom, AccountSession } from '@takoyaki/shared';
 import { Prisma } from '../generated/prisma/client.js';
 import { db } from '../db.js';
 import { ApiError } from '../errors.js';
 import { getCurrentUserId, isUuid } from '../currentUser.js';
+import { softDeleteCharactersOfOwner } from '../characters/accountDeletion.js';
+import { softDeleteScriptsOfOwner } from '../scripts/accountDeletion.js';
+import { leaveRoomsOfDeletedUser } from '../rooms/accountDeletion.js';
+import { publishRoomChange } from '../realtime/socket.js';
 import { deleteAvatar, saveAvatar } from './avatarStorage.js';
 import { loginWaitSeconds } from './loginLimit.js';
 import {
   DISPLAY_NAME_MESSAGE,
+  clearSidCookie,
   MAX_AVATAR_BYTES,
   PASSWORD_RULE_MESSAGE,
   describeDevice,
@@ -258,4 +264,47 @@ meRouter.delete('/sessions/:id', async (req, res) => {
   }
   await db.session.deleteMany({ where: { id, userId } });
   res.status(204).end();
+});
+
+// ---- DELETE /api/v1/auth/me 刪除帳號 ----
+// 後端共用規格三.3、user-account「Account settings」：
+//   - 帳號軟刪除（填 deletedAt）；Email 留著，刪除過的信箱不能再註冊
+//   - 角色卡、劇本跟著軟刪除（各組提供的函式）
+//   - 擔任 GM 的房間結束、以玩家加入的房間移出成員（房間組的函式）
+//   - 聊天訊息、擲骰紀錄留著，發送者在房間裡顯示「已刪除的使用者」
+//   - 所有裝置登出；頭像檔案刪掉
+// 全部在同一個交易裡，一起成功或一起失敗。
+meRouter.delete('/', async (req, res) => {
+  const userId = requireUserId(req);
+  const deletedAt = new Date();
+
+  const { avatarUrl, roomCodes } = await db.$transaction(async (tx) => {
+    // 先鎖住帳號那一列：同時按兩次刪除時，第二次會等第一次做完，再看到已刪除
+    const [user] = await tx.$queryRaw<{ avatar_url: string | null }[]>`
+      SELECT avatar_url FROM users WHERE id = ${userId}::uuid AND deleted_at IS NULL FOR UPDATE`;
+    if (!user) throw unauthorized();
+
+    const affectedRooms = await leaveRoomsOfDeletedUser(tx, userId);
+    await softDeleteCharactersOfOwner(tx, userId, deletedAt);
+    await softDeleteScriptsOfOwner(tx, userId, deletedAt);
+    await tx.user.update({ where: { id: userId }, data: { deletedAt, avatarUrl: null } });
+    await tx.session.deleteMany({ where: { userId } });
+    await tx.passwordReset.deleteMany({ where: { userId } });
+    return { avatarUrl: user.avatar_url, roomCodes: affectedRooms };
+  });
+
+  await deleteAvatar(avatarUrl);
+  clearSidCookie(res);
+  res.status(204).end();
+
+  // 通知受影響房間裡的人；資料已經存好，通知失敗不影響刪除結果
+  const io = req.app.locals.realtime as Server | undefined;
+  if (!io) return;
+  for (const code of roomCodes) {
+    try {
+      await publishRoomChange(io, db, code);
+    } catch {
+      console.error('房間通知未能送出，資料已儲存');
+    }
+  }
 });

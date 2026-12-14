@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ALL_SKILLS, deriveSheet, normalizeRuleData, type Character } from '@takoyaki/shared';
 import { io } from 'socket.io-client';
 import { listRoomDice, rollRoomDiceBatch, rollRoomSkill, type RoomDiceDisplay } from '../../data/roomDice';
-import { loadRoomCharacter, type RoomStateSnapshot } from '../../data/roomState';
+import { DELETED_USER_NAME, loadRoomCharacter, type RoomStateSnapshot } from '../../data/roomState';
 import DiceTool, { type DiceToolProps } from '../dice/DiceTool';
 import { parseRemoteCommand, toRemoteDiceRoll, toRemoteSkillRoll, visibleRollsDuringAnimation } from '../dice/remoteDice';
 
@@ -95,7 +95,7 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     const index = (roll: RoomDiceDisplay) => (roll.detail as { batchIndex?: number } | null)?.batchIndex ?? 0;
     const ordered = [...group].sort((a, b) => index(a) - index(b));
     const roll = ordered[0];
-    const name = state.members.find((member) => member.userId === roll.rollerId)?.displayName ?? '房間成員';
+    const name = state.members.find((member) => member.userId === roll.rollerId)?.displayName ?? DELETED_USER_NAME;
     if (roll.isHidden && roll.total === null) return `${name}：暗骰（結果隱藏）`;
     const count = (roll.detail as { batchCount?: number } | null)?.batchCount ?? 1;
     const skill = roll.skillName ? `${roll.skillName} ≤ ${roll.target} ` : '';
