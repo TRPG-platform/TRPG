@@ -52,17 +52,22 @@ A player SHALL choose exactly one of their characters for this room from the 角
 
 ### Requirement: Ready state
 
-A player SHALL toggle between 玩家未準備 and ✓ 準備完成 with the bottom button. The button SHALL be disabled until the player has chosen a character. Changing the chosen character SHALL reset the player to not ready. The ready state SHALL update on every member's screen through room-realtime.
+A player SHALL toggle between 玩家未準備 and ✓ 準備完成 with the bottom button. The button SHALL be disabled until the player has chosen a character. While a player is ready, the player SHALL NOT change the chosen character or create a new one: the 角色庫 entries and 建立新角色 SHALL be disabled with the hint 已準備，取消準備後才能更換角色, and the server SHALL reject the change with 409. The player SHALL cancel ready first. The ready state SHALL update on every member's screen through room-realtime.
 
 #### Scenario: Ready requires a character
 
 - **WHEN** a player with no chosen character views the bottom bar
 - **THEN** the ready button is disabled
 
-#### Scenario: Changing character resets ready
+#### Scenario: Ready locks the character
 
-- **WHEN** a ready player chooses a different character
-- **THEN** the player becomes not ready on every member's screen
+- **WHEN** a ready player tries to choose a different character
+- **THEN** the choice is disabled, the server rejects the request with 409, and the player stays ready with the same character
+
+#### Scenario: Cancel ready to change character
+
+- **WHEN** a ready player cancels ready and then chooses a different character
+- **THEN** the new character is saved and the player is not ready
 
 ### Requirement: GM game settings
 

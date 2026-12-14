@@ -71,6 +71,12 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
     expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: characterIds[0] }), 200);
     expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 200);
     expectStatus(await call('PATCH', `${room}/script`, gm, { scriptId: scriptIds[2] }), 409);
+    // 已準備時不能換角色，要先取消準備（room-lobby「Ready state」）
+    const locked = await call('PATCH', `${room}/character`, pl, { characterId: characterIds[1] });
+    expectStatus(locked, 409); assert.equal(locked.body.error.code, 'ready-locked');
+    s = await state(); assert.equal(s.body.members.find((m) => m.userId === pl).isReady, true);
+    assert.equal(s.body.members.find((m) => m.userId === pl).characterId, characterIds[0]);
+    expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: false }), 200);
     expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: characterIds[1] }), 200);
     s = await state(); assert.equal(s.body.members.find((m) => m.userId === pl).isReady, false);
     expectStatus(await call('POST', `${room}/leave`, pl), 200);

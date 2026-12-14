@@ -57,8 +57,13 @@
   cursor: pointer;
 }
 
-.character-picker__create:hover {
+.character-picker__create:hover:not(:disabled) {
   background: var(--color-bg-panel-raised);
+}
+
+.character-picker__create:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .character-picker__panel {
