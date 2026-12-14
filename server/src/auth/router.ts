@@ -1,12 +1,27 @@
 // 帳號 API：登入、我是誰、登出、寄驗證碼、註冊、忘記密碼、設新密碼（README 第二節 #3 #5 #4 #1 #2 #6 #7）
-import { createHash, randomBytes, randomInt } from 'node:crypto';
+// 帳號設定（改暱稱、頭像、改密碼、裝置管理）在 me.ts，掛在 /me 底下；共用小工具在 rules.ts
+import { randomBytes, randomInt } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { Router, type Request, type Response } from 'express';
-import type { Me } from '@takoyaki/shared';
+import { Router, type Request } from 'express';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import { db } from '../db.js';
 import { ApiError, validationError } from '../errors.js';
 import { requireLocalDelivery } from './localDelivery.js';
+import { loginWaitSeconds } from './loginLimit.js';
+import { meRouter } from './me.js';
+import {
+  PASSWORD_RULE_MESSAGE,
+  SEVEN_DAYS_MS,
+  clearSidCookie,
+  fromNow,
+  hashToken,
+  isValidPassword,
+  meSelect,
+  readSid,
+  setSidCookie,
+  toMe,
+  waitSeconds,
+} from './rules.js';
 
 // 交易裡拿到的 tx 型別（createSession 這種小工具可以收 db 或 tx）
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -17,50 +32,17 @@ const isPrismaError = (err: unknown, code: 'P2002' | 'P2025') =>
 
 export const authRouter = Router();
 
-const COOKIE = 'sid';
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const ONE_HOUR_MS = 60 * 60 * 1000; // 重設密碼連結 1 小時過期
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESEND_SECONDS = 60; // 驗證碼 60 秒內不能重寄（提案）
 const CODE_MINUTES = 10; // 驗證碼 10 分鐘過期（提案）
 const MAX_CODE_ATTEMPTS = 5; // 驗證碼猜錯 5 次作廢（提案）
-const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*[0-9])/; // 要有英文和數字
-const LOGIN_MAX_FAILS = 5; // 登入：同一個 Email 密碼猜錯 5 次…（提案）
-const LOGIN_WINDOW_MINUTES = 15; // …在 15 分鐘內 → 先擋下來（提案）
 const SEND_MAX_PER_IP = 10; // 寄驗證碼：同一個 IP 最多寄 10 封…（提案）
 const SEND_WINDOW_MINUTES = 60; // …在 1 小時內（提案）
 const RESET_MAX_PER_IP = 10; // 忘記密碼：同一個 IP 最多請求 10 次…（提案，跟寄驗證碼分開算）
 const RESET_WINDOW_MINUTES = 60; // …在 1 小時內（提案）
 
 // ---- 小工具 ----
-
-// 資料庫只存 token 的 SHA-256，cookie 才放原文
-const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
-
-// 現在往後／往前幾毫秒
-const fromNow = (ms: number) => new Date(Date.now() + ms);
-
-// 從 Cookie 標頭拿 sid（不另外裝 cookie-parser）
-// 編碼壞掉的 cookie（例如 sid=%E0）解不開，當作沒帶，免得變成 500
-function readSid(req: Request): string | undefined {
-  for (const part of (req.headers.cookie ?? '').split(';')) {
-    const [name, ...rest] = part.trim().split('=');
-    if (name !== COOKIE) continue;
-    try {
-      return decodeURIComponent(rest.join('='));
-    } catch {
-      return undefined;
-    }
-  }
-  return undefined;
-}
-
-// httpOnly：JS 讀不到；SameSite=Lax：別的網站不能偷帶；上線用 https 時再加 secure
-function setSidCookie(res: Response, token: string) {
-  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: SEVEN_DAYS_MS });
-}
-const clearSidCookie = (res: Response) =>
-  res.clearCookie(COOKIE, { httpOnly: true, sameSite: 'lax', path: '/' });
 
 // 註冊用的 Email 檢查：格式對、@ 前面 6–20 字。沒問題回 null，有問題回錯誤訊息
 function checkRegisterEmail(email: unknown): string | null {
@@ -92,25 +74,6 @@ async function createSession(client: Db, userId: string, req: Request) {
   return token;
 }
 
-// 次數限制要等幾秒：nth＝時間窗內「最近第 N 次」那筆的時間（沒有＝還沒滿 N 次，不用等）。
-// 它滿一個時間窗後，窗內就剩不到 N 次。無條件進位，最少 1 秒
-function waitSeconds(nth: { createdAt: Date } | null, windowMinutes: number): number {
-  if (!nth) return 0;
-  const ms = nth.createdAt.getTime() + windowMinutes * 60_000 - Date.now();
-  return Math.max(1, Math.ceil(ms / 1000));
-}
-
-// 這個 Email 還要等幾秒才能再試登入；0＝不用等
-async function loginWaitSeconds(email: string): Promise<number> {
-  const nth = await db.loginAttempt.findFirst({
-    where: { email, createdAt: { gt: fromNow(-LOGIN_WINDOW_MINUTES * 60_000) } },
-    orderBy: { createdAt: 'desc' },
-    skip: LOGIN_MAX_FAILS - 1,
-    select: { createdAt: true },
-  });
-  return waitSeconds(nth, LOGIN_WINDOW_MINUTES);
-}
-
 // 這個 IP 還要等幾秒才能再寄驗證碼；0＝不用等
 async function sendWaitSeconds(ip: string): Promise<number> {
   const nth = await db.verificationCodeSend.findFirst({
@@ -132,30 +95,6 @@ async function resetWaitSeconds(ip: string): Promise<number> {
   });
   return waitSeconds(nth, RESET_WINDOW_MINUTES);
 }
-
-// 回傳給前端的欄位（shared 的 Me）；絕不回傳密碼雜湊
-const meSelect = {
-  id: true,
-  email: true,
-  displayName: true,
-  avatarUrl: true,
-  createdAt: true,
-} as const;
-type MeRow = {
-  id: string;
-  email: string;
-  displayName: string;
-  avatarUrl: string | null;
-  createdAt: Date;
-};
-
-const toMe = (u: MeRow): Me => ({
-  id: u.id,
-  email: u.email,
-  displayName: u.displayName,
-  avatarUrl: u.avatarUrl,
-  createdAt: u.createdAt.toISOString(),
-});
 
 // ---- ① POST /api/v1/auth/login ----
 authRouter.post('/login', async (req, res) => {
@@ -223,6 +162,10 @@ authRouter.get('/me', async (req, res) => {
     throw new ApiError(401, 'unauthorized', '請先登入');
   }
 });
+
+// ---- 帳號設定：/api/v1/auth/me/…（me.ts）----
+// 要放在 GET /me 後面：GET /me 已經在上面處理完，其他方法和子網址才進 meRouter
+authRouter.use('/me', meRouter);
 
 // ---- ③ POST /api/v1/auth/logout ----
 authRouter.post('/logout', async (req, res) => {
@@ -309,13 +252,8 @@ authRouter.post('/register', async (req, res) => {
   // [...字串].length 才是真正的字數（emoji 算 1 個），跟資料庫 char_length 一樣
   const nameLength = typeof displayName === 'string' ? [...displayName].length : 0;
   if (nameLength < 1 || nameLength > 20) fields.displayName = '暱稱要 1–20 個字';
-  if (
-    typeof password !== 'string' ||
-    password.length < 6 ||
-    Buffer.byteLength(password) > 72 || // bcrypt 只看前 72 位元組
-    !PASSWORD_RE.test(password)
-  ) {
-    fields.password = '密碼至少 6 個字，要有英文和數字';
+  if (!isValidPassword(password)) {
+    fields.password = PASSWORD_RULE_MESSAGE;
   } else if (passwordConfirm !== password) {
     fields.passwordConfirm = '兩次輸入的密碼不一樣';
   }
@@ -422,13 +360,8 @@ authRouter.put('/password', async (req, res) => {
   const { resetToken, password, passwordConfirm } = req.body ?? {};
 
   // 1. 新密碼檢查：跟註冊一樣
-  if (
-    typeof password !== 'string' ||
-    password.length < 6 ||
-    Buffer.byteLength(password) > 72 || // bcrypt 只看前 72 位元組
-    !PASSWORD_RE.test(password)
-  ) {
-    throw validationError({ password: '密碼至少 6 個字，要有英文和數字' });
+  if (!isValidPassword(password)) {
+    throw validationError({ password: PASSWORD_RULE_MESSAGE });
   }
   if (passwordConfirm !== password) {
     throw validationError({ passwordConfirm: '兩次輸入的密碼不一樣' });

@@ -45,7 +45,7 @@
 ## Implementation Contract
 
 - **行為**：TV-4 登入頁可登入；點「立即註冊」切換為註冊表單；頭像選單有帳號設定與登出。
-- **API**：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/me`（未登入回 401）、`PATCH /api/users/me`（改名稱）、`PUT /api/users/me/avatar`（上傳頭像）、`DELETE /api/users/me/avatar`（移除頭像）、`PUT /api/users/me/password`（改密碼，目前密碼錯誤回 400；成功後結束這個使用者在其他裝置的 session，保留目前這個）、`GET /api/users/me/sessions`（登入中的裝置：瀏覽器與系統、最後使用時間、是否為目前這台）、`DELETE /api/users/me/sessions/:id`（登出某一台）、`DELETE /api/users/me/sessions?others=true`（登出其他所有裝置）、`GET /api/users/me/rooms`（刪除帳號彈窗用：列出擔任 GM 與以玩家加入、狀態為等待中或跑團中的房間）、`DELETE /api/users/me`。`GET /api/auth/me` 的回傳要包含 `createdAt`，給「加入時間」用。
+- **API**：`POST /api/v1/auth/register`、`POST /api/v1/auth/login`、`POST /api/v1/auth/logout`、`GET /api/v1/auth/me`（未登入回 401）、`PATCH /api/v1/auth/me`（改名稱）、`PUT /api/v1/auth/me/avatar`（上傳頭像）、`DELETE /api/v1/auth/me/avatar`（移除頭像）、`PUT /api/v1/auth/me/password`（改密碼，目前密碼錯誤回 400；成功後結束這個使用者在其他裝置的 session，保留目前這個）、`GET /api/v1/auth/me/sessions`（登入中的裝置：瀏覽器與系統、最後使用時間、是否為目前這台）、`DELETE /api/v1/auth/me/sessions/:id`（登出某一台）、`DELETE /api/v1/auth/me/sessions?others=true`（登出其他所有裝置）、`GET /api/v1/auth/me/rooms`（刪除帳號彈窗用：列出擔任 GM 與以玩家加入、狀態為等待中或跑團中的房間）、`DELETE /api/v1/auth/me`。`GET /api/v1/auth/me` 的回傳要包含 `createdAt`，給「加入時間」用。
 - **失敗模式**：輸入錯誤回 400 並附欄位名稱與錯誤訊息；帳密錯誤一律回 401「帳號或密碼錯誤」；帳號重複回 409。
 - **驗收**：規格中的每個情境手動走一次；後端對註冊規則表寫單元測試。
 - **範圍內**：上述 API、登入／註冊頁、頭像選單、帳號設定頁、路由守衛改接真實登入。
