@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_SKILLS, deriveSheet, normalizeRuleData, type Character } from '@takoyaki/shared';
 import { io } from 'socket.io-client';
 import { listRoomDice, rollRoomDiceBatch, rollRoomSkill, type RoomDiceDisplay } from '../../data/roomDice';
 import { DELETED_USER_NAME, loadRoomCharacter, type RoomStateSnapshot } from '../../data/roomState';
-import DiceTool, { type DiceToolProps } from '../dice/DiceTool';
-import { parseRemoteCommand, toRemoteDiceRoll, toRemoteSkillRoll, visibleRollsDuringAnimation } from '../dice/remoteDice';
+import DiceTool, { type DiceRoll, type DiceToolProps } from '../dice/DiceTool';
+import {
+  parseRemoteCommand, toRemoteDiceRoll, toRemoteSkillRoll, toSharedRoll, visibleRollsDuringAnimation, type SharedDicePayload,
+} from '../dice/remoteDice';
+
+/** 特效關閉時不播動畫，但一樣鎖住這麼久，跟伺服器的 DICE_BUSY_MS（3 秒）內大致對齊。 */
+const SHARED_LOCK_WITHOUT_EFFECTS_MS = 2200;
 
 /** 僅供本機測試；骰值由後端產生與儲存。 */
 export default function LiveRoomDice({ code, state }: { code: string; state: RoomStateSnapshot }) {
@@ -33,12 +38,19 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
   const pendingAnimation = useRef(false);
   const visibleOwnIds = useRef(new Set<string>());
   const latestRolls = useRef<RoomDiceDisplay[]>([]);
+  // 別人的公開擲骰：同步播放動畫，播完前不能擲（dice-roller「Shared roll animation」）
+  const sharedQueue = useRef<SharedDicePayload[]>([]);
+  const [shared, setShared] = useState<{ key: string; roll: DiceRoll; rollerId: string } | null>(null);
+  /** 動畫播完前，先不把這次的結果放進擲骰紀錄，免得點數比骰子先出現。 */
+  const sharedIds = useRef(new Set<string>());
+  const { enableEffects } = state.room.settings;
   const refresh = useCallback(async () => {
     const sequence = ++requestNumber.current;
     try {
       const result = await listRoomDice(code);
       if (requestNumber.current === sequence) {
-        const visible = visibleRollsDuringAnimation(result, state.currentUserId, pendingAnimation.current, visibleOwnIds.current);
+        const visible = visibleRollsDuringAnimation(result, state.currentUserId, pendingAnimation.current, visibleOwnIds.current)
+          .filter((roll) => !sharedIds.current.has(roll.id));
         latestRolls.current = visible;
         setRolls(visible);
         setError('');
@@ -48,6 +60,17 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     }
   }, [code, state.currentUserId]);
 
+  const endShared = useCallback(() => {
+    setShared(null);
+    sharedIds.current = new Set();
+    void refresh();
+  }, [refresh]);
+  useEffect(() => {
+    if (!shared || enableEffects) return;
+    const timer = window.setTimeout(endShared, SHARED_LOCK_WITHOUT_EFFECTS_MS);
+    return () => window.clearTimeout(timer);
+  }, [shared, enableEffects, endShared]);
+
   useEffect(() => {
     void refresh();
     const socket = io({ auth: { roomCode: code } });
@@ -55,13 +78,25 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     socket.on('connect', () => { setConnected(true); void refresh(); });
     socket.on('disconnect', () => setConnected(false));
     socket.on('connect_error', () => setConnected(false));
-    socket.on('room.event', (event: { type?: string }) => {
+    socket.on('room.event', (event: { type?: string; payload?: SharedDicePayload }) => {
       if (event.type !== 'dice.rolled') return;
+      const payload = event.payload;
+      // 暗骰不給別人看，也不鎖別人；GM 收到的暗骰也一樣不播
+      if (payload && payload.rollerId !== currentUserId && !payload.isHidden) sharedQueue.current.push(payload);
       window.clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => { void refresh(); }, 75);
+      refreshTimer = window.setTimeout(() => {
+        const rows = sharedQueue.current;
+        sharedQueue.current = [];
+        const roll = toSharedRoll(rows);
+        if (roll) {
+          sharedIds.current = new Set(rows.map((row) => row.id));
+          setShared({ key: roll.id, roll, rollerId: rows[0].rollerId });
+        }
+        void refresh();
+      }, 75);
     });
     return () => { window.clearTimeout(refreshTimer); requestNumber.current += 1; socket.disconnect(); };
-  }, [code, refresh]);
+  }, [code, refresh, currentUserId]);
 
   const submit: NonNullable<DiceToolProps['onRemoteRoll']> = async (expression, hidden, skill) => {
     if (!connected) throw new Error('連線中斷，請稍後再試。');
@@ -80,6 +115,14 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
       throw reason;
     }
   };
+
+  const sharedName = shared && (state.members.find((member) => member.userId === shared.rollerId)?.displayName ?? DELETED_USER_NAME);
+  const lockedMessage = sharedName ? `${sharedName} 正在擲骰…` : undefined;
+  // 物件要固定，不然每次重繪都會讓動畫重播
+  const sharedRoll = useMemo(
+    () => (shared && sharedName ? { key: shared.key, roll: shared.roll, rollerName: sharedName } : null),
+    [shared, sharedName],
+  );
 
   const groups: RoomDiceDisplay[][] = [];
   const byBatch = new Map<string, RoomDiceDisplay[]>();
@@ -106,9 +149,11 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
   return <section className="game-room__panel game-room__dice" aria-labelledby="dice-title">
     <h2 id="dice-title">擲骰</h2>
     <div className="game-room__panel-body">
-      <DiceTool skills={skills} enableEffects={state.room.settings.enableEffects} onRemoteRoll={submit} remoteHistory={history}
+      <DiceTool skills={skills} enableEffects={enableEffects} onRemoteRoll={submit} remoteHistory={history}
+        sharedRoll={sharedRoll} onSharedRollEnd={endShared} lockedMessage={lockedMessage}
         onRoll={() => { pendingAnimation.current = false; void refresh(); }} />
       {!connected && <p role="status">重新連線中，暫停擲骰。</p>}
+      {lockedMessage && <p role="status">{lockedMessage}</p>}
       {error && <p role="alert">{error}</p>}
     </div>
   </section>;
