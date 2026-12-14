@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import DiceDialog from './DiceDialog';
@@ -45,7 +45,7 @@ export interface DiceToolProps {
   onRemoteRoll?: (expression: string, hidden: boolean, skill?: { id: string; difficulty: 'normal' | 'hard' | 'extreme'; bonusDice: number }) => Promise<DiceRoll>;
   remoteHistory?: readonly string[];
   /** 別人的公開擲骰：房間裡每個人同步播放同一段骰子動畫（dice-roller「Shared roll animation」）。 */
-  sharedRoll?: { key: string; roll: DiceRoll } | null;
+  sharedRoll?: { key: string; roll: DiceRoll; rollerName: string } | null;
   /** 同步動畫播完；onSharedRollEnd 要用 useCallback 固定，否則動畫會重播。 */
   onSharedRollEnd?: () => void;
   /** 有值時暫停擲骰並顯示這段說明，例如「PL1 正在擲骰…」。 */
@@ -80,6 +80,8 @@ export default function DiceTool({
   const [showTool, setShowTool] = useState(
     sample === 'command' || sample === 'normal' || sample === 'skill',
   );
+  /** 有值＝正在看別人的擲骰結果（顯示誰擲的，只能關閉）。 */
+  const [resultRoller, setResultRoller] = useState<string | null>(null);
   const [result, setResult] = useState<Roll | null>(() => {
     if (sample === 'result')
       return {
@@ -146,12 +148,29 @@ export default function DiceTool({
   const presentRoll = useCallback(
     (roll: DiceRoll) => {
       setResult(roll);
+      setResultRoller(null);
       setRolls((previous) => [roll, ...previous]);
       if (history.current) history.current.scrollTop = 0;
       onRoll?.(roll);
     },
     [onRoll],
   );
+
+  // 別人的擲骰播完後，一樣跳出結果視窗，但只能關閉，不能再次擲骰（dice-roller「Shared roll animation」）
+  const finishSharedRoll = useCallback(() => {
+    if (sharedRoll) {
+      setResult(sharedRoll.roll);
+      setResultRoller(sharedRoll.rollerName);
+    }
+    onSharedRollEnd?.();
+  }, [sharedRoll, onSharedRollEnd]);
+  useEffect(() => {
+    // 特效關閉時沒有動畫，直接顯示結果
+    if (sharedRoll && !enableEffects) {
+      setResult(sharedRoll.roll);
+      setResultRoller(sharedRoll.rollerName);
+    }
+  }, [sharedRoll, enableEffects]);
 
   const completeAnimation = useCallback(() => {
     if (!animation) return;
@@ -528,7 +547,7 @@ export default function DiceTool({
         </DiceDialog>
       )}
       {result && (
-        <DiceDialog title="擲骰結果" isWide onClose={() => setResult(null)}>
+        <DiceDialog title={resultRoller ? `${resultRoller} 的擲骰結果` : '擲骰結果'} isWide onClose={() => setResult(null)}>
           <span className="dice-figma__tag">{result.result ? '技能判定' : '一般擲骰'}</span>
           <div className="dice-figma__result">
             <div>
@@ -591,18 +610,20 @@ export default function DiceTool({
               )}
             </dl>
           )}
-          <footer className="dice-figma__actions">
-            <button
-              type="button"
-              className="dice-figma__primary"
-              onClick={() => {
-                setResult(null);
-                setShowTool(true);
-              }}
-            >
-              再次擲骰
-            </button>
-          </footer>
+          {!resultRoller && (
+            <footer className="dice-figma__actions">
+              <button
+                type="button"
+                className="dice-figma__primary"
+                onClick={() => {
+                  setResult(null);
+                  setShowTool(true);
+                }}
+              >
+                再次擲骰
+              </button>
+            </footer>
+          )}
         </DiceDialog>
       )}
       <h3>擲骰紀錄</h3>
@@ -660,7 +681,7 @@ export default function DiceTool({
             key={sharedRoll.key}
             die={sharedRoll.roll.dice[0]}
             count={sharedRoll.roll.rounds?.[0].dice.length ?? sharedRoll.roll.dice.length}
-            onComplete={onSharedRollEnd}
+            onComplete={finishSharedRoll}
           />,
           document.body,
         )}
