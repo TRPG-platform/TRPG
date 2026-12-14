@@ -12,6 +12,12 @@ export type RoomStateMember = Room['members'][number] & {
   joinedAt: string;
 };
 
+/**
+ * 訊息、擲骰紀錄的發送者不在房間成員裡時顯示的名稱。
+ * 只有刪除帳號會把人從跑團中的房間移出（user-account「Messages after deleting the account」）。
+ */
+export const DELETED_USER_NAME = '已刪除的使用者';
+
 export interface RoomStateSnapshot {
   room: Omit<Room, 'members'> & {
     announcement: string | null;

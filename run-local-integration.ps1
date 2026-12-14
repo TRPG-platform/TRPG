@@ -33,6 +33,8 @@ try {
       if (-not $taskReady) { throw '本機測試伺服器未能啟動。' }
       & $taskNode --test (Join-Path $taskServer 'tests\room-api-live.test.mjs')
       if ($LASTEXITCODE -ne 0) { throw '房間 API 資料庫測試未通過。' }
+      & $taskNode --test (Join-Path $taskServer 'tests\account-delete-live.test.mjs') (Join-Path $taskServer 'tests\room-cover-live.test.mjs')
+      if ($LASTEXITCODE -ne 0) { throw '刪除帳號或房間封面測試未通過。' }
       & $taskNode --test (Join-Path $taskServer 'tests\integration-auth-live.test.mjs')
       if ($LASTEXITCODE -ne 0) { throw '帳號與房間串接測試未通過。' }
       & $taskNode --test (Join-Path $taskServer 'tests\script-assets-live.test.mjs')

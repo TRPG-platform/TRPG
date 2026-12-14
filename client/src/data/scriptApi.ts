@@ -49,7 +49,8 @@ export async function loadApiDraft(id: string, signal?: AbortSignal) {
 export async function saveApiDraft(id: string | undefined, draft: ScriptEditorDraft, publish: boolean) {
   const images = [draft.cover, ...draft.scenes.map(s => s.image), ...draft.npcs.map(n => n.image)];
   if (images.some(image => image && /^(script-image:|blob:|data:)/.test(image))) {
-    throw new Error('圖片上傳 API 尚未串接，請先移除新上傳的圖片再儲存；原有網址圖片可保留。');
+    // 舊版本機草稿的圖片存在瀏覽器裡，不能直接存進資料庫
+    throw new Error('這份劇本有舊版存在瀏覽器裡的圖片，請移除後重新上傳再儲存。');
   }
   const imageEntry = ({ image, ...entry }: ScriptScene | ScriptNpc) => ({ ...entry, ...(image ? { imageUrl: image } : {}) });
   return await request(id ? `/${encodeURIComponent(id)}` : '', id ? 'PATCH' : 'POST', {

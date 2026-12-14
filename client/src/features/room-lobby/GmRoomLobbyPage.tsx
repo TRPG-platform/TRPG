@@ -34,10 +34,10 @@ import { getLobbyStats } from './lobbyStats';
 import './GmRoomLobbyPage.css';
 
 // GM 房間大廳（room-lobby，設計稿 p1_TV-06.png）。
-// 目前只用本地假資料，設定只改本地狀態，不送到伺服器；開始跑團直接進 GM 遊戲房預覽。
+// api 模式讀寫 /api/v1/rooms/:roomCode，並訂閱房間即時狀態；房間開始後自動進入遊戲房。
+// mock 模式只改本地狀態，開始跑團直接進 GM 遊戲房預覽。
 // 試做：房間剛建立時還沒有劇本，GM 在左欄選劇本；沒選劇本不能開始跑團。
 // 右欄上方是佈告欄（GM 公告），按編輯鍵在彈出視窗編輯；開始跑團按鈕在底部狀態列（和 PL 的準備按鈕同位置）。
-// TODO(room-lobby 3.1、3.2)：改接 API 與即時事件。
 
 type RoomSettings = RoomLobbyState['room']['settings'];
 
@@ -60,7 +60,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
         allowGmToPlayerWhispers: true, allowPlayerToPlayerWhispers: true,
       },
     },
-    script: null, currentUserId: '', announcement: null, guide: null, ruleName: 'Call of Cthulhu', playStyle: '文字團',
+    script: null, currentUserId: '', announcement: null, guide: null, ruleName: 'Call of Cthulhu', playStyle: '—',
   } : null);
   const [hasLoadError, setHasLoadError] = useState(false);
   const [isPickingScript, setIsPickingScript] = useState(false);
@@ -202,7 +202,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
     setNotice(next ? '已更新團務須知' : '已清空團務須知');
   }
 
-  // TODO(room-lobby 3.2)：改成送出開始跑團，由即時事件通知全員後再進入這個房間的遊戲房。
+  // api 模式送出開始跑團；全員由即時狀態（status 變成 playing）進入遊戲房。
   async function startGame() {
     if (isDisconnected) return;
     if (isMockData) {

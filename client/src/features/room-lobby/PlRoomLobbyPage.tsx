@@ -31,10 +31,8 @@ import ReadyButton from './pl/ReadyButton';
 import './PlRoomLobbyPage.css';
 
 // PL 房間大廳（room-lobby，設計稿 p1_TV-05.png）。
-// 目前只用本地假資料，選角色和準備都只改本地狀態，不送到伺服器。
-// TODO(room-lobby 3.1、3.2)：改接 API 與即時事件（member.character、member.ready）。
-// TODO(#5)：Router 合併後新增 routes.tsx。方向：GM 和 PL 共用 /rooms/:roomCode，
-// 依目前使用者是不是 GM 決定顯示 GmRoomLobbyPage 或 PlRoomLobbyPage。
+// api 模式選角色、準備都送到 /api/v1/rooms/:roomCode，並訂閱房間即時狀態；mock 模式只改本地狀態。
+// GM 和 PL 共用 /rooms/:roomCode，由 routes.tsx 依目前使用者是不是 GM 決定顯示哪一頁。
 
 interface PlRoomLobbyPageProps {
   roomCode: string;

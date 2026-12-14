@@ -37,14 +37,14 @@ TV-1 是首頁主視覺全滿版版本，TV-2 是含「近期開團」的捲動�
 
 滿員、已開始、已結束的判斷都在 `POST /api/rooms/join` 裡做，並在同一個資料庫交易內新增成員，避免兩人同時搶最後一個位子時超收。
 
-### 近期開團只顯示公開房間
+### 近期開團改列「我能回去的房間」
 
-房間要有「公開」設定（room-lobby 的跑團設定）才出現在首頁，避免私人團被陌生人加入。
+2026-12-14 起，近期開團不再列公開招募中的房間，改列「跑團中、我是 GM 或玩家」的房間，讓 GM 和玩家離開遊戲房後能從首頁回去。等待中的房間不列：GM 在大廳離開等於解散，玩家在大廳離開會退出房間。公開招募的 `GET /api/v1/rooms/recruiting` 保留，之後做完整搜尋頁可以用。
 
 ## Implementation Contract
 
 - **行為**：首頁顯示主視覺、兩顆按鈕；登入後另顯示近期開團卡片（不限張數、橫向捲動、可切換排序），未登入不顯示；加入房間頁可用房號加入；`/join/<roomCode>` 可直接加入。
-- **API**：`GET /api/rooms/recruiting?sort=scheduled|created` 回傳卡片所需欄位陣列（含 `createdAt`；`scheduled` 依開團時間由近到遠、`created` 依建立時間由新到舊；不限筆數）；`POST /api/rooms/join { roomCode }` 成功回 `{ roomId, destination: "lobby" | "game" }`，失敗回 404（找不到）或 409 加 `reason: "full" | "playing" | "ended"`。
+- **API**：`GET /api/v1/rooms/mine?sort=scheduled|created` 回傳目前使用者是 GM 或玩家、跑團中的房間卡片欄位陣列（含 `createdAt`、`role: "gm" | "pl"`；`scheduled` 依開團時間由近到遠、`created` 依建立時間由新到舊；不限筆數；未登入 401）；`GET /api/rooms/recruiting?sort=scheduled|created` 保留給之後的搜尋頁；`POST /api/rooms/join { roomCode }` 成功回 `{ roomId, destination: "lobby" | "game" }`，失敗回 404（找不到）或 409 加 `reason: "full" | "playing" | "ended"`。
 - **失敗模式**：拒絕時頁面保留輸入的房號並顯示對應訊息。
 - **驗收**：用 mock 資料走完 join-room 規格的拒絕原因表四列；兩個瀏覽器同時搶最後一席，只有一人成功。
 - **範圍內**：首頁、加入房間頁、邀請連結路由、上述兩支 API。
@@ -63,3 +63,6 @@ TV-1 是首頁主視覺全滿版版本，TV-2 是含「近期開團」的捲動�
 2026-12-01 決定：首頁依登入狀態分兩版，未登入顯示 TV-1 且沒有近期開團，登入後顯示 TV-2（#63）。
 
 
+2026-12-14 決定：近期開團卡片的「玩法」用劇本類型（調查劇本／冒險劇本／其他），不另外加房間欄位；劇本沒填時顯示「—」。封面用劇本封面，因為劇本圖片只有擁有者讀得到，改由 `GET /api/v1/rooms/:roomCode/cover` 提供：登入後，公開且等待中的房間或房間成員可以讀；`/api/v1/rooms/recruiting` 回傳的 `coverUrl` 就是這個網址（帶 `?v=<檔名>`，換封面時網址跟著變）。
+
+2026-12-14 決定：首頁近期開團改接 `GET /api/v1/rooms/mine`，只列跑團中、我是 GM 或玩家的房間，點卡片直接回遊戲房；卡片右下角標籤改顯示我在這個房間的身分（GM／PL），人數顯示「跑團中（已加入/上限）」。不擴充 `GET /api/v1/auth/me/rooms`，避免改 `shared/` 的 `AccountRoom`（刪除帳號彈窗在用）。

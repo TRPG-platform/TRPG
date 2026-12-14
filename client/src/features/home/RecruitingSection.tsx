@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
-  getRecruitingRooms,
-  type RecruitingRoom,
+  getMyPlayingRooms,
+  type MyPlayingRoom,
   type RecruitingSort,
 } from '../../data/recruiting';
 
-// 近期開團（home-page「Upcoming recruiting games」）：不限張數，橫向捲動。
-// 標題旁的選單切換排序（建立時間／開團時間）；篩選與排序由伺服器端做，這裡照回傳順序顯示。
+// 近期開團（home-page「Upcoming recruiting games」）：跑團中、我是 GM 或玩家的房間，不限張數，橫向捲動。
+// 離開遊戲房後從這裡回去；標題旁的選單切換排序（建立時間／開團時間），篩選與排序由伺服器端做，這裡照回傳順序顯示。
 
 // 遊玩時間：開團時間最近的在前；房間建立時間：最新建立的在前。
 const SORT_OPTIONS: { value: RecruitingSort; label: string }[] = [
@@ -24,10 +24,12 @@ function formatSchedule(iso: string): string {
   return `${date.getMonth() + 1}/${date.getDate()}（${WEEKDAYS[date.getDay()]}）${time}`;
 }
 
-// TODO(join-room)：加入房間流程做好前，先導向邀請連結的網址。
-const joinHref = (roomCode: string) => `/join/${encodeURIComponent(roomCode)}`;
+// 點卡片直接回遊戲房（我已經是成員，不用再走加入流程）。
+const gameHref = (roomCode: string) => `/rooms/${encodeURIComponent(roomCode)}/game`;
 
-function RecruitingCard({ room }: { room: RecruitingRoom }) {
+const ROLE_LABELS: Record<MyPlayingRoom['role'], string> = { gm: 'GM', pl: 'PL' };
+
+function RecruitingCard({ room }: { room: MyPlayingRoom }) {
   const ruleFamily = room.ruleLabel.split(' ')[0];
   const players =
     room.playerMin === null || room.playerMax === null
@@ -39,8 +41,8 @@ function RecruitingCard({ room }: { room: RecruitingRoom }) {
   return (
     <Link
       className="recruiting-card"
-      to={joinHref(room.roomCode)}
-      aria-label={`加入 ${room.title}`}
+      to={gameHref(room.roomCode)}
+      aria-label={`回到 ${room.title}（${ROLE_LABELS[room.role]}）`}
     >
       <span className="recruiting-card__cover" aria-hidden="true">
         {room.coverUrl && <img src={room.coverUrl} alt="" />}
@@ -65,9 +67,9 @@ function RecruitingCard({ room }: { room: RecruitingRoom }) {
               <circle cx="12.5" cy="6.5" r="1.7" />
               <path d="M4 14c0-2.6 1.8-4.6 4-4.6s4 2 4 4.6zM.5 13.5c0-2 1.3-3.5 3-3.5.4 0 .8.1 1.1.3-.8.9-1.3 2-1.4 3.2zM15.5 13.5c0-2-1.3-3.5-3-3.5-.4 0-.8.1-1.1.3.8.9 1.3 2 1.4 3.2z" />
             </svg>
-            招募中（{room.joinedCount}/{room.maxPlayers}）
+            跑團中（{room.joinedCount}/{room.maxPlayers}）
           </span>
-          {room.tag && <span className="recruiting-card__tag">{room.tag}</span>}
+          <span className="recruiting-card__tag">{ROLE_LABELS[room.role]}</span>
         </span>
       </span>
     </Link>
@@ -76,12 +78,12 @@ function RecruitingCard({ room }: { room: RecruitingRoom }) {
 
 export default function RecruitingSection() {
   const [sort, setSort] = useState<RecruitingSort>('scheduled');
-  const [rooms, setRooms] = useState<RecruitingRoom[] | null>(null);
+  const [rooms, setRooms] = useState<MyPlayingRoom[] | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
-    getRecruitingRooms(sort, controller.signal)
+    getMyPlayingRooms(sort, controller.signal)
       .then((list) => {
         setError('');
         setRooms(list);
@@ -117,7 +119,6 @@ export default function RecruitingSection() {
       ) : rooms.length === 0 ? (
         <div className="recruiting__empty">
           <p className="recruiting__message">目前沒有開團，來當第一個開團的人吧！</p>
-          {/* TODO(room-lobby)：建立房間流程做好後改成開啟建立房間視窗。 */}
           <Link className="hero-button hero-button--primary" to="/rooms/new?public=1">
             建立房間
           </Link>

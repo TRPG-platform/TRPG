@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 // 登入後首頁的主視覺（Figma TV-2）：比 TV-1 矮、外圍金色細框，內容與 TV-1 相同。
 // 右側城堡圖還沒有素材，先用漸層佔位（背景在 CSS 的 .signed-in-hero__art）。
 
-// TODO(room-lobby)：建立房間流程做好後改成開啟建立房間視窗。
+// 建立房間的流程在 room-lobby 的 /rooms/new。
 const CREATE_ROOM_HREF = '/rooms/new';
 // 依 home-and-join-room design.md「搜尋團務先導向加入房間頁」。
 const SEARCH_GAMES_HREF = '/join';
