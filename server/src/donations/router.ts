@@ -1,12 +1,14 @@
 // 贊助 API（docs/spectra/changes/donate-payment/，#186）
-//   POST /api/v1/donations  建立訂單，回傳導去綠界付款頁要送的表單
+//   POST /api/v1/donations               建立訂單，回傳導去綠界付款頁要送的表單
+//   POST /api/v1/donations/ecpay/notify  綠界的付款結果通知（綠界的伺服器打來，不用登入）
 import { randomInt } from 'node:crypto';
-import { Router } from 'express';
+import express, { Router } from 'express';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { getCurrentUserId } from '../currentUser.js';
 import { ApiError, validationError } from '../errors.js';
 import { assertEcpayConfig, readEcpayConfig } from './ecpayConfig.js';
 import { createCheckMacValue } from './ecpayCheckMac.js';
+import { handleEcpayNotify } from './ecpayNotify.js';
 
 export const MIN_AMOUNT = 10;
 export const MAX_AMOUNT = 999;
@@ -74,6 +76,32 @@ export function donationRouter(db: PrismaClient): Router {
 
     res.status(201).json({ id: donation.id, action: config.cashierUrl, fields });
   });
+
+  // 綠界的付款通知：表單格式（urlencoded），回應一定要是純文字。
+  // 檢查碼正確就回 1|OK（就算沒改訂單），不然綠界會一直重送；錯誤回 400，訂單不動
+  router.post(
+    '/ecpay/notify',
+    express.urlencoded({ extended: false, limit: '20kb' }),
+    async (req, res) => {
+      const config = readEcpayConfig();
+      if (!config) {
+        res.status(503).type('text/plain').send('0|Not configured');
+        return;
+      }
+      const outcome = await handleEcpayNotify(db, config, req.body ?? {});
+      if (outcome.result === 'invalid') {
+        console.warn('[donations] 綠界通知的檢查碼錯誤，已忽略');
+        res.status(400).type('text/plain').send('0|CheckMacValue error');
+        return;
+      }
+      if (outcome.result === 'ignored') {
+        console.warn(
+          `[donations] 綠界通知未處理（${outcome.reason}）：${String(req.body.MerchantTradeNo)}`,
+        );
+      }
+      res.type('text/plain').send('1|OK');
+    },
+  );
 
   return router;
 }
