@@ -44,6 +44,12 @@ export interface DiceToolProps {
   /** 正式遊戲由伺服器產生骰值；未提供時維持原有預覽模式。 */
   onRemoteRoll?: (expression: string, hidden: boolean, skill?: { id: string; difficulty: 'normal' | 'hard' | 'extreme'; bonusDice: number }) => Promise<DiceRoll>;
   remoteHistory?: readonly string[];
+  /** 別人的公開擲骰：房間裡每個人同步播放同一段骰子動畫（dice-roller「Shared roll animation」）。 */
+  sharedRoll?: { key: string; roll: DiceRoll } | null;
+  /** 同步動畫播完；onSharedRollEnd 要用 useCallback 固定，否則動畫會重播。 */
+  onSharedRollEnd?: () => void;
+  /** 有值時暫停擲骰並顯示這段說明，例如「PL1 正在擲骰…」。 */
+  lockedMessage?: string;
   /** 在「圖形化擲骰／指令擲骰」旁多一個「擲骰紀錄」分頁（建立角色的筆記本有開，遊戲房預設不開）。 */
   showHistoryTab?: boolean;
   launcherDescriptionId?: string;
@@ -59,6 +65,9 @@ export default function DiceTool({
   onRoll,
   onRemoteRoll,
   remoteHistory,
+  sharedRoll,
+  onSharedRollEnd,
+  lockedMessage,
   showHistoryTab = false,
   launcherDescriptionId,
 }: DiceToolProps) {
@@ -193,7 +202,7 @@ export default function DiceTool({
 
   async function rollDice(event: FormEvent) {
     event.preventDefault();
-    if (rolling.current) return;
+    if (rolling.current || lockedMessage) return;
     if (onRemoteRoll) {
       rolling.current = true;
       setIsRolling(true);
@@ -285,7 +294,7 @@ export default function DiceTool({
         type="button"
         aria-label="開啟擲骰工具"
         aria-describedby={launcherDescriptionId}
-        disabled={animation !== null || isRolling}
+        disabled={animation !== null || isRolling || Boolean(lockedMessage)}
         onClick={() => setShowTool(true)}
       >
         <img src={diceLauncher} alt="" draggable={false} />
@@ -510,7 +519,8 @@ export default function DiceTool({
               >
                 重設
               </button>
-              <button type="submit" className="dice-figma__primary" disabled={isRolling}>
+              {lockedMessage && <span role="status">{lockedMessage}</span>}
+              <button type="submit" className="dice-figma__primary" disabled={isRolling || Boolean(lockedMessage)}>
                 {isRolling ? '擲骰中…' : '開始擲骰'}
               </button>
             </footer>
@@ -644,6 +654,16 @@ export default function DiceTool({
           GM 要求你進行檢定，目標值 {pending.target}。
         </ConfirmDialog>
       )}
+      {!animation && sharedRoll && enableEffects && onSharedRollEnd &&
+        createPortal(
+          <DiceRollAnimation
+            key={sharedRoll.key}
+            die={sharedRoll.roll.dice[0]}
+            count={sharedRoll.roll.rounds?.[0].dice.length ?? sharedRoll.roll.dice.length}
+            onComplete={onSharedRollEnd}
+          />,
+          document.body,
+        )}
       {animation &&
         createPortal(
           <DiceRollAnimation

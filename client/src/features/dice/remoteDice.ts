@@ -53,3 +53,32 @@ export function toRemoteDiceRoll(results: RoomDiceDisplay[], expression: string,
     dice: rounds.flatMap((round) => round.dice), breakdown: rounds[0].breakdown, rounds, hidden,
   };
 }
+
+/** 即時通知收到的擲骰（伺服器的 DiceRoll 檢視）：比 RoomDiceDisplay 多了用途和難度。 */
+export interface SharedDicePayload extends RoomDiceDisplay {
+  purpose?: string | null;
+  difficulty?: RoomSkillCheckResult['difficulty'] | null;
+  isPassed?: boolean | null;
+}
+
+/**
+ * 別人的公開擲骰 → 同步播放的動畫（dice-roller「Shared roll animation」）。
+ * 一次多擲會收到好幾筆，同一個 batchId 的合成一段動畫；暗骰或格式不對就不播。
+ */
+export function toSharedRoll(rows: readonly SharedDicePayload[]): DiceRoll | null {
+  const first = rows[0];
+  if (!first || first.isHidden || first.total === null) return null;
+  const batchOf = (row: SharedDicePayload) => (row.detail as { batchId?: unknown } | null)?.batchId ?? null;
+  const indexOf = (row: SharedDicePayload) => (row.detail as { batchIndex?: number } | null)?.batchIndex ?? 0;
+  try {
+    if (first.purpose === 'skill') {
+      if (!first.difficulty || typeof first.isPassed !== 'boolean') return null;
+      return toRemoteSkillRoll({ ...first, difficulty: first.difficulty, bonusDice: 0, isPassed: first.isPassed });
+    }
+    const batch = batchOf(first);
+    const group = batch === null ? [first] : rows.filter((row) => batchOf(row) === batch);
+    return toRemoteDiceRoll([...group].sort((a, b) => indexOf(a) - indexOf(b)), first.expression ?? '', false);
+  } catch {
+    return null;
+  }
+}

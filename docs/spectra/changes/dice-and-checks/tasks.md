@@ -19,4 +19,6 @@
 
 - [ ] 4.1 擲骰面板、GM 要求檢定、理智檢定提示改接即時事件，SAN 更新後角色面板同步；驗證：兩個瀏覽器手動走過 Design sample record、GM requests a check、sanity checks 範例表第一列與暗骰 [after: 2.2, 3.3]
 
+## 5. 同步擲骰動畫（2026-12-14）
 
+- [x] 5.1 依 Shared roll animation：別人的公開擲骰同步播放動畫、播完才進紀錄，期間停用擲骰按鈕；伺服器在別人公開擲骰後 3 秒內回 409 dice-busy，同一房間用 advisory lock 排隊；暗骰不播也不擋；驗證：單元測試 dice-busy 與排隊條件、同步動畫合成批次與略過暗骰，兩個瀏覽器手動測試
