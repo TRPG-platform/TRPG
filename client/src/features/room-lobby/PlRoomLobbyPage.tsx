@@ -216,6 +216,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
           >
             {activeTab === 'library' ? (
               <CharacterLibraryList
+                roomCode={roomCode}
                 characters={characters}
                 selectedId={me?.characterId ?? null}
                 isExistingDisallowed={room.settings.disallowExistingCharacters}

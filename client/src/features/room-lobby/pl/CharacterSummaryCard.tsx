@@ -1,4 +1,5 @@
 import type { LobbyCharacter } from '../../../data/roomLobby';
+import { formatStat } from '../lobbyFormat';
 import LobbyIcon from '../components/LobbyIcon';
 import './CharacterSummaryCard.css';
 
@@ -42,11 +43,11 @@ export default function CharacterSummaryCard({
       <ul className="character-summary__stats" aria-label="角色狀態">
         <li className="character-summary__stat">
           <LobbyIcon name="heart" size={14} className="character-summary__hp-icon" />
-          HP {character.hp}/{character.hpMax}
+          HP {formatStat(character.hp, character.hpMax)}
         </li>
         <li className="character-summary__stat">
           <LobbyIcon name="brain" size={14} className="character-summary__san-icon" />
-          SAN {character.san}/{character.sanMax}
+          SAN {formatStat(character.san, character.sanMax)}
         </li>
       </ul>
 
