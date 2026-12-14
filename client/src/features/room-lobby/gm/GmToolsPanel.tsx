@@ -7,10 +7,9 @@ import './GmToolsPanel.css';
 // GM 大廳右欄（room-lobby「GM announcement」「Start the game」），由上到下：
 // - 佈告欄：顯示 GM 公告，右上角編輯鍵打開彈出視窗編輯；「閱讀團務須知」打開團務須知（GM 可在裡面編輯）
 // - 同一個按鈕框切成兩半：編輯劇本｜場景管理
-//   - 編輯劇本 → 劇本與素材管理（/scripts）；還沒選劇本時停用
+//   - 編輯劇本 → 這個房間劇本的編輯頁（/rooms/:roomCode/script，和劇本與素材管理分開）；還沒選劇本時停用
 //   - 場景管理 → 劇本編輯頁（/scripts/new，目前只有新增頁）
 // 主按鈕（開始跑團）移到底部狀態列，和 PL 的準備按鈕同位置（gm/StartGameButton）。
-// TODO：頁面可以帶入既有劇本後，改成開啟這個房間的劇本。
 
 interface GmToolsPanelProps {
   announcement: LobbyAnnouncement | null;
@@ -19,6 +18,8 @@ interface GmToolsPanelProps {
   onOpenGuide: () => void;
   /** 房間已經選了劇本；還沒選時「編輯劇本」停用。 */
   hasScript: boolean;
+  /** 房號，「編輯劇本」連到 /rooms/:roomCode/script。 */
+  roomCode: string;
 }
 
 export default function GmToolsPanel({
@@ -27,6 +28,7 @@ export default function GmToolsPanel({
   onEditAnnouncement,
   onOpenGuide,
   hasScript,
+  roomCode,
 }: GmToolsPanelProps) {
   return (
     <div className="gm-tools">
@@ -54,7 +56,10 @@ export default function GmToolsPanel({
 
       <div className="gm-tools__split" role="group" aria-label="劇本工具">
         {hasScript ? (
-          <Link className="gm-tools__split-button" to="/scripts">
+          <Link
+            className="gm-tools__split-button"
+            to={`/rooms/${encodeURIComponent(roomCode)}/script`}
+          >
             <LobbyIcon name="scroll" size={18} />
             編輯劇本
           </Link>
