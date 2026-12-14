@@ -53,3 +53,36 @@ test('公開房間查詢使用 Prisma 參數化查詢', async () => {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }
 });
+
+test('首頁我的房間：未登入 401，登入後只用目前使用者查跑團中的房間並依排序', async () => {
+  process.env.ROOM_DEV_AUTH = 'true';
+  const captured = [];
+  const db = { $queryRaw(query) { captured.push(query); return Promise.resolve([{ roomCode: 'A7F3K9', title: '洋詭異人館', role: 'gm', playStyle: '', scriptCoverUrl: null }]); } };
+  const app = express();
+  app.use('/api/v1/rooms', roomRouter(db));
+  app.use(errorHandler);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/api/v1/rooms/mine`;
+  const actor = '33333333-3333-4333-8333-333333333333';
+  try {
+    let response = await fetch(base);
+    assert.equal(response.status, 401);
+    assert.equal(captured.length, 0);
+
+    response = await fetch(`${base}?sort=created`, { headers: { 'x-dev-user-id': actor } });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), [{ roomCode: 'A7F3K9', title: '洋詭異人館', role: 'gm', playStyle: '—', coverUrl: null }]);
+    assert.deepEqual(captured[0].values, [actor, actor, actor]);
+    const sql = captured[0].strings.join('?');
+    assert.match(sql, /r\.status='playing'/);
+    assert.doesNotMatch(sql, /is_public/);
+    assert.match(sql, /ORDER BY r\.created_at DESC/);
+
+    await fetch(base, { headers: { 'x-dev-user-id': actor } });
+    assert.match(captured[1].strings.join('?'), /ORDER BY r\.scheduled_at NULLS LAST/);
+  } finally {
+    delete process.env.ROOM_DEV_AUTH;
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});

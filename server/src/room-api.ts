@@ -86,6 +86,16 @@ export function roomRouter(db: PrismaClient): Router {
       ...row, playStyle: row.playStyle || '—', coverUrl: roomCoverUrl(row.roomCode, scriptCoverUrl),
     })));
   }));
+  // 首頁近期開團：跑團中、我是 GM 或玩家的房間，離開遊戲房後可以從首頁回去（home-page「Upcoming recruiting games」）
+  router.get('/mine', wrap(async (req, res) => {
+    const actor = getActor(req);
+    const order = req.query.sort === 'created' ? 'r.created_at DESC' : 'r.scheduled_at NULLS LAST, r.created_at DESC';
+    const sql = `SELECT r.id AS "roomId", r.room_code AS "roomCode", s.title, r.rule_system AS "ruleLabel", s.player_min AS "playerMin", s.player_max AS "playerMax", r.max_players AS "maxPlayers", r.scheduled_at AS "scheduledAt", r.created_at AS "createdAt", s.category AS "playStyle", s.cover_url AS "scriptCoverUrl", CASE WHEN r.gm_id = $1::uuid THEN 'gm' ELSE 'pl' END AS role, (SELECT count(*)::int FROM room_members m WHERE m.room_id=r.id AND m.user_id<>r.gm_id) AS "joinedCount" FROM rooms r JOIN scripts s ON s.id::text=r.script_id AND s.deleted_at IS NULL WHERE r.deleted_at IS NULL AND r.status='playing' AND (r.gm_id = $2::uuid OR EXISTS (SELECT 1 FROM room_members m WHERE m.room_id=r.id AND m.user_id = $3::uuid)) ORDER BY ${order}`;
+    const result = await query<{ roomCode: string; playStyle: string; scriptCoverUrl: string | null }>(db, sql, [actor, actor, actor]);
+    res.json(result.rows.map(({ scriptCoverUrl, ...row }) => ({
+      ...row, playStyle: row.playStyle || '—', coverUrl: roomCoverUrl(row.roomCode, scriptCoverUrl),
+    })));
+  }));
   // 房間封面（劇本封面）：登入後，公開且等待中的房間（近期開團）或房間成員可以看
   router.get('/:roomCode/cover', wrap(async (req, res) => {
     const actor = getActor(req);
