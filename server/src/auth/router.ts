@@ -8,6 +8,7 @@ import { teamEmails, teamOnly } from '../currentUser.js';
 import { db } from '../db.js';
 import { ApiError, validationError } from '../errors.js';
 import { loginWaitSeconds } from './loginLimit.js';
+import { passwordResetMail, requireMailDelivery, sendMail, verificationMail } from './mailer.js';
 import { meRouter } from './me.js';
 import {
   PASSWORD_RULE_MESSAGE,
@@ -22,7 +23,6 @@ import {
   toMe,
   waitSeconds,
 } from './rules.js';
-import { passwordResetMail, requireMailDelivery, sendMail, verificationMail } from './mailer.js';
 
 // 交易裡拿到的 tx 型別（createSession 這種小工具可以收 db 或 tx）
 type Db = PrismaClient | Prisma.TransactionClient;

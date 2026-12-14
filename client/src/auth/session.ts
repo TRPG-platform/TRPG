@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { resolveDataSource } from '../data/config';
+import { clearMyAccount, loadMyAccount } from '../data/account';
 import { hasSession, logout } from '../data/auth';
 
 // 假的登入狀態（app-shell「Login redirect for protected pages」，票 #10）。
@@ -46,11 +47,23 @@ function setSignedIn(value: boolean): void {
     catch { /* 本次分頁仍可使用 */ }
   }
   listeners.forEach((listener) => listener());
+  // 先清掉上一個人的資料，再讀現在登入的人
+  clearMyAccount();
+  if (value) loadAccountForNav();
+}
+
+// 導覽列頭像要用的帳號資料；讀不到就先顯示預設圖示，不影響登入
+function loadAccountForNav(): void {
+  if (isApi) void loadMyAccount().catch(() => {});
 }
 
 if (isApi) {
   const version = sessionVersion;
-  void hasSession().then((value) => { if (sessionVersion === version) signedIn = value; })
+  void hasSession().then((value) => {
+    if (sessionVersion !== version) return;
+    signedIn = value;
+    if (value) loadAccountForNav();
+  })
     .catch(() => { if (sessionVersion === version) signedIn = false; })
     .finally(() => { sessionReady = true; listeners.forEach((listener) => listener()); });
 }

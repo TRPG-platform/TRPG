@@ -80,9 +80,11 @@ const MOCK_ACTIVE_ROOMS: AccountRoom[] = [
 // ===== 讓導覽列頭像、帳號設定頁共用同一份資料，改了會一起更新 =====
 
 let current: MyAccount | null = dataSource === 'mock' ? mockAccount : null;
+let currentVersion = 0;
 const listeners = new Set<() => void>();
 
 function setCurrent(next: MyAccount | null): void {
+  currentVersion += 1;
   current = next;
   listeners.forEach((listener) => listener());
 }
@@ -115,12 +117,21 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-/** 讀取目前使用者；api 模式下第一次進帳號設定頁時呼叫。 */
+/**
+ * 讀取目前使用者；api 模式下登入後（auth/session.ts）與進帳號設定頁時呼叫。
+ * 讀取途中如果登出、換帳號或改了資料，就不拿這次的舊結果蓋掉新的。
+ */
 export async function loadMyAccount(signal?: AbortSignal): Promise<MyAccount> {
   if (dataSource === 'mock') return mockAccount;
+  const version = currentVersion;
   const account = await request<MyAccount>('/api/v1/auth/me', { signal });
-  setCurrent(account);
+  if (version === currentVersion) setCurrent(account);
   return account;
+}
+
+/** 登出或換帳號時清掉上一個人的資料；mock 模式的假使用者要留著。 */
+export function clearMyAccount(): void {
+  if (dataSource === 'api') setCurrent(null);
 }
 
 /** 修改顯示名稱（1–20 個字，前端與伺服器都會檢查）。 */
