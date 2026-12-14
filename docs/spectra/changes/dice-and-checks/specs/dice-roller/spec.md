@@ -58,4 +58,23 @@ A roll SHALL be open by default. A hidden roll SHALL be delivered by the server 
 - **WHEN** the GM makes a hidden 1d100 roll
 - **THEN** only the GM sees the result, and every player's Dice tab shows 投沒透 進行了一次暗骰 with no numbers in the data their browser received
 
+### Requirement: Shared roll animation
+
+When a member makes an open roll or an open skill check, every other member's game room SHALL play the same dice animation with the same dice values at the same time, and SHALL add the result to 擲骰紀錄 only after the animation ends. While another member's open roll is animating, a member SHALL NOT be able to roll: the roll button SHALL be disabled with the notice 某某 正在擲骰…, and the server SHALL refuse any roll in that room for 3 seconds after another member's open roll with 409 dice-busy (其他人正在擲骰，請等動畫播完再擲). Two rolls sent at the same moment SHALL result in only one success. A hidden roll SHALL NOT be animated for other members, the GM included, and SHALL NOT block anyone else from rolling. When 特效 is turned off, no animation is played but the lock still lasts about as long as the animation.
+
+#### Scenario: Everyone sees the roll
+
+- **WHEN** a player makes an open 1d100 roll that comes up 42
+- **THEN** every member sees the same 1d100 animation land on 42, and the record appears after the animation
+
+#### Scenario: Someone else is rolling
+
+- **WHEN** a player clicks 開始擲骰 while another player's open roll is still animating
+- **THEN** the button is disabled with 某某 正在擲骰…, and a request sent anyway is refused with 其他人正在擲骰，請等動畫播完再擲
+
+#### Scenario: Hidden roll stays private
+
+- **WHEN** the GM makes a hidden roll
+- **THEN** no other member sees an animation, and players can roll right away
+
 
