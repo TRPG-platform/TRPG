@@ -6,8 +6,8 @@ import { Router, type Request } from 'express';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import { db } from '../db.js';
 import { ApiError, validationError } from '../errors.js';
-import { requireLocalDelivery } from './localDelivery.js';
 import { loginWaitSeconds } from './loginLimit.js';
+import { passwordResetMail, requireMailDelivery, sendMail, verificationMail } from './mailer.js';
 import { meRouter } from './me.js';
 import {
   PASSWORD_RULE_MESSAGE,
@@ -177,7 +177,7 @@ authRouter.post('/logout', async (req, res) => {
 
 // ---- ④ POST /api/v1/auth/verification-codes 寄註冊驗證碼 ----
 authRouter.post('/verification-codes', async (req, res) => {
-  requireLocalDelivery(process.env.NODE_ENV);
+  requireMailDelivery();
   const raw = req.body?.email;
   const emailError = checkRegisterEmail(typeof raw === 'string' ? raw.trim() : raw);
   if (emailError) throw validationError({ email: emailError });
@@ -226,10 +226,22 @@ authRouter.post('/verification-codes', async (req, res) => {
   }
 
   // 真的要寄了才記一筆（60 秒內重寄被擋的不算）
-  await db.verificationCodeSend.create({ data: { ip } });
+  const sent = await db.verificationCodeSend.create({ data: { ip }, select: { id: true } });
 
-  // 開發階段不真的寄信，印在後端終端機
-  console.log(`[驗證碼] ${email}：${code}（${CODE_MINUTES} 分鐘內有效）`);
+  // 有填 RESEND_API_KEY 就寄信，沒填就印在後端終端機
+  try {
+    await sendMail(
+      email,
+      verificationMail(code, CODE_MINUTES),
+      `[驗證碼] ${email}：${code}（${CODE_MINUTES} 分鐘內有效）`,
+    );
+  } catch (err) {
+    // 寄失敗：這次的驗證碼和寄送次數都收回，使用者可以馬上重寄。
+    // 比對 codeHash，免得刪到別的請求剛寄的新驗證碼
+    await db.emailVerificationCode.deleteMany({ where: { email, codeHash } });
+    await db.verificationCodeSend.deleteMany({ where: { id: sent.id } });
+    throw err;
+  }
   res.status(204).end();
 });
 
@@ -313,7 +325,7 @@ authRouter.post('/register', async (req, res) => {
 
 // ---- ⑥ POST /api/v1/auth/password-resets 忘記密碼，寄重設連結 ----
 authRouter.post('/password-resets', async (req, res) => {
-  requireLocalDelivery(process.env.NODE_ENV);
+  requireMailDelivery();
   const raw = req.body?.email;
   const email = typeof raw === 'string' ? raw.trim() : raw;
   if (typeof email !== 'string' || email.length > 254 || !EMAIL_RE.test(email)) {
@@ -347,8 +359,14 @@ authRouter.post('/password-resets', async (req, res) => {
       await db.passwordReset.create({
         data: { tokenHash: hashToken(token), userId: user.id, expiresAt: fromNow(ONE_HOUR_MS) },
       });
-      // 開發階段不真的寄信，印在後端終端機
-      console.log(`[重設密碼] ${lowerEmail}：/forgot-password?token=${token}（1 小時內有效）`);
+      // 有填 RESEND_API_KEY 就寄信，沒填就印在後端終端機。
+      // 不等寄信結果、寄失敗也照樣回 202：只有註冊過的 Email 才會寄，
+      // 回錯誤或回得比較慢，都會被試出這個 Email 有沒有帳號。失敗原因 sendMail 已經記在日誌
+      sendMail(
+        lowerEmail,
+        passwordResetMail(token),
+        `[重設密碼] ${lowerEmail}：/forgot-password?token=${token}（1 小時內有效）`,
+      ).catch(() => {});
     }
   }
 
