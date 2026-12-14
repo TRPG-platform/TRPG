@@ -70,7 +70,7 @@ Below the hero, the signed-in version of the home page SHALL show a section titl
 
 #### Scenario: GM returns to a game in progress
 
-- **WHEN** the GM of a playing room clicks 返回首頁 in the game room and then clicks that room's card on the home page
+- **WHEN** the GM of a playing room clicks 返回首頁 in the game room, chooses 暫時離開, and then clicks that room's card on the home page
 - **THEN** the game room opens again with the current game state
 
 #### Scenario: Player returns to a game in progress
