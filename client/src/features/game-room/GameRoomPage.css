@@ -164,6 +164,25 @@
   padding-block: 0.25rem;
 }
 
+/* 場景標題列：左邊場景名稱，右邊玩家自己的特效開關 */
+.game-room__scene-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.game-room__scene-bar > h2 {
+  width: fit-content;
+  padding-block: 0.25rem;
+}
+
+.game-room__scene-bar .setting-switch {
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+}
+
 .game-room__scene-image {
   position: relative;
 }
