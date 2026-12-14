@@ -410,7 +410,7 @@ authRouter.post('/password-resets', async (req, res) => {
         data: { tokenHash: hashToken(token), userId: user.id, expiresAt: fromNow(ONE_HOUR_MS) },
       });
       // 開發階段不真的寄信，印在後端終端機
-      console.log(`[重設密碼] ${lowerEmail}：/reset-password?token=${token}（1 小時內有效）`);
+      console.log(`[重設密碼] ${lowerEmail}：/forgot-password?token=${token}（1 小時內有效）`);
     }
   }
 
