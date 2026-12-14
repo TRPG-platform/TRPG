@@ -10,6 +10,8 @@ import { scriptSummary } from './scripts/script-serializer.js';
 import type { Server } from 'socket.io';
 import { publishRoomChange } from './realtime/socket.js';
 import { ApiError as SharedApiError } from './errors.js';
+import { readFile } from 'node:fs/promises';
+import { coverFile, roomCoverUrl } from './rooms/cover.js';
 
 type Tx = Prisma.TransactionClient;
 async function query<T = Record<string, unknown>>(db: Tx | PrismaClient, sql: string, values: unknown[] = []): Promise<{ rows: T[]; rowCount: number }> {
@@ -76,10 +78,36 @@ export function roomRouter(db: PrismaClient): Router {
 
   router.get('/recruiting', wrap(async (req, res) => {
     const sql = req.query.sort === 'created'
-      ? `SELECT r.id AS "roomId", r.room_code AS "roomCode", s.title, r.rule_system AS "ruleLabel", s.player_min AS "playerMin", s.player_max AS "playerMax", r.max_players AS "maxPlayers", r.scheduled_at AS "scheduledAt", r.created_at AS "createdAt", s.tags[1] AS tag, (SELECT count(*)::int FROM room_members m WHERE m.room_id=r.id AND m.user_id<>r.gm_id) AS "joinedCount" FROM rooms r JOIN scripts s ON s.id::text=r.script_id AND s.deleted_at IS NULL WHERE r.deleted_at IS NULL AND r.is_public=true AND r.status='waiting' AND r.scheduled_at > now() ORDER BY r.created_at DESC`
-      : `SELECT r.id AS "roomId", r.room_code AS "roomCode", s.title, r.rule_system AS "ruleLabel", s.player_min AS "playerMin", s.player_max AS "playerMax", r.max_players AS "maxPlayers", r.scheduled_at AS "scheduledAt", r.created_at AS "createdAt", s.tags[1] AS tag, (SELECT count(*)::int FROM room_members m WHERE m.room_id=r.id AND m.user_id<>r.gm_id) AS "joinedCount" FROM rooms r JOIN scripts s ON s.id::text=r.script_id AND s.deleted_at IS NULL WHERE r.deleted_at IS NULL AND r.is_public=true AND r.status='waiting' AND r.scheduled_at > now() ORDER BY r.scheduled_at, r.created_at DESC`;
-    const result = await query(db, sql);
-    res.json(result.rows.map((row) => ({ ...row, coverUrl: null, playStyle: '—' })));
+      ? `SELECT r.id AS "roomId", r.room_code AS "roomCode", s.title, r.rule_system AS "ruleLabel", s.player_min AS "playerMin", s.player_max AS "playerMax", r.max_players AS "maxPlayers", r.scheduled_at AS "scheduledAt", r.created_at AS "createdAt", s.tags[1] AS tag, s.category AS "playStyle", s.cover_url AS "scriptCoverUrl", (SELECT count(*)::int FROM room_members m WHERE m.room_id=r.id AND m.user_id<>r.gm_id) AS "joinedCount" FROM rooms r JOIN scripts s ON s.id::text=r.script_id AND s.deleted_at IS NULL WHERE r.deleted_at IS NULL AND r.is_public=true AND r.status='waiting' AND r.scheduled_at > now() ORDER BY r.created_at DESC`
+      : `SELECT r.id AS "roomId", r.room_code AS "roomCode", s.title, r.rule_system AS "ruleLabel", s.player_min AS "playerMin", s.player_max AS "playerMax", r.max_players AS "maxPlayers", r.scheduled_at AS "scheduledAt", r.created_at AS "createdAt", s.tags[1] AS tag, s.category AS "playStyle", s.cover_url AS "scriptCoverUrl", (SELECT count(*)::int FROM room_members m WHERE m.room_id=r.id AND m.user_id<>r.gm_id) AS "joinedCount" FROM rooms r JOIN scripts s ON s.id::text=r.script_id AND s.deleted_at IS NULL WHERE r.deleted_at IS NULL AND r.is_public=true AND r.status='waiting' AND r.scheduled_at > now() ORDER BY r.scheduled_at, r.created_at DESC`;
+    const result = await query<{ roomCode: string; playStyle: string; scriptCoverUrl: string | null }>(db, sql);
+    // 玩法＝劇本類型（調查劇本／冒險劇本／其他）；封面＝劇本封面，改走房間的封面網址，其他人才讀得到
+    res.json(result.rows.map(({ scriptCoverUrl, ...row }) => ({
+      ...row, playStyle: row.playStyle || '—', coverUrl: roomCoverUrl(row.roomCode, scriptCoverUrl),
+    })));
+  }));
+  // 房間封面（劇本封面）：登入後，公開且等待中的房間（近期開團）或房間成員可以看
+  router.get('/:roomCode/cover', wrap(async (req, res) => {
+    const actor = getActor(req);
+    const code = normalized(req);
+    const notFound = () => new ApiError(404, '找不到封面');
+    if (!codePattern.test(code)) throw notFound();
+    const room = await db.room.findFirst({
+      where: { roomCode: code, deletedAt: null },
+      select: { id: true, gmId: true, scriptId: true, isPublic: true, status: true },
+    });
+    if (!room || !uuidPattern.test(room.scriptId)) throw notFound();
+    const isRecruiting = room.isPublic && room.status === 'waiting';
+    if (!isRecruiting && !(await db.roomMember.findUnique({ where: { roomId_userId: { roomId: room.id, userId: actor } } }))) throw notFound();
+    const script = await db.script.findFirst({ where: { id: room.scriptId, ownerId: room.gmId, deletedAt: null }, select: { ownerId: true, coverUrl: true } });
+    const file = script && coverFile(script.ownerId, script.coverUrl);
+    if (!file) throw notFound();
+    const bytes = await readFile(file.path).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') throw notFound();
+      throw error;
+    });
+    res.set({ 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+    res.type(file.filename).send(bytes);
   }));
   router.post('/', wrap(async (req, res) => {
     const actor = getActor(req); const { scriptId, ruleSystem, maxPlayers, scheduledAt, isPublic, settings } = req.body ?? {};
@@ -127,7 +155,7 @@ export function roomRouter(db: PrismaClient): Router {
           characterPortraitUrl: character?.portraitUrl ?? null };
       });
       return { room: r.rows[0], members: decorated, currentUserId: actor,
-        script: script ? scriptSummary(script) : null,
+        script: script ? { ...scriptSummary(script), coverUrl: roomCoverUrl(room.room_code, script.coverUrl) } : null,
         eligibleCharacterIds: eligibleCharacters.map((character) => character.id), version: r.rows[0].version };
     }); res.json(result);
   }));
