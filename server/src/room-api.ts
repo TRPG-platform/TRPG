@@ -6,6 +6,7 @@ import { findOwnedScript } from './scripts/ownership.js';
 import { findOwnedCharacter } from './characters/ownership.js';
 import { applyRoomStats } from './characters/roomStats.js';
 import { toCharacterSummary } from './characters/characterSummary.js';
+import { versionedImageUrl } from './scripts/script-image-url.js';
 import { scriptSummary } from './scripts/script-serializer.js';
 import type { Server } from 'socket.io';
 import { publishRoomChange } from './realtime/socket.js';
@@ -75,11 +76,18 @@ export function roomRouter(db: PrismaClient): Router {
   const normalized = (req: Request) => String(req.params.roomCode).toUpperCase();
 
   router.get('/recruiting', wrap(async (req, res) => {
-    const sql = req.query.sort === 'created'
-      ? `SELECT r.id AS "roomId", r.room_code AS "roomCode", s.title, r.rule_system AS "ruleLabel", s.player_min AS "playerMin", s.player_max AS "playerMax", r.max_players AS "maxPlayers", r.scheduled_at AS "scheduledAt", r.created_at AS "createdAt", s.tags[1] AS tag, (SELECT count(*)::int FROM room_members m WHERE m.room_id=r.id AND m.user_id<>r.gm_id) AS "joinedCount" FROM rooms r JOIN scripts s ON s.id::text=r.script_id AND s.deleted_at IS NULL WHERE r.deleted_at IS NULL AND r.is_public=true AND r.status='waiting' AND r.scheduled_at > now() ORDER BY r.created_at DESC`
-      : `SELECT r.id AS "roomId", r.room_code AS "roomCode", s.title, r.rule_system AS "ruleLabel", s.player_min AS "playerMin", s.player_max AS "playerMax", r.max_players AS "maxPlayers", r.scheduled_at AS "scheduledAt", r.created_at AS "createdAt", s.tags[1] AS tag, (SELECT count(*)::int FROM room_members m WHERE m.room_id=r.id AND m.user_id<>r.gm_id) AS "joinedCount" FROM rooms r JOIN scripts s ON s.id::text=r.script_id AND s.deleted_at IS NULL WHERE r.deleted_at IS NULL AND r.is_public=true AND r.status='waiting' AND r.scheduled_at > now() ORDER BY r.scheduled_at, r.created_at DESC`;
-    const result = await query(db, sql);
-    res.json(result.rows.map((row) => ({ ...row, coverUrl: null, playStyle: '—' })));
+    const order = req.query.sort === 'created' ? 'r.created_at DESC' : 'r.scheduled_at, r.created_at DESC';
+    const sql = `SELECT r.id AS "roomId", r.room_code AS "roomCode", s.title, s.cover_url AS "coverUrl",
+      r.rule_system AS "ruleLabel", s.player_min AS "playerMin", s.player_max AS "playerMax",
+      r.max_players AS "maxPlayers", r.scheduled_at AS "scheduledAt", r.created_at AS "createdAt", s.tags[1] AS tag,
+      (SELECT count(*)::int FROM room_members m WHERE m.room_id=r.id AND m.user_id<>r.gm_id) AS "joinedCount"
+      FROM rooms r JOIN scripts s ON s.id::text=r.script_id AND s.deleted_at IS NULL
+      WHERE r.deleted_at IS NULL AND r.is_public=true AND r.status='waiting' AND r.scheduled_at > now()
+      ORDER BY ${order}`;
+    const result = await query<{ coverUrl: string | null }>(db, sql);
+    res.json(result.rows.map((row) => ({
+      ...row, coverUrl: row.coverUrl ? versionedImageUrl(row.coverUrl) : null, playStyle: '—',
+    })));
   }));
   router.post('/', wrap(async (req, res) => {
     const actor = getActor(req); const { scriptId, ruleSystem, maxPlayers, scheduledAt, isPublic, settings } = req.body ?? {};
@@ -117,11 +125,14 @@ export function roomRouter(db: PrismaClient): Router {
           ...(room.settings.disallowExistingCharacters ? { createdAt: { gte: currentMember.joinedAt } } : {}),
           ruleSystem: room.rule_system }, select: { id: true } }),
       ]);
+      const io = req.app.locals.realtime as import('socket.io').Server | undefined;
+      const online = new Set([...(io?.sockets.adapter.rooms.get(`room:${room.id}`) ?? [])]
+        .map((id) => io?.sockets.sockets.get(id)?.data.userId));
       const decorated = members.rows.map((item) => {
         const user = users.find((entry) => entry.id === item.userId);
         const character = characters.find((entry) => entry.id === item.characterId && entry.ownerId === item.userId);
         const summary = character ? toCharacterSummary(character) : null;
-        return { ...item, occupation: summary?.occupation ?? null, hp: summary?.hp ?? null, san: summary?.san ?? null,
+        return { ...item, isOnline: online.has(item.userId), occupation: summary?.occupation ?? null, hp: summary?.hp ?? null, san: summary?.san ?? null,
           displayName: user?.displayName ?? '已刪除的使用者',
           avatarUrl: user?.avatarUrl ?? null, characterName: character?.name ?? null,
           characterPortraitUrl: character?.portraitUrl ?? null };
@@ -153,7 +164,30 @@ export function roomRouter(db: PrismaClient): Router {
   }));
   router.patch('/:roomCode/character', wrap(async (req, res) => {
     const actor = getActor(req); const { characterId } = req.body ?? {}; if (typeof characterId !== 'string' || !uuidPattern.test(characterId)) throw new ApiError(400, '角色 ID 不正確');
-    await locked(normalized(req), async (c, room) => { waiting(room); if (room.gm_id === actor) throw new ApiError(403, 'GM 不需選擇玩家角色'); const membership = await member(c, room, actor); const character = await findOwnedCharacter(c, characterId, actor); if (!character) throw new ApiError(404, '找不到角色'); if (character.ruleSystem !== room.rule_system) throw new ApiError(400, '角色規則與房間不一致'); if (room.settings.disallowExistingCharacters && character.createdAt < membership.joinedAt) throw new ApiError(409, '此房間禁止使用加入前建立的角色'); await c.roomMember.update({ where: { roomId_userId: { roomId: room.id, userId: actor } }, data: { characterId, isReady: false } }); await bump(c, room); }); await notify(req); res.json({ ok: true });
+    await locked(normalized(req), async (c, room) => {
+      waiting(room);
+      if (room.gm_id === actor) throw new ApiError(403, 'GM 不需選擇玩家角色');
+      const membership = await member(c, room, actor);
+      // findOwnedCharacter 會鎖定角色列，兩個房間同時選角時也只有一方能成功。
+      const character = await findOwnedCharacter(c, characterId, actor);
+      if (!character) throw new ApiError(404, '找不到角色');
+      if (character.ruleSystem !== room.rule_system) throw new ApiError(400, '角色規則與房間不一致');
+      if (room.settings.disallowExistingCharacters && character.createdAt < membership.joinedAt) {
+        throw new ApiError(409, '此房間禁止使用加入前建立的角色');
+      }
+      const inUse = await c.roomMember.findFirst({
+        where: { characterId, roomId: { not: room.id }, room: { deletedAt: null, status: { in: ['waiting', 'playing'] } } },
+        select: { roomId: true },
+      });
+      if (inUse) throw new SharedApiError(409, 'character-in-use', '這個角色正在其他房間中使用，請選擇其他角色。');
+      await c.roomMember.update({
+        where: { roomId_userId: { roomId: room.id, userId: actor } },
+        data: { characterId, isReady: false },
+      });
+      await bump(c, room);
+    });
+    await notify(req);
+    res.json({ ok: true });
   }));
   router.get('/:roomCode/members/:userId/character/summary', wrap(async (req, res) => {
     const actor = getActor(req); const target = String(req.params.userId);

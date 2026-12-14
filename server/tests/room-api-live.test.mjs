@@ -105,3 +105,25 @@ test('最後一個空位：多人同時加入只能一人成功', async () => {
     expectStatus(await call('POST', `${room}/disband`, gm), 200);
   }
 });
+
+test('同一角色同時選進兩房只有一方成功，離房後可改選', async () => {
+  const rooms = [];
+  try {
+    for (const scriptId of scriptIds.slice(0, 2)) {
+      const result = await call('POST', '', gm, { scriptId, ruleSystem: 'CoC 7e', maxPlayers: 2 });
+      expectStatus(result, 201);
+      const room = '/' + result.body.roomCode;
+      rooms.push(room);
+      expectStatus(await call('POST', room + '/join', pl), 200);
+    }
+    const select = (room) => call('PATCH', room + '/character', pl, { characterId: characterIds[0] });
+    const results = await Promise.all(rooms.map(select));
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+    const winner = results.findIndex((r) => r.status === 200);
+    assert.equal(results[1 - winner].body.error.code, 'character-in-use');
+    expectStatus(await call('POST', rooms[winner] + '/leave', pl), 200);
+    expectStatus(await select(rooms[1 - winner]), 200);
+  } finally {
+    for (const room of rooms) await call('POST', room + '/disband', gm);
+  }
+});

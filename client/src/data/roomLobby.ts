@@ -194,7 +194,11 @@ const MOCK_PL_USER_ID = 'user-pl-4';
 export function lobbyFromSnapshot(snapshot: RoomStateSnapshot): RoomLobbyState {
   const { room, members } = snapshot;
   return {
-    room: { ...room, members: members.map((member) => ({ ...member, isOnline: false, presenceKnown: false })) },
+    room: { ...room, members: members.map((member) => ({
+      ...member,
+      isOnline: snapshot.onlineUserIds?.has(member.userId) ?? false,
+      presenceKnown: snapshot.onlineUserIds !== undefined,
+    })) },
     script: snapshot.script,
     currentUserId: snapshot.currentUserId,
     announcement: room.announcement ? { body: room.announcement, updatedAt: room.announcementUpdatedAt } : null,
@@ -430,10 +434,11 @@ export async function getLobbyCharacterSheet(
   );
 }
 
-export async function getMyLobbyCharacters(signal?: AbortSignal): Promise<LobbyCharacter[]> {
+export async function getMyLobbyCharacters(signal?: AbortSignal, roomCode?: string): Promise<LobbyCharacter[]> {
   if (dataSource === 'mock') return structuredClone(mockMyCharacters);
   const items = await readData<CharacterListItem[]>('/api/v1/characters', () => [], signal);
-  return Promise.all(items.map(async (item) => {
+  const available = items.filter((item) => !item.inUseRoomCode || item.inUseRoomCode === roomCode?.toUpperCase());
+  return Promise.all(available.map(async (item) => {
     const summary = await readData<CharacterSummary>(
       `/api/v1/characters/${encodeURIComponent(item.id)}/summary`,
       () => { throw new Error('無法讀取角色摘要'); }, signal,

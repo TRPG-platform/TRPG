@@ -1,0 +1,16 @@
+{
+    admin off
+    auto_https off
+}
+:{$PORT} {
+    route {
+        basic_auth {
+            team {$TEAM_GATE_HASH}
+        }
+        @backend path /api/* /socket.io/*
+        reverse_proxy @backend 127.0.0.1:3939
+        root * /app/client/dist
+        try_files {path} /index.html
+        file_server
+    }
+}

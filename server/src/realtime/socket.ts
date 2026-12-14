@@ -111,8 +111,68 @@ export function attachRealtime(server: HttpServer, db: PrismaClient) {
     } catch { return next(new Error('connection-failed')); }
   });
 
+  // 連線變動可能早於上一次權限查詢完成，只送最後一次名單。
+  const grace = new Map<string, Map<string, NodeJS.Timeout>>();
+  const pending = new Map<string, symbol>();
+  async function publishPresence(roomId: string) {
+    const revision = Symbol();
+    pending.set(roomId, revision);
+    try {
+      const ids = io.sockets.adapter.rooms.get('room:' + roomId);
+      if (!ids) return;
+      const listeners = await Promise.all([...ids].map(async (id) => {
+        const listener = io.sockets.sockets.get(id);
+        if (!listener) return;
+        const userId = await identifyUser(db, listener.handshake.headers);
+        if (!userId || userId !== listener.data.userId) {
+          listener.disconnect();
+          return;
+        }
+        // 解散時由 publishRoomChange 先送 ended，再逐一斷線。
+        if (await activeMember(db, listener.data.roomCode, userId) !== roomId) return;
+        return listener;
+      }));
+      if (pending.get(roomId) !== revision) return;
+      const online = [...new Set(listeners.flatMap((peer) => peer ? [peer.data.userId] : []))];
+      online.push(...(grace.get(roomId)?.keys() ?? []));
+      for (const peer of listeners) peer?.emit('room.presence', online);
+    } catch {
+      console.error('無法更新房間在線名單');
+    } finally {
+      if (pending.get(roomId) === revision) pending.delete(roomId);
+    }
+  }
+
   io.on('connection', (socket) => {
-    void socket.join(`room:${socket.data.roomId}`);
+    const roomId: string = socket.data.roomId;
+    const userId: string = socket.data.userId;
+    const channel = 'room:' + roomId;
+    const clearGrace = () => {
+      const timers = grace.get(roomId);
+      clearTimeout(timers?.get(userId));
+      timers?.delete(userId);
+      if (!timers?.size) grace.delete(roomId);
+    };
+    const hasOtherConnection = () => [...(io.sockets.adapter.rooms.get(channel) ?? [])]
+      .some((id) => id !== socket.id && io.sockets.sockets.get(id)?.data.userId === userId);
+    clearGrace();
+    void socket.join(channel);
+    if (!hasOtherConnection()) socket.to(channel).emit('presence.changed');
+    socket.on('disconnect', (reason) => {
+      const ids = io.sockets.adapter.rooms.get(channel);
+      const stillOnline = [...(ids ?? [])].some((id) => io.sockets.sockets.get(id)?.data.userId === userId);
+      if (!stillOnline && reason !== 'server namespace disconnect' && reason !== 'server shutting down') {
+        const timers = grace.get(roomId) ?? new Map<string, NodeJS.Timeout>();
+        grace.set(roomId, timers);
+        timers.set(userId, setTimeout(() => {
+          clearGrace();
+          io.to(channel).emit('presence.changed');
+          void publishPresence(roomId);
+        }, 10_000).unref());
+      }
+      void publishPresence(roomId);
+    });
+    void publishPresence(roomId);
     socket.on('preview.message', async (input: unknown, acknowledge?: (value: { ok: boolean; code?: string }) => void) => {
       const reply = typeof acknowledge === 'function' ? acknowledge : () => {};
       try {

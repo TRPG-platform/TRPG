@@ -78,7 +78,7 @@ export default function PlayerRow({
             畫面上顯示角色名字時，暱稱留給螢幕閱讀器，才知道是哪位玩家 */}
         {isCharacterRow && <span className="visually-hidden">（玩家 {member.displayName}）</span>}
         {isCurrentUser && <span className="visually-hidden">（你）</span>}
-        <span className="visually-hidden">{member.isOnline ? '，在線' : '，離線'}</span>
+        {member.presenceKnown !== false && <span className="visually-hidden">{member.isOnline ? '，在線' : '，離線'}</span>}
       </span>
 
       {!isGm && member.isReady && <span className="player-row__ready">已準備</span>}

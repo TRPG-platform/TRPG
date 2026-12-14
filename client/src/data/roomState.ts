@@ -19,6 +19,7 @@ export interface RoomStateSnapshot {
     guide: string | null;
   };
   members: Omit<RoomStateMember, 'isOnline'>[];
+  onlineUserIds?: ReadonlySet<string>;
   currentUserId: string;
   eligibleCharacterIds: string[];
   script: ScriptApiSummary | null;
@@ -118,16 +119,34 @@ export function subscribeRoomState(
   let closed = false;
   let ended = false;
   let version = -1;
+  let sequence = 0;
+  let appliedSequence = 0;
+  let latest: RoomStateSnapshot | undefined;
+  let onlineUserIds: ReadonlySet<string> | undefined;
+  const publish = () => {
+    if (!closed && !ended && latest) onState({ ...latest, onlineUserIds });
+  };
   const controllers = new Set<AbortController>();
   const socket: Socket = io({ auth: { roomCode: code }, autoConnect: false });
-  const refresh = async () => {
+  const refresh = async (checkEnded = false) => {
+    const request = ++sequence;
     const controller = new AbortController();
     controllers.add(controller);
     try {
       const next = await loadRoomState(code, controller.signal);
-      if (!closed && socket.connected && next.version >= version) {
-        version = next.version;
+      if (closed || ended || controller.signal.aborted) return;
+      if (next.room.status === 'ended') {
+        ended = true;
         onState(next);
+        onStatus('ended');
+        socket.disconnect();
+        return;
+      }
+      if (!checkEnded && socket.connected && next.version >= version && request > appliedSequence) {
+        appliedSequence = request;
+        version = next.version;
+        latest = next;
+        publish();
         onStatus('connected');
       }
     } catch {
@@ -135,11 +154,23 @@ export function subscribeRoomState(
     } finally { controllers.delete(controller); }
   };
   socket.on('connect', () => { onStatus('connecting'); void refresh(); });
+  socket.on('room.presence', (ids: string[]) => {
+    if (!socket.connected) return;
+    onlineUserIds = new Set(ids);
+    publish();
+  });
   socket.on('disconnect', () => {
+    onlineUserIds = undefined;
+    if (!ended) publish();
+    latest = undefined;
     for (const controller of controllers) controller.abort();
     if (!closed && !ended) onStatus('disconnected');
   });
-  socket.on('connect_error', () => { if (!closed) onStatus('error'); });
+  socket.on('connect_error', (error: Error) => {
+    if (closed || ended) return;
+    onStatus('error');
+    if (error.message === 'forbidden') void refresh(true);
+  });
   socket.on('room.event', (event: { type?: unknown; payload?: { status?: unknown } }) => {
     if (event?.type !== 'room.updated') return;
     if (event.payload?.status === 'ended') {
