@@ -13,8 +13,6 @@ services:
         fromDatabase:
           name: takoyaki-team-test-db
           property: connectionString
-      - key: TEAM_GATE_PASSWORD
-        generateValue: true
       - key: TEAM_ACCOUNT_KEY
         generateValue: true
 databases:

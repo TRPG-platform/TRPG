@@ -4,6 +4,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Router, type Request } from 'express';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
+import { teamEmails, teamOnly } from '../currentUser.js';
 import { db } from '../db.js';
 import { ApiError, validationError } from '../errors.js';
 import { loginWaitSeconds } from './loginLimit.js';
@@ -109,6 +110,9 @@ authRouter.post('/login', async (req, res) => {
   if (Object.keys(fields).length > 0) throw validationError(fields);
 
   const lowerEmail = email.trim().toLowerCase();
+  if (teamOnly() && !teamEmails.includes(lowerEmail)) {
+    throw new ApiError(403, 'team-only', '請使用指定的組員測試帳號');
+  }
   const user = await db.user.findUnique({
     where: { email: lowerEmail },
     select: { ...meSelect, passwordHash: true, deletedAt: true },

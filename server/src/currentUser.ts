@@ -3,6 +3,12 @@ import type { Request, RequestHandler } from 'express';
 import type { PrismaClient } from './generated/prisma/client.js';
 import type { IncomingHttpHeaders } from 'node:http';
 
+import { ApiError } from './errors.js';
+
+export const teamEmails = ['testgm', 'testpl1', 'testpl2', 'testpl3', 'testpl4']
+  .map((name) => name + '@team.example.test');
+export const teamOnly = () => process.env.TEAM_TEST_ONLY === 'true';
+
 const users = new WeakMap<Request, string>();
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isUuid(value: string): boolean { return UUID_PATTERN.test(value); }
@@ -17,13 +23,13 @@ export async function identifyUser(db: PrismaClient, headers: IncomingHttpHeader
       const tokenHash = createHash('sha256').update(token).digest('hex');
       const session = await db.session.findFirst({
         where: { tokenHash, expiresAt: { gt: new Date() }, user: { deletedAt: null } },
-        select: { userId: true },
+        select: { userId: true, ...(teamOnly() ? { user: { select: { email: true } } } : {}) },
       });
-      if (session) return session.userId;
+      if (session && (!teamOnly() || teamEmails.includes(session.user.email))) return session.userId;
     }
   }
   const header = headers['x-dev-user-id'];
-  if (process.env.NODE_ENV !== 'production' && process.env.ROOM_DEV_AUTH === 'true' &&
+  if (!teamOnly() && process.env.NODE_ENV !== 'production' && process.env.ROOM_DEV_AUTH === 'true' &&
     typeof header === 'string' && isUuid(header)) return header.toLowerCase();
   return null;
 }
@@ -32,7 +38,7 @@ export async function identifyUser(db: PrismaClient, headers: IncomingHttpHeader
 export function getCurrentUserId(req: Request): string | null {
   const verified = users.get(req);
   if (verified) return verified;
-  if (process.env.NODE_ENV !== 'production' && process.env.ROOM_DEV_AUTH === 'true') {
+  if (!teamOnly() && process.env.NODE_ENV !== 'production' && process.env.ROOM_DEV_AUTH === 'true') {
     const id = req.get('X-Dev-User-Id');
     if (id && isUuid(id)) return id.toLowerCase();
   }
@@ -49,3 +55,15 @@ export function resolveCurrentUser(db: PrismaClient): RequestHandler {
     } catch (error) { next(error); }
   };
 }
+
+// 組員站的所有 HTTP 路由（包含素材）共用登入檢查。Socket.IO 也透過 identifyUser 驗證。
+export const teamAccess: RequestHandler = (req, _res, next) => {
+  if (!teamOnly()) return next();
+  if (req.method === 'GET' && req.path === '/api/health') return next();
+  if (req.method === 'POST' && ['/api/v1/auth/login', '/api/v1/auth/logout'].includes(req.path)) return next();
+  if (!getCurrentUserId(req)) return next(new ApiError(401, 'unauthorized', '請先登入組員測試帳號'));
+  if (/^\/api\/v1\/auth(?:\/|$)/i.test(req.path) && !req.path.startsWith('/api/v1/auth/me/') && req.path !== '/api/v1/auth/me') {
+    return next(new ApiError(403, 'team-only', '組員站僅提供指定帳號登入'));
+  }
+  next();
+};

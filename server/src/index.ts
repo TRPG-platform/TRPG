@@ -11,7 +11,7 @@ import { scriptImageRouter } from './scripts/script-image-api.js';
 import { scriptBodyError } from './scripts/script-body-error.js';
 import { roomRouter } from './room-api.js';
 import { gameInteractionRouter } from './game-interaction/router.js';
-import { getCurrentUserId, resolveCurrentUser } from './currentUser.js';
+import { getCurrentUserId, resolveCurrentUser, teamAccess } from './currentUser.js';
 import { attachRealtime } from './realtime/socket.js';
 import { UPLOADS_DIR, UPLOADS_URL } from './uploads.js';
 const envFile = fileURLToPath(new URL('../.env', import.meta.url));
@@ -21,6 +21,7 @@ const PORT = Number(process.env.PORT) || 3001;
 const { db: roomDb } = await import('./db.js');
 app.disable('x-powered-by');
 app.use(resolveCurrentUser(roomDb));
+app.use(teamAccess);
 app.use('/api/v1/characters', characterRouter, characterErrorHandler);
 const imagesRoot = fileURLToPath(new URL('../uploads/script-images/', import.meta.url));
 app.use('/api/v1/scripts/images', (req, res, next) => {

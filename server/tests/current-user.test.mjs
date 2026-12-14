@@ -36,3 +36,30 @@ test('正式環境不接受測試標頭或無效的登入狀態', async () => {
     if (previousFlag === undefined) delete process.env.ROOM_DEV_AUTH; else process.env.ROOM_DEV_AUTH = previousFlag;
   }
 });
+
+test('組員站只接受五個信箱，舊帳號連線、匿名素材及註冊都不能使用', async () => {
+  const { identifyUser, teamAccess, teamEmails } = await import('../dist/currentUser.js');
+  const prev = process.env.TEAM_TEST_ONLY;
+  try {
+    process.env.TEAM_TEST_ONLY = 'true';
+    assert.deepEqual(teamEmails, ['testgm', 'testpl1', 'testpl2', 'testpl3', 'testpl4'].map(n => n + '@team.example.test'));
+    const db = { session: { findFirst: async () => ({ userId: 'player', user: { email: 'other@example.test' } }) } };
+    assert.equal(await identifyUser(db, { cookie: 'sid=old' }), null);
+    for (const path of ['/api/uploads/portraits/test.png', '/api/v1/rooms/recruiting', '/api/v1/auth/me']) {
+      await assert.rejects(call(teamAccess, { path, method: 'GET' }), { status: 401 });
+    }
+    await call(teamAccess, { path: '/api/v1/auth/login', method: 'POST' });
+    for (const email of teamEmails) {
+      db.session.findFirst = async () => ({ userId: 'player', user: { email } });
+      const req = { ...makeRequest('sid=active'), path: '/api/v1/rooms/recruiting', method: 'GET' };
+      await call(resolveCurrentUser(db), req);
+      await call(teamAccess, req);
+      req.method = 'POST';
+      req.path = '/api/v1/auth/register';
+      await assert.rejects(call(teamAccess, req), { status: 403 });
+    }
+  } finally {
+    if (prev === undefined) delete process.env.TEAM_TEST_ONLY;
+    else process.env.TEAM_TEST_ONLY = prev;
+  }
+});
