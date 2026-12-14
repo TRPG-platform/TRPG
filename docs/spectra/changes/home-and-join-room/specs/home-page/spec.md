@@ -39,16 +39,16 @@ The home page SHALL show the visitor version (Figma TV-1) to a visitor who is no
 
 ### Requirement: Upcoming recruiting games
 
-Below the hero, the signed-in version of the home page SHALL show a section titled 近期開團; the visitor version SHALL NOT show this section. The section SHALL list rooms whose status is waiting, whose scheduled start time is in the future, and whose GM marked the room as public. The section SHALL show every matching room with no upper limit, in one row that scrolls horizontally. A sort menu next to the title SHALL offer two orders: 遊玩時間 (scheduled start time, soonest first; the default) and 房間建立時間 (room creation time, newest first). Each card SHALL show the cover image, the script title, the rule label, play style (the script's type: 調查劇本, 冒險劇本 or 其他) and player range, the scheduled date and time, the recruiting count as joined/max, and one tag. When no room matches, the section SHALL show 目前沒有開團，來當第一個開團的人吧！ with the 建立房間 button.
+Below the hero, the signed-in version of the home page SHALL show a section titled 近期開團; the visitor version SHALL NOT show this section. The section SHALL list the rooms the logged-in user can return to: rooms whose status is playing and in which the user is the GM or a player. Rooms whose status is waiting or ended SHALL NOT appear, because a GM who leaves the waiting lobby disbands the room and a player who leaves it is removed from the room. The section SHALL show every matching room with no upper limit, in one row that scrolls horizontally. A sort menu next to the title SHALL offer two orders: 遊玩時間 (scheduled start time, soonest first; the default) and 房間建立時間 (room creation time, newest first). Each card SHALL show the cover image, the script title, the rule label, play style (the script's type: 調查劇本, 冒險劇本 or 其他) and player range, the scheduled date and time, the player count as 跑團中（joined/max）, and the user's role in that room (GM or PL). Clicking a card SHALL open that room's game room. When no room matches, the section SHALL show 目前沒有開團，來當第一個開團的人吧！ with the 建立房間 button.
 
 #### Scenario: Cards sorted by start time
 
-- **WHEN** three public waiting rooms are scheduled and the sort menu shows 遊玩時間
+- **WHEN** the user is in three playing rooms and the sort menu shows 遊玩時間
 - **THEN** the cards appear soonest first
 
 ##### Example: sort order
 
-- **GIVEN** rooms 洋詭異人館 (11/11 20:00), 失落的文明 (11/12 20:00), 霧都。追跡。 (11/10 20:00), and today is 11/09
+- **GIVEN** the user is in the playing rooms 洋詭異人館 (11/11 20:00), 失落的文明 (11/12 20:00), 霧都。追跡。 (11/10 20:00)
 - **WHEN** the home page loads
 - **THEN** the cards appear in the order 霧都。追跡。, 洋詭異人館, 失落的文明
 
@@ -59,23 +59,26 @@ Below the hero, the signed-in version of the home page SHALL show a section titl
 
 ##### Example: creation order
 
-- **GIVEN** rooms 洋詭異人館 (created 11/05), 失落的文明 (created 11/08), 霧都。追跡。 (created 11/03), all scheduled in the future
+- **GIVEN** the user is in the playing rooms 洋詭異人館 (created 11/05), 失落的文明 (created 11/08), 霧都。追跡。 (created 11/03)
 - **WHEN** the user picks 房間建立時間
 - **THEN** the cards appear in the order 失落的文明, 洋詭異人館, 霧都。追跡。
 
 #### Scenario: No upper limit
 
-- **WHEN** seven public waiting rooms are scheduled
+- **WHEN** the user is in seven playing rooms
 - **THEN** all seven cards are shown in one row and the user can scroll right to see the ones beyond the screen width
 
-#### Scenario: Full or private rooms are hidden
+#### Scenario: GM returns to a game in progress
 
-- **WHEN** a room is private, or its start time has passed, or its status is playing
+- **WHEN** the GM of a playing room clicks 返回首頁 in the game room, chooses 暫時離開, and then clicks that room's card on the home page
+- **THEN** the game room opens again with the current game state
+
+#### Scenario: Player returns to a game in progress
+
+- **WHEN** a player of a playing room goes back to the home page
+- **THEN** the room's card shows the role PL, and clicking it opens the game room; entering the original room code on the join-room page also opens the game room
+
+#### Scenario: Rooms the user cannot return to are hidden
+
+- **WHEN** a room is waiting or ended, or the user is not its GM or a player
 - **THEN** it does not appear in 近期開團
-
-#### Scenario: Open a card
-
-- **WHEN** a logged-in user clicks a card whose room still has a free seat
-- **THEN** the user joins that room exactly as if they had entered its room code
-
-

@@ -43,6 +43,20 @@ The GM SHALL turn effects on or off for the room with the 特效 switch; the def
 - **WHEN** the GM turns 特效 off while a player's screen is flickering
 - **THEN** the flicker and vignette disappear on that player's screen
 
+### Requirement: Personal effects switch
+
+Each player SHALL have their own 特效 switch at the right end of the scene title bar; the default SHALL be on. It SHALL affect only that player's screen (SAN effects, hit flash, and dice animations) and SHALL be remembered in that player's browser. The GM's room switch SHALL stay the master: while the GM has effects off, every player's switch SHALL show off and SHALL NOT be changeable, labelled 特效（GM 已關閉）. The GM SHALL NOT see this switch; the GM uses the room switch.
+
+#### Scenario: A player turns off their own effects
+
+- **WHEN** the GM's 特效 is on and player A turns their own 特效 off
+- **THEN** player A sees no effects or dice animations, while player B still sees them
+
+#### Scenario: GM turns room effects off
+
+- **WHEN** the GM turns 特效 off
+- **THEN** every player's switch shows off with 特效（GM 已關閉） and cannot be clicked
+
 ### Requirement: Reduced motion and readability
 
 The flicker SHALL be skipped when the player's system requests reduced motion, keeping only the vignette. Effects SHALL NOT cover the chat input, the dice panel, or buttons, and SHALL NOT block clicks.

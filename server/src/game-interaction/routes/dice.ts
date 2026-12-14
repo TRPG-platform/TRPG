@@ -16,7 +16,7 @@
 import { Router, type Request } from 'express';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'socket.io';
-import type { PrismaClient, DiceRoll as DiceRollRow } from '../../generated/prisma/client.js';
+import type { PrismaClient, Prisma, DiceRoll as DiceRollRow } from '../../generated/prisma/client.js';
 import { ApiError } from '../../errors.js'; // ① 帳號組的錯誤格式
 import { isUuid, roomContext, type RoomContext } from '../http.js';
 import { canSeeHiddenRoll } from '../permissions.js';
@@ -33,6 +33,28 @@ import type { DiceRoll } from '../types.js';
 import { publishDice } from '../../realtime/socket.js';
 
 const PAGE_SIZE = 50;
+
+/**
+ * 公開擲骰時，房間裡每個人同步播放骰子動畫（約 2.2 秒）；別人公開擲骰後這段時間內不能擲（dice-roller「Shared roll animation」）。
+ * 暗骰不播給別人看，所以不會擋住別人。
+ */
+export const DICE_BUSY_MS = 3000;
+
+/**
+ * 擲骰前先搶這個房間的擲骰權：同一個房間同時只有一個請求在檢查與寫入（交易結束自動釋放），
+ * 兩個人同時按也只有一個成功。別人剛公開擲過骰、動畫還沒播完就回 409。
+ */
+async function claimDice(tx: Prisma.TransactionClient, ctx: RoomContext) {
+  await tx.$queryRaw`SELECT 1 AS ok FROM (SELECT pg_advisory_xact_lock(hashtext(${ctx.roomId}))) AS room_lock`;
+  const busy = await tx.diceRoll.findFirst({
+    where: {
+      roomId: ctx.roomId, isHidden: false, rollerId: { not: ctx.userId },
+      createdAt: { gt: new Date(Date.now() - DICE_BUSY_MS) },
+    },
+    select: { id: true },
+  });
+  if (busy) throw new ApiError(409, 'dice-busy', '其他人正在擲骰，請等動畫播完再擲');
+}
 
 // 只查第五組自己的 table。擲骰者的名字由前端用 rollerId 對照房間成員顯示，
 // 所以這裡不用去查 ① 帳號組的 users。
@@ -115,6 +137,7 @@ export function diceRouter(prisma: PrismaClient, random: RandomSource) {
     }
     const batchId = randomUUID();
     const rows = await prisma.$transaction(async (tx) => {
+      await claimDice(tx, ctx);
       const created: DiceRollRow[] = [];
       for (const [index, outcome] of outcomes.entries()) {
         created.push(await tx.diceRoll.create({ data: {
@@ -145,18 +168,21 @@ export function diceRouter(prisma: PrismaClient, random: RandomSource) {
       throw err;
     }
 
-    const row = await prisma.diceRoll.create({
-      data: {
-        roomId: ctx.roomId,
-        rollerId: ctx.userId,
-        purpose: 'free',
-        expression,
-        diceValues: outcome.diceValues,
-        keptValues: outcome.keptValues,
-        total: outcome.total,
-        detail: { terms: outcome.terms },
-        isHidden,
-      },
+    const row = await prisma.$transaction(async (tx) => {
+      await claimDice(tx, ctx);
+      return tx.diceRoll.create({
+        data: {
+          roomId: ctx.roomId,
+          rollerId: ctx.userId,
+          purpose: 'free',
+          expression,
+          diceValues: outcome.diceValues,
+          keptValues: outcome.keptValues,
+          total: outcome.total,
+          detail: { terms: outcome.terms },
+          isHidden,
+        },
+      });
     });
     await notifyRoll(req, prisma, ctx, row);
     res.status(201).json(viewRoll(ctx, row));
@@ -239,28 +265,31 @@ export function skillChecksRouter(prisma: PrismaClient, random: RandomSource) {
     // 成功等級用「原本的技能值」判斷（大失敗也是），難度只決定有沒有過
     const result = judgeSkill(skill.value, roll.used);
 
-    const row = await prisma.diceRoll.create({
-      data: {
-        roomId: ctx.roomId,
-        rollerId: ctx.userId,
-        characterId: skill.characterId,
-        purpose: 'skill',
-        expression: '1d100',
-        diceValues: roll.candidates,
-        keptValues: [roll.used],
-        total: roll.used,
-        skillId,
-        skillName: skill.name,
-        target: skill.value,
-        difficulty: difficulty as Difficulty,
-        bonusDice,
-        resultLevel: result.level,
-        resultLabel: result.label,
-        isPassed: passesDifficulty(result.label, difficulty as Difficulty),
-        // 只存十位數和個位數：候選點數就是 diceValues、採用的點數就是 total，不重複存
-        detail: { percentile: { tens: roll.tens, units: roll.units } },
-        isHidden,
-      },
+    const row = await prisma.$transaction(async (tx) => {
+      await claimDice(tx, ctx);
+      return tx.diceRoll.create({
+        data: {
+          roomId: ctx.roomId,
+          rollerId: ctx.userId,
+          characterId: skill.characterId,
+          purpose: 'skill',
+          expression: '1d100',
+          diceValues: roll.candidates,
+          keptValues: [roll.used],
+          total: roll.used,
+          skillId,
+          skillName: skill.name,
+          target: skill.value,
+          difficulty: difficulty as Difficulty,
+          bonusDice,
+          resultLevel: result.level,
+          resultLabel: result.label,
+          isPassed: passesDifficulty(result.label, difficulty as Difficulty),
+          // 只存十位數和個位數：候選點數就是 diceValues、採用的點數就是 total，不重複存
+          detail: { percentile: { tens: roll.tens, units: roll.units } },
+          isHidden,
+        },
+      });
     });
     await notifyRoll(req, prisma, ctx, row);
     res.status(201).json(viewRoll(ctx, row));

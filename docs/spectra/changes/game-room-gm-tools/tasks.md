@@ -23,4 +23,6 @@
 
 - [ ] 4.1 實作 Show and hide portraits and props（前後端）：`scene.showAsset`、`scene.hideAsset`，立繪最多 3 張、道具 1 個；驗證：測試第四張立繪取代最舊的，三個瀏覽器手動走過 Show an NPC portrait [after: 3.1]
 
+## 5. 測試站回饋（2026-12-14）
 
+- [x] 5.1 實作 Personal effects switch：玩家在場景標題列右邊有自己的特效開關，只影響自己的畫面，GM 的房間特效仍是總開關；驗證：`client/tests/effectsPreference.test.mts`，兩個瀏覽器手動確認

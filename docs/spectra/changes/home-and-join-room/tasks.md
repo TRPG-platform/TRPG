@@ -15,4 +15,7 @@
 - [ ] 3.1 首頁近期開團改接 `GET /api/rooms/recruiting`；驗證：`VITE_DATA_SOURCE=api` 時卡片來自後端，後端沒有房間時顯示提示 [after: 1.2, 2.1]
 - [ ] 3.2 加入房間頁與邀請連結改接 `POST /api/rooms/join`，成功後依回傳導向大廳或遊戲房間；驗證：`VITE_DATA_SOURCE=api` 時手動走過拒絕原因表與重複加入情境 [after: 1.4, 2.2]
 
+## 4. 近期開團改列我能回去的房間（2026-12-14）
 
+- [x] 4.1 後端新增 `GET /api/v1/rooms/mine`：跑團中、我是 GM 或玩家，依 `sort` 排序，回傳卡片欄位與 `role`；驗證：單元測試未登入 401、查詢只帶目前使用者、`sort=created` 用建立時間排序
+- [x] 4.2 首頁近期開團改接 `GET /api/v1/rooms/mine`，卡片顯示 GM／PL 與「跑團中」，點卡片進遊戲房；驗證：假資料下排序符合規格兩個 Example、等待中與已結束房間不出現 [after: 4.1]
