@@ -112,7 +112,9 @@ export function donationRouter(db: PrismaClient): Router {
       TradeDesc: 'Takoyaki 贊助',
       ItemName: `Takoyaki 贊助 NT$ ${amount}`,
       ReturnURL: `${config.publicApiUrl}/api/v1/donations/ecpay/notify`,
-      OrderResultURL: `${config.publicApiUrl}/api/v1/donations/ecpay/return`,
+      // 導回是使用者自己的瀏覽器，走前端網址（Vite 的 /api 轉給後端）就好，不用經過 ngrok；
+      // 免費版 ngrok 對瀏覽器會先顯示警告頁，可能把綠界 POST 過來的資料弄丟
+      OrderResultURL: `${appUrl()}/api/v1/donations/ecpay/return`,
       ChoosePayment: 'Credit',
       EncryptType: 1,
     };
