@@ -60,7 +60,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   useEffect(() => {
     const controller = new AbortController();
     if (!isMockData) {
-      getMyLobbyCharacters(controller.signal, roomCode).then(setCharacters).catch(() => {
+      getMyLobbyCharacters(controller.signal).then(setCharacters).catch(() => {
         if (!controller.signal.aborted) setHasLoadError(true);
       });
       const stop = subscribeRoomState(roomCode, (state) => {
@@ -217,6 +217,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
           >
             {activeTab === 'library' ? (
               <CharacterLibraryList
+                roomCode={roomCode}
                 characters={characters}
                 selectedId={me?.characterId ?? null}
                 isExistingDisallowed={room.settings.disallowExistingCharacters}

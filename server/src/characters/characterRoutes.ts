@@ -24,6 +24,7 @@ import {
   savePortrait,
 } from './portraitStorage.js';
 import { toCharacterSummary } from './characterSummary.js';
+import { findInUseRoomCode, IN_USE_ROOM_STATUSES } from './ownership.js';
 
 // 角色卡 API（character-card；2026-12-05 決定的介面，見「Takoyaki 資料表草案」）。
 //
@@ -89,18 +90,6 @@ function fieldError(field: string, message: string) {
 }
 
 const notFoundError = () => new ApiError(404, 'not-found', '找不到這個角色');
-
-/** 使用中的房間狀態（character-sheet「Character in use」）。 */
-const IN_USE_ROOM_STATUSES = ['waiting', 'playing'];
-
-/** 角色使用中時的房號；沒有就是 null。一個角色同時只會被選在一間房間。 */
-async function findInUseRoomCode(client: Prisma.TransactionClient, characterId: string) {
-  const member = await client.roomMember.findFirst({
-    where: { characterId, room: { deletedAt: null, status: { in: IN_USE_ROOM_STATUSES } } },
-    select: { room: { select: { roomCode: true } } },
-  });
-  return member?.room.roomCode ?? null;
-}
 
 /** 一次查多個角色的使用中房號（列表用）。 */
 async function findInUseRoomCodes(characterIds: string[]) {
