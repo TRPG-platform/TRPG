@@ -1,13 +1,14 @@
 import { Navigate, useNavigate, useParams, useSearchParams, type RouteObject } from 'react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataSource, getGameRoomPreview } from '../../data';
-import { subscribeRoomState, updateRoomSettings, type RoomStateSnapshot } from '../../data/roomState';
+import { leaveRoom, subscribeRoomState, updateRoomSettings, type RoomStateSnapshot } from '../../data/roomState';
 import {
   changeRoomScene, listRoomAssets, loadRoomScene, removeRoomAsset, roomAssetUrl,
   type RoomAsset, type RoomScene,
 } from '../../data/roomScenes';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import SanStatic from './SanStatic';
+import LeaveGameDialog from './LeaveGameDialog';
 import { useRoomEffects } from './useRoomEffects';
 import GameRoomLayout from './GameRoomLayout';
 import { listRoomScriptNpcs } from '../../data/scripts';
@@ -60,6 +61,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const [assetError, setAssetError] = useState('');
   const [pendingBackground, setPendingBackground] = useState<RoomAsset | null>(null);
   const [isChangingAssets, setIsChangingAssets] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
   const roomVersion = state?.version;
   const canManageAssets = Boolean(state && (state.currentUserId === state.room.gmId || !state.room.settings.disallowPlayerUploads));
   useEffect(() => {
@@ -157,7 +159,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     <GameRoomLayout
       roomCode={roomCode}
       isGm={isGm}
-      onBack={() => navigate('/')}
+      onBack={() => { if (status === 'ended') navigate('/'); else setIsLeaving(true); }}
       overlay={sanShock && !isSceneStatic && <SanStatic key={sanShock} />}
       ended={status === 'ended'}
       sidebar={<>
@@ -266,6 +268,12 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
         await changeRoomScene(roomCode, 'background', pendingBackground.id);
         setPendingBackground(null);
       })}
+    />}
+    {isLeaving && status !== 'ended' && <LeaveGameDialog
+      isGm={state.currentUserId === state.room.gmId}
+      onCancel={() => setIsLeaving(false)}
+      onLeave={() => navigate('/')}
+      onEnd={async () => { await leaveRoom(roomCode, true); navigate('/'); }}
     />}
     {summaryMember && <LiveCharacterSummary key={summaryMember} code={roomCode} userId={summaryMember} onClose={() => setSummaryMember(null)} />}
       </>}

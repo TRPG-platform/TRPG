@@ -85,6 +85,9 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
     expectStatus(await call('PATCH', `${room}/settings`, gm, { settings: { disallowExistingCharacters: true } }), 409);
     expectStatus(await call('PATCH', `${room}/settings`, gm, { settings: { enableEffects: true } }), 200);
     s = await state(); assert.equal(s.body.room.status, 'playing');
+    // 劇本遊玩狀態：開始跑團＝進行中，GM 結束跑團＝已完成（room-lobby「Leave the game room」）
+    const scriptStatus = async () => (await db.script.findUnique({ where: { id: scriptIds[1] }, select: { status: true } }))?.status;
+    assert.equal(await scriptStatus(), 'in_progress');
     // 首頁近期開團：跑團中的房間，GM 和玩家都看得到並能回去，其他人看不到
     const mine = async (actor) => { const r = await call('GET', '/mine?sort=created', actor); expectStatus(r, 200); return r.body.find((item) => item.roomCode === code); };
     assert.equal((await mine(gm))?.role, 'gm');
@@ -92,6 +95,7 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
     assert.equal(await mine(other), undefined);
     expectStatus(await call('POST', `${room}/disband`, gm), 200); disbanded = true;
     assert.equal(await mine(gm), undefined);
+    assert.equal(await scriptStatus(), 'completed');
     expectStatus(await call('POST', `${room}/join`, other), 409);
     s = await state(); assert.equal(s.body.room.status, 'ended');
   } finally {
