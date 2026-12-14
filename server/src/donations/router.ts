@@ -6,6 +6,13 @@
 //   GET  /api/v1/donations               自己付款成功的贊助紀錄
 import { randomInt } from 'node:crypto';
 import express, { Router, type Request } from 'express';
+import {
+  DONATION_MAX_AMOUNT,
+  DONATION_MIN_AMOUNT,
+  type CreateDonationResponse,
+  type Donation,
+  type DonationStatus,
+} from '@takoyaki/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { getCurrentUserId, isUuid } from '../currentUser.js';
 import { ApiError, validationError } from '../errors.js';
@@ -13,9 +20,7 @@ import { assertEcpayConfig, readEcpayConfig } from './ecpayConfig.js';
 import { createCheckMacValue } from './ecpayCheckMac.js';
 import { handleEcpayNotify } from './ecpayNotify.js';
 
-export const MIN_AMOUNT = 10;
-export const MAX_AMOUNT = 999;
-const AMOUNT_RULE_MESSAGE = `金額需為 ${MIN_AMOUNT}–${MAX_AMOUNT} 的整數`;
+const AMOUNT_RULE_MESSAGE = `金額需為 ${DONATION_MIN_AMOUNT}–${DONATION_MAX_AMOUNT} 的整數`;
 
 const TRADE_NO_PREFIX = 'TK';
 const TRADE_NO_RANDOM_LENGTH = 18; // 綠界 MerchantTradeNo 最多 20 字
@@ -46,10 +51,10 @@ const donationSelect = {
 function toDonation(row: {
   id: string;
   amount: number;
-  status: string;
+  status: DonationStatus;
   paidAt: Date | null;
   createdAt: Date;
-}) {
+}): Donation {
   return {
     id: row.id,
     amount: row.amount,
@@ -76,7 +81,9 @@ function formatTradeDate(date: Date): string {
 
 function isValidAmount(value: unknown): value is number {
   return (
-    Number.isInteger(value) && (value as number) >= MIN_AMOUNT && (value as number) <= MAX_AMOUNT
+    Number.isInteger(value) &&
+    (value as number) >= DONATION_MIN_AMOUNT &&
+    (value as number) <= DONATION_MAX_AMOUNT
   );
 }
 
@@ -113,7 +120,8 @@ export function donationRouter(db: PrismaClient): Router {
     for (const [key, value] of Object.entries(params)) fields[key] = String(value);
     fields.CheckMacValue = createCheckMacValue(params, config);
 
-    res.status(201).json({ id: donation.id, action: config.cashierUrl, fields });
+    const body: CreateDonationResponse = { id: donation.id, action: config.cashierUrl, fields };
+    res.status(201).json(body);
   });
 
   // 綠界的付款通知：表單格式（urlencoded），回應一定要是純文字。
