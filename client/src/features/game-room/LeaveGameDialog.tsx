@@ -1,0 +1,104 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import '../../components/ConfirmDialog.css';
+
+// 遊戲房左上角「返回首頁」的離開視窗（room-lobby「Leave the game room」）。
+// - 暫時離開：房間保持跑團中，之後從首頁「近期開團」或用房號回來。GM 和玩家都有。
+// - 結束劇本：只有 GM 有；再按一次確認後關閉房間，所有人離開，劇本標為已完成。
+// 共用的 ConfirmDialog 只有兩顆按鈕，這裡要三個選項，所以另外寫，沿用它的樣式。
+
+interface LeaveGameDialogProps {
+  isGm: boolean;
+  onLeave: () => void;
+  /** GM 結束劇本；失敗時丟出錯誤，視窗顯示訊息、不關閉。 */
+  onEnd: () => Promise<void>;
+  onCancel: () => void;
+}
+
+export default function LeaveGameDialog({ isGm, onLeave, onEnd, onCancel }: LeaveGameDialogProps) {
+  const titleId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const [isConfirmingEnd, setIsConfirmingEnd] = useState(false);
+  const [isEnding, setIsEnding] = useState(false);
+  const [error, setError] = useState('');
+
+  // 打開時和切換步驟時，焦點放在「取消／返回」，避免按 Enter 誤觸
+  useEffect(() => {
+    cancelRef.current?.focus();
+  }, [isConfirmingEnd]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isEnding) onCancel();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isEnding, onCancel]);
+
+  async function end() {
+    setIsEnding(true);
+    setError('');
+    try {
+      await onEnd();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '結束劇本失敗，請稍後再試');
+      setIsEnding(false);
+    }
+  }
+
+  return (
+    <div className="confirm-dialog__backdrop" onClick={() => !isEnding && onCancel()}>
+      <div
+        className="confirm-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id={titleId} className="confirm-dialog__title">
+          {isConfirmingEnd ? '確定結束劇本？' : '要離開遊戲房嗎？'}
+        </h2>
+        <p className="confirm-dialog__message">
+          {isConfirmingEnd
+            ? '房間會關閉，所有玩家都會回到首頁，之後無法再回到這場跑團。'
+            : isGm
+              ? '暫時離開：房間保持跑團中，之後可以從首頁「近期開團」回來。結束劇本：房間關閉，這場跑團結束。'
+              : '暫時離開後房間仍在跑團中，之後可以從首頁「近期開團」或用房號回來。'}
+        </p>
+        {error && (
+          <p className="confirm-dialog__error" role="alert">
+            ⚠ {error}
+          </p>
+        )}
+        <div className="confirm-dialog__actions">
+          {isConfirmingEnd ? (
+            <>
+              <button ref={cancelRef} type="button" className="confirm-dialog__button" disabled={isEnding}
+                onClick={() => { setIsConfirmingEnd(false); setError(''); }}>
+                返回
+              </button>
+              <button type="button" className="confirm-dialog__button confirm-dialog__button--primary" disabled={isEnding}
+                onClick={() => void end()}>
+                {isEnding ? '結束中…' : '確定結束'}
+              </button>
+            </>
+          ) : (
+            <>
+              {/* 由左至右：暫時離開、結束劇本（只有 GM）、取消 */}
+              <button type="button" className="confirm-dialog__button confirm-dialog__button--primary" onClick={onLeave}>
+                暫時離開
+              </button>
+              {isGm && (
+                <button type="button" className="confirm-dialog__button" onClick={() => setIsConfirmingEnd(true)}>
+                  結束劇本
+                </button>
+              )}
+              <button ref={cancelRef} type="button" className="confirm-dialog__button" onClick={onCancel}>
+                取消
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
