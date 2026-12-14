@@ -19,6 +19,8 @@ import LiveRoomMemo from './LiveRoomMemo';
 import LiveCharacterPanel from './LiveCharacterPanel';
 import LiveCharacterSummary from './LiveCharacterSummary';
 import { PlayerList, RoomSettings } from './GameRoomPanels';
+import SettingSwitch from '../room-lobby/gm/SettingSwitch';
+import { resolveEffects, usePersonalEffects } from './effectsPreference';
 
 function PreviewGameRoom({ role, playerId }: { role: 'gm' | 'pl'; playerId?: string }) {
   const [params] = useSearchParams();
@@ -116,10 +118,17 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     hasCharacter: Boolean(member.characterId),
   })), [state]);
   const isGm = Boolean(state && state.currentUserId === state.room.gmId);
-  const { damage, ownDamage, sanShock } = useRoomEffects(players, state?.currentUserId ?? '', isGm, state?.room.settings.enableEffects ?? false);
+  // GM 的房間特效管全部人；玩家另有自己的開關，只影響自己的畫面
+  const [isPersonalEffects, setPersonalEffects] = usePersonalEffects();
+  const isRoomEffects = state?.room.settings.enableEffects ?? false;
+  const isEffectsOn = resolveEffects(isRoomEffects, isPersonalEffects, isGm);
+  const viewState = useMemo(() => (state && state.room.settings.enableEffects !== isEffectsOn
+    ? { ...state, room: { ...state.room, settings: { ...state.room.settings, enableEffects: isEffectsOn } } }
+    : state), [state, isEffectsOn]);
+  const { damage, ownDamage, sanShock } = useRoomEffects(players, state?.currentUserId ?? '', isGm, isEffectsOn);
   const [params] = useSearchParams();
   const isSceneStatic = params.get('sanEffect') !== 'full';
-  if (!state) return <p role="status">{status === 'error' ? '無法讀取房間，請確認登入與房間權限。' : '讀取房間中…'}</p>;
+  if (!state || !viewState) return <p role="status">{status === 'error' ? '無法讀取房間，請確認登入與房間權限。' : '讀取房間中…'}</p>;
   const manageableAssets = assets.filter((asset) => assetCategory === '背景'
     ? asset.category === 'background' && asset.uploaderId
     : asset.category !== 'background');
@@ -173,7 +182,14 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       </>}
       scene={<>
         <section className={`game-room__panel game-room__scene${ownDamage ? ' game-room__scene--hit' : ''}`} aria-labelledby="scene-title">
-            <h2 id="scene-title">{scene?.caption ? `場景：${scene.caption}` : '場景'}</h2>
+            <div className="game-room__scene-bar">
+              <h2 id="scene-title">{scene?.caption ? `場景：${scene.caption}` : '場景'}</h2>
+              {!isGm && <SettingSwitch
+                label={isRoomEffects ? '特效' : '特效（GM 已關閉）'}
+                isChecked={isRoomEffects && isPersonalEffects}
+                onChange={isRoomEffects ? setPersonalEffects : undefined}
+              />}
+            </div>
             <div className="game-room__scene-image">
               {scene?.backgroundAssetId
                 ? <img src={roomAssetUrl(roomCode, scene.backgroundAssetId)} alt={scene.caption} />
@@ -201,7 +217,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
         {roster}
       </>}
       tools={<>
-        <LiveRoomDice code={roomCode} state={state} />
+        <LiveRoomDice code={roomCode} state={viewState} />
         {!isGm && <section className="game-room__panel game-room__map" aria-labelledby="map-title">
           <h2 id="map-title">場景地圖</h2>
           <div className="game-room__map-content">
