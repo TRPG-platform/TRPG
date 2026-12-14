@@ -150,3 +150,23 @@
   cursor: not-allowed;
   opacity: 0.45;
 }
+
+/* 場景顏色圓點：背景縮圖的名稱，以及 GM 玩家列表中每位玩家所在的場景 */
+.game-room .scene-switch__where {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scene-switch__where::before {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--scene-color);
+  content: '';
+}

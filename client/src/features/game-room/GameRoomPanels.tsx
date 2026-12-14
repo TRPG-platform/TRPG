@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type CSSProperties } from 'react';
 import type { GameRoomPreview } from '../../data';
 import SettingSwitch from '../room-lobby/gm/SettingSwitch';
 import type { PlaySwitch } from '../../data/roomWhispers';
@@ -22,6 +22,8 @@ type PlayerListProps<Entry extends PlayerListEntry> = {
   onPreviewLeave?: () => void;
   activePlayer?: string;
   ownPlayerName?: string;
+  /** 只有 GM 傳：每位玩家目前所在的場景（顏色圓點＋場景名稱） */
+  sceneOf?: (player: Entry) => { name: string; color: string } | undefined;
 };
 
 function PlayerAvatar({ url }: { url?: string | null }) {
@@ -43,7 +45,16 @@ export function PlayerList<Entry extends PlayerListEntry>({
   previewLabel = '能力值',
   activePlayer,
   ownPlayerName,
+  sceneOf,
 }: PlayerListProps<Entry>) {
+  function sceneLine(player: Entry) {
+    const scene = sceneOf?.(player);
+    return scene && (
+      <small className="scene-switch__where" style={{ '--scene-color': scene.color } as CSSProperties}>
+        {scene.name}
+      </small>
+    );
+  }
   return (
     <section className="game-room__panel">
       <h2>{gmName ? '跑團列表' : '玩家列表'}</h2>
@@ -97,6 +108,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
                           <span className="game-room__damage"> −{damage[player.id]}</span>
                         )}
                       </small>}
+                      {sceneLine(player)}
                     </span>
                   </button>
                 </>
@@ -107,6 +119,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
                   <div className="game-room__player-info">
                     <strong>{player.name}</strong>
                     <small>{player.occupation}</small>
+                    {sceneLine(player)}
                   </div>
                 </>
               )}

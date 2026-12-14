@@ -13,6 +13,7 @@ import GameRoomLayout from './GameRoomLayout';
 import { listRoomScriptNpcs } from '../../data/scripts';
 import GameRoomPage from './GameRoomPage';
 import SceneSwitchGrid from './SceneSwitchGrid';
+import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import LiveRoomDice from './LiveRoomDice';
 import LiveRoomMemo from './LiveRoomMemo';
@@ -117,6 +118,10 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     hasCharacter: Boolean(member.characterId),
   })), [state]);
   const isGm = Boolean(state && state.currentUserId === state.room.gmId);
+  // 背景場景依順序取色；玩家列表和背景縮圖用同一組顏色
+  const backgroundScenes = useMemo(() => assets.filter((asset) => asset.category === 'background')
+    .map((asset) => ({ id: asset.id, name: asset.name, imageUrl: roomAssetUrl(roomCode, asset.id) })), [assets, roomCode]);
+  const sceneColors = useSceneColors(isGm ? backgroundScenes : []);
   // GM 的房間特效管全部人；玩家另有自己的開關，只影響自己的畫面
   const [isPersonalEffects, setPersonalEffects] = usePersonalEffects();
   const isRoomEffects = state?.room.settings.enableEffects ?? false;
@@ -162,6 +167,11 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       closeTimer.current = window.setTimeout(() => setSelectedMember(null), 250);
     } : undefined}
     activePlayer={players.find((player) => player.id === selectedMember)?.name}
+    sceneOf={isGm ? (player) => {
+      const place = scene?.memberScenes?.find((item) => item.userId === player.id);
+      if (!place?.backgroundAssetId) return undefined;
+      return { name: place.caption, color: sceneColors[place.backgroundAssetId]?.color ?? 'transparent' };
+    } : undefined}
   />;
   return (
     <GameRoomLayout
@@ -246,8 +256,8 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
           </div>
           </>}
           {assetCategory === '背景' && isGm && <SceneSwitchGrid
-            scenes={assets.filter((asset) => asset.category === 'background')
-              .map((asset) => ({ id: asset.id, name: asset.name, imageUrl: roomAssetUrl(roomCode, asset.id) }))}
+            scenes={backgroundScenes}
+            colors={sceneColors}
             players={players}
             playerScenes={Object.fromEntries((scene?.memberScenes ?? []).map((item) => [item.userId, item.backgroundAssetId]))}
             currentSceneId={scene?.backgroundAssetId ?? null}

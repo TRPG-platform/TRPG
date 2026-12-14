@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 
 export interface SceneSwitchScene {
   id: string;
@@ -13,6 +13,8 @@ interface SceneSwitchCardProps {
   playerScenes: Record<string, string | null>;
   isCurrent: boolean;
   isDisabled: boolean;
+  /** 場景顏色（和玩家列表的圓點同色）；還在算的時候不傳 */
+  color?: string;
   onSwitch: (sceneId: string, playerIds: string[]) => void;
 }
 
@@ -21,7 +23,7 @@ const MENU_EXTRA = 100; // 全選、切換按鈕與留白
 
 /** 一張背景縮圖：滑鼠移上去（或用鍵盤移到上面），左側出現選單，勾選要移到這個場景的玩家 */
 export default function SceneSwitchCard({
-  scene, players, playerScenes, isCurrent, isDisabled, onSwitch,
+  scene, players, playerScenes, isCurrent, isDisabled, color, onSwitch,
 }: SceneSwitchCardProps) {
   // 預設都不勾，由 GM 自己選；滑鼠離開或切換後清空
   const [picked, setPicked] = useState<string[]>([]);
@@ -59,7 +61,9 @@ export default function SceneSwitchCard({
         onClick={(event) => event.currentTarget.parentElement?.querySelector<HTMLInputElement>('.scene-switch__menu input:not(:disabled)')?.focus()}
       >
         <img src={scene.imageUrl} alt="" />
-        <span>{scene.name}</span>
+        <span className="scene-switch__where" style={{ '--scene-color': color ?? 'transparent' } as CSSProperties}>
+          {scene.name}
+        </span>
       </button>
       <div className="scene-switch__menu">
         <div className="scene-switch__menu-inner" role="group" aria-label={`開放「${scene.name}」給`}>
