@@ -13,6 +13,7 @@ import {
   createCharacter,
   deleteCharacter,
   listMyCharacters,
+  PortraitUploadError,
   saveCharacter,
   type MyCharacter,
 } from '../../data/characters';
@@ -116,6 +117,8 @@ export default function CharactersPage() {
   const [sort, setSort] = useState<RosterSort>(readRosterSort);
   const [rosterPage, setRosterPage] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  // 存檔失敗的原因（版本衝突、肖像上傳失敗等），saveState 是 error 時顯示。
+  const [saveError, setSaveError] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [confirmingEdit, setConfirmingEdit] = useState(false);
@@ -158,6 +161,12 @@ export default function CharactersPage() {
     });
   }, []);
 
+  /** 存檔後更新草稿的版本和角色列表。 */
+  const applySaved = (saved: MyCharacter) => {
+    setDraft((draft) => (draft?.id === saved.id ? { ...draft, updatedAt: saved.updatedAt } : draft));
+    setCharacters((list) => list?.map((item) => (item.id === saved.id ? saved : item)) ?? list);
+  };
+
   /** 存檔目前的草稿，成功回傳 true。 */
   const persist = async (): Promise<boolean> => {
     const current = draftRef.current;
@@ -165,12 +174,14 @@ export default function CharactersPage() {
     setSaveState('saving');
     try {
       const saved = await saveCharacter(current.id, toChanges(current));
-      setDraft((draft) => draft?.id === saved.id ? { ...draft, updatedAt: saved.updatedAt } : draft);
-      setCharacters((list) => list?.map((item) => (item.id === saved.id ? saved : item)) ?? list);
+      applySaved(saved);
       setDirty(false);
       setSaveState('idle');
       return true;
-    } catch {
+    } catch (error) {
+      // 欄位已經存好、只有肖像失敗：更新版本，再按一次確定才不會變成版本衝突
+      if (error instanceof PortraitUploadError) applySaved(error.saved);
+      setSaveError(error instanceof Error ? error.message : SAVE_MESSAGES.error);
       setSaveState('error');
       return false;
     }
@@ -419,7 +430,7 @@ export default function CharactersPage() {
                 {isInUse
                   ? `這個角色正在房間中使用，無法編輯（房號 ${inUseRoomCode}）`
                   : saveState !== 'idle'
-                    ? SAVE_MESSAGES[saveState]
+                    ? (saveState === 'error' && saveError) || SAVE_MESSAGES[saveState]
                     : exportMessage || (dirty ? '尚未儲存' : '')}
               </span>
             )}
@@ -530,7 +541,7 @@ export default function CharactersPage() {
             onCancel={() => setConfirmingEdit(false)}
             busy={saveState === 'saving'}
             busyLabel="存檔中…"
-            error={saveState === 'error' ? '存檔失敗，請再試一次。' : undefined}
+            error={saveState === 'error' ? saveError || '存檔失敗，請再試一次。' : undefined}
           >
             「{draft.name || '未命名調查員'}」的修改會儲存，並回到角色總覽。
           </ConfirmDialog>

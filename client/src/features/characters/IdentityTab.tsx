@@ -6,8 +6,11 @@ import { NumberInput, PageHeading, TextArea, TextField } from './fields';
 // 身分分頁：立繪、姓名、玩家、檔案編號、建檔日期，以及基本資料。
 
 const MAX_PORTRAIT_SIDE = 480;
+const MAX_PORTRAIT_BYTES = 3 * 1024 * 1024;
+const PORTRAIT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PORTRAIT_TYPE_ERROR = '肖像只接受 JPG、PNG、WebP';
 
-/** 把圖片縮到最長邊 480px 再轉成 data URL（假資料階段直接存在角色上）。 */
+/** 把圖片縮到最長邊 480px 再轉成 data URL 當預覽；存檔時才由 saveCharacter 上傳。 */
 function readPortrait(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -20,7 +23,10 @@ function readPortrait(file: File): Promise<string> {
       URL.revokeObjectURL(image.src);
       resolve(canvas.toDataURL('image/jpeg', 0.82));
     };
-    image.onerror = () => reject(new Error('無法讀取這張圖片'));
+    image.onerror = () => {
+      URL.revokeObjectURL(image.src);
+      reject(new Error(PORTRAIT_TYPE_ERROR));
+    };
     image.src = URL.createObjectURL(file);
   });
 }
@@ -58,6 +64,7 @@ function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string
 
 export default function IdentityTab({ draft, update }: { draft: Draft; update: UpdateDraft }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const [portraitError, setPortraitError] = useState('');
   const identity = draft.data.identity;
   const setIdentity = <K extends keyof typeof identity>(key: K, value: (typeof identity)[K]) =>
     update((d) => {
@@ -77,7 +84,9 @@ export default function IdentityTab({ draft, update }: { draft: Draft; update: U
           <span className="portrait__photo">
             {draft.portraitUrl ? <img src={draft.portraitUrl} alt="" /> : '點此上傳肖像'}
           </span>
-          <span className="portrait__caption">人物肖像</span>
+          <span className="portrait__caption" role="status">
+            {portraitError || '人物肖像'}
+          </span>
         </button>
         <input
           ref={fileInput}
@@ -88,10 +97,23 @@ export default function IdentityTab({ draft, update }: { draft: Draft; update: U
             const file = event.target.files?.[0];
             event.target.value = '';
             if (!file) return;
-            const url = await readPortrait(file);
-            update((d) => {
-              d.portraitUrl = url;
-            });
+            if (!PORTRAIT_TYPES.includes(file.type)) {
+              setPortraitError(PORTRAIT_TYPE_ERROR);
+              return;
+            }
+            if (file.size > MAX_PORTRAIT_BYTES) {
+              setPortraitError('肖像檔案不能超過 3 MB');
+              return;
+            }
+            try {
+              const url = await readPortrait(file);
+              setPortraitError('');
+              update((d) => {
+                d.portraitUrl = url;
+              });
+            } catch {
+              setPortraitError(PORTRAIT_TYPE_ERROR);
+            }
           }}
         />
 
