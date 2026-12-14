@@ -5,6 +5,7 @@ export type ScriptLibraryStatus = 'draft' | 'published' | 'in-progress' | 'compl
 export type ScriptEntry = { id: string; name: string; notes: string };
 export type ScriptSceneAction = { id: string; action: string; content: string };
 export type ScriptScene = ScriptEntry & {
+  chapterId?: string;
   parentId?: string | null;
   image?: string;
   actions?: ScriptSceneAction[];
@@ -51,6 +52,33 @@ export function createScriptDraft(): ScriptEditorDraft {
     chapters: [{ id: crypto.randomUUID(), name: '第一章', notes: '' }],
     scenes: [], npcs: [], assets: [], assetMigrationVersion: 1,
   };
+}
+
+/** Older unassigned scenes belong to the first chapter; children follow their parent. */
+export function assignSceneChapters(chapters: ScriptEntry[], scenes: ScriptScene[]): ScriptScene[] {
+  const chapterIds = new Set(chapters.map(chapter => chapter.id));
+  const fallback = chapters[0]?.id;
+  const roots = new Map(scenes.filter(scene => !scene.parentId).map(scene => [scene.id, scene]));
+  return scenes.map(scene => {
+    const root = scene.parentId ? roots.get(scene.parentId) : scene;
+    const chapterId = root?.chapterId ?? fallback;
+    if ((scene.chapterId !== undefined && !chapterIds.has(scene.chapterId)) ||
+      (scene.chapterId !== undefined && scene.chapterId !== chapterId)) {
+      throw new Error('場景所屬章節不正確。');
+    }
+    return { ...scene, ...(chapterId ? { chapterId } : {}) };
+  });
+}
+
+export function scriptRequiredErrors(draft: Pick<ScriptEditorDraft, 'title' | 'synopsis' | 'cover' | 'scenes'>) {
+  const errors: Partial<Record<'title' | 'synopsis' | 'cover' | 'scenes', string>> = {};
+  if (!draft.title.trim()) errors.title = '請填寫劇本標題。';
+  if (!draft.synopsis.trim()) errors.synopsis = '請填寫劇本簡介。';
+  if (!draft.cover.trim()) errors.cover = '請上傳封面圖片。';
+  const roots = draft.scenes.filter(scene => !scene.parentId);
+  if (!roots.length) errors.scenes = '請至少新增一個場景，並上傳場景圖片。';
+  else if (!roots.some(scene => scene.image?.trim())) errors.scenes = '請至少為一個場景上傳圖片；調查處圖片不算場景圖片。';
+  return errors;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -118,7 +146,7 @@ function parseDraft(value: unknown): ScriptEditorDraft {
   }
   return {
     ...draft,
-    scenes, npcs, assetMigrationVersion: 1,
+    scenes: assignSceneChapters(draft.chapters.length ? draft.chapters : empty.chapters, scenes), npcs, assetMigrationVersion: 1,
     chapters: draft.chapters.length ? draft.chapters.map((chapter: ScriptEntry, index: number) =>
       chapter.name === `第 ${index + 1} 章` && index < 9
         ? { ...chapter, name: `第${'一二三四五六七八九'[index]}章` } : chapter) : empty.chapters,

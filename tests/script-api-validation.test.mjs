@@ -59,3 +59,21 @@ test('rejects incomplete content, duplicate ids and malformed action text', () =
     { ...content(), npcs: [entry('npc', { notes: null })] },
   ]) assert.throws(() => validateScriptContent(value));
 });
+
+
+test('chapter scenes reject missing chapters and investigation locations across chapters', () => {
+  const value = content([entry('room', { chapterId: 'chapter' }), entry('desk', { parentId: 'room', chapterId: 'chapter' })]);
+  value.chapters.push(entry('next'));
+  validateScriptContent(value);
+  value.scenes[1].chapterId = 'next';
+  assert.throws(() => validateScriptContent(value));
+  value.scenes[1].chapterId = 'missing';
+  assert.throws(() => validateScriptContent(value));
+  value.scenes[1].chapterId = null;
+  assert.throws(() => validateScriptContent(value));
+  delete value.scenes[1].chapterId;
+  validateScriptContent(value);
+  delete value.scenes[0].chapterId;
+  value.scenes[1].chapterId = 'next';
+  assert.throws(() => validateScriptContent(value));
+});

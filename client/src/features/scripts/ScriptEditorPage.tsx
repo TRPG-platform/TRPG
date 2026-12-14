@@ -3,7 +3,7 @@ import { useScriptApi, loadApiDraft, saveApiDraft, deleteApiScript } from '../..
 import { useEffect, useRef, useState, type ChangeEvent, type SetStateAction } from 'react';
 import { Link, useBeforeUnload, useBlocker, useLocation, useNavigate, useParams } from 'react-router';
 import {
-  createScriptDraft, getScriptDraft, getScriptTimes, saveScript, deleteScript,
+  scriptRequiredErrors, assignSceneChapters, createScriptDraft, getScriptDraft, getScriptTimes, saveScript, deleteScript,
   type ScriptEditorDraft as Draft, type ScriptEntry as Entry,
 } from '../../data/scriptLibrary';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -97,7 +97,10 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
         error: '無法讀取本機劇本資料，請保留瀏覽器資料並聯絡開發人員。' };
     }
   });
-  const [draft, setDraftValue] = useState(() => initial.draft ?? createScriptDraft());
+  const [draft, setDraftValue] = useState(() => {
+    const value = initial.draft ?? createScriptDraft();
+    return { ...value, scenes: assignSceneChapters(value.chapters, value.scenes) };
+  });
   const [times, setTimes] = useState(initial.times);
   const [pendingPath, setPendingPath] = useState('');
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
@@ -119,10 +122,22 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
     event.preventDefault();
     event.returnValue = '';
   });
+  const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
+  const chapterNameInput = useRef<HTMLInputElement>(null);
+  const originalChapterName = useRef('');
+  useEffect(() => {
+    if (editingChapterId) { chapterNameInput.current?.focus(); chapterNameInput.current?.select(); }
+  }, [editingChapterId]);
+  function renameChapter(entry: Entry) {
+    originalChapterName.current = entry.name;
+    setEditingChapterId(entry.id);
+  }
   const [chapterId, setChapterId] = useState(() => draft.chapters[0].id);
   const [tab, setTab] = useState<Tab>('劇本文本');
   const [showTags, setShowTags] = useState(false);
   const [message, setMessage] = useState('');
+  const [showRequiredErrors, setShowRequiredErrors] = useState(false);
+  const requiredErrors = showRequiredErrors ? scriptRequiredErrors(draft) : {};
   const text = useRef<HTMLTextAreaElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const chapter = draft.chapters.find((item) => item.id === chapterId) ?? draft.chapters[0];
@@ -195,8 +210,11 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
       setMessage('圖片仍在儲存中，請稍候再儲存劇本。');
       return;
     }
-    if (!draft.title.trim()) {
-      setMessage('請輸入劇本標題。');
+    setShowRequiredErrors(true);
+    const errors = scriptRequiredErrors(draft);
+    if (Object.keys(errors).length) {
+      setMessage('請填寫必填項目');
+      if (errors.scenes && !errors.title && !errors.synopsis && !errors.cover) setTab('場景設定');
       return;
     }
     if (!validRange(draft.playerMin, draft.playerMax, 10)) {
@@ -299,7 +317,7 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
                 const next = newEntry(chapterName(draft.chapters.length + 1));
                 setField('chapters', [...draft.chapters, next]);
                 setChapterId(next.id);
-                setTab('劇本文本');
+                renameChapter(next);
               }}
             >
               ＋ 新增章節
@@ -307,39 +325,61 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
             <ul className="script-editor__chapters">
               {draft.chapters.map((item) => (
                 <li key={item.id}>
-                  <button
-                    type="button"
-                    aria-pressed={item.id === chapter.id}
-                    onClick={() => {
-                      setChapterId(item.id);
-                      setTab('劇本文本');
-                    }}
-                  >
-                    {item.name || '未命名章節'}
-                  </button>
+                  {editingChapterId === item.id ? (
+                    <input
+                      ref={chapterNameInput}
+                      className="script-editor__chapter-name"
+                      aria-label="章節名稱"
+                      value={item.name}
+                      onChange={event => updateEntry('chapters', item.id, { name: event.target.value })}
+                      onBlur={() => {
+                        if (!item.name.trim()) updateEntry('chapters', item.id, { name: chapterName(draft.chapters.indexOf(item) + 1) });
+                        setEditingChapterId(null);
+                      }}
+                      onKeyDown={event => {
+                        if (event.nativeEvent.isComposing) return;
+                        if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); }
+                        if (event.key === 'Escape') {
+                          updateEntry('chapters', item.id, { name: originalChapterName.current });
+                          setEditingChapterId(null);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      aria-pressed={item.id === chapter.id}
+                      title="雙擊重新命名章節"
+                      onClick={() => setChapterId(item.id)}
+                      onDoubleClick={() => renameChapter(item)}
+                      onKeyDown={event => { if (event.key === 'F2') { event.preventDefault(); renameChapter(item); } }}
+                    >
+                      {item.name || '未命名章節'}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
-            <details>
-              <summary>重新命名章節</summary>{' '}
-              <input
-                aria-label="章節名稱"
-                value={chapter.name}
-                onChange={(event) =>
-                  updateEntry('chapters', chapter.id, { name: event.target.value })
-                }
-              />
-            </details>
           </aside>
           <section className="script-editor__main" aria-label="編輯劇本">
             <div className="script-editor__title">
+              <label className="script-editor__required-title">
+                <span className="script-editor__sr-only">劇本標題（必填）</span>
+                <span className="script-editor__title-marker" aria-hidden="true">
+                  <span className="script-editor__title-measure">{draft.title || '請輸入劇本標題'}</span>
+                  <span className="script-editor__required-mark">＊</span>
+                </span>
               <input
                 aria-label="劇本標題"
+                aria-required="true"
+                aria-invalid={Boolean(requiredErrors.title)}
+                aria-describedby={requiredErrors.title ? 'script-required-message' : undefined}
                 placeholder="請輸入劇本標題"
                 maxLength={20}
                 value={draft.title}
                 onChange={(event) => setField('title', event.target.value)}
               />
+              </label>
               <select
                 aria-label="規則系統"
                 value={draft.rule}
@@ -473,9 +513,15 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
                 </>
               ) : tab === '場景設定' ? (
                 <ScriptSceneManager
-                  scenes={draft.scenes}
+                  key={chapter.id}
+                  invalid={Boolean(requiredErrors.scenes)}
+                  scenes={draft.scenes.filter(scene => scene.chapterId === chapter.id)}
                   onChange={(update) => setDraft((current) => ({
-                    ...current, scenes: update(current.scenes),
+                    ...current, scenes: [
+                      ...current.scenes.filter(scene => scene.chapterId !== chapter.id),
+                      ...update(current.scenes.filter(scene => scene.chapterId === chapter.id))
+                        .map(scene => ({ ...scene, chapterId: chapter.id })),
+                    ],
                   }))}
                   onBusyChange={imageBusyChanged}
                 />
@@ -564,18 +610,23 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
               </div>
             </section>
             <section className="script-editor__panel">
-              <h2>劇本簡介</h2>
+              <h2>劇本簡介 <span className="script-editor__required-mark" aria-hidden="true">＊</span></h2>
               <textarea
                 aria-label="劇本簡介"
+                aria-required="true"
+                aria-invalid={Boolean(requiredErrors.synopsis)}
+                aria-describedby={requiredErrors.synopsis ? 'script-required-message' : undefined}
                 placeholder="請簡短介紹這個劇本…"
                 maxLength={500}
                 value={draft.synopsis}
                 onChange={(event) => setField('synopsis', event.target.value)}
               />
-              <h2>封面圖片</h2>
+              <h2>封面圖片 <span className="script-editor__required-mark" aria-hidden="true">＊</span></h2>
               <button
                 type="button"
                 className="script-editor__cover"
+                aria-invalid={Boolean(requiredErrors.cover)}
+                aria-describedby={requiredErrors.cover ? 'script-required-message' : undefined}
                 onClick={() => coverInput.current?.click()}
               >
                 {draft.cover ? (
@@ -599,7 +650,7 @@ function ScriptEditorForm({ scriptId, remote }: { scriptId?: string; remote?: Aw
             </section>
           </aside>
           <footer className="script-editor__actions">
-            <span role="status">{message}</span>
+            <span id="script-required-message" role="status" data-error={message === '請填寫必填項目'}>{message}</span>
             <button
               type="button"
               className="script-editor__delete"

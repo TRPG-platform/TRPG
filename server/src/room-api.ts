@@ -6,6 +6,7 @@ import { findOwnedScript } from './scripts/ownership.js';
 import { findOwnedCharacter } from './characters/ownership.js';
 import { applyRoomStats } from './characters/roomStats.js';
 import { toCharacterSummary } from './characters/characterSummary.js';
+import { initializeOpeningBackground } from './scripts/script-backgrounds.js';
 import { scriptSummary } from './scripts/script-serializer.js';
 import type { Server } from 'socket.io';
 import { publishRoomChange } from './realtime/socket.js';
@@ -231,7 +232,7 @@ export function roomRouter(db: PrismaClient): Router {
     await locked(normalized(req), async (c, room) => { gm(room, actor); waiting(room); const ready = await query<{ count: number; total: number; ready: number }>(c, 'SELECT 1 FROM room_members WHERE room_id=$1::uuid AND is_ready=true LIMIT 1', [room.id]); if (ready.rowCount) throw new ApiError(409, '已有玩家準備，無法更換劇本'); const script = await findOwnedScript(c, scriptId, actor); if (!script) throw new ApiError(404, '找不到劇本'); if (script.ruleSystem !== room.rule_system) throw new ApiError(400, '房間規則與劇本不一致'); await c.room.update({ where: { id: room.id }, data: { scriptId, version: { increment: 1 } } }); }); await notify(req); res.json({ ok: true });
   }));
   router.post('/:roomCode/start', wrap(async (req, res) => {
-    const actor = getActor(req); await locked(normalized(req), async (c, room) => { gm(room, actor); waiting(room); const r = await query<{ count: number; total: number; ready: number }>(c, 'SELECT count(*)::int AS total, count(*) FILTER (WHERE is_ready=true)::int AS ready FROM room_members WHERE room_id=$1::uuid AND user_id<>$2', [room.id, actor]); if (!r.rows[0].total || r.rows[0].ready !== r.rows[0].total) throw new ApiError(409, '請等待所有玩家準備'); await c.room.update({ where: { id: room.id }, data: { status: 'playing', version: { increment: 1 } } }); }); await notify(req); res.json({ ok: true });
+    const actor = getActor(req); await locked(normalized(req), async (c, room) => { gm(room, actor); waiting(room); const r = await query<{ count: number; total: number; ready: number }>(c, 'SELECT count(*)::int AS total, count(*) FILTER (WHERE is_ready=true)::int AS ready FROM room_members WHERE room_id=$1::uuid AND user_id<>$2', [room.id, actor]); if (!r.rows[0].total || r.rows[0].ready !== r.rows[0].total) throw new ApiError(409, '請等待所有玩家準備'); await initializeOpeningBackground(c, room.id); await c.room.update({ where: { id: room.id }, data: { status: 'playing', version: { increment: 1 } } }); }); await notify(req); res.json({ ok: true });
   }));
   return router;
 }
