@@ -1,5 +1,14 @@
 /** Validate the merged document, not only the keys in a PATCH request. */
 export function validateScriptFields(value: Record<string, unknown>): void {
+  const missing: string[] = [];
+  if (typeof value.title !== 'string' || !value.title.trim()) missing.push('劇本標題');
+  if (typeof value.synopsis !== 'string' || !value.synopsis.trim()) missing.push('劇本簡介');
+  if (typeof value.coverUrl !== 'string' || !value.coverUrl.trim()) missing.push('封面圖片');
+  const document = value.content;
+  const scenes = document && typeof document === 'object' && 'scenes' in document && Array.isArray(document.scenes)
+    ? document.scenes.filter(scene => scene && typeof scene === 'object' && !scene.parentId) : [];
+  if (!scenes.some(scene => typeof scene.imageUrl === 'string' && scene.imageUrl.trim())) missing.push('至少一個有圖片的場景');
+  if (missing.length) throw new Error('請補齊必填項目：' + missing.join('、') + '。');
   const title = value.title;
   if (typeof title !== 'string' || !title.trim() || title.length > 20) throw new Error('劇本標題須為 1–20 字。');
   if (typeof value.synopsis !== 'string' || value.synopsis.length > 500) throw new Error('劇本簡介最多 500 字。');

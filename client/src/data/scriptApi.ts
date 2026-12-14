@@ -1,5 +1,5 @@
 import { dataSource } from './index';
-import { createScriptDraft, type ScriptEditorDraft, type ScriptScene, type ScriptNpc } from './scriptLibrary';
+import { assignSceneChapters, createScriptDraft, type ScriptEditorDraft, type ScriptScene, type ScriptNpc } from './scriptLibrary';
 import type { ScriptApiSummary, ScriptApiDetail, ScriptApiList, ScriptApiFavorites } from '@takoyaki/shared';
 
 export const useScriptApi = dataSource === 'api';
@@ -40,7 +40,8 @@ export async function loadApiDraft(id: string, signal?: AbortSignal) {
     playerMin: String(item.playerMin ?? ''), playerMax: String(item.playerMax ?? ''),
     durationMin: String(item.estimatedHoursMin ?? ''), durationMax: String(item.estimatedHoursMax ?? ''),
     chapters: item.content.chapters.length ? item.content.chapters : empty.chapters,
-    scenes: item.content.scenes.map(({ imageUrl, ...entry }) => ({ ...entry, image: imageUrl })),
+    scenes: assignSceneChapters(item.content.chapters.length ? item.content.chapters : empty.chapters,
+      item.content.scenes.map(({ imageUrl, ...entry }) => ({ ...entry, image: imageUrl }))),
     npcs: item.content.npcs.map(({ imageUrl, ...entry }) => ({ ...entry, image: imageUrl })),
   };
   return { draft, times: { createdAt: item.createdAt, updatedAt: item.updatedAt }, error: '' };
