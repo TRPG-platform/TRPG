@@ -25,3 +25,4 @@
 
 - [x] 5.1 後端：依「發言立繪由伺服器判斷同場景」在 `message.created` 帶上 `isSameScene`，並新增 `GET /messages/:messageId/speaker-image`（Portraits only in the same scene、NPC portrait access）；驗證：`node --import tsx --test server/tests/speaker-portrait.test.mjs`
 - [x] 5.2 前端：在場景圖上顯示最後兩位發言者的立繪、換場景時清空、沒有立繪時顯示剪影和名字（Speaker portraits on the scene）；驗證：三個瀏覽器（GM、兩位玩家）走過 #213 的驗收項目 [after: 5.1]
+- [x] 5.3 進房間或重新整理時補上同場景最後兩位發言者（Speaker portraits on the scene 的 Entering late）；驗證：`node --import tsx --test server/tests/scene-speakers.test.mjs`，並用兩個瀏覽器先後進房 [after: 5.2]

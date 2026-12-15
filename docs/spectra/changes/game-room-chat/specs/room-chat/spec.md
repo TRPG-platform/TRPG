@@ -104,7 +104,7 @@ The ＋ button at the left of the chat input SHALL let a member attach one image
 
 ### Requirement: Speaker portraits on the scene
 
-When a member speaks in 主要頻道, the speaker's half-body portrait SHALL appear at the bottom of the scene image, only after the message is sent. A player's portrait SHALL be on the right and an NPC's on the left. At most the last two different speakers SHALL be shown; a third speaker SHALL replace the older one, and a speaker who speaks again SHALL be counted once. Two speakers of the same kind SHALL stand side by side on their side. Portraits SHALL stay until replaced, and SHALL be cleared when the viewer moves to another scene or reloads. Each portrait SHALL be 45% of the scene height, bottom-aligned and not cropped. A speaker without a portrait SHALL be shown as a silhouette with their name. Messages in other channels, and messages the GM sends as GM, SHALL NOT change the portraits.
+When a member speaks in 主要頻道, the speaker's half-body portrait SHALL appear at the bottom of the scene image, only after the message is sent. A player's portrait SHALL be on the right and an NPC's on the left. At most the last two different speakers SHALL be shown; a third speaker SHALL replace the older one, and a speaker who speaks again SHALL be counted once. Two speakers of the same kind SHALL stand side by side on their side. Portraits SHALL stay until replaced, and SHALL be cleared when the viewer moves to another scene. A member who enters or reloads the game room SHALL see the last two speakers of the scene they are in, and SHALL NOT be told who spoke in other scenes. Each portrait SHALL be 45% of the scene height, bottom-aligned and not cropped. A speaker without a portrait SHALL be shown as a silhouette with their name. Messages in other channels, and messages the GM sends as GM, SHALL NOT change the portraits.
 
 #### Scenario: Third speaker
 
@@ -115,6 +115,11 @@ When a member speaks in 主要頻道, the speaker's half-body portrait SHALL app
 
 - **WHEN** 切裡 sends a message in 主要頻道
 - **THEN** 切裡 also sees their own portrait on the right, and it stays there
+
+#### Scenario: Entering late
+
+- **WHEN** 切裡 speaks in 夜晚的圖書館 and 斯卓貝瑞, also in 夜晚的圖書館, enters the game room one minute later
+- **THEN** 斯卓貝瑞 sees 切裡's portrait on the right without waiting for a new message
 
 ### Requirement: Portraits only in the same scene
 
