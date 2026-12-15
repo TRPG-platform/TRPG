@@ -64,7 +64,7 @@
 
 ### 付款結果頁經後端轉址
 
-`OrderResultURL` 指向 `POST /api/v1/donations/ecpay/return`。後端用 `MerchantTradeNo` 找到訂單，然後 303 轉址到前端的 `/donate/result/:id`。這支 API 不改訂單狀態。之所以不直接讓綠界導回前端：綠界導回時用的是 POST，而 Vite 開發伺服器和前端路由只接受 GET；轉址後的 GET 是一般的整頁導覽，SameSite=Lax 的登入 cookie 也照常送出。
+`OrderResultURL` 指向 `APP_URL` 底下的 `POST /api/v1/donations/ecpay/return`（開發時由 Vite 的 `/api` 轉給後端）。導回是使用者自己的瀏覽器，不用經過 ngrok；免費版 ngrok 對瀏覽器會先顯示警告頁，可能讓綠界 POST 過來的資料不見。後端用 `MerchantTradeNo` 找到訂單，然後 303 轉址到前端的 `/donate/result/:id`。這支 API 不改訂單狀態。之所以不直接讓綠界導回前端：綠界導回時用的是 POST，而 Vite 開發伺服器和前端路由只接受 GET；轉址後的 GET 是一般的整頁導覽，SameSite=Lax 的登入 cookie 也照常送出。
 
 結果頁以 `GET /api/v1/donations/:id` 的狀態為準，網址上的參數一律不採信。狀態還是 `pending` 時顯示「處理中」，每 3 秒重查一次，最多 10 次。
 
@@ -85,7 +85,7 @@
 | `ECPAY_ENV` | `stage` 或 `production`，決定用哪個付款頁網址 |
 | `ECPAY_MERCHANT_ID` | 商店代號；測試環境是 `3002607` |
 | `ECPAY_HASH_KEY`、`ECPAY_HASH_IV` | 算檢查碼用，只放後端 |
-| `PUBLIC_API_URL` | 綠界連得到的後端網址（本機是自己的 ngrok 網址），用來組 ReturnURL 和 OrderResultURL |
+| `PUBLIC_API_URL` | 綠界連得到的後端網址（本機是自己的 ngrok 網址），用來組 ReturnURL；OrderResultURL 用 `APP_URL` |
 
 沿用既有的 `APP_URL` 組結果頁網址。綠界設定沒有填齊時，建立訂單回 503「金流尚未設定」，其他功能照常運作；這樣沒有用 ngrok 的組員也能正常開發。`ECPAY_ENV=production` 卻用測試商店代號時，後端啟動直接報錯。
 

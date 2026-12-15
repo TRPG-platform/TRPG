@@ -41,6 +41,7 @@ model User {
 
   sessions       Session[]
   passwordResets PasswordReset[]
+  donations      Donation[] // 贊助段落（#186）加的反向欄位
 
   @@map("users")
 }
@@ -394,4 +395,37 @@ model RoomAsset {
 
   @@index([roomId, deletedAt, createdAt])
   @@map("room_assets")
+}
+
+// ===== 贊助 =====
+// 規格：docs/spectra/changes/donate-payment/（#186）。負責的組還沒定，改之前先問 Ling。
+// 金額範圍 10–999 的 CHECK 手寫在這段 migration 的 migration.sql 最後面。
+// 刪除帳號時贊助紀錄保留：User 是軟刪除，外鍵用 Restrict（AGENTS.md 12.4）。
+
+/// 贊助訂單：建立時是 pending，收到綠界的付款通知後改成 paid 或 failed
+model Donation {
+  id              String         @id @default(uuid()) @db.Uuid
+  userId          String         @map("user_id") @db.Uuid
+  /// 送給綠界的 MerchantTradeNo：TK 加 18 個英數字。綠界限 20 字，放不下 UUID，所以另開欄位
+  tradeNo         String         @unique @map("trade_no") @db.VarChar(20)
+  /// 新台幣，10–999（CHECK）；由後端決定，不採信前端
+  amount          Int
+  status          DonationStatus @default(pending)
+  /// 綠界的交易編號 TradeNo，收到通知後才有
+  providerTradeNo String?        @map("provider_trade_no")
+  paidAt          DateTime?      @map("paid_at") @db.Timestamptz(3)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  user            User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // 贊助紀錄：某人 paid 的訂單依付款時間排序
+  @@index([userId, status, paidAt])
+  @@map("donations")
+}
+
+enum DonationStatus {
+  pending
+  paid
+  failed
+
+  @@map("donation_status")
 }
