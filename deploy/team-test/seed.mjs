@@ -8,7 +8,7 @@ import bcrypt from 'bcryptjs';
 import { db } from '../../server/dist/db.js';
 
 const key = process.env.TEAM_ACCOUNT_KEY;
-if (!key || key.length < 32 || new URL(process.env.DATABASE_URL).pathname !== '/takoyaki_team_test') {
+if (!key || key.length < 32 || !/^\/takoyaki_team_test(_[a-z0-9]+)?$/.test(new URL(process.env.DATABASE_URL).pathname)) {
   throw new Error('Dedicated team database and a strong account secret are required');
 }
 const fixture = JSON.parse(await readFile(new URL('../../tests/fixtures/seventh-passenger.json', import.meta.url), 'utf8'));
