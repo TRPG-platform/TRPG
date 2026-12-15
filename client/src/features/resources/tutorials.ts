@@ -2,6 +2,7 @@ import charactersIdentity from './images/characters-identity.jpg';
 import charactersNewStats from './images/characters-new-stats.jpg';
 import charactersRoster from './images/characters-roster.jpg';
 import donate from './images/donate.jpg';
+import donateResult from './images/donate-result.jpg';
 import gameRoomDice from './images/game-room-dice.jpg';
 import gameRoomGm from './images/game-room-gm.jpg';
 import gmLobbyPickScript from './images/gm-lobby-pick-script.jpg';
@@ -220,15 +221,30 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       {
         title: '請團隊吃章魚燒',
         body: [
-          '右上角那枚金幣就是贊助按鈕，點下去會來到贊助頁。挑一個金額，或自己輸入想贊助多少。',
+          '右上角那枚金幣就是贊助按鈕，點下去會來到贊助頁。挑一個金額，或選「自訂金額」輸入 NT$ 10–999 的整數。',
+          '按「前往付款」會換到綠界的付款頁，用信用卡付款。卡號只在綠界的頁面輸入，章魚燒不會經手。',
           '挑金額的時候，可以順手戳戳旁邊的玻璃小豬，餵飽牠會有驚喜。',
         ],
         image: donate,
         imageAlt:
-          '贊助頁：左邊是 NT$ 100、300、500 與自訂金額和「前往付款」按鈕，右邊是一隻空的玻璃小豬撲滿。',
+          '贊助頁：左邊是 NT$ 100、300、500 與自訂金額、「前往付款」按鈕和「我的贊助紀錄」連結，右邊是一隻空的玻璃小豬撲滿。',
         highlights: [
           { label: '贊助', x: 1184, y: 4, width: 40, height: 40 },
+          { label: '前往付款', x: 333, y: 423, width: 302, height: 40, labelSide: 'left' },
           { label: '玻璃小豬', x: 774, y: 312, width: 216, height: 196 },
+        ],
+      },
+      {
+        title: '付款結果與贊助紀錄',
+        body: [
+          '付完款會回到章魚燒，顯示這次贊助有沒有成功。還在處理中的話，頁面會自己更新，不用重新整理。',
+          '付款失敗不會扣款，可以按「重新贊助」再試一次。',
+          '贊助頁和結果頁都有「我的贊助紀錄」，裡面列出你每一筆付款成功的贊助。',
+        ],
+        image: donateResult,
+        imageAlt: '付款結果頁：顯示「贊助成功，謝謝你！」、金額 NT$ 300 和「我的贊助紀錄」連結。',
+        highlights: [
+          { label: '我的贊助紀錄', x: 592, y: 382, width: 96, height: 30, labelSide: 'bottom' },
         ],
       },
     ],
