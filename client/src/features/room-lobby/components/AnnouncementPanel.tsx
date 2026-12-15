@@ -1,16 +1,14 @@
 import type { ReactNode } from 'react';
 import type { LobbyAnnouncement } from '../../../data/roomLobby';
-import { formatDateTime } from '../lobbyFormat';
 import LobbyIcon from './LobbyIcon';
 import './AnnouncementPanel.css';
 
 // GM 公告欄（room-lobby「GM announcement」）。這裡只負責顯示：
 // PL 大廳單獨放一欄；GM 大廳放在右欄上方當「佈告欄」，右上角放編輯鍵（編輯在彈出視窗）。
-// 公告是純文字，用 pre-line 保留換行。
+// 公告是純文字，用 pre-line 保留換行。只顯示公告內容，不顯示 GM 名字和更新時間。
 
 interface AnnouncementPanelProps {
   announcement: LobbyAnnouncement | null;
-  gmName: string;
   /** 有團務須知時顯示「閱讀團務須知」。 */
   hasGuide: boolean;
   onOpenGuide: () => void;
@@ -28,7 +26,6 @@ interface AnnouncementPanelProps {
 
 export default function AnnouncementPanel({
   announcement,
-  gmName,
   hasGuide,
   onOpenGuide,
   isGuideEditable = false,
@@ -49,19 +46,7 @@ export default function AnnouncementPanel({
       </h2>
 
       {announcement ? (
-        <>
-          <div className="announcement__author">
-            <span className="announcement__role">GM</span>
-            <span>
-              <span className="announcement__name">{gmName}</span>
-              {announcement.updatedAt && <time className="announcement__time" dateTime={announcement.updatedAt}>
-                {formatDateTime(announcement.updatedAt)}
-              </time>}
-            </span>
-          </div>
-
-          <p className="announcement__body">{announcement.body}</p>
-        </>
+        <p className="announcement__body">{announcement.body}</p>
       ) : (
         <p className="announcement__empty">{emptyText}</p>
       )}
