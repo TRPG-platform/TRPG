@@ -13,6 +13,7 @@ import { publishRoomChange } from './realtime/socket.js';
 import { ApiError as SharedApiError } from './errors.js';
 import { readFile } from 'node:fs/promises';
 import { coverFile, roomCoverUrl } from './rooms/cover.js';
+import { DEFAULT_GUIDE } from '@takoyaki/shared';
 
 type Tx = Prisma.TransactionClient;
 async function query<T = Record<string, unknown>>(db: Tx | PrismaClient, sql: string, values: unknown[] = []): Promise<{ rows: T[]; rowCount: number }> {
@@ -142,7 +143,7 @@ export function roomRouter(db: PrismaClient): Router {
         const script = await findOwnedScript(client, scriptId, actor);
         if (!script) throw new ApiError(404, '找不到劇本');
         if (script.ruleSystem !== ruleSystem) throw new ApiError(400, '房間規則與劇本不一致');
-        const inserted = await query(client, 'INSERT INTO rooms (id, room_code, gm_id, script_id, rule_system, max_players, scheduled_at, is_public, settings) VALUES ($1::uuid,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9::jsonb) ON CONFLICT (room_code) DO NOTHING RETURNING room_code', [id, code, actor, scriptId, ruleSystem, maxPlayers, scheduledAt ?? null, isPublic ?? false, JSON.stringify(flags)]);
+        const inserted = await query(client, 'INSERT INTO rooms (id, room_code, gm_id, script_id, rule_system, max_players, scheduled_at, is_public, settings, guide) VALUES ($1::uuid,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9::jsonb,$10) ON CONFLICT (room_code) DO NOTHING RETURNING room_code', [id, code, actor, scriptId, ruleSystem, maxPlayers, scheduledAt ?? null, isPublic ?? false, JSON.stringify(flags), DEFAULT_GUIDE]);
         if (!inserted.rowCount) return false;
         await client.roomMember.create({ data: { roomId: id, userId: actor } });
         return true;
