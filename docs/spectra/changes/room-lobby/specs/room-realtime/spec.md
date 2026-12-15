@@ -34,7 +34,7 @@ Every change to room state SHALL be sent as a request to the server, checked for
 
 ### Requirement: Online presence and reconnection
 
-The server SHALL mark a member online while their connection is open and offline 10 seconds after it closes. During a disconnection the page SHALL show 重新連線中… and block actions; after reconnecting it SHALL load the full current room state before unblocking.
+The server SHALL mark a member online while their connection is open and offline 10 seconds after it closes. During a disconnection the page SHALL show 重新連線中… and block actions; after reconnecting it SHALL load the full current room state before unblocking. In the game room it SHALL also reload the open chat channel and the list of whisper conversations. If the room ended during the disconnection, the page SHALL show the ended state instead of a connection error.
 
 #### Scenario: Short disconnect
 
@@ -46,4 +46,12 @@ The server SHALL mark a member online while their connection is open and offline
 - **WHEN** a player's connection stays closed for 10 seconds
 - **THEN** other members see the player's online dot turn off
 
+#### Scenario: Whisper received while disconnected
 
+- **WHEN** a player's connection drops, another member starts a whisper with them, and the connection returns
+- **THEN** the new whisper conversation appears in the player's list without reloading the page
+
+#### Scenario: Room ended while disconnected
+
+- **WHEN** the GM ends the room while a player is disconnected and the player's page tries to reconnect
+- **THEN** the player's page shows that the room has ended

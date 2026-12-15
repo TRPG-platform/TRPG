@@ -27,3 +27,7 @@
 ## 6. 測試站回饋：準備後鎖定角色（2026-12-14）
 
 - [x] 6.1 依 Ready state「已準備時不能換角色」：前端停用角色庫與建立新角色並提示，後端回 409 `ready-locked`；驗證：`room-api-live.test.mjs` 準備後換角色被拒、取消準備後可換
+
+## 7. 測試站回饋：斷線重連（2026-12-15）
+
+- [x] 7.1 依 Online presence and reconnection：重連後重新載入目前聊天頻道與私訊對象；斷線期間房間已結束時顯示結束狀態；驗證：`client/tests/roomReconnect.test.mts` 模擬斷線後重連與重連被拒
