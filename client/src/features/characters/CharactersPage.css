@@ -287,6 +287,14 @@
   scrollbar-color: var(--paper-line) transparent;
 }
 
+/* 滾軸（樣式在 styles/global.css）：筆記本會整體縮放，滾軸除以縮放比例才會和其他頁一樣粗；
+   紙是淺色的，滾軸用半透明的紫色 */
+.notebook {
+  --scrollbar-size: calc(13px / var(--stage-scale, 1));
+  --scrollbar-gap: calc(2px / var(--stage-scale, 1));
+  --scrollbar-thumb: color-mix(in srgb, var(--paper-accent) 30%, transparent);
+}
+
 .sheet__page:first-child > .sheet__heading {
   padding-left: 72px;
 }
