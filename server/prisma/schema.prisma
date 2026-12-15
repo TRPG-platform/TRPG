@@ -372,7 +372,7 @@ model RoomScene {
   @@map("room_scenes")
 }
 
-/// 每位成員目前所在的場景：玩家自己前往 GM 開放的場景（#票號）
+/// 每位成員目前所在的場景：玩家自己前往 GM 開放的場景（#197）
 /// 沒有這一列的成員沿用 RoomScene（開場場景）；GM 自己的這一列是「GM 正在看的場景」
 /// 限制（在 migration.sql 最後手動加的 CHECK）：caption ≤50 字
 model RoomMemberScene {
