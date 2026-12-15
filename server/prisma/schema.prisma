@@ -33,7 +33,7 @@ model User {
   // 一律存小寫（後端存入前轉）。故意沒有「只看沒刪除的」：刪除過的信箱不能再註冊
   email        String    @unique
   displayName  String    @map("display_name") // 1–20 字（CHECK）
-  passwordHash String    @map("password_hash") // 只存 bcrypt 雜湊，不存原文
+  passwordHash String?   @map("password_hash") // 只存 bcrypt 雜湊，不存原文；只用 Google 登入的人沒有密碼（NULL，#207）
   avatarUrl    String?   @map("avatar_url")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -42,6 +42,7 @@ model User {
   sessions       Session[]
   passwordResets PasswordReset[]
   donations      Donation[] // 贊助段落（#186）加的反向欄位
+  socialAccounts SocialAccount[]
 
   @@map("users")
 }
@@ -428,4 +429,20 @@ enum DonationStatus {
   failed
 
   @@map("donation_status")
+}
+
+// 綁定的第三方帳號（#207）：一筆＝一個綁定。認人用 provider_user_id，不用信箱（信箱可能會改）
+model SocialAccount {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  provider       String // 'google'（之後加 'discord'），CHECK 寫在 migration
+  providerUserId String   @map("provider_user_id") // Google 的 sub
+  email          String // 登入當下對方給的信箱（參考用，小寫）
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("social_accounts")
 }

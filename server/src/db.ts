@@ -11,6 +11,11 @@ import { PrismaClient } from './generated/prisma/client.js';
 
 if (!process.env.DATABASE_URL && existsSync('.env')) process.loadEnvFile('.env');
 
+// Prisma 7 的 adapter-pg 執行時不看連線字串的 ?schema=（只有 migrate 會看），
+// 不傳的話一律查 public；這裡讀出來交給 adapter，表才會跟 migrate 建在同一區。
+const url = process.env.DATABASE_URL;
+const schema = url ? (new URL(url).searchParams.get('schema') ?? undefined) : undefined;
+
 export const db = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg({ connectionString: url }, { schema }),
 });

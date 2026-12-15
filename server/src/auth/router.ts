@@ -6,6 +6,16 @@ import { Router, type Request } from 'express';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import { db } from '../db.js';
 import { ApiError, validationError } from '../errors.js';
+import {
+  appUrl,
+  checkState,
+  displayNameFrom,
+  fetchGoogleProfile,
+  googleAuthUrl,
+  readGoogleConfig,
+  startState,
+  type GoogleProfile,
+} from './google.js';
 import { loginWaitSeconds } from './loginLimit.js';
 import { passwordResetMail, requireMailDelivery, sendMail, verificationMail } from './mailer.js';
 import { meRouter } from './me.js';
@@ -123,7 +133,8 @@ authRouter.post('/login', async (req, res) => {
     throw new ApiError(429, 'rate-limited', '請稍後再試');
   }
 
-  if (!(await bcrypt.compare(password, user.passwordHash))) {
+  // 只用 Google 登入的人沒有密碼（#207）：當成密碼錯，不透露他是用 Google 註冊的
+  if (!user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
     // 只記猜錯；ip 先記著，之後要用 IP 擋也查得到
     await db.loginAttempt.create({ data: { email: lowerEmail, ip: req.ip ?? null } });
     throw new ApiError(401, 'invalid-credentials', '帳號或密碼錯誤');
@@ -429,4 +440,88 @@ authRouter.put('/password', async (req, res) => {
 
   clearSidCookie(res); // 這台如果有舊 cookie 也清掉
   res.status(204).end();
+});
+
+// ---- ⑧ GET /api/v1/auth/google 轉去 Google 登入頁（#207）----
+// 前端是「整頁跳轉」過來的（不是 fetch），所以成功、失敗都用轉址回前端
+authRouter.get('/google', (_req, res) => {
+  const config = readGoogleConfig();
+  if (!config) return res.redirect(`${appUrl()}/login?google=unavailable`); // 沒填設定：登入頁顯示尚未開放
+  res.redirect(googleAuthUrl(config, startState(res)));
+});
+
+// 用 Google 資料找人：回傳帳號 id，或找不到能登入的原因
+type GoogleLoginResult = { userId: string } | { error: 'deleted' | 'unverified' };
+
+async function findOrCreateGoogleUser(
+  profile: GoogleProfile,
+  retried = false,
+): Promise<GoogleLoginResult> {
+  // 1. 綁過 → 就是他（認 Google 編號，不認信箱）
+  const linked = await db.socialAccount.findUnique({
+    where: { provider_providerUserId: { provider: 'google', providerUserId: profile.googleId } },
+    select: { user: { select: { id: true, deletedAt: true } } },
+  });
+  if (linked) return linked.user.deletedAt ? { error: 'deleted' } : { userId: linked.user.id };
+
+  // 沒綁過：Google 沒驗證過的信箱不能拿來建帳號或合併（不然別人能冒用信箱）
+  if (!profile.emailVerified) return { error: 'unverified' };
+  const link = { provider: 'google', providerUserId: profile.googleId, email: profile.email };
+
+  try {
+    // 2. 信箱跟已註冊的一樣 → 綁到原本的帳號（已刪除的信箱也算，顯示已刪除）
+    const user = await db.user.findUnique({
+      where: { email: profile.email },
+      select: { id: true, deletedAt: true },
+    });
+    if (user) {
+      if (user.deletedAt) return { error: 'deleted' };
+      await db.socialAccount.create({ data: { ...link, userId: user.id } });
+      return { userId: user.id };
+    }
+
+    // 3. 都沒有 → 建新帳號（沒有密碼）＋綁定
+    const created = await db.user.create({
+      data: {
+        email: profile.email,
+        displayName: displayNameFrom(profile),
+        passwordHash: null,
+        socialAccounts: { create: link },
+      },
+      select: { id: true },
+    });
+    return { userId: created.id };
+  } catch (err) {
+    // 同一個人同時按兩次：另一邊剛好先建好 → 重找一次就會找到
+    if (!retried && isPrismaError(err, 'P2002')) return findOrCreateGoogleUser(profile, true);
+    throw err;
+  }
+}
+
+// ---- ⑨ GET /api/v1/auth/google/callback Google 登完轉回來（#207）----
+authRouter.get('/google/callback', async (req, res) => {
+  // 失敗：轉回登入頁，?google= 告訴前端顯示哪句話；成功：回首頁
+  const back = (error?: 'failed' | 'cancelled' | 'deleted' | 'unverified') =>
+    res.redirect(error ? `${appUrl()}/login?google=${error}` : `${appUrl()}/`);
+
+  const config = readGoogleConfig();
+  if (!config || !checkState(req, res)) return back('failed'); // state 不對：可能被偽造，不往下做
+  const { code, error } = req.query;
+  if (typeof code !== 'string' || code === '') {
+    return back(error === 'access_denied' ? 'cancelled' : 'failed'); // 在 Google 頁按了取消
+  }
+
+  let profile: GoogleProfile;
+  try {
+    profile = await fetchGoogleProfile(config, code);
+  } catch {
+    return back('failed'); // 原因已經印在終端機
+  }
+
+  const result = await findOrCreateGoogleUser(profile);
+  if ('error' in result) return back(result.error);
+
+  const token = await createSession(db, result.userId, req);
+  setSidCookie(res, token);
+  back();
 });
