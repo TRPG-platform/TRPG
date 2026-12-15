@@ -1033,6 +1033,36 @@
   border-bottom: 1px solid color-mix(in srgb, var(--paper-line) 60%, transparent);
 }
 
+/* 只給 Safari：原生勾選框比較小又沒有邊框，在紙上幾乎看不到 */
+@supports (font: -apple-system-body) {
+  .sheet__page :is(.skill-row, .skill-tools) input[type='checkbox'] {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--paper-line);
+    border-radius: 3px;
+    background: var(--paper-slot);
+    appearance: none;
+  }
+
+  .sheet__page :is(.skill-row, .skill-tools) input[type='checkbox']:checked {
+    border-color: var(--paper-accent);
+    background: var(--paper-accent);
+  }
+
+  .sheet__page :is(.skill-row, .skill-tools) input[type='checkbox']:checked::before {
+    content: '';
+    width: 6px;
+    height: 11px;
+    margin-top: -3px;
+    border: solid var(--paper-slot);
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg);
+  }
+}
+
 .skill-row--head {
   border-bottom: 2px solid var(--paper-rule);
   font-size: 15px;
