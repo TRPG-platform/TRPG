@@ -29,7 +29,7 @@ A visitor SHALL be able to register with an account name, a display name, a pass
 
 ### Requirement: Log in
 
-A registered user SHALL be able to log in with account name and password on the login page. On failure the page SHALL show one generic message that does not reveal whether the account name exists.
+A registered user SHALL be able to log in with account name and password on the login page. On failure the page SHALL show one generic message that does not reveal whether the account name exists. The login request and the initial login status check SHALL each stop waiting after 20 seconds; when the server cannot be reached, the page SHALL show a message asking the user to check the network.
 
 #### Scenario: Successful login
 
@@ -40,6 +40,11 @@ A registered user SHALL be able to log in with account name and password on the 
 
 - **WHEN** the user enters an unknown account name or a wrong password
 - **THEN** the page shows 帳號或密碼錯誤 and the password field is cleared
+
+#### Scenario: Server does not respond
+
+- **WHEN** a user submits the login form and no complete response arrives within 20 seconds
+- **THEN** the page shows 登入連線逾時，請稍候再試。, the form becomes usable again, and the password is not resent automatically
 
 ### Requirement: Login persists until logout or expiry
 
