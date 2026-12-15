@@ -132,14 +132,43 @@ A player who leaves a waiting room SHALL be removed from its members, freeing th
 - **WHEN** the GM chooses 解散房間 and confirms
 - **THEN** the room status becomes ended and every member is returned to the home page with 房間已解散
 
+### Requirement: Remove a player
+
+In a waiting room, the GM's member list SHALL show a small ✕ at the top right of every player's row, and SHALL NOT show it on the GM's own row. Players SHALL NOT see it. Clicking it SHALL open a dialog 確定踢除「<name>」玩家？ with the buttons 確定 and 取消 in that order. Confirming SHALL remove the player from the members, free the seat, and release the character they chose. The removed player's page SHALL return to the home page with the message GM 已將你踢出房間. A removed player MAY join again with the room code. The server SHALL refuse the request from anyone but the GM, for the GM themself, and once the game has started.
+
+#### Scenario: GM removes a player
+
+- **WHEN** the GM of a waiting 4/5 room clicks ✕ on 波太透 and then 確定
+- **THEN** the member count becomes 3/5 for everyone, and 波太透's page returns to the home page with GM 已將你踢出房間
+
+#### Scenario: GM cancels
+
+- **WHEN** the GM clicks ✕ on 波太透 and then 取消
+- **THEN** the dialog closes and 波太透 stays in the room
+
+#### Scenario: Player tries to remove someone
+
+- **WHEN** a player sends the remove request for another member
+- **THEN** the server refuses it and the member list is unchanged
+
 ### Requirement: Leave the game room
 
-Clicking 返回首頁 in a playing room's game room SHALL open a dialog instead of leaving at once. Every member SHALL be offered 暫時離開 and 取消; the GM SHALL also be offered 結束劇本. 暫時離開 SHALL return the member to the home page while the room stays playing and the member stays a member, so the room keeps appearing in the member's 近期開團 and the original room code still opens the game room. 結束劇本 SHALL ask for a second confirmation (確定結束劇本？), then end the room for everyone exactly like 解散房間. Starting the game SHALL mark the room's script as in progress (進行中); ending a playing room SHALL mark the script as completed (已完成) unless another room using the same script is still playing.
+Clicking 返回首頁 in a playing room's game room SHALL open a dialog instead of leaving at once. Every member SHALL be offered 暫時離開 and 取消; the GM SHALL also be offered 結束劇本, and a player SHALL also be offered 退出跑團. 暫時離開 SHALL return the member to the home page while the room stays playing and the member stays a member, so the room keeps appearing in the member's 近期開團 and the original room code still opens the game room. 結束劇本 SHALL ask for a second confirmation (確定結束劇本？), then end the room for everyone exactly like 解散房間. 退出跑團 SHALL ask for a second confirmation (確定退出跑團？) that says the player cannot rejoin, then remove the player from the members while the room stays playing for everyone else. The character the player used SHALL no longer be in use by the room. Messages and dice rolls of a player who left SHALL stay and SHALL keep showing the player's display name. Starting the game SHALL mark the room's script as in progress (進行中); ending a playing room SHALL mark the script as completed (已完成) unless another room using the same script is still playing.
 
 #### Scenario: Player leaves temporarily
 
 - **WHEN** a player in a playing room clicks 返回首頁 and chooses 暫時離開
 - **THEN** the player is on the home page, the room is still playing, and its card in 近期開團 opens the game room again
+
+#### Scenario: Player quits the game
+
+- **WHEN** a player in a playing room clicks 返回首頁, chooses 退出跑團 and confirms
+- **THEN** the player is on the home page, the room no longer appears in their 近期開團, their character can be edited or chosen in another room, and the other members see the player gone from the list while their earlier messages keep their name
+
+#### Scenario: A player who quit cannot rejoin
+
+- **WHEN** a player who quit a playing room enters its room code
+- **THEN** joining is refused with 跑團已經開始，無法加入
 
 #### Scenario: GM ends the script
 

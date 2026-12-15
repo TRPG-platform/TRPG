@@ -27,7 +27,9 @@ npm.cmd run dev -w server
 | GET /api/v1/rooms/recruiting | 可公開的等待中房間 | 無 |
 | GET /api/v1/rooms/:roomCode/state | 成員查看房間狀態 | 無 |
 | POST /api/v1/rooms/:roomCode/join | 玩家加入／成員重入 | 無 |
-| POST /api/v1/rooms/:roomCode/leave | 玩家離開等待中的房間 | 無 |
+| GET /api/v1/rooms/mine | 我還在裡面的房間（等待中、跑團中），回傳 `status` 與 `role` | 無 |
+| DELETE /api/v1/rooms/:roomCode/members/:userId | GM 踢除等待中房間的玩家，之後可以用房號再加入 | 無 |
+| POST /api/v1/rooms/:roomCode/leave | 玩家離開等待中或跑團中的房間；跑團中離開後不能再加入 | 無 |
 | POST /api/v1/rooms/:roomCode/disband | GM 結束房間 | 無 |
 | PATCH /api/v1/rooms/:roomCode/settings | GM 更改房間設定 | `settings` 物件，只送要更改的開關 |
 | PATCH /api/v1/rooms/:roomCode/character | 玩家選角；尚未驗證角色所有權 | `characterId` |

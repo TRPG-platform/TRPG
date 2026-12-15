@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import ImageViewer from './ImageViewer';
 import { io } from 'socket.io-client';
-import { DELETED_USER_NAME, type RoomStateSnapshot } from '../../data/roomState';
+import { senderDisplayName, type RoomStateSnapshot } from '../../data/roomState';
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, deleteRoomMessage, editRoomMessage, listRoomMessages, listWhisperPeers, roomMessageImageUrl, sendRoomMessage, type RoomApiMessage } from '../../data/roomMessages';
 import type { listRoomScriptNpcs } from '../../data/scripts';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -192,7 +192,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       portrait: message.speakerName ? undefined : sender?.characterPortraitUrl ?? sender?.avatarUrl ?? undefined,
       dataRole: gm ? 'GM' : 'PL',
       role: message.speakerName ? 'NPC' : gm ? 'GM' : 'PL',
-      name: message.speakerName ?? sender?.characterName ?? sender?.displayName ?? DELETED_USER_NAME,
+      name: message.speakerName ?? sender?.characterName ?? senderDisplayName(state, message.senderId),
     };
   }
 
