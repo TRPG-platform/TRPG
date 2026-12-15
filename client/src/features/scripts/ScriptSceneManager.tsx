@@ -6,11 +6,13 @@ import ScriptEntryImage from './ScriptEntryImage';
 interface ScriptSceneManagerProps {
   scenes: ScriptScene[];
   invalid?: boolean;
+  /** 開場場景：依章節順序第一個有圖片的頂層場景（同 required-fields-opening.md 的開場規則） */
+  openingSceneId?: string;
   onChange: (update: (current: ScriptScene[]) => ScriptScene[]) => void;
   onBusyChange: (change: number) => void;
 }
 
-export default function ScriptSceneManager({ scenes, invalid = false, onChange, onBusyChange }: ScriptSceneManagerProps) {
+export default function ScriptSceneManager({ scenes, invalid = false, openingSceneId, onChange, onBusyChange }: ScriptSceneManagerProps) {
   const [selectedId, setSelectedId] = useState(scenes[0]?.id ?? '');
   const [collapsedIds, setCollapsedIds] = useState<string[]>([]);
   const [deletingId, setDeletingId] = useState('');
@@ -91,6 +93,7 @@ export default function ScriptSceneManager({ scenes, invalid = false, onChange, 
                       <path d="M2 5h6l2 2h8v10H2zM2 5V3h6l2 2h8v2" />
                     </svg>
                     <span>場景：{root.name || '未命名場景'}</span>
+                    {root.id === openingSceneId && <span className="script-editor__opening-badge">開場</span>}
                     <small title={`${children.length} 個調查處`}>{children.length}</small>
                   </button>
                 </div>
