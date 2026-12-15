@@ -24,4 +24,4 @@
 ## 5. 發言時在場景上顯示立繪（#213）
 
 - [x] 5.1 後端：依「發言立繪由伺服器判斷同場景」在 `message.created` 帶上 `isSameScene`，並新增 `GET /messages/:messageId/speaker-image`（Portraits only in the same scene、NPC portrait access）；驗證：`node --import tsx --test server/tests/speaker-portrait.test.mjs`
-- [ ] 5.2 前端：在場景圖上顯示最後兩位發言者的立繪、換場景時清空、沒有立繪時顯示剪影和名字（Speaker portraits on the scene）；驗證：三個瀏覽器（GM、兩位玩家）走過 #213 的驗收項目 [after: 5.1]
+- [x] 5.2 前端：在場景圖上顯示最後兩位發言者的立繪、換場景時清空、沒有立繪時顯示剪影和名字（Speaker portraits on the scene）；驗證：三個瀏覽器（GM、兩位玩家）走過 #213 的驗收項目 [after: 5.1]
