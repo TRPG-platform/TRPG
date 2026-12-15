@@ -69,12 +69,14 @@ test('斷線期間房間結束時，重連被拒後顯示已結束，不停在�
 test('重連被拒但房間還沒結束時，維持連線錯誤且不更新狀態', async (t) => {
   const { server, states, statuses, dropConnections } = await setup(t);
   await waitFor(() => statuses.at(-1) === 'connected', '第一次連線');
-  const count = states.length;
+  const version = states.at(-1)?.version;
   server.current = snapshot(9, 'playing');
   server.isRejecting = true;
   dropConnections();
   await waitFor(() => statuses.at(-1) === 'error', '連線錯誤');
   await new Promise((resolve) => { setTimeout(resolve, 200); });
   assert.equal(statuses.at(-1), 'error');
-  assert.equal(states.length, count);
+  // 測試站有在線狀態：斷線時會重送同一版狀態清掉在線名單，所以比對版本而不是次數
+  assert.notEqual(version, 9);
+  assert.ok(states.every((state) => state.version === version));
 });
