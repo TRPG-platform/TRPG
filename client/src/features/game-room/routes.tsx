@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataSource, getGameRoomPreview } from '../../data';
 import { leaveRoom, subscribeRoomState, updateRoomSettings, type RoomStateSnapshot } from '../../data/roomState';
 import {
-  changeRoomScene, listRoomAssets, loadRoomScene, removeRoomAsset, roomAssetUrl,
+  changeRoomScene, changeSceneAccess, goToScene, listRoomAssets, loadRoomScene, removeRoomAsset, roomAssetUrl,
   type RoomAsset, type RoomScene,
 } from '../../data/roomScenes';
 import SanStatic from './SanStatic';
@@ -13,6 +13,7 @@ import GameRoomLayout from './GameRoomLayout';
 import { listRoomScriptNpcs } from '../../data/scripts';
 import GameRoomPage from './GameRoomPage';
 import SceneSwitchGrid from './SceneSwitchGrid';
+import SceneMap from './SceneMap';
 import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import LiveRoomDice from './LiveRoomDice';
@@ -82,6 +83,27 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     }
     return () => controller.abort();
   }, [roomCode, roomVersion, canManageAssets]);
+
+  /** 勾選後先更新畫面，不等伺服器通知；失敗時還原 */
+  function changeAccess(sceneId: string, playerIds: string[], isOpen: boolean) {
+    const before = scene;
+    setScene((current) => current && {
+      ...current,
+      memberScenes: current.memberScenes?.map((member) => {
+        if (!playerIds.includes(member.userId)) return member;
+        const others = member.openSceneIds.filter((id) => id !== sceneId);
+        return { ...member, openSceneIds: isOpen ? [...others, sceneId] : others };
+      }),
+    });
+    void updateAssets(async () => {
+      try {
+        await changeSceneAccess(roomCode, sceneId, playerIds, isOpen);
+      } catch (error) {
+        setScene(before);
+        throw error;
+      }
+    });
+  }
 
   async function updateAssets(action: () => Promise<void>) {
     setIsChangingAssets(true);
@@ -227,14 +249,13 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       </>}
       tools={<>
         <LiveRoomDice code={roomCode} state={viewState} />
-        {!isGm && <section className="game-room__panel game-room__map" aria-labelledby="map-title">
-          <h2 id="map-title">場景地圖</h2>
-          <div className="game-room__map-content">
-            {scene?.backgroundAssetId
-              ? <img src={roomAssetUrl(roomCode, scene.backgroundAssetId)} alt={scene.caption} style={{ maxWidth: '100%', height: 'auto' }} />
-              : '目前沒有場景地圖'}
-          </div>
-        </section>}
+        {!isGm && <SceneMap
+          roomCode={roomCode}
+          scenes={scene?.openScenes ?? []}
+          currentSceneId={scene?.backgroundAssetId ?? null}
+          isDisabled={status !== 'connected'}
+          onGo={(sceneId) => goToScene(roomCode, sceneId)}
+        />}
         {isGm && <section className="game-room__panel game-room__assets" aria-label="素材庫">
           <div className="game-room__asset-controls" role="group" aria-label="素材類別">
             {(['背景', 'NPC'] as const).map((category) => (
@@ -260,9 +281,11 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
             colors={sceneColors}
             players={players}
             playerScenes={Object.fromEntries((scene?.memberScenes ?? []).map((item) => [item.userId, item.backgroundAssetId]))}
+            openScenes={Object.fromEntries((scene?.memberScenes ?? []).map((item) => [item.userId, item.openSceneIds]))}
             currentSceneId={scene?.backgroundAssetId ?? null}
             isDisabled={isChangingAssets || status !== 'connected'}
-            onSwitch={(sceneId, playerIds) => void updateAssets(() => changeRoomScene(roomCode, 'background', sceneId, playerIds))}
+            onView={(sceneId) => void updateAssets(() => changeRoomScene(roomCode, 'background', sceneId))}
+            onChangeAccess={changeAccess}
           />}
           {manageableAssets.length > 0 && <ul className="game-room__asset-grid">
             {manageableAssets.map((asset) => {

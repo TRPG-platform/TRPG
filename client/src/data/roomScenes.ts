@@ -1,13 +1,17 @@
 type AssetCategory = 'background' | 'portrait' | 'prop';
 export interface RoomAsset { id: string; name: string; category: AssetCategory; uploaderId: string | null }
 /** 只有 GM 拿得到：每位玩家目前所在的場景 */
-export interface RoomMemberScene { userId: string; backgroundAssetId: string | null; caption: string }
+export interface RoomMemberScene { userId: string; backgroundAssetId: string | null; caption: string; openSceneIds: string[] }
+/** 玩家可以去的場景 */
+export interface OpenScene { id: string; name: string; isNew: boolean }
 export interface RoomScene {
   backgroundAssetId: string | null;
   caption: string;
   shownPortraitIds: string[];
   shownPropId: string | null;
   memberScenes?: RoomMemberScene[];
+  /** 只有玩家拿得到：GM 開放給自己的場景，照開放的先後排 */
+  openScenes?: OpenScene[];
 }
 
 function path(code: string, resource: string) {
@@ -46,11 +50,22 @@ export async function removeRoomAsset(code: string, id: string) {
   await request(path(code, `assets/${encodeURIComponent(id)}`), { method: 'DELETE' });
 }
 
-/** playerIds：切換背景時要移到這個場景的玩家；沒帶就是全部玩家 */
-export async function changeRoomScene(
-  code: string, action: 'background' | 'show' | 'hide', assetId: string, playerIds?: string[],
-) {
+export async function changeRoomScene(code: string, action: 'background' | 'show' | 'hide', assetId: string) {
   await request(path(code, 'scene'), {
-    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, assetId, playerIds }),
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, assetId }),
+  });
+}
+
+/** GM 開放或取消開放場景給玩家；玩家不會被移動 */
+export async function changeSceneAccess(code: string, assetId: string, playerIds: string[], isOpen: boolean) {
+  await request(path(code, 'scene/access'), {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ assetId, playerIds, isOpen }),
+  });
+}
+
+/** 玩家自己前往 GM 開放的場景 */
+export async function goToScene(code: string, assetId: string) {
+  await request(path(code, 'scene/me'), {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ assetId }),
   });
 }
