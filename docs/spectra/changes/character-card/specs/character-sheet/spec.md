@@ -62,12 +62,27 @@ The editor SHALL present the character as an open notebook with eight side tabs 
 
 ### Requirement: Character portrait
 
-The 身分 tab SHALL let the owner choose a portrait image in JPEG, PNG, or WebP format of at most 3 MB. The chosen image SHALL be shown as a preview right away and SHALL be uploaded only when the character is saved with 確定新增 or 確定修改. The server SHALL check the file content, not only the file name, and SHALL reject other formats with 肖像只接受 JPG、PNG、WebP and larger files with 肖像檔案不能超過 3 MB. Uploading a new portrait or removing the portrait SHALL delete the previous image file, and deleting the character SHALL delete its portrait file.
+The 身分 tab SHALL let the owner choose a portrait image in JPEG, PNG, or WebP format of at most 3 MB. The chosen image SHALL be shown as a preview right away and SHALL be uploaded only when the character is saved with 確定新增 or 確定修改. Transparent areas of a PNG or WebP image SHALL stay transparent in the preview and in the saved portrait, and the empty transparent margin around the figure SHALL be cut off. When the image does not match the shape of the portrait frame, the frame SHALL keep the top of the image and cut the bottom or the sides. The tab SHALL show the hint 建議使用去背的半身圖（PNG 或 WebP），透明背景會保留 below the portrait. The server SHALL check the file content, not only the file name, and SHALL reject other formats with 肖像只接受 JPG、PNG、WebP and larger files with 肖像檔案不能超過 3 MB. Uploading a new portrait or removing the portrait SHALL delete the previous image file, and deleting the character SHALL delete its portrait file.
 
 #### Scenario: Upload a portrait on save
 
 - **WHEN** the user chooses a 1 MB PNG on 身分, clicks 確定修改, and confirms
 - **THEN** the portrait is saved and shown on the overview and in the character list
+
+#### Scenario: Keep a transparent background
+
+- **WHEN** the user chooses a PNG with a transparent background and saves the character
+- **THEN** the saved portrait is a PNG whose background is still transparent
+
+#### Scenario: Cut off the transparent margin
+
+- **WHEN** the user chooses a 900×1200 PNG whose figure covers only the area from (300, 200) to (600, 1000)
+- **THEN** the portrait contains only the figure, without the empty margin
+
+#### Scenario: Full-body image in the frame
+
+- **WHEN** the user chooses an image much taller than the portrait frame
+- **THEN** the head is visible in the frame and the lower part is cut off
 
 #### Scenario: Portrait too large
 
