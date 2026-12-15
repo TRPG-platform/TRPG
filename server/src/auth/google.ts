@@ -3,6 +3,11 @@
 // state：去 Google 前放一個隨機值在 cookie，回來時比對，防止別人偽造回呼網址讓你登進他的帳號。
 // 這個檔不連資料庫，免資料庫測試（server/tests/google.test.mjs）可以直接 import。
 // Google 文件：https://developers.google.com/identity/protocols/oauth2/web-server
+//
+// 要開 Google 登入，在 server/.env 自己加（不寫進 .env.example）：
+//   GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET：到 Google Cloud 建 OAuth 用戶端拿；留空時登入頁顯示「尚未開放」，其他功能照舊。
+//   回呼網址登記 APP_URL + /api/v1/auth/google/callback。
+//   GOOGLE_REDIRECT_URI：只有前後端不同站（回呼網址跟 APP_URL 不同）時才填。
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { ApiError } from '../errors.js';
