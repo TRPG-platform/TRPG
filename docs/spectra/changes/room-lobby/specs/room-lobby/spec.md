@@ -120,11 +120,16 @@ The GM's 開始跑團 button SHALL be enabled only when the room has at least on
 
 ### Requirement: Leave the lobby
 
-A player who leaves a waiting room SHALL be removed from its members, freeing the seat. The GM SHALL NOT leave without first choosing 解散房間, which ends the room for everyone and returns all members to the home page.
+Clicking 離開房間 in a waiting room SHALL open a dialog offering every member 暫時離開 and 取消; the GM SHALL also be offered 解散房間, and a player SHALL also be offered 退出房間. 暫時離開 SHALL return the member to the home page while they stay a member with their character and ready state unchanged, so the room keeps appearing in their 近期開團. 退出房間 SHALL ask for a second confirmation, then remove the player from the members, freeing the seat. 解散房間 SHALL ask for a second confirmation, then end the room for everyone and return all members to the home page.
+
+#### Scenario: Member leaves temporarily
+
+- **WHEN** a player or the GM of a waiting room clicks 離開房間 and chooses 暫時離開
+- **THEN** they are on the home page, still a member, and the room's 等待中 card in 近期開團 opens the lobby again
 
 #### Scenario: Player leaves
 
-- **WHEN** a player in a 4/5 room leaves
+- **WHEN** a player in a 4/5 room chooses 退出房間 and confirms
 - **THEN** the member count becomes 3/5 for everyone
 
 #### Scenario: GM disbands
