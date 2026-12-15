@@ -77,6 +77,8 @@ percentile-rules 的計算（困難／極限值、HP／MP／SAN 上限、體格�
 
 上傳也照「按確定才存檔」：選圖時只在前端預覽，按確定存好整張卡後才呼叫上傳 API。
 
+前端會先把圖縮到最長邊 480px。PNG、WebP 轉成 PNG，保留透明背景，之後才能當遊戲場景上的立繪；JPG 照舊轉成 JPEG。不轉成 WebP，因為 Safari 的 canvas 不支援。
+
 ## Implementation Contract
 
 - **行為**：如兩份規格所述；所有 Example 表的數值由伺服器算出。
