@@ -1,0 +1,20 @@
+/* GM 背景清單和 PL 場景地圖共用：最多直接顯示 3 排，再多就在框內捲動 */
+.scene-scroll {
+  position: relative;
+  container-type: inline-size;
+}
+
+.scene-scroll__list[data-scroll='true'] {
+  /* 一欄的寬度：扣掉左右留白、欄距和捲軸；一排的高度：16:9 圖片＋名稱＋外框 */
+  --scene-column: calc((100cqw - 1.5rem - 0.4rem - 13px) / 2);
+  --scene-row: calc((var(--scene-column) - 4px) * 9 / 16 + 1.5rem + 4px);
+
+  max-height: calc(var(--scene-row) * 3 + 0.8rem + 1rem);
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+}
+
+.game-room .scene-scroll__list :is(.scene-switch__where, .scene-map__name) {
+  height: 1.5rem;
+  line-height: 1.1rem;
+}

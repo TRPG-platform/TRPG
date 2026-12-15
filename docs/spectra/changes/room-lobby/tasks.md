@@ -28,6 +28,10 @@
 
 - [x] 6.1 依 Ready state「已準備時不能換角色」：前端停用角色庫與建立新角色並提示，後端回 409 `ready-locked`；驗證：`room-api-live.test.mjs` 準備後換角色被拒、取消準備後可換
 
+## 7. 測試站回饋：斷線重連（2026-12-15）
+
+- [x] 7.1 依 Online presence and reconnection：重連後重新載入目前聊天頻道與私訊對象；斷線期間房間已結束時顯示結束狀態；驗證：`client/tests/roomReconnect.test.mts` 模擬斷線後重連與重連被拒
+
 ## 8. 玩家中途退出跑團（2026-12-15）
 
 - [x] 8.1 依 Leave the game room：玩家離開視窗加入「退出跑團」並再確認一次，後端允許跑團中的玩家離開；退出者的訊息與擲骰保留原本名稱；驗證：`room-api.test.mjs`、`departedMembers.test.mts`

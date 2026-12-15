@@ -136,14 +136,27 @@ export function subscribeRoomState(
   let closed = false;
   let ended = false;
   let version = -1;
+  let sequence = 0;
+  let appliedSequence = 0;
   const controllers = new Set<AbortController>();
   const socket: Socket = io({ auth: { roomCode: code }, autoConnect: false });
-  const refresh = async () => {
+  /** checkEnded：連線被拒時只確認房間是不是已經結束，不更新畫面上的狀態 */
+  const refresh = async (checkEnded = false) => {
+    const request = ++sequence;
     const controller = new AbortController();
     controllers.add(controller);
     try {
       const next = await loadRoomState(code, controller.signal);
-      if (!closed && socket.connected && next.version >= version) {
+      if (closed || ended || controller.signal.aborted) return;
+      if (next.room.status === 'ended') {
+        ended = true;
+        onState(next);
+        onStatus('ended');
+        socket.disconnect();
+        return;
+      }
+      if (!checkEnded && socket.connected && next.version >= version && request > appliedSequence) {
+        appliedSequence = request;
         version = next.version;
         onState(next);
         onStatus('connected');
@@ -157,7 +170,12 @@ export function subscribeRoomState(
     for (const controller of controllers) controller.abort();
     if (!closed && !ended) onStatus('disconnected');
   });
-  socket.on('connect_error', () => { if (!closed) onStatus('error'); });
+  socket.on('connect_error', (error: Error) => {
+    if (closed || ended) return;
+    onStatus('error');
+    // 斷線期間房間結束時，伺服器會拒絕重連；重新讀取狀態才能顯示「已結束」
+    if (error.message === 'forbidden') void refresh(true);
+  });
   socket.on('room.event', (event: { type?: unknown; payload?: { status?: unknown } }) => {
     if (event?.type === 'room.kicked') {
       ended = true;
