@@ -102,4 +102,39 @@ The ＋ button at the left of the chat input SHALL let a member attach one image
 - **WHEN** a member attaches a 6 MB image or a PDF file
 - **THEN** the message is not sent and the input shows 只接受 JPG、PNG、WebP、GIF，且不能超過 5 MB
 
+### Requirement: Speaker portraits on the scene
 
+When a member speaks in 主要頻道, the speaker's half-body portrait SHALL appear at the bottom of the scene image, only after the message is sent. A player's portrait SHALL be on the right and an NPC's on the left. At most the last two different speakers SHALL be shown; a third speaker SHALL replace the older one, and a speaker who speaks again SHALL be counted once. Two speakers of the same kind SHALL stand side by side on their side. Portraits SHALL stay until replaced, and SHALL be cleared when the viewer moves to another scene or reloads. Each portrait SHALL be 45% of the scene height, bottom-aligned and not cropped. A speaker without a portrait SHALL be shown as a silhouette with their name. Messages in other channels, and messages the GM sends as GM, SHALL NOT change the portraits.
+
+#### Scenario: Third speaker
+
+- **WHEN** 切裡, then the NPC 圖書館員, then 斯卓貝瑞 speak in the same scene
+- **THEN** 圖書館員 is shown on the left, 斯卓貝瑞 on the right, and 切裡 is no longer shown
+
+#### Scenario: Speaker's own view
+
+- **WHEN** 切裡 sends a message in 主要頻道
+- **THEN** 切裡 also sees their own portrait on the right, and it stays there
+
+### Requirement: Portraits only in the same scene
+
+Only members in the same scene as the speaker when the message is sent SHALL see the portrait. An NPC SHALL be in the scene the GM is viewing. The server SHALL tell each member only whether they share the speaker's scene, and SHALL NOT tell which scene the speaker is in. The message text SHALL still reach every member. When the server cannot read the scenes, the message SHALL still be delivered without a portrait.
+
+#### Scenario: Players in different scenes
+
+- **WHEN** 切裡 is in 山丘上的古堡, 斯卓貝瑞 is in 夜晚的圖書館, and 切裡 speaks in 主要頻道
+- **THEN** 斯卓貝瑞 reads the message but does not see the portrait, and receives nothing that names 山丘上的古堡
+
+#### Scenario: NPC follows the GM's view
+
+- **WHEN** the GM views 山丘上的古堡 and speaks as 圖書館員
+- **THEN** 切裡 in 山丘上的古堡 sees 圖書館員, and 斯卓貝瑞 in 夜晚的圖書館 does not
+
+### Requirement: NPC portrait access
+
+A member SHALL be able to read an NPC's image only through a message that NPC has spoken and that the member may see. Other requests SHALL get the same answer as a missing image.
+
+#### Scenario: NPC who has not spoken
+
+- **WHEN** the script has the NPC 第七位乘客, who has not spoken in the room
+- **THEN** a player has no address that returns the image of 第七位乘客
