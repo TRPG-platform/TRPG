@@ -161,7 +161,6 @@ function TutorialStepView({ step, number }: { step: TutorialStep; number: number
           alt={step.imageAlt}
           width={SCREENSHOT_WIDTH}
           height={SCREENSHOT_HEIGHT}
-          loading="lazy"
           decoding="async"
         />
         {/* 特殊功能按鈕的框線標示；按鈕名稱已寫在說明文字裡，讀螢幕軟體不用重複唸 */}
