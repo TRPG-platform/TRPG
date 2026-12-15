@@ -35,3 +35,7 @@
 ## 9. GM 踢除玩家（2026-12-15）
 
 - [x] 9.1 依 Remove a player：大廳玩家列右上角的 ✕、確認視窗、`DELETE /api/v1/rooms/:roomCode/members/:userId`，被踢的人回首頁並看到提示；驗證：`room-api.test.mjs`、`realtime.test.mjs`
+
+## 10. 等待大廳暫時離開（2026-12-15）
+
+- [x] 10.1 依 Leave the lobby：「離開房間」加入「暫時離開」，玩家的「退出房間」和 GM 的「解散房間」要再確認一次；驗證：臨時資料庫加兩個帳號，暫時離開後從首頁卡片回到大廳
