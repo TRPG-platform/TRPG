@@ -14,10 +14,12 @@ interface LiveRoomChatProps {
   setSpeaker: (id: string) => void;
   speakerRequest: number;
   requestedPeer?: { id: string; sequence: number } | null;
+  /** 同場景的人在主要頻道發了新訊息；用來在場景上顯示立繪 */
+  onSceneSpeech: (message: RoomApiMessage) => void;
 }
 
 /** 本機整合中的真實訊息流程；遊戲房完整介面仍待串接。 */
-export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, speakerRequest, requestedPeer }: LiveRoomChatProps) {
+export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, speakerRequest, requestedPeer, onSceneSpeech }: LiveRoomChatProps) {
   const [channel, setChannel] = useState<'main' | 'ooc' | 'whisper' | 'clue'>('main');
   const [peer, setPeer] = useState('');
   const [peers, setPeers] = useState<string[]>([]);
@@ -127,6 +129,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     }
   }, [code, channel, peer, state.currentUserId]);
 
+  const notifySpeech = useRef(onSceneSpeech);
+  notifySpeech.current = onSceneSpeech;
   const refreshCurrent = useRef(refresh);
   useEffect(() => {
     refreshCurrent.current = refresh;
@@ -139,10 +143,14 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     socket.on('connect', () => { setConnected(true); refreshPeers(controller.signal); void refreshCurrent.current(); });
     socket.on('disconnect', () => setConnected(false));
     socket.on('connect_error', () => setConnected(false));
-    socket.on('room.event', (event: { type?: string; payload?: Partial<RoomApiMessage> }) => {
+    socket.on('room.event', (event: { type?: string; payload?: Partial<RoomApiMessage>; isSameScene?: boolean }) => {
       if (event.type === 'message.created' && event.payload?.channel === 'whisper') {
         const other = event.payload.senderId === state.currentUserId ? event.payload.recipientId : event.payload.senderId;
         if (other) setPeers((items) => items.includes(other) ? items : [...items, other]);
+      }
+      // isSameScene 只有主要頻道的新訊息才有
+      if (event.type === 'message.created' && event.isSameScene && event.payload) {
+        notifySpeech.current(event.payload as RoomApiMessage);
       }
       if (event.type?.startsWith('message.')) void refreshCurrent.current();
     });

@@ -50,6 +50,11 @@ export function roomMessageImageUrl(code: string, id: string) {
   return `${base(code)}/messages/${encodeURIComponent(id)}/image`;
 }
 
+/** 發言 NPC 的圖片網址（只有看得到這則訊息的人讀得到；沒有圖片時是 404） */
+export function speakerImageUrl(code: string, messageId: string) {
+  return `${base(code)}/messages/${encodeURIComponent(messageId)}/speaker-image`;
+}
+
 /** 編輯訊息文字；removeImage 為 true 時同時移除附圖（文字不能是空的） */
 export function editRoomMessage(code: string, id: string, body: string, removeImage = false) {
   return request<RoomApiMessage>(`${base(code)}/messages/${encodeURIComponent(id)}`, {

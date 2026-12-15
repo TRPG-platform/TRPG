@@ -14,6 +14,8 @@ import { listRoomScriptNpcs } from '../../data/scripts';
 import GameRoomPage from './GameRoomPage';
 import SceneSwitchGrid from './SceneSwitchGrid';
 import SceneMap from './SceneMap';
+import SpeakerPortraits from './SpeakerPortraits';
+import { addSpeaker, speakerOf, type Speaker } from './speakers';
 import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import LiveRoomDice from './LiveRoomDice';
@@ -83,6 +85,15 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     }
     return () => controller.abort();
   }, [roomCode, roomVersion, canManageAssets]);
+
+  // 換到另一個場景時清空立繪，不把上一個場景的人帶過去；剛讀到第一個場景時不用清
+  const [speakers, setSpeakers] = useState<readonly Speaker[]>([]);
+  const sceneId = scene ? scene.backgroundAssetId : undefined;
+  const previousSceneId = useRef(sceneId);
+  useEffect(() => {
+    if (previousSceneId.current !== undefined && previousSceneId.current !== sceneId) setSpeakers([]);
+    previousSceneId.current = sceneId;
+  }, [sceneId]);
 
   /** 勾選後先更新畫面，不等伺服器通知；失敗時還原 */
   function changeAccess(sceneId: string, playerIds: string[], isOpen: boolean) {
@@ -225,6 +236,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
               {scene?.backgroundAssetId
                 ? <img src={roomAssetUrl(roomCode, scene.backgroundAssetId)} alt={scene.caption} />
                 : <p className="game-room__panel-body">尚未設定場景</p>}
+              {scene?.backgroundAssetId && <SpeakerPortraits roomCode={roomCode} speakers={speakers} members={state.members} />}
               {sanShock && isSceneStatic && <SanStatic key={sanShock} />}
               {scene && (scene.shownPortraitIds.length > 0 || scene.shownPropId) && <div className="game-room__asset-grid" aria-label="場景展示素材">
                 {[...scene.shownPortraitIds, ...(scene.shownPropId ? [scene.shownPropId] : [])].map((id) => (
@@ -242,7 +254,11 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
           </aside>}
       </>}
       chat={<>
-        <LiveRoomChat code={roomCode} state={state} npcs={npcs} speaker={speaker} setSpeaker={setSelectedNpc} speakerRequest={speakerRequest} requestedPeer={requestedPeer} />
+        <LiveRoomChat code={roomCode} state={state} npcs={npcs} speaker={speaker} setSpeaker={setSelectedNpc} speakerRequest={speakerRequest} requestedPeer={requestedPeer}
+          onSceneSpeech={(message) => {
+            const next = speakerOf(message, state.room.gmId);
+            if (next) setSpeakers((current) => addSpeaker(current, next));
+          }} />
       </>}
       players={<>
         {roster}
