@@ -96,6 +96,7 @@
     height: 40mm;
     border: 0.3mm solid GrayText;
     object-fit: cover;
+    object-position: top;
   }
 
   /* ===== 欄位格子 ===== */
