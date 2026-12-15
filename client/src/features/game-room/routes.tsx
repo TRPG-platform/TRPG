@@ -21,6 +21,7 @@ import LiveCharacterSummary from './LiveCharacterSummary';
 import { PlayerList, RoomSettings } from './GameRoomPanels';
 import SettingSwitch from '../room-lobby/gm/SettingSwitch';
 import { resolveEffects, usePersonalEffects } from './effectsPreference';
+import LoadingPage from '../loading/LoadingPage';
 
 function PreviewGameRoom({ role, playerId }: { role: 'gm' | 'pl'; playerId?: string }) {
   const [params] = useSearchParams();
@@ -128,7 +129,11 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const { damage, ownDamage, sanShock } = useRoomEffects(players, state?.currentUserId ?? '', isGm, isEffectsOn);
   const [params] = useSearchParams();
   const isSceneStatic = params.get('sanEffect') !== 'full';
-  if (!state || !viewState) return <p role="status">{status === 'error' ? '無法讀取房間，請確認登入與房間權限。' : '讀取房間中…'}</p>;
+  if (!state || !viewState) {
+    return status === 'error'
+      ? <p role="status">無法讀取房間，請確認登入與房間權限。</p>
+      : <LoadingPage />;
+  }
   const manageableAssets = assets.filter((asset) => assetCategory === '背景'
     ? asset.category === 'background' && asset.uploaderId
     : asset.category !== 'background');
