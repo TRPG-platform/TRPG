@@ -11,7 +11,8 @@ import type { Prisma, PrismaClient, RoomAsset } from '../../generated/prisma/cli
 import { scriptBackgrounds } from '../../scripts/script-backgrounds.js';
 import { scriptImageType } from '../../scripts/script-image-api.js';
 import { isUuid, requireGm, roomContext } from '../http.js';
-import { changeOverlay, forgetAsset, memberScenes, moveToScene, playerIdsOf, sceneFor } from '../scene-state.js';
+import { canGo, changeAccess, goToScene, memberScenes, openScenesOf } from '../scene-access.js';
+import { changeOverlay, forgetAsset, moveMember, sceneFor } from '../scene-state.js';
 
 const STORAGE = join(UPLOADS_DIR, '.room-assets');
 const CATEGORIES = ['background', 'portrait', 'prop'];
@@ -99,9 +100,10 @@ export function roomAssetsRouter(prisma: PrismaClient) {
     if (!isUuid(id)) throw new ApiError(404, 'not-found', '找不到素材');
     const asset = await prisma.roomAsset.findFirst({ where: { id, roomId: ctx.roomId, deletedAt: null } });
     if (!ctx.isGm && asset?.uploaderId !== ctx.userId) {
-      // 玩家只讀得到自己所在場景的背景、立繪與道具；別的場景一律當作找不到
+      // 玩家只讀得到自己所在場景的背景、立繪與道具，和 GM 開放給自己的場景背景；其他一律當作找不到
       const scene = await sceneFor(prisma, ctx.roomId, ctx.userId);
-      const shown = scene.backgroundAssetId === id || scene.shownPropId === id || scene.shownPortraitIds.includes(id);
+      const shown = scene.backgroundAssetId === id || scene.shownPropId === id || scene.shownPortraitIds.includes(id)
+        || await canGo(prisma, ctx.roomId, ctx.userId, id);
       if (!shown) throw new ApiError(404, 'not-found', '找不到素材');
     }
     const scriptAsset = asset ? undefined : (await scriptBackgrounds(prisma, ctx.roomId)).find((item) => item.id === id);
@@ -152,22 +154,19 @@ export function roomSceneRouter(prisma: PrismaClient) {
   const router = Router({ mergeParams: true });
   router.get('/', async (_req, res) => {
     const ctx = roomContext(res);
-    // 玩家只拿到自己所在的場景；GM 拿到自己最後切換的場景，另外加上每位玩家在哪
+    // 玩家只拿到自己所在和可以去的場景；GM 拿到自己正在看的場景，另外加上每位玩家在哪、可以去哪
     const scene = await sceneFor(prisma, ctx.roomId, ctx.userId);
-    res.json(ctx.isGm ? { ...scene, memberScenes: await memberScenes(prisma, ctx.roomId, ctx.userId) } : scene);
+    res.json(ctx.isGm
+      ? { ...scene, memberScenes: await memberScenes(prisma, ctx.roomId, ctx.userId) }
+      : { ...scene, openScenes: await openScenesOf(prisma, ctx.roomId, ctx.userId) });
   });
   router.patch('/', async (req, res) => {
     const ctx = roomContext(res);
     requireGm(ctx);
-    const { action, assetId, caption, playerIds } = req.body ?? {};
+    const { action, assetId, caption } = req.body ?? {};
     if (!['background', 'show', 'hide'].includes(action) || !isUuid(assetId) ||
         (caption !== undefined && (typeof caption !== 'string' || caption.trim().length > 50))) {
       throw new ApiError(400, 'validation', '場景操作或標題不正確');
-    }
-    // playerIds：要移到這個場景的玩家；沒帶就是全部玩家
-    if (playerIds !== undefined && (action !== 'background' || !Array.isArray(playerIds) ||
-        playerIds.length === 0 || !playerIds.every(isUuid) || new Set(playerIds).size !== playerIds.length)) {
-      throw new ApiError(400, 'validation', '請至少選擇一位玩家');
     }
     await prisma.$transaction(async (tx) => {
       await lockRoom(tx, ctx.roomId);
@@ -178,18 +177,13 @@ export function roomSceneRouter(prisma: PrismaClient) {
         throw new ApiError(400, 'validation', '素材類別與場景操作不符');
       }
       if (asset.category === 'background') {
-        if (playerIds) {
-          const players = new Set(await playerIdsOf(tx, ctx.roomId, ctx.userId));
-          if (!playerIds.every((id: string) => players.has(id))) {
-            throw new ApiError(400, 'validation', '只能選擇這個房間的玩家');
-          }
-        }
-        await moveToScene(tx, ctx.roomId, ctx.userId,
-          { backgroundAssetId: assetId, caption: caption?.trim() || asset.name.slice(0, 50) }, playerIds);
+        // GM 查看場景：只換 GM 自己的畫面，玩家由自己決定要去哪裡
+        await moveMember(tx, ctx.roomId, ctx.userId,
+          { backgroundAssetId: assetId, caption: caption?.trim() || asset.name.slice(0, 50) });
         await tx.room.update({ where: { id: ctx.roomId }, data: { version: { increment: 1 } } });
         return;
       }
-      // 立繪、道具放在 GM 最後切換的場景上；還沒有任何場景時，沿用舊的做法存在房間場景
+      // 立繪、道具放在 GM 正在看的場景上；還沒有任何場景時，沿用舊的做法存在房間場景
       if (await changeOverlay(tx, ctx.roomId, ctx.userId, asset, action)) {
         await tx.room.update({ where: { id: ctx.roomId }, data: { version: { increment: 1 } } });
         return;
@@ -203,6 +197,40 @@ export function roomSceneRouter(prisma: PrismaClient) {
         data = { roomId: ctx.roomId, shownPropId: action === 'show' ? assetId : current?.shownPropId === assetId ? null : current?.shownPropId };
       }
       await tx.roomScene.upsert({ where: { roomId: ctx.roomId }, create: data, update: data });
+      await tx.room.update({ where: { id: ctx.roomId }, data: { version: { increment: 1 } } });
+    });
+    await notifyRoom(req, prisma);
+    res.sendStatus(204);
+  });
+
+  // GM 開放或取消開放場景給玩家
+  router.patch('/access', async (req, res) => {
+    const ctx = roomContext(res);
+    requireGm(ctx);
+    const { assetId, playerIds, isOpen } = req.body ?? {};
+    if (!isUuid(assetId) || typeof isOpen !== 'boolean') throw new ApiError(400, 'validation', '場景資料不正確');
+    if (!Array.isArray(playerIds) || playerIds.length === 0 || !playerIds.every(isUuid) ||
+        new Set(playerIds).size !== playerIds.length) {
+      throw new ApiError(400, 'validation', '請至少選擇一位玩家');
+    }
+    await prisma.$transaction(async (tx) => {
+      await lockRoom(tx, ctx.roomId);
+      await changeAccess(tx, ctx.roomId, ctx.userId, assetId, playerIds, isOpen);
+      await tx.room.update({ where: { id: ctx.roomId }, data: { version: { increment: 1 } } });
+    });
+    await notifyRoom(req, prisma);
+    res.sendStatus(204);
+  });
+
+  // 玩家自己前往 GM 開放的場景
+  router.patch('/me', async (req, res) => {
+    const ctx = roomContext(res);
+    if (ctx.isGm) throw new ApiError(403, 'forbidden', '只有玩家可以這樣做');
+    const { assetId } = req.body ?? {};
+    if (!isUuid(assetId)) throw new ApiError(400, 'validation', '場景資料不正確');
+    await prisma.$transaction(async (tx) => {
+      await lockRoom(tx, ctx.roomId);
+      await goToScene(tx, ctx.roomId, ctx.userId, assetId);
       await tx.room.update({ where: { id: ctx.roomId }, data: { version: { increment: 1 } } });
     });
     await notifyRoom(req, prisma);

@@ -1,13 +1,17 @@
 // ============================================================
 // 場景狀態：分頭行動時，每位成員各自所在的場景（#票號）
-//   RoomScene         房間的場景：開場、或 GM 切換給全部玩家的場景
-//   RoomMemberScene   被單獨移動過的成員；沒有這一列就沿用 RoomScene。GM 這一列 =「GM 最後切換的場景」
+//   RoomScene         房間的開場場景
+//   RoomMemberScene   移動過的成員；沒有這一列就沿用 RoomScene。GM 這一列 =「GM 正在看的場景」
 //   RoomSceneOverlay  每個場景上展示中的立繪與道具，只有在這個場景的成員看得到
+// 誰可以去哪個場景在 scene-access.ts。
 // 權限在這裡過濾：玩家只拿得到自己的場景，前端不負責隱藏。
 // ============================================================
 import type { Prisma } from '../generated/prisma/client.js';
 
-type Db = Pick<Prisma.TransactionClient, 'roomScene' | 'roomMemberScene' | 'roomSceneOverlay' | 'roomMember'>;
+type Db = Pick<
+  Prisma.TransactionClient,
+  'roomScene' | 'roomMemberScene' | 'roomSceneOverlay' | 'roomSceneAccess' | 'roomMember'
+>;
 
 export interface SceneView {
   backgroundAssetId: string | null;
@@ -16,16 +20,10 @@ export interface SceneView {
   shownPropId: string | null;
 }
 
-export interface MemberScene {
-  userId: string;
-  backgroundAssetId: string | null;
-  caption: string;
-}
-
 const MAX_PORTRAITS = 3;
 
 /** 某位成員目前所在的場景（只有背景和標題） */
-async function locate(db: Db, roomId: string, userId: string) {
+export async function locate(db: Db, roomId: string, userId: string) {
   const own = await db.roomMemberScene.findUnique({ where: { roomId_userId: { roomId, userId } } });
   if (own) return { backgroundAssetId: own.backgroundAssetId, caption: own.caption };
   const room = await db.roomScene.findUnique({ where: { roomId } });
@@ -61,53 +59,18 @@ export async function playerIdsOf(db: Db, roomId: string, gmId: string) {
   return members.map((member) => member.userId).filter((id) => id !== gmId);
 }
 
-/** 只給 GM：每位玩家目前所在的場景 */
-export async function memberScenes(db: Db, roomId: string, gmId: string): Promise<MemberScene[]> {
-  const players = await playerIdsOf(db, roomId, gmId);
-  return Promise.all(players.map(async (userId) => ({ userId, ...(await locate(db, roomId, userId)) })));
-}
-
-/** 舊資料的立繪與道具還在 RoomScene 上時，先搬到 overlay，換背景後才不會跟著跑到新場景 */
-async function keepLegacyOverlay(db: Db, roomId: string) {
-  const room = await db.roomScene.findUnique({ where: { roomId } });
-  if (!room?.backgroundAssetId || (room.shownPortraitIds.length === 0 && !room.shownPropId)) return;
-  const key = { roomId_backgroundAssetId: { roomId, backgroundAssetId: room.backgroundAssetId } };
-  const existing = await db.roomSceneOverlay.findUnique({ where: key });
-  if (!existing) {
-    await db.roomSceneOverlay.create({ data: {
-      roomId, backgroundAssetId: room.backgroundAssetId,
-      shownPortraitIds: room.shownPortraitIds, shownPropId: room.shownPropId,
-    } });
-  }
-  await db.roomScene.update({ where: { roomId }, data: { shownPortraitIds: [], shownPropId: null } });
-}
-
-/**
- * GM 切換場景。
- * playerIds 沒帶：全部玩家（和 GM）都移過去，清掉個別的場景，改用 RoomScene。
- * playerIds 有帶：只移動這些玩家，其他玩家留在原本的場景；GM 也移過去（GM 最後切換的場景）。
- */
-export async function moveToScene(
-  db: Db, roomId: string, gmId: string,
-  scene: { backgroundAssetId: string; caption: string },
-  playerIds?: readonly string[],
+/** 把一位成員移到場景：GM 查看場景，或玩家自己前往；不影響其他人 */
+export async function moveMember(
+  db: Db, roomId: string, userId: string, scene: { backgroundAssetId: string; caption: string },
 ) {
-  if (!playerIds) {
-    await keepLegacyOverlay(db, roomId);
-    await db.roomScene.upsert({ where: { roomId }, create: { roomId, ...scene }, update: scene });
-    await db.roomMemberScene.deleteMany({ where: { roomId } });
-    return;
-  }
-  for (const userId of [...playerIds, gmId]) {
-    await db.roomMemberScene.upsert({
-      where: { roomId_userId: { roomId, userId } },
-      create: { roomId, userId, ...scene },
-      update: scene,
-    });
-  }
+  await db.roomMemberScene.upsert({
+    where: { roomId_userId: { roomId, userId } },
+    create: { roomId, userId, ...scene },
+    update: scene,
+  });
 }
 
-/** GM 在自己最後切換的場景上展示或收回立繪、道具；只有在這個場景的成員看得到 */
+/** GM 在自己正在看的場景上展示或收回立繪、道具；只有在這個場景的成員看得到 */
 export async function changeOverlay(
   db: Db, roomId: string, gmId: string,
   asset: { id: string; category: string }, action: 'show' | 'hide',
@@ -130,6 +93,7 @@ export async function changeOverlay(
 /** 素材被刪除時，清掉指到它的場景、立繪與道具 */
 export async function forgetAsset(db: Db, roomId: string, assetId: string) {
   await db.roomMemberScene.deleteMany({ where: { roomId, backgroundAssetId: assetId } });
+  await db.roomSceneAccess.deleteMany({ where: { roomId, backgroundAssetId: assetId } });
   await db.roomSceneOverlay.deleteMany({ where: { roomId, backgroundAssetId: assetId } });
   const overlays = await db.roomSceneOverlay.findMany({ where: { roomId } });
   for (const overlay of overlays) {

@@ -257,6 +257,7 @@ model RoomMember {
 //   RoomScene  房間場景
 //   RoomMemberScene   每位成員目前所在的場景（分頭行動）
 //   RoomSceneOverlay  每個場景上展示中的立繪與道具
+//   RoomSceneAccess   GM 開放給每位玩家的場景
 //   Note       個人筆記（只有本人看得到）
 //
 // 外鍵：這一版先不加（不在別組的 model 寫反向欄位）
@@ -371,8 +372,8 @@ model RoomScene {
   @@map("room_scenes")
 }
 
-/// 每位成員目前所在的場景：分頭行動時，GM 只把部分玩家移到另一個場景（#票號）
-/// 沒有這一列的成員沿用 RoomScene（開場或全體切換的場景）；GM 自己的這一列是「GM 最後切換的場景」
+/// 每位成員目前所在的場景：玩家自己前往 GM 開放的場景（#票號）
+/// 沒有這一列的成員沿用 RoomScene（開場場景）；GM 自己的這一列是「GM 正在看的場景」
 /// 限制（在 migration.sql 最後手動加的 CHECK）：caption ≤50 字
 model RoomMemberScene {
   roomId            String   @map("room_id") @db.Uuid
@@ -403,6 +404,22 @@ model RoomSceneOverlay {
 
   @@id([roomId, backgroundAssetId])
   @@map("room_scene_overlays")
+}
+
+/// GM 開放給玩家的場景：一位玩家、一個場景一列；取消開放就刪掉那一列
+/// 玩家目前所在的場景一律視為已開放，所以還沒開放過任何場景的玩家沒有資料
+model RoomSceneAccess {
+  roomId            String   @map("room_id") @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  /// 房間上傳的素材，或劇本場景（由 scriptBackgrounds 算出的 id）
+  backgroundAssetId String   @map("background_asset_id") @db.Uuid
+  /// 去過沒有；沒去過的在畫面上標「新」
+  isVisited         Boolean  @default(false) @map("is_visited")
+  /// 開放的時間，場景清單照這個排
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([roomId, userId, backgroundAssetId])
+  @@map("room_scene_access")
 }
 
 /// 個人筆記：每人在每個房間一份，只有本人看得到（GM 也看不到）
