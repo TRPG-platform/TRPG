@@ -646,6 +646,12 @@
   color: var(--paper-accent);
 }
 
+.portrait__hint {
+  margin: 0 0 14px;
+  font-size: 13px;
+  text-align: center;
+}
+
 .id-card {
   position: relative;
   margin-left: 72px;

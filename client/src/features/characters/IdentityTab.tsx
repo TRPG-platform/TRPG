@@ -10,7 +10,11 @@ const MAX_PORTRAIT_BYTES = 3 * 1024 * 1024;
 const PORTRAIT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const PORTRAIT_TYPE_ERROR = '肖像只接受 JPG、PNG、WebP';
 
-/** 把圖片縮到最長邊 480px 再轉成 data URL 當預覽；存檔時才由 saveCharacter 上傳。 */
+/**
+ * 把圖片縮到最長邊 480px 再轉成 data URL 當預覽；存檔時才由 saveCharacter 上傳。
+ * PNG、WebP 轉成 PNG，保留透明背景；JPG 沒有透明，照舊轉成 JPEG。
+ * 不轉成 WebP，因為 Safari 的 canvas 不支援。
+ */
 function readPortrait(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -21,7 +25,7 @@ function readPortrait(file: File): Promise<string> {
       canvas.height = Math.round(image.height * scale);
       canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(image.src);
-      resolve(canvas.toDataURL('image/jpeg', 0.82));
+      resolve(file.type === 'image/jpeg' ? canvas.toDataURL('image/jpeg', 0.82) : canvas.toDataURL('image/png'));
     };
     image.onerror = () => {
       URL.revokeObjectURL(image.src);
@@ -79,6 +83,7 @@ export default function IdentityTab({ draft, update }: { draft: Draft; update: U
           type="button"
           className="portrait"
           aria-label="上傳人物肖像"
+          aria-describedby="portrait-hint"
           onClick={() => fileInput.current?.click()}
         >
           <span className="portrait__photo">
@@ -88,6 +93,9 @@ export default function IdentityTab({ draft, update }: { draft: Draft; update: U
             {portraitError || '人物肖像'}
           </span>
         </button>
+        <p id="portrait-hint" className="portrait__hint">
+          建議使用去背的半身圖（PNG 或 WebP），透明背景會保留
+        </p>
         <input
           ref={fileInput}
           type="file"
