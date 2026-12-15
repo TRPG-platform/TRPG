@@ -1,3 +1,5 @@
+import type { RoomApiMessage } from './roomMessages';
+
 type AssetCategory = 'background' | 'portrait' | 'prop';
 export interface RoomAsset { id: string; name: string; category: AssetCategory; uploaderId: string | null }
 /** 只有 GM 拿得到：每位玩家目前所在的場景 */
@@ -12,6 +14,8 @@ export interface RoomScene {
   memberScenes?: RoomMemberScene[];
   /** 只有玩家拿得到：GM 開放給自己的場景，照開放的先後排 */
   openScenes?: OpenScene[];
+  /** 這個場景最後兩位發言者，由舊到新；進房間時用來補上立繪 */
+  speakers: Pick<RoomApiMessage, 'id' | 'senderId' | 'speakerNpcId' | 'speakerName'>[];
 }
 
 function path(code: string, resource: string) {

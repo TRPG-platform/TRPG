@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addSpeaker, inDisplayOrder, speakerOf, type Speaker } from '../src/features/game-room/speakers';
+import { addSpeaker, inDisplayOrder, restoreSpeakers, speakerOf, type Speaker } from '../src/features/game-room/speakers';
 
 const GM = 'gm';
 const player = (senderId: string, id = `${senderId}-1`) => ({ id, senderId, speakerNpcId: null, speakerName: null });
@@ -46,4 +46,12 @@ test('NPC 再發言時沿用原本的圖片網址，不重新下載', () => {
   const first = speakerOf(npc('圖書館員', '第一則'), GM)!;
   const again = speakerOf(npc('圖書館員', '第二則'), GM)!;
   assert.equal(addSpeaker([first], again)[0].messageId, '第一則');
+});
+
+test('進房間時補上先前的發言者，讀取期間的新發言算比較新', () => {
+  const names = (speakers: readonly Speaker[]) => speakers.map((speaker) => speaker.npcName ?? speaker.userId);
+  const earlier = [player('切裡'), npc('圖書館員')];
+  assert.deepEqual(names(restoreSpeakers(earlier, [], GM)), ['切裡', '圖書館員']);
+  assert.deepEqual(names(restoreSpeakers(earlier, [speakerOf(player('斯卓貝瑞'), GM)!], GM)), ['圖書館員', '斯卓貝瑞']);
+  assert.deepEqual(names(restoreSpeakers(earlier, [speakerOf(player('切裡', '第二則'), GM)!], GM)), ['圖書館員', '切裡']);
 });

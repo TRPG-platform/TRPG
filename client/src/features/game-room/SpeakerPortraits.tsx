@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { speakerImageUrl } from '../../data/roomMessages';
-import type { RoomStateMember } from '../../data/roomState';
+import { DELETED_USER_NAME, type RoomStateMember } from '../../data/roomState';
 import { loadTrimmedImage } from '../characters/portraitBounds';
 import { inDisplayOrder, type Speaker } from './speakers';
 import './SpeakerPortraits.css';
@@ -18,7 +18,7 @@ export default function SpeakerPortraits({ roomCode, speakers, members }: Speake
     <div className="speaker-portraits">
       {inDisplayOrder(speakers).map((speaker) => {
         const member = members.find((item) => item.userId === speaker.userId);
-        const name = speaker.npcName ?? member?.characterName ?? member?.displayName ?? '玩家';
+        const name = speaker.npcName ?? member?.characterName ?? member?.displayName ?? DELETED_USER_NAME;
         const url = speaker.npcName === null
           ? member?.characterPortraitUrl ?? null
           : speakerImageUrl(roomCode, speaker.messageId);

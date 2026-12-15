@@ -39,6 +39,16 @@ export function addSpeaker(speakers: readonly Speaker[], next: Speaker): Speaker
   return [...others, existing ?? { ...next, order }].slice(-MAX_SPEAKERS);
 }
 
+/** 進房間時補上先前的發言者；讀取期間收到的新發言比較新，排在後面 */
+export function restoreSpeakers(
+  earlier: readonly Parameters<typeof speakerOf>[0][],
+  current: readonly Speaker[],
+  gmId: string,
+): Speaker[] {
+  const restored = earlier.flatMap((message) => speakerOf(message, gmId) ?? []);
+  return [...restored, ...current].reduce<Speaker[]>(addSpeaker, []);
+}
+
 /** 畫面上由左到右的順序：NPC 在左、玩家在右，同一邊照出現的先後 */
 export function inDisplayOrder(speakers: readonly Speaker[]): Speaker[] {
   return [...speakers].sort((a, b) => (a.side === b.side ? a.order - b.order : a.side === 'left' ? -1 : 1));

@@ -15,7 +15,7 @@ import GameRoomPage from './GameRoomPage';
 import SceneSwitchGrid from './SceneSwitchGrid';
 import SceneMap from './SceneMap';
 import SpeakerPortraits from './SpeakerPortraits';
-import { addSpeaker, speakerOf, type Speaker } from './speakers';
+import { addSpeaker, restoreSpeakers, speakerOf, type Speaker } from './speakers';
 import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import LiveRoomDice from './LiveRoomDice';
@@ -67,16 +67,24 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const [assetError, setAssetError] = useState('');
   const [isChangingAssets, setIsChangingAssets] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  const [speakers, setSpeakers] = useState<readonly Speaker[]>([]);
+  const hasRestoredSpeakers = useRef(false);
   const roomVersion = state?.version;
+  const gmId = state?.room.gmId;
   const canManageAssets = Boolean(state && (state.currentUserId === state.room.gmId || !state.room.settings.disallowPlayerUploads));
   useEffect(() => {
-    if (roomVersion === undefined) return;
+    if (roomVersion === undefined || gmId === undefined) return;
     const controller = new AbortController();
     const updateError = (error: unknown) => {
       if (!controller.signal.aborted) setAssetError(error instanceof Error ? error.message : '無法讀取場景素材。');
     };
     loadRoomScene(roomCode, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setScene(result);
+      if (controller.signal.aborted) return;
+      setScene(result);
+      // 只在剛進房間時補上先前的立繪；之後靠即時通知，換場景時則清空
+      if (hasRestoredSpeakers.current) return;
+      hasRestoredSpeakers.current = true;
+      setSpeakers((current) => restoreSpeakers(result.speakers, current, gmId));
     }).catch(updateError);
     if (canManageAssets) {
       listRoomAssets(roomCode, controller.signal).then((result) => {
@@ -84,10 +92,9 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       }).catch(updateError);
     }
     return () => controller.abort();
-  }, [roomCode, roomVersion, canManageAssets]);
+  }, [roomCode, roomVersion, canManageAssets, gmId]);
 
   // 換到另一個場景時清空立繪，不把上一個場景的人帶過去；剛讀到第一個場景時不用清
-  const [speakers, setSpeakers] = useState<readonly Speaker[]>([]);
   const sceneId = scene ? scene.backgroundAssetId : undefined;
   const previousSceneId = useRef(sceneId);
   useEffect(() => {
