@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import RequireAuth from './auth/RequireAuth';
-import StatusPage from './StatusPage';
+import NotFoundPage from './features/not-found/NotFoundPage';
 import BackgroundMusic from './features/background-music/BackgroundMusic';
 
 // 全站路由（app-shell，票 #5）。
@@ -15,7 +15,7 @@ import BackgroundMusic from './features/background-music/BackgroundMusic';
 //
 //   export default [{ path: '/characters', element: <CharactersPage /> }] satisfies RouteObject[];
 //
-// 沒有任何頁面認領的網址，顯示前後端連線狀態頁。
+// 沒有任何頁面認領的網址，顯示 404 頁（features/not-found）。
 
 const modules = import.meta.glob<{ default: RouteObject[] }>('./features/*/routes.tsx', {
   eager: true,
@@ -43,7 +43,7 @@ if (import.meta.env.DEV) {
 const router = createBrowserRouter([
   {
     element: <RequireAuth />,
-    children: [...featureRoutes, { path: '*', element: <StatusPage /> }],
+    children: [...featureRoutes, { path: '*', element: <NotFoundPage /> }],
   },
 ]);
 

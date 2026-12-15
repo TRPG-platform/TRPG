@@ -64,8 +64,8 @@ export async function publishDice(
   }
 }
 
-/** 房間狀態變更後，通知仍是成員的使用者重新讀取最新狀態。 */
-export async function publishRoomChange(io: Server, db: PrismaClient, code: string) {
+/** 房間狀態變更後，通知仍是成員的使用者重新讀取最新狀態。kickedUserId：剛被 GM 踢除的人，斷線前先告訴他原因。 */
+export async function publishRoomChange(io: Server, db: PrismaClient, code: string, kickedUserId?: string) {
   const room = await db.room.findFirst({
     where: { roomCode: code, deletedAt: null },
     select: { id: true, roomCode: true, status: true, version: true },
@@ -80,6 +80,9 @@ export async function publishRoomChange(io: Server, db: PrismaClient, code: stri
         select: { userId: true },
       });
       if (!userId || userId !== listener.data.userId || !member) {
+        if (userId && userId === listener.data.userId && userId === kickedUserId) {
+          listener.emit('room.event', { type: 'room.kicked', version: room.version, payload: { roomCode: room.roomCode } });
+        }
         listener.disconnect();
         continue;
       }

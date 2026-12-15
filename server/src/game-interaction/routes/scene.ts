@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { UPLOADS_DIR } from '../../uploads.js';
 import { ApiError } from '../../errors.js';
 import type { Prisma, PrismaClient, RoomAsset } from '../../generated/prisma/client.js';
-import { versionedImageUrl } from '../../scripts/script-image-url.js';
+import { scriptBackgrounds } from '../../scripts/script-backgrounds.js';
 import { scriptImageType } from '../../scripts/script-image-api.js';
 import { isUuid, requireGm, roomContext } from '../http.js';
 
@@ -21,26 +21,6 @@ function toAsset(asset: RoomAsset) {
   return { id: asset.id, name: asset.name, category: asset.category, uploaderId: asset.uploaderId };
 }
 
-async function scriptBackgrounds(db: Prisma.TransactionClient, roomId: string) {
-  const room = await db.room.findUnique({ where: { id: roomId }, select: { gmId: true, scriptId: true } });
-  if (!room) return [];
-  const script = await db.script.findFirst({
-    where: { id: room.scriptId, ownerId: room.gmId, deletedAt: null },
-    select: { id: true, ownerId: true, content: true },
-  });
-  const content = script?.content;
-  if (!script || !content || typeof content !== 'object' || Array.isArray(content) || !Array.isArray(content.scenes)) return [];
-  return content.scenes.flatMap((scene) => {
-    if (!scene || typeof scene !== 'object' || Array.isArray(scene) || scene.parentId ||
-        typeof scene.id !== 'string' || typeof scene.name !== 'string' || typeof scene.imageUrl !== 'string') return [];
-    const imageUrl = versionedImageUrl(scene.imageUrl);
-    const filename = /^\/api\/v1\/scripts\/images\/([0-9a-f-]{36}\.(?:png|jpg|webp))$/.exec(imageUrl)?.[1];
-    if (!filename && !/^https?:\/\//i.test(imageUrl)) return [];
-    const hash = createHash('sha256').update(JSON.stringify([roomId, script.id, scene.id])).digest('hex').slice(0, 32);
-    const id = hash.replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
-    return [{ id, name: scene.name, category: 'background', imageUrl, filename, ownerId: script.ownerId }];
-  });
-}
 
 async function lockRoom(tx: Prisma.TransactionClient, id: string) {
   const rows = await tx.$queryRaw<Array<{ status: string; settings: { disallowPlayerUploads?: boolean } }>>

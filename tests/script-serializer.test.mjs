@@ -25,3 +25,13 @@ test('explicit DTO serializes dates/status and excludes stored/internal fields',
   assert.equal(detail.content.npcs.length, 8);
   assert.equal(JSON.stringify(stored), before);
 });
+
+
+test('scene chapter ownership survives the API DTO without changing other chapters', () => {
+  const fixture = JSON.parse(fs.readFileSync(new URL('./fixtures/seventh-passenger.json', import.meta.url), 'utf8'));
+  const chapterId = fixture.content.chapters[1].id;
+  fixture.content.scenes[0].chapterId = chapterId;
+  const result = scriptDetail({ ...fixture, id: 'test', ownerId: 'owner', status: 'draft', createdAt: new Date(), updatedAt: new Date() });
+  assert.equal(result.content.scenes[0].chapterId, chapterId);
+  assert.equal(result.content.scenes[1].chapterId, undefined);
+});

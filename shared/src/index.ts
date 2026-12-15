@@ -11,3 +11,4 @@ export type {
 export * from './rules/percentile/index.js';
 export type * from './scripts.js';
 export * from './donations.js';
+export { DEFAULT_GUIDE, GUIDE_MAX_LENGTH } from './roomGuide.js';

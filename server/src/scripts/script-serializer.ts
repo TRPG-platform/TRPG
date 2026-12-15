@@ -10,6 +10,7 @@ function content(value: unknown): ScriptContent {
   return {
     chapters: source.chapters.map(entry),
     scenes: source.scenes.map(scene => ({ ...entry(scene),
+      ...(typeof scene.chapterId === 'string' ? { chapterId: scene.chapterId } : {}),
       ...(scene.parentId === null || typeof scene.parentId === 'string' ? { parentId: scene.parentId } : {}),
       ...(typeof scene.imageUrl === 'string' ? { imageUrl: versionedImageUrl(scene.imageUrl) } : {}),
       ...(scene.actions ? { actions: scene.actions.map(action => ({ id: action.id, action: action.action, content: action.content })) } : {}),

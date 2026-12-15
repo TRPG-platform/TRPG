@@ -83,9 +83,9 @@
   height: 48px;
 }
 
-/* 玩家框比較窄：頭像在左；右邊第一行是 PL 標籤和「已準備」，第二行是名字，名字有整行可以用。
-   上下兩條 1fr 空列讓內容垂直置中 */
-.player-list--two-columns .player-row {
+/* 頭像在左；右邊第一行是 GM／PL 標籤和「已準備」，第二行是名字，名字有整行可以用。
+   上下兩條 1fr 空列讓內容垂直置中。GM 大廳兩欄和 PL 大廳單排共用這個排法 */
+.player-list .player-row {
   display: grid;
   grid-template-areas:
     'avatar . .'
@@ -97,29 +97,29 @@
   gap: 0 6px;
 }
 
-.player-list--two-columns .player-row__avatar-wrap {
+.player-list .player-row__avatar-wrap {
   grid-area: avatar;
   align-self: center;
   margin-right: 4px;
 }
 
 /* 讓標籤和名字直接排進上面的格子 */
-.player-list--two-columns .player-row__info {
+.player-list .player-row__info {
   display: contents;
 }
 
-.player-list--two-columns .player-row__badge {
+.player-list .player-row__badge {
   grid-area: badge;
   justify-self: start;
 }
 
-.player-list--two-columns .player-row__ready {
+.player-list .player-row__ready {
   grid-area: ready;
   justify-self: start;
   white-space: nowrap;
 }
 
-.player-list--two-columns .player-row__name {
+.player-list .player-row__name {
   grid-area: name;
   min-width: 0;
   margin-top: 3px;
@@ -287,6 +287,36 @@
   border-radius: 50%;
   background: currentcolor;
   content: '';
+}
+
+/* GM 大廳：右上角踢除玩家的小 ✕，沒有外框 */
+.player-row__kick {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.player-row__kick:hover,
+.player-row__kick:focus-visible {
+  color: var(--color-danger);
+}
+
+.player-row__kick:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: -2px;
 }
 
 .visually-hidden {

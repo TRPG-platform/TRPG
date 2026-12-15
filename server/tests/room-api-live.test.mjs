@@ -65,7 +65,7 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
     const list = await call('GET', '/recruiting', null); expectStatus(list, 200);
     assert.ok(list.body.some((item) => item.roomCode === code));
     const waitingMine = await call('GET', '/mine', gm); expectStatus(waitingMine, 200);
-    assert.ok(!waitingMine.body.some((item) => item.roomCode === code));
+    assert.equal(waitingMine.body.find((item) => item.roomCode === code)?.status, 'waiting');
     expectStatus(await call('POST', `${room}/join`, pl), 200);
     const rejoin = await call('POST', `${room}/join`, pl); expectStatus(rejoin, 200); assert.equal(rejoin.body.alreadyMember, true);
     expectStatus(await call('POST', `${room}/join`, other), 409);
@@ -83,6 +83,11 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
     s = await state(); assert.equal(s.body.members.find((m) => m.userId === pl).isReady, false);
     expectStatus(await call('POST', `${room}/leave`, pl), 200);
     expectStatus(await call('POST', `${room}/join`, pl), 200);
+    // GM 踢除玩家後，玩家可以用房號再加入
+    expectStatus(await call('DELETE', `${room}/members/${pl}`, pl), 403);
+    expectStatus(await call('DELETE', `${room}/members/${pl}`, gm), 200);
+    expectStatus(await call('GET', `${room}/state`, pl), 403);
+    expectStatus(await call('POST', `${room}/join`, pl), 200);
     expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: characterIds[2] }), 200);
     expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 200);
     expectStatus(await call('POST', `${room}/start`, pl), 403);
@@ -99,6 +104,12 @@ test('PostgreSQL 房間 API：建立、權限、設定、成員、開始與解�
     assert.equal((await mine(gm))?.role, 'gm');
     assert.equal((await mine(pl))?.role, 'pl');
     assert.equal(await mine(other), undefined);
+    // 玩家中途退出：離開成員、不能再加入，房間繼續；角色解除使用中
+    expectStatus(await call('POST', `${room}/leave`, gm), 403);
+    expectStatus(await call('POST', `${room}/leave`, pl), 200);
+    assert.equal(await mine(pl), undefined);
+    assert.equal((await mine(gm))?.status, 'playing');
+    expectStatus(await call('POST', `${room}/join`, pl), 409);
     expectStatus(await call('POST', `${room}/disband`, gm), 200); disbanded = true;
     assert.equal(await mine(gm), undefined);
     assert.equal(await scriptStatus(), 'completed');

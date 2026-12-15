@@ -39,7 +39,7 @@ The home page SHALL show the visitor version (Figma TV-1) to a visitor who is no
 
 ### Requirement: Upcoming recruiting games
 
-Below the hero, the signed-in version of the home page SHALL show a section titled 近期開團; the visitor version SHALL NOT show this section. The section SHALL list the rooms the logged-in user can return to: rooms whose status is playing and in which the user is the GM or a player. Rooms whose status is waiting or ended SHALL NOT appear, because a GM who leaves the waiting lobby disbands the room and a player who leaves it is removed from the room. The section SHALL show every matching room with no upper limit, in one row that scrolls horizontally. A sort menu next to the title SHALL offer two orders: 遊玩時間 (scheduled start time, soonest first; the default) and 房間建立時間 (room creation time, newest first). Each card SHALL show the cover image, the script title, the rule label, play style (the script's type: 調查劇本, 冒險劇本 or 其他) and player range, the scheduled date and time, the player count as 跑團中（joined/max）, and the user's role in that room (GM or PL). Clicking a card SHALL open that room's game room. When no room matches, the section SHALL show 目前沒有開團，來當第一個開團的人吧！ with the 建立房間 button.
+Below the hero, the signed-in version of the home page SHALL show a section titled 近期開團; the visitor version SHALL NOT show this section. The section SHALL list the rooms the logged-in user can return to: rooms whose status is waiting or playing and in which the user is the GM or a player. A waiting room SHALL appear because a member who closes the page without choosing 離開房間 is still in the room. Rooms whose status is ended SHALL NOT appear. The section SHALL show every matching room with no upper limit, in one row that scrolls horizontally. A sort menu next to the title SHALL offer two orders: 遊玩時間 (scheduled start time, soonest first; the default) and 房間建立時間 (room creation time, newest first). Each card SHALL show the cover image, the script title, the rule label, play style (the script's type: 調查劇本, 冒險劇本 or 其他) and player range, the scheduled date and time, the player count as 等待中（joined/max） for a waiting room or 跑團中（joined/max） for a playing room, and the user's role in that room (GM or PL). Clicking a card SHALL open that room's lobby when it is waiting and its game room when it is playing. When no room matches, the section SHALL show 目前沒有開團，來當第一個開團的人吧！ with the 建立房間 button.
 
 #### Scenario: Cards sorted by start time
 
@@ -78,7 +78,12 @@ Below the hero, the signed-in version of the home page SHALL show a section titl
 - **WHEN** a player of a playing room goes back to the home page
 - **THEN** the room's card shows the role PL, and clicking it opens the game room; entering the original room code on the join-room page also opens the game room
 
+#### Scenario: Member returns to a waiting room
+
+- **WHEN** a member of a waiting room closes the page without leaving the room and opens the home page again
+- **THEN** the room's card shows 等待中 with the member count, and clicking it opens the lobby with the same members and chosen characters
+
 #### Scenario: Rooms the user cannot return to are hidden
 
-- **WHEN** a room is waiting or ended, or the user is not its GM or a player
+- **WHEN** a room is ended, or the user is not its GM or a player
 - **THEN** it does not appear in 近期開團

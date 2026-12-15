@@ -45,14 +45,24 @@ export function validateScriptContent(value: unknown): void {
   for (const entry of [...chapters, ...scenes, ...npcs]) {
     text(entry, ['name', 'notes'], 'entry');
   }
+  const chapterIds = new Set(chapters.map(chapter => chapter.id));
   const sceneById = new Map(scenes.map((scene) => [scene.id, scene]));
   for (const scene of scenes) {
+    if (scene.chapterId !== undefined && (typeof scene.chapterId !== 'string' || !chapterIds.has(scene.chapterId))) {
+      throw new Error('Scenes require an existing chapter');
+    }
     if (scene.parentId !== undefined && scene.parentId !== null) {
       const parent = sceneById.get(scene.parentId);
       if (typeof scene.parentId !== 'string' || scene.parentId === scene.id ||
         !parent || (parent.parentId !== undefined && parent.parentId !== null)) {
         throw new Error('Investigation locations require a top-level parent scene');
       }
+    }
+    if (scene.parentId) {
+      const parent = sceneById.get(scene.parentId as string)!;
+      const parentChapter = parent.chapterId ?? chapters[0]?.id;
+      const childChapter = scene.chapterId ?? parentChapter;
+      if (childChapter !== parentChapter) throw new Error('Investigation locations must belong to their parent chapter');
     }
     if (scene.actions !== undefined) {
       for (const action of entries(scene.actions, 'actions')) {

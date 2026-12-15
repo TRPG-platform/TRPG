@@ -48,7 +48,9 @@ test('HTTP CRUD validates bodies, preserves publication and isolates owners', as
     assert.equal((await malformed.json()).error.code, 'validation');
     assert.equal((await send('/', 'POST', { content: null })).status, 400);
     assert.equal((await send('/', 'POST', { playerMin: 6, playerMax: 2 })).status, 400);
-    const created = await send('/', 'POST', { title: 'Test' });
+    const created = await send('/', 'POST', { title: 'Test', synopsis: 'Synopsis', coverUrl: 'https://example.test/cover.png', content: {
+      chapters: [{id: 'first', name: 'First', notes: ''}], scenes: [{id:'scene',name:'Scene',notes:'',imageUrl:'https://example.test/scene.png'}], npcs: [],
+    } });
     assert.equal(created.status, 201);
     const row = await created.json();
     assert.equal(row.ownerId, 'local-a'); assert.equal(row.status, 'draft');

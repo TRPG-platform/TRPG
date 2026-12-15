@@ -116,6 +116,22 @@ test('同房傳送、跨房隔離、拒絕非成員並在登出後中止連線',
     const rejoined = make('b', 'AAAAAA');
     await Promise.all([cameOnline, once(rejoined, 'connect')]);
     assert.equal(presenceChanges, 2);
+    // 被 GM 踢除的人斷線前先收到原因；其他人只收到更新，自己離開的人不會收到
+    const bEvents = [], gmEvents = [];
+    rejoined.on('room.event', (item) => bEvents.push(item.type));
+    gm.on('room.event', (item) => gmEvents.push(item.type));
+    members.get('room-a').delete('b');
+    const kicked = once(rejoined, 'disconnect');
+    await publishRoomChange(io, db, 'AAAAAA', 'b');
+    await kicked;
+    await delay(50);
+    assert.deepEqual(bEvents, ['room.kicked']);
+    assert.deepEqual(gmEvents, ['room.updated']);
+    members.get('room-a').delete('gm');
+    const left = once(gm, 'disconnect');
+    await publishRoomChange(io, db, 'AAAAAA');
+    await left;
+    assert.deepEqual(gmEvents, ['room.updated']);
     identities.delete(hash('a'));
     const denied = await new Promise((resolve) => a.emit('preview.message', 'after logout', resolve));
     assert.deepEqual(denied, { ok: false, code: 'forbidden' });

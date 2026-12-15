@@ -196,3 +196,43 @@ test('publishing does not complete a game and later saves preserve progress', ()
   values.set('takoyaki.script-editor.published', run('JSON.stringify(draft)'));
   assert.equal(status('legacy-published'), 'published');
 });
+
+
+test('chapter scene directories stay separate after saving and legacy scenes stay in chapter one', () => {
+  const moduleSource = fs.readFileSync(new URL('../client/src/data/scriptLibrary.ts', import.meta.url), 'utf8');
+  const source = stripTypeScriptTypes(moduleSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, ''));
+  const values = new Map();
+  const context = vm.createContext({ scriptSamples: [], crypto: webcrypto, localStorage: {
+    getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value),
+  } });
+  vm.runInContext(source, context);
+  const run = code => vm.runInContext(code, context);
+  run(`
+    var draft = createScriptDraft();
+    draft.chapters = [{ id:'one',name:'First',notes:'' },{ id:'two',name:'Second',notes:'' }];
+    draft.scenes = [{id:'legacy',name:'Old',notes:''}, {id:'child',parentId:'legacy',name:'Child',notes:''},
+      {id:'second',chapterId:'two',name:'New',notes:'Keep me',actions:[{id:'look',action:'Look',content:'Found'}]}];
+    saveScript('chapters', draft, false);
+  `);
+  assert.equal(run("getScriptDraft('chapters').scenes.filter(s => s.chapterId === 'one').length"), 2);
+  assert.equal(run("getScriptDraft('chapters').scenes.filter(s => s.chapterId === 'two').length"), 1);
+  run("var saved = getScriptDraft('chapters'); saved.chapters[1].name = 'Renamed'; saveScript('chapters', saved, false);");
+  assert.equal(run("getScriptDraft('chapters').scenes.find(s => s.id === 'second').chapterId"), 'two');
+  assert.equal(run("getScriptDraft('chapters').scenes.find(s => s.id === 'second').actions[0].content"), 'Found');
+  assert.throws(() => run("assignSceneChapters(draft.chapters, [{id:'orphan',name:'',notes:'',chapterId:'missing'}])"));
+});
+
+
+test('required prompts report all missing fields and accept a pictured scene in another chapter', () => {
+  const source = stripTypeScriptTypes(fs.readFileSync(new URL('../client/src/data/scriptLibrary.ts', import.meta.url), 'utf8')
+    .replace(/^import .*;\n/gm, '').replace(/^export /gm, ''));
+  const context = vm.createContext({ scriptSamples: [], crypto: webcrypto });
+  vm.runInContext(source, context);
+  const run = code => vm.runInContext(code, context);
+  assert.equal(run('Object.keys(scriptRequiredErrors(createScriptDraft())).length'), 4);
+  run(`var draft = createScriptDraft(); draft.title='Test'; draft.synopsis='Synopsis'; draft.cover='https://example.test/cover.png';
+    draft.scenes=[{id:'root',name:'',notes:''},{id:'child',name:'',notes:'',parentId:'root',image:'https://example.test/child.png'}];`);
+  assert.equal(run('Object.keys(scriptRequiredErrors(draft)).join()'), 'scenes');
+  run("draft.scenes.push({id:'other',chapterId:'second',name:'',notes:'',image:'https://example.test/scene.png'});");
+  assert.equal(run('Object.keys(scriptRequiredErrors(draft)).length'), 0);
+});
