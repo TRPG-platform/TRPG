@@ -1,6 +1,6 @@
 ## Purpose
 
-Scene assets are the images a room uses during play — backgrounds, character portraits, and props. This capability covers uploading and managing them, and the GM-guided view in which the GM switches the scene for all or some players and shows or hides portraits and props on their screens.
+Scene assets are the images a room uses during play — backgrounds, character portraits, and props. This capability covers uploading and managing them, and the GM-guided view in which the GM opens scenes to all or some players, who decide for themselves whether to go, and shows or hides portraits and props on their screens.
 
 ## ADDED Requirements
 
@@ -36,47 +36,84 @@ The GM SHALL be able to upload to any category and delete any asset. A player SH
 - **WHEN** a logged-in user who is not a member requests an asset file address of room A7F3K9
 - **THEN** the server refuses the request
 
-### Requirement: Switch the scene
+### Requirement: GM views a scene
 
-The GM SHALL set a scene by choosing an asset from 背景 and optionally editing its caption, which defaults to the file name. The 背景 tab SHALL list the room script's scenes that have an image, in script order, followed by uploaded backgrounds; investigation points SHALL NOT be listed. The scene the GM last switched to SHALL be outlined. The scene area of every player moved to the scene SHALL show the new background and the label 場景：<caption> within 2 seconds. Members who join or reconnect later SHALL see their own current scene. A player who has never been moved SHALL see the room's opening scene.
+The 背景 tab SHALL list the room script's scenes that have an image, in script order, followed by uploaded backgrounds; investigation points SHALL NOT be listed. Clicking a thumbnail SHALL switch the GM's own scene area to that scene, with the label 場景：<caption>, and SHALL outline the thumbnail. It SHALL NOT move any player. The caption defaults to the file name.
 
-#### Scenario: Guided scene change
+#### Scenario: GM looks at another scene
 
-- **WHEN** the GM chooses the background with caption 夜晚的圖書館 and selects every player
-- **THEN** every member's scene area shows that image labelled 場景：夜晚的圖書館
+- **WHEN** every player is in 夜晚的圖書館 and the GM clicks 山丘上的古堡
+- **THEN** the GM's scene area shows 山丘上的古堡, and every player still sees 夜晚的圖書館
 
-### Requirement: Choose who sees the scene
+### Requirement: GM opens a scene to players
 
-When the GM points at a scene thumbnail in 背景, a translucent menu SHALL open to the left of the thumbnail, listing 全選 and one checkbox per player, followed by a 切換 button. Checkboxes SHALL start unchecked. A player already in that scene SHALL be shown checked and disabled with the note 已在此. 全選 SHALL select or clear only the players not already in the scene, and SHALL show a mixed state when only some of them are selected. 切換 SHALL be disabled while no player is selected. Pressing 切換 SHALL move only the selected players; every other player SHALL stay in their current scene. Selections SHALL be cleared when the pointer leaves the thumbnail or after 切換. Every menu SHALL have the same width, and player names SHALL NOT be wrapped or truncated. On touch screens, tapping the thumbnail SHALL open the menu.
+Clicking a thumbnail SHALL also open a menu titled 誰可以去「<scene name>」？ directly to the left of that thumbnail, with 全部玩家 and one checkbox per player. A checkbox SHALL be checked when that player can go to the scene. Changing a checkbox SHALL take effect at once and SHALL NOT move the player. A player who is in that scene SHALL be shown checked and disabled with the note 在這裡. 全部玩家 SHALL apply only to the players not in the scene, and SHALL show a mixed state when only some of them can go. The menu SHALL stay fully visible on screen, and SHALL close when the GM clicks the thumbnail again, clicks elsewhere, scrolls the list, or presses Esc. Players SHALL NOT be able to open or close scenes.
 
-#### Scenario: Split the party
+#### Scenario: Open a scene to some players
 
-- **WHEN** all four players are in 夜晚的圖書館 and the GM selects 切裡 and 斯卓貝瑞 on 山丘上的古堡 and presses 切換
-- **THEN** 切裡 and 斯卓貝瑞 see 山丘上的古堡, and 補路貝瑞 and 波太透 still see 夜晚的圖書館
+- **WHEN** all four players are in 夜晚的圖書館 and the GM checks 切裡 and 斯卓貝瑞 on 山丘上的古堡
+- **THEN** 山丘上的古堡 appears in the 場景地圖 of 切裡 and 斯卓貝瑞 within 2 seconds, it does not appear for 補路貝瑞 and 波太透, and all four players are still in 夜晚的圖書館
 
-#### Scenario: Players already in the scene
+#### Scenario: Close a scene
 
-- **WHEN** 切裡 is in 山丘上的古堡 and the GM points at 山丘上的古堡
-- **THEN** 切裡 is checked, disabled and marked 已在此, and the other players start unchecked
+- **WHEN** 切裡 can go to 山丘上的古堡 but is in 夜晚的圖書館, and the GM unchecks 切裡
+- **THEN** 山丘上的古堡 disappears from 切裡's 場景地圖
 
-#### Scenario: Nobody selected
+#### Scenario: Player already in the scene
 
-- **WHEN** the GM opens the menu and selects no player
-- **THEN** 切換 cannot be pressed
+- **WHEN** 切裡 is in 山丘上的古堡 and the GM opens its menu
+- **THEN** 切裡 is checked, disabled and marked 在這裡
 
-### Requirement: Players see only their own scene
+### Requirement: Players choose where to go
 
-The server SHALL send each player only the scene they are in, including its background, caption, portraits and prop. A player SHALL NOT receive, and SHALL NOT be told about, any scene they are not in. The GM SHALL receive the scene each player is in.
+The player's 場景地圖 SHALL show the scenes the GM has opened to that player, in two columns, in the order they were opened; a newly opened scene SHALL come after the earlier ones. The scene the player is in SHALL be outlined. An opened scene the player has not visited SHALL be marked 新. Clicking another scene SHALL ask 前往「<scene name>」？, and confirming SHALL move only that player. A player SHALL be able to return to a scene they left until the GM closes it. A player who has never moved SHALL be in the room's opening scene. Members who reconnect later SHALL see their own current scene.
+
+#### Scenario: Go to an opened scene
+
+- **WHEN** 切裡 and 斯卓貝瑞 can go to 山丘上的古堡 and 切裡 clicks it and confirms
+- **THEN** 切裡 sees 場景：山丘上的古堡, and 斯卓貝瑞 stays in 夜晚的圖書館
+
+#### Scenario: Stay
+
+- **WHEN** 切裡 clicks 山丘上的古堡 and presses 取消
+- **THEN** 切裡 stays in 夜晚的圖書館
+
+#### Scenario: Scene that is not open
+
+- **WHEN** 波太透 sends a forged request to go to 山丘上的古堡, which is not open to 波太透
+- **THEN** the server rejects the request and 波太透 stays in 夜晚的圖書館
+
+#### Scenario: Reconnect after moving
+
+- **WHEN** 斯卓貝瑞 went to 山丘上的古堡 and then reloads the page
+- **THEN** 斯卓貝瑞 still sees 山丘上的古堡
+
+### Requirement: Scroll long scene lists
+
+The 背景 list and the 場景地圖 SHALL show at most 6 scenes (3 rows) at once; from the 7th scene the list SHALL scroll inside its panel. When a scene is opened to a player, that player's 場景地圖 SHALL scroll to it.
+
+#### Scenario: List length
+
+- **WHEN** a list has the following number of scenes
+- **THEN** it is shown as follows
+
+##### Example: list length
+
+| Scenes | Shown at once | Scrolls |
+|---|---|---|
+| 1 | 1 | no |
+| 6 | 6 | no |
+| 7 | 6 | yes |
+| 50 | 6 | yes |
+
+### Requirement: Players see only scenes opened to them
+
+The server SHALL send each player only the scene they are in, with its background, caption, portraits and prop, and the name and image of the scenes opened to them. A player SHALL NOT receive, and SHALL NOT be told about, any other scene, or which scenes other players can go to. The GM SHALL receive the scene each player is in and the scenes opened to each player.
 
 #### Scenario: Hidden scene is not sent
 
-- **WHEN** only 切裡 is in 山丘上的古堡 and 波太透 requests the scene
-- **THEN** the response contains only 夜晚的圖書館, and nothing in 波太透's screen mentions another scene
-
-#### Scenario: Reconnect after a split
-
-- **WHEN** 斯卓貝瑞 was moved to 山丘上的古堡 and then reloads the page
-- **THEN** 斯卓貝瑞 still sees 山丘上的古堡
+- **WHEN** 山丘上的古堡 is open only to 切裡 and 波太透 requests the scene
+- **THEN** the response does not mention 山丘上的古堡, and 波太透 cannot read its image
 
 ### Requirement: GM sees where each player is
 
@@ -98,7 +135,7 @@ The GM's player list SHALL show, under each player's HP and SAN, a colored dot a
 
 ### Requirement: Show and hide portraits and props
 
-The GM SHALL show an asset from 立繪 or 道具 on top of the scene the GM last switched to, and hide it again. Only players in that scene SHALL see it. At most 3 portraits and 1 prop SHALL be shown per scene at the same time; showing a fourth portrait SHALL replace the oldest one shown. Players SHALL NOT be able to show or hide assets.
+The GM SHALL show an asset from 立繪 or 道具 on top of the scene the GM is viewing, and hide it again. Only players in that scene SHALL see it. At most 3 portraits and 1 prop SHALL be shown per scene at the same time; showing a fourth portrait SHALL replace the oldest one shown. Players SHALL NOT be able to show or hide assets.
 
 #### Scenario: Show an NPC portrait
 

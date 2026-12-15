@@ -34,3 +34,12 @@
 - [x] 6.3 實作 Show and hide portraits and props 跟著場景：只有同一個場景的玩家看得到；驗證：測試 Portrait stays with its scene [after: 6.2]
 - [x] 6.4 做背景縮圖的切換選單（全選、逐一勾選、已在此、預設不勾、選單同寬、觸控點一下打開）；驗證：GM 與兩位玩家三個瀏覽器手動走過 Split the party、Players already in the scene、Nobody selected [after: 6.2]
 - [x] 6.5 依「場景顏色從圖片取色」做 GM sees where each player is：玩家列表與背景縮圖的顏色圓點；驗證：單元測試 scene colors 範例表四列，手動確認玩家看不到場景標示 [after: 6.2]
+
+## 7. 改成 GM 開放、玩家自己前往（2026-12-15，取代 6.2、6.4 的切換做法）
+
+- [x] 7.1 做 GM opens a scene to players 的畫面：點縮圖查看場景，旁邊出現「誰可以去」選單；驗證：用假資料伺服器以 GM 和兩位玩家走過 Open a scene to some players、Close a scene
+- [x] 7.2 做 Players choose where to go 的畫面：場景地圖改成可以前往的場景清單，前往前先確認；驗證：用假資料伺服器走過 Go to an opened scene、Stay
+- [x] 7.3 做 Scroll long scene lists：GM 與玩家的清單共用，第 7 個場景開始捲動；驗證：用 6 個和 12 個場景各看一次
+- [x] 7.4 依「GM 開放場景，玩家自己決定去不去」新增資料表與 migration（先問 Ling）；驗證：舊房間沒有資料時，玩家仍在原本的場景（Ling 已同意；migration：`20261215075526_room_scene_access`）
+- [x] 7.5 實作開放、前往、查看、讀取的 API 與圖片權限；驗證：測試 Open a scene to some players、Close a scene、Scene that is not open、Reconnect after moving、Hidden scene is not sent [after: 7.4]
+- [ ] 7.6 接上真的後端後，用 Chrome 和 Safari 以 GM 和兩位玩家走過全部 Scenario，並移除不用的 `SceneSwitchCard.tsx` 與 `playerIds` 的舊程式和測試（2026-12-15：Chrome 158 主要流程已走過；`SceneSwitchCard.tsx` 已移除；Safari 待驗證） [after: 7.5]
