@@ -7,10 +7,10 @@ import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import { teamEmails, teamOnly } from '../currentUser.js';
 import { db } from '../db.js';
 import { ApiError, validationError } from '../errors.js';
+import { discordRouter } from './discordRouter.js';
 import {
   appUrl,
   checkState,
-  displayNameFrom,
   fetchGoogleProfile,
   googleAuthUrl,
   readGoogleConfig,
@@ -20,6 +20,7 @@ import {
 import { loginWaitSeconds } from './loginLimit.js';
 import { passwordResetMail, requireMailDelivery, sendMail, verificationMail } from './mailer.js';
 import { meRouter } from './me.js';
+import { nameOrEmail, type SocialLoginResult, type SocialProfile } from './oauth.js';
 import {
   PASSWORD_RULE_MESSAGE,
   SEVEN_DAYS_MS,
@@ -454,23 +455,23 @@ authRouter.get('/google', (_req, res) => {
   res.redirect(googleAuthUrl(config, startState(res)));
 });
 
-// 用 Google 資料找人：回傳帳號 id，或找不到能登入的原因
-type GoogleLoginResult = { userId: string } | { error: 'deleted' | 'unverified' };
-
-async function findOrCreateGoogleUser(
-  profile: GoogleProfile,
+// 用第三方登入的資料找人（Google #207、Discord #214 共用）：回傳帳號 id，或找不到能登入的原因
+async function findOrCreateSocialUser(
+  provider: 'google' | 'discord',
+  profile: SocialProfile,
   retried = false,
-): Promise<GoogleLoginResult> {
-  // 1. 綁過 → 就是他（認 Google 編號，不認信箱）
+): Promise<SocialLoginResult> {
+  // 1. 綁過 → 就是他（認那一家的使用者編號，不認信箱）
+  const { providerUserId } = profile;
   const linked = await db.socialAccount.findUnique({
-    where: { provider_providerUserId: { provider: 'google', providerUserId: profile.googleId } },
+    where: { provider_providerUserId: { provider, providerUserId } },
     select: { user: { select: { id: true, deletedAt: true } } },
   });
   if (linked) return linked.user.deletedAt ? { error: 'deleted' } : { userId: linked.user.id };
 
-  // 沒綁過：Google 沒驗證過的信箱不能拿來建帳號或合併（不然別人能冒用信箱）
-  if (!profile.emailVerified) return { error: 'unverified' };
-  const link = { provider: 'google', providerUserId: profile.googleId, email: profile.email };
+  // 沒綁過：沒有信箱、或那一家沒驗證過的信箱，不能拿來建帳號或合併（不然別人能冒用信箱）
+  if (!profile.email || !profile.emailVerified) return { error: 'unverified' };
+  const link = { provider, providerUserId, email: profile.email };
 
   try {
     // 2. 信箱跟已註冊的一樣 → 綁到原本的帳號（已刪除的信箱也算，顯示已刪除）
@@ -488,7 +489,7 @@ async function findOrCreateGoogleUser(
     const created = await db.user.create({
       data: {
         email: profile.email,
-        displayName: displayNameFrom(profile),
+        displayName: nameOrEmail(profile.name, profile.email),
         passwordHash: null,
         socialAccounts: { create: link },
       },
@@ -497,7 +498,9 @@ async function findOrCreateGoogleUser(
     return { userId: created.id };
   } catch (err) {
     // 同一個人同時按兩次：另一邊剛好先建好 → 重找一次就會找到
-    if (!retried && isPrismaError(err, 'P2002')) return findOrCreateGoogleUser(profile, true);
+    if (!retried && isPrismaError(err, 'P2002')) {
+      return findOrCreateSocialUser(provider, profile, true);
+    }
     throw err;
   }
 }
@@ -522,10 +525,23 @@ authRouter.get('/google/callback', async (req, res) => {
     return back('failed'); // 原因已經印在終端機
   }
 
-  const result = await findOrCreateGoogleUser(profile);
+  const result = await findOrCreateSocialUser('google', {
+    providerUserId: profile.googleId,
+    email: profile.email,
+    emailVerified: profile.emailVerified,
+    name: profile.name,
+  });
   if ('error' in result) return back(result.error);
 
   const token = await createSession(db, result.userId, req);
   setSidCookie(res, token);
   back();
 });
+
+// ---- ⑩ ⑪ Discord 登入（#214）：兩支 API 在 discordRouter.ts，找人、建 session 跟 Google 同一套 ----
+authRouter.use(
+  discordRouter({
+    findUser: (profile) => findOrCreateSocialUser('discord', profile),
+    startSession: (userId, req) => createSession(db, userId, req),
+  }),
+);
