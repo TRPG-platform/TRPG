@@ -249,7 +249,6 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
             gmName={gm?.displayName ?? '—'}
             playerCount={players.length}
             maxPlayers={room.maxPlayers}
-            scheduledAt={room.scheduledAt}
             onPreview={() => setIsPreviewingScript(true)}
             onChooseScript={() => setIsPickingScript(true)}
             isScriptLocked={isScriptLocked}

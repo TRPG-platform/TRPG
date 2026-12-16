@@ -1,28 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import {
-  getMyRooms,
-  type MyRoom,
-  type RecruitingSort,
-} from '../../data/recruiting';
+import { getMyRooms, type MyRoom } from '../../data/recruiting';
 
 // 近期開團（home-page「Upcoming recruiting games」）：等待中或跑團中、我是 GM 或玩家的房間，不限張數，橫向捲動。
-// 關掉頁面或離開遊戲房後從這裡回去；標題旁的選單切換排序（建立時間／開團時間），篩選與排序由伺服器端做，這裡照回傳順序顯示。
-
-// 遊玩時間：開團時間最近的在前；房間建立時間：最新建立的在前。
-const SORT_OPTIONS: { value: RecruitingSort; label: string }[] = [
-  { value: 'scheduled', label: '遊玩時間' },
-  { value: 'created', label: '房間建立時間' },
-];
-
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
-
-/** 例：11/11（三）20:00 */
-function formatSchedule(iso: string): string {
-  const date = new Date(iso);
-  const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-  return `${date.getMonth() + 1}/${date.getDate()}（${WEEKDAYS[date.getDay()]}）${time}`;
-}
+// 關掉頁面或離開遊戲房後從這裡回去；最新建立的在前，篩選與排序由伺服器端做，這裡照回傳順序顯示。
 
 // 點卡片直接回大廳或遊戲房（我已經是成員，不用再走加入流程）。
 const roomHref = (room: MyRoom) =>
@@ -57,12 +38,6 @@ function RecruitingCard({ room }: { room: MyRoom }) {
         <span className="recruiting-card__footer">
           <span className="recruiting-card__info">
             <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor">
-              <path d="M4 1h1.5v2h5V1H12v2h2v12H2V3h2zm-.5 5v7.5h9V6z" />
-            </svg>
-            {room.scheduledAt ? formatSchedule(room.scheduledAt) : '時間未設定'}
-          </span>
-          <span className="recruiting-card__info">
-            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor">
               <circle cx="8" cy="5" r="2.2" />
               <circle cx="3.5" cy="6.5" r="1.7" />
               <circle cx="12.5" cy="6.5" r="1.7" />
@@ -78,13 +53,12 @@ function RecruitingCard({ room }: { room: MyRoom }) {
 }
 
 export default function RecruitingSection() {
-  const [sort, setSort] = useState<RecruitingSort>('scheduled');
   const [rooms, setRooms] = useState<MyRoom[] | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
-    getMyRooms(sort, controller.signal)
+    getMyRooms('created', controller.signal)
       .then((list) => {
         setError('');
         setRooms(list);
@@ -94,7 +68,7 @@ export default function RecruitingSection() {
           setError(reason instanceof Error ? reason.message : '讀取近期開團失敗');
       });
     return () => controller.abort();
-  }, [sort]);
+  }, []);
 
   return (
     <section className="recruiting" aria-labelledby="recruiting-title">
@@ -102,16 +76,6 @@ export default function RecruitingSection() {
         <h2 id="recruiting-title" className="recruiting__title">
           近期開團
         </h2>
-        <label className="recruiting__sort">
-          排序
-          <select value={sort} onChange={(event) => setSort(event.target.value as RecruitingSort)}>
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
       {error ? (
         <p className="recruiting__message">{error}</p>

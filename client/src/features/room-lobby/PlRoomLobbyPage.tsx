@@ -200,7 +200,6 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
             gmName={gm?.displayName ?? '—'}
             playerCount={players.length}
             maxPlayers={room.maxPlayers}
-            scheduledAt={room.scheduledAt}
             onPreview={() => setIsPreviewingScript(true)}
           />
         }
