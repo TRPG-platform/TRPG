@@ -16,6 +16,14 @@ type Errors = Partial<Record<Field, string>>;
 
 /** 每個欄位的 id，照畫面由上到下排；送出有錯時游標跳到第一個有錯的欄位。 */
 const FIELD_IDS: Record<Field, string> = { email: 'login-email', password: 'login-password' };
+/** Google 登入失敗時，後端轉回 /login?google=…，這裡對應要顯示的話（#207）。 */
+const GOOGLE_ERRORS: Record<string, string> = {
+  failed: 'Google 登入失敗，請再試一次',
+  cancelled: '已取消 Google 登入',
+  deleted: '此帳號已刪除',
+  unverified: '這個 Google 帳號的信箱還沒驗證，無法登入',
+  unavailable: 'Google 登入尚未開放',
+};
 
 /** 「此帳號未註冊」浮動提示顯示多久（毫秒）。 */
 const TOAST_DURATION = 3000;
@@ -32,7 +40,9 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [errors, setErrors] = useState<Errors>({});
-  const [serverError, setServerError] = useState('');
+  const [serverError, setServerError] = useState(
+    () => GOOGLE_ERRORS[new URLSearchParams(location.search).get('google') ?? ''] ?? '',
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSocialNoticeShown, setIsSocialNoticeShown] = useState(false);
   // 0 是不顯示；每次要顯示就換一個新的數字，連按兩次才會重新計時
@@ -146,12 +156,15 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
         {isSubmitting ? '登入中…' : '立即登入'}
       </button>
 
-      {/* Google／Discord 登入要不要做、哪一階段做，開會再決定；先放按鈕 */}
+      {/* Google 登入（#207）：api 模式整頁跳到後端，再轉去 Google；mock 模式沒有後端，照舊顯示尚未開放。Discord 之後另開票 */}
       <div className="login-form__social">
         <button
           type="button"
           className="login-form__social-button"
-          onClick={() => setIsSocialNoticeShown(true)}
+          onClick={() => {
+            if (dataSource === 'api') window.location.assign('/api/v1/auth/google');
+            else setIsSocialNoticeShown(true);
+          }}
         >
           <img className="login-form__social-logo" src={googleLogo} alt="" />
           使用 Google 帳號
