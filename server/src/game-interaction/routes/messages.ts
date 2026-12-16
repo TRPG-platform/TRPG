@@ -30,6 +30,8 @@ import { versionedImageUrl } from '../../scripts/script-image-url.js';
 import { scriptImageType } from '../../scripts/script-image-api.js';
 import { UPLOADS_DIR } from '../../uploads.js';
 import { publishMessage } from '../../realtime/socket.js';
+import { forgetSpeech, rememberSpeaker } from '../scene-speakers.js';
+import { locate } from '../scene-state.js';
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MESSAGES_PER_SECOND = 3;
@@ -318,6 +320,12 @@ export function messagesRouter(prisma: PrismaClient) {
       throw error;
     }
     const message = toMessage(row);
+    // 記下場景的發言者，晚進房間的人才看得到立繪；GM 用自己的身分發言沒有立繪
+    if (channel === 'main' && (speakerNpcId || !ctx.isGm)) {
+      await locate(prisma, ctx.roomId, ctx.userId)
+        .then((place) => rememberSpeaker(place.backgroundAssetId, message))
+        .catch(() => console.error('場景發言者未能記錄，訊息已儲存'));
+    }
     await notify(req, 'message.created', message);
     res.status(201).json(message);
   });
@@ -359,6 +367,7 @@ export function messagesRouter(prisma: PrismaClient) {
     });
     // 軟刪除保留資料列，但附圖檔案直接刪掉（刪除後本來就讀不到）
     if (row.imageId) await unlink(join(IMAGE_STORAGE, row.imageId)).catch(() => undefined);
+    forgetSpeech(ctx.roomId, message.id);
     const deleted = toMessage(row);
     await notify(req, 'message.deleted', deleted);
     res.json(deleted);
