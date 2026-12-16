@@ -21,4 +21,7 @@
 
 - [ ] 4.1 依「＋按鈕傳圖片、密語對象用下拉選單」做 Image messages（前後端）：＋按鈕選圖、上傳、訊息內顯示縮圖、點擊放大、密語可帶圖；驗證：手動走過 Send an image 與 Rejected image 情境 [after: 3.1]
 
+## 5. 發言時在場景上顯示立繪（#213）
 
+- [x] 5.1 後端：依「發言立繪由伺服器判斷同場景」在 `message.created` 帶上 `isSameScene`，並新增 `GET /messages/:messageId/speaker-image`（Portraits only in the same scene、NPC portrait access）；驗證：`node --import tsx --test server/tests/speaker-portrait.test.mjs`
+- [ ] 5.2 前端：在場景圖上顯示最後兩位發言者的立繪、換場景時清空、沒有立繪時顯示剪影和名字（Speaker portraits on the scene）；驗證：三個瀏覽器（GM、兩位玩家）走過 #213 的驗收項目 [after: 5.1]
