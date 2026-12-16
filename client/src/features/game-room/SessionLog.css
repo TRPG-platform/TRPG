@@ -1,0 +1,43 @@
+/* 匯出團錄的視窗和「房間已結束。」畫面的入口；視窗沿用 ConfirmDialog.css 的樣式 */
+
+.session-log__options {
+  display: grid;
+  gap: 0.35rem;
+  margin: 1rem 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.session-log__options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 1.75rem;
+  cursor: pointer;
+}
+
+.game-room .session-log__options input {
+  flex: none;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  margin: 0;
+  accent-color: var(--color-primary-button);
+}
+
+/* 遊戲房的樣式會蓋掉視窗的標題間距和按鈕主色，這裡補回來 */
+.game-room .session-log .confirm-dialog__title {
+  margin-block-end: 12px;
+}
+
+.game-room .session-log .confirm-dialog__button--primary {
+  border-color: var(--color-primary-button);
+  background: var(--color-primary-button);
+}
+
+.session-log__ended {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem 1rem;
+}
