@@ -24,6 +24,13 @@
   cursor: pointer;
 }
 
+/* Safari 按鈕的預設字型不同，「×」會變小 */
+@supports (font: -apple-system-body) {
+  .login-page__close {
+    font-family: inherit;
+  }
+}
+
 .login-page__close:hover {
   background: var(--color-bg-panel);
 }
