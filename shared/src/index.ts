@@ -12,3 +12,12 @@ export * from './rules/percentile/index.js';
 export type * from './scripts.js';
 export * from './donations.js';
 export { DEFAULT_GUIDE, GUIDE_MAX_LENGTH } from './roomGuide.js';
+export type {
+  SessionLog,
+  SessionLogEntry,
+  SessionLogInclude,
+  SessionLogMember,
+  SessionLogMessage,
+  SessionLogRoll,
+  SessionLogRollResult,
+} from './sessionLog.js';

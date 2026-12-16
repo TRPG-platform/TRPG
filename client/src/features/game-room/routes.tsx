@@ -307,6 +307,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       </>}
       dialogs={<>
     {isLeaving && status !== 'ended' && <LeaveGameDialog
+      roomCode={roomCode}
       isGm={state.currentUserId === state.room.gmId}
       onCancel={() => setIsLeaving(false)}
       onLeave={() => navigate('/')}

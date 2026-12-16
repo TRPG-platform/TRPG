@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import RoomTopNav from '../../components/RoomTopNav';
+import SessionLogDialog from './SessionLogDialog';
 import './GameRoomPage.css';
 
 interface Props {
@@ -29,11 +30,22 @@ export default function GameRoomLayout({
   dialogs,
   ended,
 }: Props) {
+  // 匯出視窗放在這一層：匯出途中房間結束、畫面換掉時，視窗不會消失
+  const [isExporting, setIsExporting] = useState(false);
+  const closeExport = useCallback(() => setIsExporting(false), []);
+  const exportButton = (
+    <button type="button" onClick={() => setIsExporting(true)}>
+      匯出團錄
+    </button>
+  );
   return (
     <main className="game-room">
       <RoomTopNav roomCode={roomCode} backLabel="返回首頁" onBack={onBack} />
       {ended ? (
-        <p role="alert">房間已結束。</p>
+        <div className="session-log__ended">
+          <p role="alert">房間已結束。</p>
+          {exportButton}
+        </div>
       ) : (
         <div className="game-room__layout">
           <aside className="game-room__sidebar" aria-label={isGm ? 'GM 控制區' : '我的角色'}>
@@ -49,10 +61,12 @@ export default function GameRoomLayout({
           {overlay}
           <aside className="game-room__sidebar" aria-label="擲骰、房間資訊與備忘錄">
             {tools}
+            {exportButton}
           </aside>
         </div>
       )}
       {dialogs}
+      {isExporting && <SessionLogDialog roomCode={roomCode} isGm={isGm} onClose={closeExport} />}
     </main>
   );
 }

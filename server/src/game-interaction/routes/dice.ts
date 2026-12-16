@@ -59,8 +59,8 @@ async function claimDice(tx: Prisma.TransactionClient, ctx: RoomContext) {
 // 只查第五組自己的 table。擲骰者的名字由前端用 rollerId 對照房間成員顯示，
 // 所以這裡不用去查 ① 帳號組的 users。
 
-/** 某個人看到的擲骰紀錄：別人的暗骰只留下「誰、什麼時候擲了暗骰」，其他全部拿掉 */
-function viewRoll(ctx: RoomContext, r: DiceRollRow): DiceRoll {
+/** 某個人看到的擲骰紀錄：別人的暗骰只留下「誰、什麼時候擲了暗骰」，其他全部拿掉（匯出團錄也用這個） */
+export function viewRoll(ctx: RoomContext, r: DiceRollRow): DiceRoll {
   if (r.isHidden && !canSeeHiddenRoll(ctx.rules, ctx.userId, r.rollerId)) {
     return {
       id: r.id,
