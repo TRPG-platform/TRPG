@@ -57,8 +57,11 @@ export function resolveCurrentUser(db: PrismaClient): RequestHandler {
 }
 
 // 組員站的所有 HTTP 路由（包含素材）共用登入檢查。Socket.IO 也透過 identifyUser 驗證。
-export const teamAccess: RequestHandler = (req, _res, next) => {
+export const teamAccess: RequestHandler = (req, res, next) => {
   if (!teamOnly()) return next();
+  // 組員站只能用測試帳號：Google、Discord 按鈕是整頁跳轉，轉回登入頁顯示「尚未開放」，不要停在錯誤碼
+  const social = req.method === 'GET' ? /^\/api\/v1\/auth\/(google|discord)\/?$/.exec(req.path)?.[1] : undefined;
+  if (social) return res.redirect(`/login?${social}=unavailable`);
   if (req.method === 'GET' && req.path === '/api/health') return next();
   if (req.method === 'POST' && ['/api/v1/auth/login', '/api/v1/auth/logout'].includes(req.path)) return next();
   // 綠界的付款通知（伺服器打來，靠檢查碼驗證）與付完導回（只轉址）都不會帶登入 cookie

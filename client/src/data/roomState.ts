@@ -16,7 +16,7 @@ export type RoomStateMember = Room['members'][number] & {
  * 訊息、擲骰紀錄的發送者不在房間成員、也不在 departedMembers 裡時顯示的名稱，
  * 也就是刪除帳號的人（user-account「Messages after deleting the account」）。
  */
-const DELETED_USER_NAME = '已刪除的使用者';
+export const DELETED_USER_NAME = '已刪除的使用者';
 
 export interface RoomStateSnapshot {
   room: Omit<Room, 'members'> & {

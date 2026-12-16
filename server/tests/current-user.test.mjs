@@ -49,6 +49,12 @@ test('組員站只接受五個信箱，舊帳號連線、匿名素材及註冊�
       await assert.rejects(call(teamAccess, { path, method: 'GET' }), { status: 401 });
     }
     await call(teamAccess, { path: '/api/v1/auth/login', method: 'POST' });
+    for (const name of ['google', 'discord']) {
+      let target;
+      teamAccess({ path: `/api/v1/auth/${name}`, method: 'GET' }, { redirect: (to) => { target = to; } }, () => assert.fail('不應放行'));
+      assert.equal(target, `/login?${name}=unavailable`);
+      await assert.rejects(call(teamAccess, { path: `/api/v1/auth/${name}/callback`, method: 'GET' }), { status: 401 });
+    }
     for (const email of teamEmails) {
       db.session.findFirst = async () => ({ userId: 'player', user: { email } });
       const req = { ...makeRequest('sid=active'), path: '/api/v1/rooms/recruiting', method: 'GET' };
