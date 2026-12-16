@@ -1177,175 +1177,139 @@
 }
 
 /*
- * ===== 翻頁特效（假翻頁，usePageFlip.ts）=====
- * 一張空白紙沿書脊翻過去：往後翻時從右頁翻到左頁，往前翻時反過來。
- * 書脊在左頁右緣（901px）與右頁左緣（1012px）中間，也就是紙左邊 55.5px 外。
- * 紙面直接取筆記本底圖的空白頁，所以看起來和真的紙一樣。動畫時間要和 FLIP_MS 相同。
- * 注意：.page-leaf 本身不能加 opacity 或 filter，會讓 3D 變平、背面跑出來（Safari 尤其明顯），
- * 淡出改加在兩面上。
+ * ===== 翻頁特效（usePageFlip.ts、PageLeaf.tsx）=====
+ * 印著頁面內容的紙沿書脊翻過去，時間和關鍵影格在 PageLeaf.tsx。
+ * 紙面直接取筆記本底圖，所以翻完拿掉時和真的頁面完全對齊。
+ * 注意：.page-leaf 本身不能加 opacity、filter 或 overflow，會讓 3D 變平、背面跑出來（Safari 尤其明顯）。
  */
-.notebook {
+.page-flip {
+  --spine: 956px; /* 書脊的水平位置 */
+
+  position: absolute;
+  inset: 0;
+  z-index: 10;
   perspective: 4000px; /* 越小立體感越強，但翻起來的紙會超出筆記本上下緣 */
+  perspective-origin: var(--spine) 62%; /* 視線偏下，紙往上放大，才不會撐出頁面捲軸 */
+  pointer-events: none;
 }
 
+/* 底圖上左右兩張紙的範圍 */
+.page-face--left {
+  --face-left: 117px;
+
+  width: 829px;
+}
+
+.page-face--right {
+  --face-left: 968px;
+
+  width: 823px;
+}
+
+.page-face,
+.page-flip__cast {
+  position: absolute;
+  top: 68px;
+  left: var(--face-left);
+  height: 905px;
+  border-radius: 34px;
+}
+
+.page-face {
+  overflow: hidden;
+}
+
+/* 放大回整本筆記本的座標，底圖和頁面快照就不用另外換算位置 */
+.page-face__notebook {
+  position: absolute;
+  top: -68px;
+  left: calc(-1 * var(--face-left));
+  width: 1873px;
+  height: 1054px;
+  background: var(--notebook-image) 0 0 / 100% 100% no-repeat;
+}
+
+.page-face__shade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* 離書脊越遠越暗 */
+.page-face--left .page-face__shade {
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--color-bg-deepest) 8%, transparent),
+    color-mix(in srgb, var(--color-bg-deepest) 38%, transparent)
+  );
+}
+
+.page-face--right .page-face__shade {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-bg-deepest) 8%, transparent),
+    color-mix(in srgb, var(--color-bg-deepest) 38%, transparent)
+  );
+}
+
+/* 還沒被蓋住的舊頁：擋住點擊，免得按到底下看不見的新頁 */
+.page-flip__waiting {
+  pointer-events: auto;
+}
+
+/* 紙投在左右兩頁上的影子 */
+.page-flip__cast {
+  opacity: 0;
+}
+
+.page-flip__cast.page-face--left {
+  background: linear-gradient(to left, transparent 35%, var(--paper-shadow));
+}
+
+.page-flip__cast.page-face--right {
+  background: linear-gradient(to right, transparent 35%, var(--paper-shadow));
+}
+
+/* 外框只是書脊上的一條線（寬 0），紙放大時才不會連透明的部分一起撐出頁面捲軸 */
 .page-leaf {
   position: absolute;
-  top: 110px;
-  left: 1012px;
-  width: 744px;
-  height: 829px;
-  transform-origin: -55.5px 50%;
+  top: 68px;
+  left: var(--spine);
+  width: 0;
+  height: 905px;
+  transform-origin: 0 50%;
   transform-style: preserve-3d;
-  pointer-events: none;
   will-change: transform;
 }
 
-.page-leaf--forward {
-  animation: page-leaf-forward 640ms ease-in-out forwards;
-}
-
-.page-leaf--backward {
-  animation: page-leaf-backward 640ms ease-in-out forwards;
-}
-
-/*
- * 軟紙：紙切成直條（PageLeaf.tsx），每一條套在前一條裡、沿前一條的右緣再彎一點。
- * 第一條貼著書脊不彎，後面每條的彎曲會累加，越靠外緣彎得越多。
- */
-.page-leaf__strip {
-  position: absolute;
+.page-leaf > .page-face {
   top: 0;
-  left: 100%;
-  width: var(--leaf-strip);
-  height: 100%;
-  transform-origin: 0 50%;
-  transform-style: preserve-3d;
-}
-
-.page-leaf > .page-leaf__strip {
-  left: 0;
-}
-
-.page-leaf--forward .page-leaf__strip .page-leaf__strip {
-  animation: page-leaf-bend-forward 640ms ease-in-out forwards;
-}
-
-.page-leaf--backward .page-leaf__strip .page-leaf__strip {
-  animation: page-leaf-bend-backward 640ms ease-in-out forwards;
-}
-
-.page-leaf__face {
-  position: absolute;
-  inset: 0 -2px 0 0; /* 多 2px 蓋住細條之間的縫 */
-  background-image: var(--leaf-image);
-  background-repeat: no-repeat;
-  background-size: 1873px 1054px;
+  left: calc(var(--face-left) - var(--spine));
+  box-shadow: 0 6px 20px var(--paper-shadow);
   backface-visibility: hidden;
-  animation: page-leaf-fade 640ms linear forwards;
 }
 
-.page-leaf__face--front {
-  background-position: var(--leaf-front-x) -110px;
-}
-
-.page-leaf__face--back {
-  background-position: var(--leaf-back-x) -110px;
+/* 背面先沿書脊翻到另一側，整張紙轉 180 度後正好落在自己的位置 */
+.page-leaf > .page-leaf__back {
   transform: rotateY(180deg);
+  transform-origin: calc(var(--spine) - var(--face-left)) 50%;
 }
 
-/* 靠書脊那側的陰影，翻起來比較立體 */
-.page-leaf > .page-leaf__strip > .page-leaf__face--front {
-  box-shadow: inset 28px 0 32px -20px var(--paper-shadow);
-}
-
-.page-leaf > .page-leaf__strip > .page-leaf__face--back {
-  box-shadow: inset -28px 0 32px -20px var(--paper-shadow);
-}
-
-@keyframes page-leaf-forward {
-  from {
-    transform: rotateY(0deg);
-  }
-
-  85%,
-  to {
-    transform: rotateY(-180deg);
-  }
-}
-
-@keyframes page-leaf-backward {
-  from {
-    transform: rotateY(-180deg);
-  }
-
-  85%,
-  to {
-    transform: rotateY(0deg);
-  }
-}
-
-/*
- * 每條細條相對前一條的彎曲角度，會一路累加：後 11 條 × 7.5° ≈ 外緣彎 80°。
- * 翻的一開始外緣先被掀起（往翻的方向彎），
- * 翻到中間外緣跟不上、往後拖（往反方向彎），落下時攤平。往前翻時方向相反。
- */
-@keyframes page-leaf-bend-forward {
-  from {
-    transform: rotateY(0deg);
-  }
-
-  15% {
-    transform: rotateY(-5deg);
-  }
-
-  50% {
-    transform: rotateY(7.5deg);
-  }
-
-  85%,
-  to {
-    transform: rotateY(0deg);
-  }
-}
-
-@keyframes page-leaf-bend-backward {
-  from {
-    transform: rotateY(0deg);
-  }
-
-  15% {
-    transform: rotateY(5deg);
-  }
-
-  50% {
-    transform: rotateY(-7.5deg);
-  }
-
-  85%,
-  to {
-    transform: rotateY(0deg);
-  }
-}
-
-/* 紙蓋到另一頁後淡出，露出底下的新內容 */
-@keyframes page-leaf-fade {
-  85% {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
+.page-flip__ring {
+  position: absolute;
+  top: calc(var(--ring-center) - 22px);
+  left: 903px;
+  z-index: 10;
+  width: 104px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--notebook-image) -903px calc(22px - var(--ring-center)) / 1873px 1054px no-repeat;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .polaroid,
   .gauge__bar i {
     transition: none;
-  }
-
-  .page-leaf {
-    display: none;
   }
 }
 
