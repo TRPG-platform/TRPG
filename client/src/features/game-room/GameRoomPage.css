@@ -870,6 +870,20 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+/* 聊天紀錄最上面：載入更早的訊息／已經是最早的訊息 */
+.game-room .game-room__chat-older {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .game-room__chat-tabs {
   display: flex;
   align-items: end;
