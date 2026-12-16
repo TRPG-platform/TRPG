@@ -1,13 +1,15 @@
 // ============================================================
-// 每個場景最後兩位發言者：進房間或重新整理時，用來補上場景上的立繪（#213）
+// 每個場景最後發言的一位 NPC 和兩位玩家：進房間或重新整理時，用來補上場景上的立繪（#213）
 // 只記在記憶體，伺服器重開後清空，等下一次發言才會再出現。
-// 每個場景最多兩筆，用完不用特別清。
+// 每個場景最多三筆，用完不用特別清。
 // ============================================================
 import type { Message } from './types.js';
 
 export type SceneSpeaker = Pick<Message, 'id' | 'senderId' | 'speakerNpcId' | 'speakerName'>;
 
-const MAX_SPEAKERS = 2;
+/** NPC 和玩家分開計算，互相不會擠掉 */
+const MAX_NPCS = 1;
+const MAX_PLAYERS = 2;
 /** 房間 id → 場景背景 id（還沒有場景是 null）→ 發言者，由舊到新 */
 const rooms = new Map<string, Map<string | null, SceneSpeaker[]>>();
 
@@ -21,7 +23,10 @@ export function rememberSpeaker(backgroundAssetId: string | null, message: Messa
   const scenes = rooms.get(roomId) ?? new Map<string | null, SceneSpeaker[]>();
   rooms.set(roomId, scenes);
   const others = (scenes.get(backgroundAssetId) ?? []).filter((speaker) => !isSameSpeaker(speaker, next));
-  scenes.set(backgroundAssetId, [...others, next].slice(-MAX_SPEAKERS));
+  const isNpc = (speaker: SceneSpeaker) => speaker.speakerNpcId !== null;
+  const sameKind = [...others, next].filter((speaker) => isNpc(speaker) === isNpc(next))
+    .slice(isNpc(next) ? -MAX_NPCS : -MAX_PLAYERS);
+  scenes.set(backgroundAssetId, [...others, next].filter((speaker) => isNpc(speaker) !== isNpc(next) || sameKind.includes(speaker)));
 }
 
 /** 訊息刪除時一起拿掉，不留下讀不到圖片的發言者 */
@@ -31,7 +36,7 @@ export function forgetSpeech(roomId: string, messageId: string) {
   }
 }
 
-/** 這個場景最後兩位發言者，由舊到新；呼叫端只能傳入讀取者自己所在的場景 */
+/** 這個場景最後的發言者，由舊到新；呼叫端只能傳入讀取者自己所在的場景 */
 export function recentSpeakers(roomId: string, backgroundAssetId: string | null): SceneSpeaker[] {
   return rooms.get(roomId)?.get(backgroundAssetId) ?? [];
 }

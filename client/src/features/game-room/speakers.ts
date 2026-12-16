@@ -3,7 +3,8 @@ import type { RoomApiMessage } from '../../data/roomMessages';
 // 發言時在場景上顯示立繪的規則（#213，room-chat「Speaker portraits on the scene」）。
 // 同場景由伺服器判斷（isSameScene），這裡只決定顯示誰、站哪一邊。
 
-const MAX_SPEAKERS = 2;
+/** NPC（左）和玩家（右）分開計算，互相不會擠掉；和伺服器的 scene-speakers.ts 一致 */
+const MAX_SPEAKERS = { left: 1, right: 2 } as const;
 
 export interface Speaker {
   /** 同一位發言者的 key 一樣；同一個 GM 的不同 NPC 算不同人 */
@@ -31,22 +32,29 @@ export function speakerOf(
   return { key: `player:${senderId}`, side: 'right', userId: senderId, npcName: null, messageId: id, order: 0 };
 }
 
-/** 加入新的發言者，只留最後兩位。陣列由舊到新排 */
+/** 加入新的發言者，只留最後一位 NPC 和最後兩位玩家。陣列由舊到新排 */
 export function addSpeaker(speakers: readonly Speaker[], next: Speaker): Speaker[] {
   const existing = speakers.find((speaker) => speaker.key === next.key);
   const others = speakers.filter((speaker) => speaker.key !== next.key);
   const order = Math.max(0, ...speakers.map((speaker) => speaker.order)) + 1;
-  return [...others, existing ?? { ...next, order }].slice(-MAX_SPEAKERS);
+  const all = [...others, existing ?? { ...next, order }];
+  const sameSide = all.filter((speaker) => speaker.side === next.side).slice(-MAX_SPEAKERS[next.side]);
+  return all.filter((speaker) => speaker.side !== next.side || sameSide.includes(speaker));
 }
 
-/** 進房間時補上先前的發言者；讀取期間收到的新發言比較新，排在後面 */
-export function restoreSpeakers(
-  earlier: readonly Parameters<typeof speakerOf>[0][],
-  current: readonly Speaker[],
+/**
+ * 讀到場景時，照伺服器記下的最後發言者更新立繪。
+ * shown：畫面上原本的人，沿用他們的位置；換了場景就傳空的，不把上一個場景的人帶過去。
+ * newer：讀取期間收到的新發言，比伺服器回傳的還新。
+ */
+export function syncSpeakers(
+  latest: readonly Parameters<typeof speakerOf>[0][],
+  shown: readonly Speaker[],
+  newer: readonly Speaker[],
   gmId: string,
 ): Speaker[] {
-  const restored = earlier.flatMap((message) => speakerOf(message, gmId) ?? []);
-  return [...restored, ...current].reduce<Speaker[]>(addSpeaker, []);
+  const speakers = latest.flatMap((message) => speakerOf(message, gmId) ?? []);
+  return [...speakers, ...newer].reduce<Speaker[]>((current, next) => addSpeaker(current, next), [...shown]);
 }
 
 /** 畫面上由左到右的順序：NPC 在左、玩家在右，同一邊照出現的先後 */

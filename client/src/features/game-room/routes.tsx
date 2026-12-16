@@ -15,7 +15,7 @@ import GameRoomPage from './GameRoomPage';
 import SceneSwitchGrid from './SceneSwitchGrid';
 import SceneMap from './SceneMap';
 import SpeakerPortraits from './SpeakerPortraits';
-import { addSpeaker, restoreSpeakers, speakerOf, type Speaker } from './speakers';
+import { addSpeaker, speakerOf, syncSpeakers, type Speaker } from './speakers';
 import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import LiveRoomDice from './LiveRoomDice';
@@ -68,7 +68,12 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const [isChangingAssets, setIsChangingAssets] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [speakers, setSpeakers] = useState<readonly Speaker[]>([]);
-  const hasRestoredSpeakers = useRef(false);
+  /** 開始讀取場景之後才收到的發言；伺服器回傳的名單可能還沒有這些人 */
+  const newerSpeakers = useRef<Speaker[]>([]);
+  /** 畫面上的立繪屬於哪個場景；undefined = 還沒讀到場景 */
+  const speakersSceneId = useRef<string | null | undefined>(undefined);
+  /** 聊天每次連上就加一，重新讀取場景，補上斷線期間的發言者 */
+  const [connectionCount, setConnectionCount] = useState(0);
   const roomVersion = state?.version;
   const gmId = state?.room.gmId;
   const canManageAssets = Boolean(state && (state.currentUserId === state.room.gmId || !state.room.settings.disallowPlayerUploads));
@@ -78,13 +83,15 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     const updateError = (error: unknown) => {
       if (!controller.signal.aborted) setAssetError(error instanceof Error ? error.message : '無法讀取場景素材。');
     };
+    newerSpeakers.current = [];
     loadRoomScene(roomCode, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
       setScene(result);
-      // 只在剛進房間時補上先前的立繪；之後靠即時通知，換場景時則清空
-      if (hasRestoredSpeakers.current) return;
-      hasRestoredSpeakers.current = true;
-      setSpeakers((current) => restoreSpeakers(result.speakers, current, gmId));
+      // 換了場景就改成新場景的發言者；同一個場景只補上漏掉的人，原本的人位置不變
+      const hasMoved = speakersSceneId.current !== result.backgroundAssetId;
+      speakersSceneId.current = result.backgroundAssetId;
+      const newer = newerSpeakers.current;
+      setSpeakers((current) => syncSpeakers(result.speakers, hasMoved ? [] : current, newer, gmId));
     }).catch(updateError);
     if (canManageAssets) {
       listRoomAssets(roomCode, controller.signal).then((result) => {
@@ -92,15 +99,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       }).catch(updateError);
     }
     return () => controller.abort();
-  }, [roomCode, roomVersion, canManageAssets, gmId]);
-
-  // 換到另一個場景時清空立繪，不把上一個場景的人帶過去；剛讀到第一個場景時不用清
-  const sceneId = scene ? scene.backgroundAssetId : undefined;
-  const previousSceneId = useRef(sceneId);
-  useEffect(() => {
-    if (previousSceneId.current !== undefined && previousSceneId.current !== sceneId) setSpeakers([]);
-    previousSceneId.current = sceneId;
-  }, [sceneId]);
+  }, [roomCode, roomVersion, canManageAssets, gmId, connectionCount]);
 
   /** 勾選後先更新畫面，不等伺服器通知；失敗時還原 */
   function changeAccess(sceneId: string, playerIds: string[], isOpen: boolean) {
@@ -262,9 +261,12 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       </>}
       chat={<>
         <LiveRoomChat code={roomCode} state={state} npcs={npcs} speaker={speaker} setSpeaker={setSelectedNpc} speakerRequest={speakerRequest} requestedPeer={requestedPeer}
+          onConnect={() => setConnectionCount((count) => count + 1)}
           onSceneSpeech={(message) => {
             const next = speakerOf(message, state.room.gmId);
-            if (next) setSpeakers((current) => addSpeaker(current, next));
+            if (!next) return;
+            newerSpeakers.current = [...newerSpeakers.current, next];
+            setSpeakers((current) => addSpeaker(current, next));
           }} />
       </>}
       players={<>
