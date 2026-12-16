@@ -6,11 +6,11 @@ The room lobby is where a GM opens a game and players gather before play: the GM
 
 ### Requirement: Create a room
 
-A logged-in user SHALL be able to create a room by choosing one of their scripts, a maximum player count (1–8, default the script's maximum), an optional scheduled start date and time, and whether the room is public. Creating the room SHALL make the user its GM, generate a unique 6-character room code, set status to waiting, and open the room lobby.
+A logged-in user SHALL be able to create a room by choosing one of their scripts, a maximum player count (1–8, default the script's maximum), and whether the room is public. Creating the room SHALL make the user its GM, generate a unique 6-character room code, set status to waiting, and open the room lobby.
 
 #### Scenario: Create from a script
 
-- **WHEN** the user chooses 夜行的圖書館, max players 5, start 11/21 20:00, public on
+- **WHEN** the user chooses 夜行的圖書館, max players 5, public on
 - **THEN** a waiting room with a new unique room code is created and its lobby opens with the user as GM
 
 #### Scenario: No scripts yet
@@ -29,7 +29,7 @@ The lobby SHALL show 房號 with the room code and a copy button, and an invite-
 
 ### Requirement: Lobby overview
 
-Every member SHALL see the script cover, title, rule label, play style (the script's type: 調查劇本, 冒險劇本 or 其他), synopsis, GM name, rule, player count as joined/max, expected duration (the script's estimated hours, for example 約 4–6 小時, hidden when the script has none), scheduled start, and tags on the left, and the member list with count (joined/max) in the middle. Each member row SHALL show avatar, GM or PL badge, display name, an online dot, and for players a 已準備 mark when ready. The bottom bar SHALL show 已準備 X / Y 位玩家 where Y counts players only.
+Every member SHALL see the script cover, title, rule label, play style (the script's type: 調查劇本, 冒險劇本 or 其他), synopsis, GM name, rule, player count as joined/max, expected duration (the script's estimated hours, for example 約 4–6 小時, hidden when the script has none), and tags on the left, and the member list with count (joined/max) in the middle. Each member row SHALL show avatar, GM or PL badge, display name, an online dot, and for players a 已準備 mark when ready. The bottom bar SHALL show 已準備 X / Y 位玩家 where Y counts players only.
 
 #### Scenario: Ready count
 

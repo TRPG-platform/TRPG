@@ -64,10 +64,6 @@
   margin: 0;
 }
 
-.script-info__meta .script-info__meta-wide {
-  grid-column: 1 / -1;
-}
-
 .script-info__tags {
   display: flex;
   flex-wrap: wrap;

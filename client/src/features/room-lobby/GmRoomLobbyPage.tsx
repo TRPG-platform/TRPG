@@ -51,7 +51,6 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   const isDraft = !isMockData && !roomCode;
   const [params] = useSearchParams();
   const isPublicDraft = isDraft && params.get('public') === '1';
-  const [scheduledAt, setScheduledAt] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const creating = useRef(false);
   const [lobby, setLobby] = useState<RoomLobbyState | null>(() => isDraft ? {
@@ -143,18 +142,12 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   async function chooseScript(chosen: Script | ScriptApiSummary) {
     if (isDraft) {
       if (creating.current) return;
-      const time = scheduledAt ? Date.parse(scheduledAt) : Number.NaN;
-      if (isPublicDraft && (!Number.isFinite(time) || time <= Date.now())) {
-        setNotice('公開房間請設定未來的遊玩時間。');
-        return;
-      }
       creating.current = true;
       setIsCreating(true);
       try {
         const created = await createRoom({
           scriptId: chosen.id, ruleSystem: chosen.ruleSystem, settings: room.settings,
           maxPlayers: room.maxPlayers, isPublic: isPublicDraft,
-          ...(isPublicDraft ? { scheduledAt: new Date(time).toISOString() } : {}),
         });
         navigate(`/rooms/${encodeURIComponent(created.roomCode)}`, { replace: true });
       } catch (error) {
@@ -250,7 +243,6 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
             gmName={gm?.displayName ?? '—'}
             playerCount={players.length}
             maxPlayers={room.maxPlayers}
-            scheduledAt={room.scheduledAt}
             onPreview={() => setIsPreviewingScript(true)}
             onChooseScript={() => setIsPickingScript(true)}
             isScriptLocked={isScriptLocked}
@@ -311,7 +303,6 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
         <ScriptPickerDialog
           currentScriptId={script?.id ?? null}
           isSubmitting={isCreating}
-          extraOptions={isPublicDraft && <label>預定遊玩時間 <input type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} /></label>}
           onSelect={(chosen) => void chooseScript(chosen)}
           onClose={() => setIsPickingScript(false)}
         />
