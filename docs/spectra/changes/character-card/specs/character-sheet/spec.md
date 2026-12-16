@@ -105,7 +105,7 @@ While a character is open on any tab other than 調查員, the editor SHALL show
 
 ### Requirement: Page turn animation
 
-Every switch between notebook tabs SHALL play a page turn: a blank paper page turns over the notebook's spine, and the tab content changes while the page is edge-on, so only one copy of the tab's fields is ever on screen. Switching to a later tab in the tab order SHALL turn the page from right to left; switching to an earlier tab SHALL turn it from left to right. The turn SHALL take at most 0.7 seconds and SHALL NOT block clicks on the tabs; a new switch during a turn SHALL start a new turn toward the newly chosen tab. When the user's system asks for reduced motion, the tab SHALL change at once without a page turn.
+Every switch between notebook tabs SHALL play a page turn over the notebook's spine. The front of the turning page SHALL show the old tab's page and its back SHALL show the new tab's page; the new tab's other page SHALL already be visible underneath as the page lifts. Pages shown on the turning paper are pictures only: they SHALL NOT accept input or be exposed to assistive technology, so only one working copy of the tab's fields ever exists. Switching to a later tab in the tab order SHALL turn the page from right to left; switching to an earlier tab SHALL turn it from left to right. Skipping over tabs SHALL turn one page per tab, up to 4 pages in quick succession. The turn SHALL take at most 1.1 seconds and SHALL NOT block clicks on the tabs; a new switch during a turn SHALL start a new turn toward the newly chosen tab. When the user's system asks for reduced motion, or the site's 減少動畫 switch is on, the tab SHALL change at once without a page turn.
 
 #### Scenario: Turn forward
 
@@ -116,6 +116,16 @@ Every switch between notebook tabs SHALL play a page turn: a blank paper page tu
 
 - **WHEN** the user is on 數值 and clicks 身分
 - **THEN** a page turns from left to right and the 身分 tab is shown when it lands
+
+#### Scenario: Skip several tabs
+
+- **WHEN** the user is on 身分 and clicks 技能一
+- **THEN** two pages turn from right to left one after the other and the 技能一 tab is shown when they land
+
+#### Scenario: Typed values stay on the turning page
+
+- **WHEN** the user changes a field on 身分 and clicks 數值
+- **THEN** the turning page shows 身分 with the changed value, and returning to 身分 shows the same value
 
 #### Scenario: Reduced motion
 
