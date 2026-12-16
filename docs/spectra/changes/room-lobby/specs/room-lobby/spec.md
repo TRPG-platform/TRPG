@@ -80,12 +80,12 @@ Only the GM SHALL see and change the 跑團設定 panel: rule system dropdown wi
 
 ### Requirement: GM announcement
 
-The GM SHALL be able to write, edit, and clear one announcement for the room, up to 1000 characters, plus an optional 團務須知 link. Every member SHALL see it in the GM 公告欄 with the GM's name and the time of the last edit, and the announcement SHALL be available to the game room's GM公告 tab.
+The GM SHALL be able to write, edit, and clear one announcement for the room, up to 1000 characters, plus an optional 團務須知 link. Every member SHALL see it in the GM 公告欄. The 公告欄 SHALL show only the announcement text, without the GM's name or the time of the last edit. The announcement SHALL be available to the game room's GM公告 tab.
 
 #### Scenario: Announcement update
 
 - **WHEN** the GM edits the announcement at 11/12 18:32
-- **THEN** every member's GM 公告欄 shows the new text with 11/12 18:32 within 2 seconds
+- **THEN** every member's GM 公告欄 shows the new text within 2 seconds, without the GM's name or 11/12 18:32
 
 ### Requirement: Start the game
 

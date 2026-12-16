@@ -254,7 +254,6 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
         aside={
           <AnnouncementPanel
             announcement={lobby.announcement}
-            gmName={gm?.displayName ?? '—'}
             hasGuide={lobby.guide !== null}
             onOpenGuide={() => setIsGuideOpen(true)}
           />
