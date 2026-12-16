@@ -135,7 +135,7 @@ export function roomRouter(db: PrismaClient): Router {
   }));
   router.post('/', wrap(async (req, res) => {
     const actor = getActor(req); const { scriptId, ruleSystem, maxPlayers, scheduledAt, isPublic, settings } = req.body ?? {};
-    if (typeof scriptId !== 'string' || !uuidPattern.test(scriptId) || !validText(ruleSystem, 50) || !Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > 8 || (isPublic !== undefined && typeof isPublic !== 'boolean') || (scheduledAt != null && (typeof scheduledAt !== 'string' || Number.isNaN(Date.parse(scheduledAt))))) throw new ApiError(400, '劇本、規則、人數或時間格式不正確');
+    if (typeof scriptId !== 'string' || !uuidPattern.test(scriptId) || !validText(ruleSystem, 50) || !Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > 10 || (isPublic !== undefined && typeof isPublic !== 'boolean') || (scheduledAt != null && (typeof scheduledAt !== 'string' || Number.isNaN(Date.parse(scheduledAt))))) throw new ApiError(400, '劇本、規則、人數或時間格式不正確');
     const flags = { ...defaults, ...(settings === undefined ? {} : checkSettings(settings)) };
     for (let attempt = 0; attempt < 10; attempt++) {
       const id = randomUUID(); const code = makeCode();

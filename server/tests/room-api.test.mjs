@@ -22,7 +22,7 @@ test('本機測試身分與輸入驗證不會在不合法請求中碰觸資料�
     assert.equal(response.status, 400);
     response = await send('/A7F3K9/ready', { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-dev-user-id': '11111111-1111-4111-8111-111111111111' }, body: JSON.stringify({ isReady: 'yes' }) });
     assert.equal(response.status, 400);
-    response = await send('/', { method: 'POST', headers: { 'content-type': 'application/json', 'x-dev-user-id': '22222222-2222-4222-8222-222222222222' }, body: JSON.stringify({ scriptId: 'script', ruleSystem: 'CoC 7e', maxPlayers: 9 }) });
+    response = await send('/', { method: 'POST', headers: { 'content-type': 'application/json', 'x-dev-user-id': '22222222-2222-4222-8222-222222222222' }, body: JSON.stringify({ scriptId: 'script', ruleSystem: 'CoC 7e', maxPlayers: 11 }) });
     assert.equal(response.status, 400);
     assert.equal(connections, 0);
     process.env.NODE_ENV = 'production';
