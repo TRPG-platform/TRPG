@@ -14,7 +14,7 @@ export interface RoomScene {
   memberScenes?: RoomMemberScene[];
   /** 只有玩家拿得到：GM 開放給自己的場景，照開放的先後排 */
   openScenes?: OpenScene[];
-  /** 這個場景最後兩位發言者，由舊到新；進房間時用來補上立繪 */
+  /** 這個場景最後發言的一位 NPC 和兩位玩家，由舊到新；進房間時用來補上立繪 */
   speakers: Pick<RoomApiMessage, 'id' | 'senderId' | 'speakerNpcId' | 'speakerName'>[];
 }
 

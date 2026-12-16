@@ -1,5 +1,5 @@
 /* global fetch */
-// 進房間時補上同場景最後兩位發言者（#213，docs/spectra/changes/game-room-chat/specs/room-chat/spec.md）
+// 進房間時補上同場景最後發言的一位 NPC 和兩位玩家（#213，docs/spectra/changes/game-room-chat/specs/room-chat/spec.md）
 // 執行：node --import tsx --test server/tests/scene-speakers.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ async function withRoom(work) {
     findFirst: async ({ where }) => messages.find((row) => row.id === where.id) ?? null,
     update: async ({ where, data }) => Object.assign(messages.find((row) => row.id === where.id), data),
   };
-  db.script.findFirst = async () => ({ id: 'script', ownerId: IDS.gm, content: { scenes: [], npcs: [{ id: 'librarian', name: '圖書館員' }] } });
+  db.script.findFirst = async () => ({ id: 'script', ownerId: IDS.gm, content: { scenes: [], npcs: [{ id: 'librarian', name: '圖書館員' }, { id: 'elder', name: '老人' }] } });
   const app = express();
   app.use(express.json());
   app.use((req, res, next) => {
@@ -68,13 +68,23 @@ async function withRoom(work) {
 
 const npc = { speakerNpcId: 'librarian' };
 
-test('晚進房間的人看得到同場景最後兩位發言者，由舊到新', () => withRoom(async ({ say, seenBy }) => {
+test('晚進房間的人看得到同場景最後的 NPC 和玩家，由舊到新', () => withRoom(async ({ say, seenBy }) => {
   assert.deepEqual(await seenBy(IDS.potato), []);
   await say(IDS.cheli);
   await say(IDS.gm, npc);
   assert.deepEqual(await seenBy(IDS.potato), [IDS.cheli, '圖書館員']);
   await say(IDS.strawberry);
-  assert.deepEqual(await seenBy(IDS.potato), ['圖書館員', IDS.strawberry]);
+  assert.deepEqual(await seenBy(IDS.potato), [IDS.cheli, '圖書館員', IDS.strawberry]);
+}));
+
+test('NPC 只留最後一位，玩家留最後兩位，互相不會擠掉', () => withRoom(async ({ say, seenBy }) => {
+  await say(IDS.cheli);
+  await say(IDS.strawberry);
+  await say(IDS.gm, npc);
+  await say(IDS.gm, { speakerNpcId: 'elder' });
+  assert.deepEqual(await seenBy(IDS.potato), [IDS.cheli, IDS.strawberry, '老人']);
+  await say(IDS.potato);
+  assert.deepEqual(await seenBy(IDS.potato), [IDS.strawberry, '老人', IDS.potato]);
 }));
 
 test('同一人連續發言只算一位，並算成最新的', () => withRoom(async ({ say, seenBy }) => {

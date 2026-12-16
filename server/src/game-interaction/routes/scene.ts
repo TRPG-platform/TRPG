@@ -157,7 +157,7 @@ export function roomSceneRouter(prisma: PrismaClient) {
     const ctx = roomContext(res);
     // 玩家只拿到自己所在和可以去的場景；GM 拿到自己正在看的場景，另外加上每位玩家在哪、可以去哪
     const view = await sceneFor(prisma, ctx.roomId, ctx.userId);
-    // speakers：這個場景最後兩位發言者，進房間時補上立繪（#213）
+    // speakers：這個場景最後發言的一位 NPC 和兩位玩家，進房間時補上立繪（#213）
     const scene = { ...view, speakers: recentSpeakers(ctx.roomId, view.backgroundAssetId) };
     res.json(ctx.isGm
       ? { ...scene, memberScenes: await memberScenes(prisma, ctx.roomId, ctx.userId) }

@@ -16,7 +16,7 @@
 .speaker-portraits > * {
   height: 45%;
   min-width: 0;
-  max-width: 48%;
+  max-width: 31%; /* 最多三位：一位 NPC、兩位玩家 */
   flex: none;
 }
 
