@@ -1,0 +1,726 @@
+{
+  "title": "停鐘旅館",
+  "ruleSystem": "CoC 7e",
+  "category": "調查劇本",
+  "synopsis": "山路坍方，你們被迫住進半山腰的老旅館。櫃台、走廊、房間裡的時鐘全都停在 2:17，老闆卻說它們走得很準。第一晚過後，早餐少了一副碗筷，登記簿空了一格，除了你們，沒有人記得昨晚還有一位房客。路要三天才會通，而今晚，又會輪到誰？",
+  "tags": [
+    "現代",
+    "調查",
+    "旅館",
+    "懸疑",
+    "測試用"
+  ],
+  "playerMin": 3,
+  "playerMax": 5,
+  "estimatedHoursMin": 3,
+  "estimatedHoursMax": 5,
+  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/covers/cover.jpg",
+  "content": {
+    "chapters": [
+      {
+        "id": "stopped-clock-inn-chapter-1",
+        "name": "第一章　2:17 入住",
+        "notes": "### 故事真相（只給 GM 看，不要貼給玩家）\n\n- 四十年前的冬夜，旅館後山坍方，老闆何守時的女兒何晴在 2:17 過世。\n- 何守時是鐘錶匠。他停下鐘塔的主鐘，把女兒留在那一晚。\n- 停住的時間需要補。每晚 2:17，旅館會拿走一位房客的「時間」，那個人就沒人記得。\n- 被拿走的人沒有死，他們困在鐘塔裡，像鐘擺一樣慢慢晃。\n- **解法**：讓何晴和父親好好道別，再替主鐘上發條，讓時間往前走。\n\n**探索規則**：每個場景每位玩家至少可以查兩個位置。同一個位置可以換人再試一次。圖上的 ①～⑤ 和表格編號一樣。\n\n**不會卡關**：何晴的名字可以從登記簿、墓碑、音樂盒知道。全部失敗時，第三章結束前老闆娘會說出女兒的事。\n\n> 雨下了一整天，前後兩條山路都斷了。旅館的招牌只亮著一半。老闆擦著懷錶，頭也不抬地說：「歡迎光臨，晚餐七點，請準時。」你們抬頭看牆上的鐘，2:17。再看自己的手錶，秒針也停了。\n\n- 理智檢定：第一次發現所有時鐘都停在同一刻：0/1。\n\n**場景**：旅館大廳（NPC：何守時、沈玉蘭、杜先生）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 牆上的時鐘 | 機械維修 | 零件都是好的，發條也是滿的。它們不是壞掉，是被「叫停」的。 | 只看得出每個鐘都停在 2:17。 |\n| ② 房客登記簿 | 偵察 | 每隔一天就有一格被擦掉。對著光看，最舊的一頁寫著「何晴，住到長大」。 | 看到好幾格空白，像從來沒寫過。 |\n| ③ 鑰匙架 | 偵察 | 206 的鑰匙不見了，掛鉤上還有新的刮痕。 | 發現少了一把，但說不出是哪一間。 |\n| ④ 壁爐 | 聆聽 | 煙囪裡傳來很慢的擺動聲，來自旅館後方的高處。 | 被火星燙到，HP −1，只聽到風聲。 |\n| ⑤ 濕行李箱 | 鎖匠 | 箱子裡是攝影器材和一張工作證，照片上的臉糊掉了。 | 鎖打不開，但吊牌寫著「206」。 |\n\n**場景**：二樓走廊（NPC：小滿、杜先生）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 褪色的全家福 | 歷史 | 四十年前拍的。老闆長得和現在一模一樣，中間的小女孩被剪掉了。 | 看得出少了一個人，邊緣是剪刀剪的。 |\n| ② 206 號房門 | 鎖匠 | 門後是空房間，床單還是溫的，桌上有一杯沒喝完的茶。 | 門打不開，從門縫看到有東西在晃。 |\n| ③ 走廊盡頭的窗 | 偵察 | 看得到後山的鐘塔，塔頂有一點燈光，旅館地圖上沒有畫它。 | 雨太大，只看到一個高高的影子。 |\n| ④ 地毯上的刻度 | 追蹤 | 有一圈一圈的小腳印，繞著走廊走了六十步，剛好一分鐘。 | 踩到鬆掉的地板，HP −1。 |\n| ⑤ 落地大鐘 | 巧手 | 鐘擺後面塞著一個音樂盒，底部刻著「給晴晴」。 | 鐘門夾到手指，HP −1，但看見裡面有東西。 |\n\n**章節最後**：半夜聽見一聲鐘響。隔天早上，住在 206 號房的攝影師不見了，櫃台說那間房一直是空的。"
+      },
+      {
+        "id": "stopped-clock-inn-chapter-2",
+        "name": "第二章　少一副碗筷",
+        "notes": "> 早餐桌上少了一副碗筷。老闆娘數了數，滿意地點頭：「都到齊了。」你們分明記得，昨晚還有一位攝影師坐在窗邊說笑。可是翻遍手機，跟他的合照裡，只剩一張空椅子。\n\n- 理智檢定：發現有人被所有人忘記：1/1d4。\n\n**場景**：206 號房（NPC：無）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 鏡子 | 心理學 | 鏡子裡有一個人正在對你揮手，他指著天花板的方向，嘴形在說「塔」。 | 看到自己身後有人，做理智檢定 0/1d2。 |\n| ② 窗簾後的底片 | 攝影 | 底片拍到一個小女孩站在鐘塔窗邊，日期是昨天。 | 底片曝光過度，只剩一個小小的人影。 |\n| ③ 床頭燈 | 電器維修 | 燈罩裡夾著紙條：「不要在 2:17 看鐘」。 | 被電了一下，HP −1，燈泡閃了三次。 |\n| ④ 床底下 | 偵察 | 找到攝影師的日記：「老闆每晚兩點都去後山」。 | 手摸到冷冷的水，只拿到半頁日記。 |\n| ⑤ 溫的茶杯 | 藥學 | 茶裡有安眠的草藥，是老闆娘常泡的那種。 | 喝起來有點苦，接下來一次檢定加 1 顆懲罰骰。 |\n\n**場景**：旅館餐廳（NPC：沈玉蘭、阿冬、杜先生）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 菜單黑板 | 偵察 | 日期從來沒換過，最下面用粉筆畫了一個小蛋糕。 | 字跡被擦過，只看得到一個「生」字。 |\n| ② 送餐口 | 說服 | 廚師阿冬承認，他每天都多做一份兒童餐，端去後山就會變空盤。 | 阿冬只說「老闆交代的，別問」。 |\n| ③ 藥草櫃 | 植物學 | 認出安眠用的草藥，還有一包四十年前的生日蠟燭。 | 打翻一罐粉末，打了好幾個噴嚏。 |\n| ④ 空的小椅子 | 心理學 | 老闆娘每次經過都會摸一下椅背。她知道真相，也很累了。 | 椅子自己往後挪了一點，做理智檢定 0/1。 |\n| ⑤ 地窖門 | 攀爬 | 樓梯往下通到鍋爐房，牆上有一條水管接往後山。 | 階梯很滑，HP −1d2。 |\n\n**章節最後**：當晚 2:17，鐘又響了一次。每位玩家擲一次幸運，最低的人發現自己的房間號碼牌正在變淡。"
+      },
+      {
+        "id": "stopped-clock-inn-chapter-3",
+        "name": "第三章　鐘錶匠",
+        "notes": "> 工作室裡有上百個懷錶，每一個都刻著名字和日期。它們滴答滴答地走著，是整間旅館裡唯一還在走的鐘。靠近一聽，那不是機械的聲音，是很慢的呼吸。\n\n- 理智檢定：看見懷錶裡封著一個人的影子：1/1d6。\n\n**場景**：鐘錶工作室（NPC：何守時）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 懷錶牆 | 偵察 | 每個懷錶都刻著失蹤房客的名字。把背蓋打開，那個人就能被想起來。 | 只找到攝影師的那一個，其他的名字太小。 |\n| ② 設計圖 | 工程學 | 主鐘需要兩個人同時上發條，中間不能停。 | 看不懂結構，但知道主鐘在塔頂。 |\n| ③ 工具牆 | 機械維修 | 找到主鐘用的大發條鑰匙。 | 鑰匙掉下來砸到腳，HP −1，但還是拿到了。 |\n| ④ 工作檯 | 圖書館使用 | 筆記寫著：「只要鐘不走，晴晴就還在 2:17 之前。」 | 筆記缺了幾頁，只看到反覆寫著同一個時間。 |\n| ⑤ 上鎖的木盒 | 鎖匠 | 裡面是一張沒送出去的生日卡，收件人是何晴，十歲。 | 盒子打開了，但發出很大的聲音，老闆走過來。 |\n\n**場景**：地下鍋爐房（NPC：阿冬、小滿）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 壓力錶 | 機械維修 | 指針停在紅線上。洩壓後，整間旅館的燈閃了一下，有一個鐘走了一格。 | 蒸氣噴出來，HP −1d2。 |\n| ② 水管 | 聆聽 | 水管裡傳來小女孩哼歌的聲音，和音樂盒是同一首。 | 只聽到水聲。 |\n| ③ 牆上的裂縫 | 地質學 | 這裡就是四十年前坍方的位置，後面是空的，可以通到後山。 | 看得出牆補過，用力推會掉石頭，HP −1。 |\n| ④ 煤堆 | 偵察 | 煤堆底下埋著舊報紙：「山區坍方，十歲女童不幸身亡」。 | 弄得滿手黑，只找到報紙一角。 |\n| ⑤ 鍋爐 | 重機械操作 | 把火調小後，老闆的腳步聲停了，他會慢一輪才趕到。 | 火反而變大，所有人 HP −1。 |\n\n**章節最後**：老闆發現你們進過工作室，把所有出口鎖上。老闆娘悄悄把後門鑰匙塞給你們。"
+      },
+      {
+        "id": "stopped-clock-inn-chapter-4",
+        "name": "第四章　讓鐘走",
+        "notes": "> 鐘塔裡沒有風，巨大的鐘擺卻停在半空中。一個小女孩坐在齒輪上晃著腳。「你們也是爸爸請來陪我的嗎？」她歪著頭問，「可是我好想知道，十一歲是什麼感覺。」\n\n- 理智檢定：看見何晴和被困的房客：1/1d8。\n\n**場景**：後山墓園（NPC：沈玉蘭）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 沒有日期的墓碑 | 偵察 | 碑上刻著「何晴」，日期的位置被磨平了好幾次。 | 只摸得出一個「晴」字。 |\n| ② 老樹 | 攀爬 | 樹上有鞦韆的痕跡，從這裡看得到鐘塔的後門。 | 樹枝斷了，HP −1d3。 |\n| ③ 鐵柵門 | 鎖匠 | 用老闆娘給的鑰匙打開，門後是通往鐘塔的石階。 | 門開了，但鉸鏈發出很大的聲音。 |\n| ④ 供品 | 神秘學 | 每一份供品都是生日蛋糕，一共四十個盤子。 | 盤子上還有新鮮的奶油，做理智檢定 0/1。 |\n| ⑤ 泥地腳印 | 追蹤 | 老闆的腳印每晚都走同一條路，來的時候深，回去的時候淺。 | 腳印被雨沖散了，只知道往塔的方向。 |\n\n**場景**：停擺的鐘塔（NPC：何晴、何守時、羅恩）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 主鐘 | 機械維修 | 大發條轉動一半，指針抖了一下，走到 2:18。 | 齒輪彈開，HP −1d3，要再試一次。 |\n| ② 何晴 | 說服 | 她願意把音樂盒還給爸爸，並說「我可以自己走了」。 | 她低下頭，鐘擺晃得更厲害，做理智檢定 0/1d4。 |\n| ③ 懸空的房客 | 急救 | 叫出懷錶上的名字，他們就會慢慢醒來。 | 他們睜開眼睛，但想不起自己是誰。 |\n| ④ 鐘擺下方 | 閃避 | 穿過鐘擺，可以拿到卡住齒輪的鐵條。 | 被鐘擺掃到，HP −1d4。 |\n| ⑤ 何守時 | 心理學 | 他其實一直在等有人來阻止他。拿生日卡給他，說服檢定加 1 顆獎勵骰。 | 他擋在主鐘前面，不肯讓開。 |\n\n**章節最後**：主鐘上發條需要兩位玩家各成功一次機械維修或巧手。老闆會阻止，除非有人先說服他。\n\n### 結局\n\n| 結局 | 條件 | 結果 |\n|---|---|---|\n| A 天亮 | 何晴和父親道別，主鐘重新走動 | 所有房客回來，手錶開始走。每人 SAN 回復 1d6。 |\n| B 留下一個人 | 有玩家自願代替何晴留在鐘塔 | 旅館恢復營業，櫃台換了一位新的鐘錶匠。 |\n| C 2:17 | 沒有替主鐘上發條 | 天亮時山路通了。你們離開時，少了一個人，沒有人發現。 |\n| D 砸鐘 | 用暴力破壞主鐘 | 被困的人醒來，但失去了住在這裡的所有記憶。 |\n\n### 敵人數值\n\n| 名稱 | 體力 | 攻擊 | 傷害 | 特殊 |\n|---|---|---|---|---|\n| 停住的影子 ×2 | HP 8 | 攻擊 40 | 傷害 1d4 | 怕光，有手電筒時攻擊加 1 顆懲罰骰 |\n| 何守時 | HP 11 | 攻擊 35 | 傷害 1d3 | 看到生日卡就不再攻擊 |\n\n### 重要線索\n\n1. 每隔一天，登記簿就空一格。\n2. 音樂盒底部刻著「給晴晴」。\n3. 懷錶刻著失蹤房客的名字，打開就能想起他們。\n4. 「只要鐘不走，晴晴就還在 2:17 之前。」\n5. 主鐘要兩個人同時上發條。"
+      }
+    ],
+    "scenes": [
+      {
+        "id": "stopped-clock-inn-scene-1",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "name": "旅館大廳",
+        "notes": "木造大廳，壁爐快熄了，牆上掛滿停住的時鐘。探索位置：①牆上的時鐘、②房客登記簿、③鑰匙架、④壁爐、⑤濕行李箱。NPC：何守時、沈玉蘭、杜先生。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-1.jpg",
+        "actions": []
+      },
+      {
+        "id": "stopped-clock-inn-scene-1-location-1",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "parentId": "stopped-clock-inn-scene-1",
+        "name": "① 牆上的時鐘",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-1-action-1",
+            "action": "調查① 牆上的時鐘（機械維修）",
+            "content": "成功：零件都是好的，發條也是滿的。它們不是壞掉，是被「叫停」的。\n失敗：只看得出每個鐘都停在 2:17。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-1-location-2",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "parentId": "stopped-clock-inn-scene-1",
+        "name": "② 房客登記簿",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-1-action-2",
+            "action": "調查② 房客登記簿（偵察）",
+            "content": "成功：每隔一天就有一格被擦掉。對著光看，最舊的一頁寫著「何晴，住到長大」。\n失敗：看到好幾格空白，像從來沒寫過。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-1-location-3",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "parentId": "stopped-clock-inn-scene-1",
+        "name": "③ 鑰匙架",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-1-action-3",
+            "action": "調查③ 鑰匙架（偵察）",
+            "content": "成功：206 的鑰匙不見了，掛鉤上還有新的刮痕。\n失敗：發現少了一把，但說不出是哪一間。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-1-location-4",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "parentId": "stopped-clock-inn-scene-1",
+        "name": "④ 壁爐",
+        "notes": "檢定：聆聽",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-1-action-4",
+            "action": "調查④ 壁爐（聆聽）",
+            "content": "成功：煙囪裡傳來很慢的擺動聲，來自旅館後方的高處。\n失敗：被火星燙到，HP −1，只聽到風聲。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-1-location-5",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "parentId": "stopped-clock-inn-scene-1",
+        "name": "⑤ 濕行李箱",
+        "notes": "檢定：鎖匠",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-1-action-5",
+            "action": "調查⑤ 濕行李箱（鎖匠）",
+            "content": "成功：箱子裡是攝影器材和一張工作證，照片上的臉糊掉了。\n失敗：鎖打不開，但吊牌寫著「206」。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-2",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "name": "二樓走廊",
+        "notes": "長走廊，地毯很厚，走路沒有聲音。盡頭的燈會自己亮。探索位置：①褪色的全家福、②206 號房門、③走廊盡頭的窗、④地毯上的刻度、⑤落地大鐘。NPC：小滿、杜先生。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-2.jpg",
+        "actions": []
+      },
+      {
+        "id": "stopped-clock-inn-scene-2-location-1",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "parentId": "stopped-clock-inn-scene-2",
+        "name": "① 褪色的全家福",
+        "notes": "檢定：歷史",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-2-action-1",
+            "action": "調查① 褪色的全家福（歷史）",
+            "content": "成功：四十年前拍的。老闆長得和現在一模一樣，中間的小女孩被剪掉了。\n失敗：看得出少了一個人，邊緣是剪刀剪的。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-2-location-2",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "parentId": "stopped-clock-inn-scene-2",
+        "name": "② 206 號房門",
+        "notes": "檢定：鎖匠",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-2-action-2",
+            "action": "調查② 206 號房門（鎖匠）",
+            "content": "成功：門後是空房間，床單還是溫的，桌上有一杯沒喝完的茶。\n失敗：門打不開，從門縫看到有東西在晃。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-2-location-3",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "parentId": "stopped-clock-inn-scene-2",
+        "name": "③ 走廊盡頭的窗",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-2-action-3",
+            "action": "調查③ 走廊盡頭的窗（偵察）",
+            "content": "成功：看得到後山的鐘塔，塔頂有一點燈光，旅館地圖上沒有畫它。\n失敗：雨太大，只看到一個高高的影子。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-2-location-4",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "parentId": "stopped-clock-inn-scene-2",
+        "name": "④ 地毯上的刻度",
+        "notes": "檢定：追蹤",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-2-action-4",
+            "action": "調查④ 地毯上的刻度（追蹤）",
+            "content": "成功：有一圈一圈的小腳印，繞著走廊走了六十步，剛好一分鐘。\n失敗：踩到鬆掉的地板，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-2-location-5",
+        "chapterId": "stopped-clock-inn-chapter-1",
+        "parentId": "stopped-clock-inn-scene-2",
+        "name": "⑤ 落地大鐘",
+        "notes": "檢定：巧手",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-2-action-5",
+            "action": "調查⑤ 落地大鐘（巧手）",
+            "content": "成功：鐘擺後面塞著一個音樂盒，底部刻著「給晴晴」。\n失敗：鐘門夾到手指，HP −1，但看見裡面有東西。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-3",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "name": "206 號房",
+        "notes": "整齊得不像有人住過，空氣裡有顯影液的味道。探索位置：①鏡子、②窗簾後的底片、③床頭燈、④床底下、⑤溫的茶杯。NPC：無。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-3.jpg",
+        "actions": []
+      },
+      {
+        "id": "stopped-clock-inn-scene-3-location-1",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "parentId": "stopped-clock-inn-scene-3",
+        "name": "① 鏡子",
+        "notes": "檢定：心理學",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-3-action-1",
+            "action": "調查① 鏡子（心理學）",
+            "content": "成功：鏡子裡有一個人正在對你揮手，他指著天花板的方向，嘴形在說「塔」。\n失敗：看到自己身後有人，做理智檢定 0/1d2。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-3-location-2",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "parentId": "stopped-clock-inn-scene-3",
+        "name": "② 窗簾後的底片",
+        "notes": "檢定：攝影",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-3-action-2",
+            "action": "調查② 窗簾後的底片（攝影）",
+            "content": "成功：底片拍到一個小女孩站在鐘塔窗邊，日期是昨天。\n失敗：底片曝光過度，只剩一個小小的人影。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-3-location-3",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "parentId": "stopped-clock-inn-scene-3",
+        "name": "③ 床頭燈",
+        "notes": "檢定：電器維修",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-3-action-3",
+            "action": "調查③ 床頭燈（電器維修）",
+            "content": "成功：燈罩裡夾著紙條：「不要在 2:17 看鐘」。\n失敗：被電了一下，HP −1，燈泡閃了三次。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-3-location-4",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "parentId": "stopped-clock-inn-scene-3",
+        "name": "④ 床底下",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-3-action-4",
+            "action": "調查④ 床底下（偵察）",
+            "content": "成功：找到攝影師的日記：「老闆每晚兩點都去後山」。\n失敗：手摸到冷冷的水，只拿到半頁日記。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-3-location-5",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "parentId": "stopped-clock-inn-scene-3",
+        "name": "⑤ 溫的茶杯",
+        "notes": "檢定：藥學",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-3-action-5",
+            "action": "調查⑤ 溫的茶杯（藥學）",
+            "content": "成功：茶裡有安眠的草藥，是老闆娘常泡的那種。\n失敗：喝起來有點苦，接下來一次檢定加 1 顆懲罰骰。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-4",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "name": "旅館餐廳",
+        "notes": "長桌上永遠多擺一張小椅子，沒有人坐。探索位置：①菜單黑板、②送餐口、③藥草櫃、④空的小椅子、⑤地窖門。NPC：沈玉蘭、阿冬、杜先生。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-4.jpg",
+        "actions": []
+      },
+      {
+        "id": "stopped-clock-inn-scene-4-location-1",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "parentId": "stopped-clock-inn-scene-4",
+        "name": "① 菜單黑板",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-4-action-1",
+            "action": "調查① 菜單黑板（偵察）",
+            "content": "成功：日期從來沒換過，最下面用粉筆畫了一個小蛋糕。\n失敗：字跡被擦過，只看得到一個「生」字。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-4-location-2",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "parentId": "stopped-clock-inn-scene-4",
+        "name": "② 送餐口",
+        "notes": "檢定：說服",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-4-action-2",
+            "action": "調查② 送餐口（說服）",
+            "content": "成功：廚師阿冬承認，他每天都多做一份兒童餐，端去後山就會變空盤。\n失敗：阿冬只說「老闆交代的，別問」。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-4-location-3",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "parentId": "stopped-clock-inn-scene-4",
+        "name": "③ 藥草櫃",
+        "notes": "檢定：植物學",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-4-action-3",
+            "action": "調查③ 藥草櫃（植物學）",
+            "content": "成功：認出安眠用的草藥，還有一包四十年前的生日蠟燭。\n失敗：打翻一罐粉末，打了好幾個噴嚏。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-4-location-4",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "parentId": "stopped-clock-inn-scene-4",
+        "name": "④ 空的小椅子",
+        "notes": "檢定：心理學",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-4-action-4",
+            "action": "調查④ 空的小椅子（心理學）",
+            "content": "成功：老闆娘每次經過都會摸一下椅背。她知道真相，也很累了。\n失敗：椅子自己往後挪了一點，做理智檢定 0/1。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-4-location-5",
+        "chapterId": "stopped-clock-inn-chapter-2",
+        "parentId": "stopped-clock-inn-scene-4",
+        "name": "⑤ 地窖門",
+        "notes": "檢定：攀爬",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-4-action-5",
+            "action": "調查⑤ 地窖門（攀爬）",
+            "content": "成功：樓梯往下通到鍋爐房，牆上有一條水管接往後山。\n失敗：階梯很滑，HP −1d2。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-5",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "name": "鐘錶工作室",
+        "notes": "狹長的房間，整面牆都是懷錶，工作檯上的燈一直亮著。探索位置：①懷錶牆、②設計圖、③工具牆、④工作檯、⑤上鎖的木盒。NPC：何守時。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-5.jpg",
+        "actions": []
+      },
+      {
+        "id": "stopped-clock-inn-scene-5-location-1",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "parentId": "stopped-clock-inn-scene-5",
+        "name": "① 懷錶牆",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-5-action-1",
+            "action": "調查① 懷錶牆（偵察）",
+            "content": "成功：每個懷錶都刻著失蹤房客的名字。把背蓋打開，那個人就能被想起來。\n失敗：只找到攝影師的那一個，其他的名字太小。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-5-location-2",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "parentId": "stopped-clock-inn-scene-5",
+        "name": "② 設計圖",
+        "notes": "檢定：工程學",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-5-action-2",
+            "action": "調查② 設計圖（工程學）",
+            "content": "成功：主鐘需要兩個人同時上發條，中間不能停。\n失敗：看不懂結構，但知道主鐘在塔頂。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-5-location-3",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "parentId": "stopped-clock-inn-scene-5",
+        "name": "③ 工具牆",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-5-action-3",
+            "action": "調查③ 工具牆（機械維修）",
+            "content": "成功：找到主鐘用的大發條鑰匙。\n失敗：鑰匙掉下來砸到腳，HP −1，但還是拿到了。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-5-location-4",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "parentId": "stopped-clock-inn-scene-5",
+        "name": "④ 工作檯",
+        "notes": "檢定：圖書館使用",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-5-action-4",
+            "action": "調查④ 工作檯（圖書館使用）",
+            "content": "成功：筆記寫著：「只要鐘不走，晴晴就還在 2:17 之前。」\n失敗：筆記缺了幾頁，只看到反覆寫著同一個時間。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-5-location-5",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "parentId": "stopped-clock-inn-scene-5",
+        "name": "⑤ 上鎖的木盒",
+        "notes": "檢定：鎖匠",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-5-action-5",
+            "action": "調查⑤ 上鎖的木盒（鎖匠）",
+            "content": "成功：裡面是一張沒送出去的生日卡，收件人是何晴，十歲。\n失敗：盒子打開了，但發出很大的聲音，老闆走過來。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-6",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "name": "地下鍋爐房",
+        "notes": "又熱又暗，水管震動的節奏和心跳一樣。探索位置：①壓力錶、②水管、③牆上的裂縫、④煤堆、⑤鍋爐。NPC：阿冬、小滿。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-6.jpg",
+        "actions": []
+      },
+      {
+        "id": "stopped-clock-inn-scene-6-location-1",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "parentId": "stopped-clock-inn-scene-6",
+        "name": "① 壓力錶",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-6-action-1",
+            "action": "調查① 壓力錶（機械維修）",
+            "content": "成功：指針停在紅線上。洩壓後，整間旅館的燈閃了一下，有一個鐘走了一格。\n失敗：蒸氣噴出來，HP −1d2。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-6-location-2",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "parentId": "stopped-clock-inn-scene-6",
+        "name": "② 水管",
+        "notes": "檢定：聆聽",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-6-action-2",
+            "action": "調查② 水管（聆聽）",
+            "content": "成功：水管裡傳來小女孩哼歌的聲音，和音樂盒是同一首。\n失敗：只聽到水聲。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-6-location-3",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "parentId": "stopped-clock-inn-scene-6",
+        "name": "③ 牆上的裂縫",
+        "notes": "檢定：地質學",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-6-action-3",
+            "action": "調查③ 牆上的裂縫（地質學）",
+            "content": "成功：這裡就是四十年前坍方的位置，後面是空的，可以通到後山。\n失敗：看得出牆補過，用力推會掉石頭，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-6-location-4",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "parentId": "stopped-clock-inn-scene-6",
+        "name": "④ 煤堆",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-6-action-4",
+            "action": "調查④ 煤堆（偵察）",
+            "content": "成功：煤堆底下埋著舊報紙：「山區坍方，十歲女童不幸身亡」。\n失敗：弄得滿手黑，只找到報紙一角。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-6-location-5",
+        "chapterId": "stopped-clock-inn-chapter-3",
+        "parentId": "stopped-clock-inn-scene-6",
+        "name": "⑤ 鍋爐",
+        "notes": "檢定：重機械操作",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-6-action-5",
+            "action": "調查⑤ 鍋爐（重機械操作）",
+            "content": "成功：把火調小後，老闆的腳步聲停了，他會慢一輪才趕到。\n失敗：火反而變大，所有人 HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-7",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "name": "後山墓園",
+        "notes": "小小的家族墓園，草割得很整齊，只有一座墓沒有寫日期。探索位置：①沒有日期的墓碑、②老樹、③鐵柵門、④供品、⑤泥地腳印。NPC：沈玉蘭。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-7.jpg",
+        "actions": []
+      },
+      {
+        "id": "stopped-clock-inn-scene-7-location-1",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "parentId": "stopped-clock-inn-scene-7",
+        "name": "① 沒有日期的墓碑",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-7-action-1",
+            "action": "調查① 沒有日期的墓碑（偵察）",
+            "content": "成功：碑上刻著「何晴」，日期的位置被磨平了好幾次。\n失敗：只摸得出一個「晴」字。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-7-location-2",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "parentId": "stopped-clock-inn-scene-7",
+        "name": "② 老樹",
+        "notes": "檢定：攀爬",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-7-action-2",
+            "action": "調查② 老樹（攀爬）",
+            "content": "成功：樹上有鞦韆的痕跡，從這裡看得到鐘塔的後門。\n失敗：樹枝斷了，HP −1d3。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-7-location-3",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "parentId": "stopped-clock-inn-scene-7",
+        "name": "③ 鐵柵門",
+        "notes": "檢定：鎖匠",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-7-action-3",
+            "action": "調查③ 鐵柵門（鎖匠）",
+            "content": "成功：用老闆娘給的鑰匙打開，門後是通往鐘塔的石階。\n失敗：門開了，但鉸鏈發出很大的聲音。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-7-location-4",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "parentId": "stopped-clock-inn-scene-7",
+        "name": "④ 供品",
+        "notes": "檢定：神秘學",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-7-action-4",
+            "action": "調查④ 供品（神秘學）",
+            "content": "成功：每一份供品都是生日蛋糕，一共四十個盤子。\n失敗：盤子上還有新鮮的奶油，做理智檢定 0/1。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-7-location-5",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "parentId": "stopped-clock-inn-scene-7",
+        "name": "⑤ 泥地腳印",
+        "notes": "檢定：追蹤",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-7-action-5",
+            "action": "調查⑤ 泥地腳印（追蹤）",
+            "content": "成功：老闆的腳印每晚都走同一條路，來的時候深，回去的時候淺。\n失敗：腳印被雨沖散了，只知道往塔的方向。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-8",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "name": "停擺的鐘塔",
+        "notes": "塔頂的機房，齒輪比人還高，被遺忘的房客閉著眼睛懸在半空。探索位置：①主鐘、②何晴、③懸空的房客、④鐘擺下方、⑤何守時。NPC：何晴、何守時、羅恩。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-8.jpg",
+        "actions": []
+      },
+      {
+        "id": "stopped-clock-inn-scene-8-location-1",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "parentId": "stopped-clock-inn-scene-8",
+        "name": "① 主鐘",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-8-action-1",
+            "action": "調查① 主鐘（機械維修）",
+            "content": "成功：大發條轉動一半，指針抖了一下，走到 2:18。\n失敗：齒輪彈開，HP −1d3，要再試一次。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-8-location-2",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "parentId": "stopped-clock-inn-scene-8",
+        "name": "② 何晴",
+        "notes": "檢定：說服",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-8-action-2",
+            "action": "調查② 何晴（說服）",
+            "content": "成功：她願意把音樂盒還給爸爸，並說「我可以自己走了」。\n失敗：她低下頭，鐘擺晃得更厲害，做理智檢定 0/1d4。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-8-location-3",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "parentId": "stopped-clock-inn-scene-8",
+        "name": "③ 懸空的房客",
+        "notes": "檢定：急救",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-8-action-3",
+            "action": "調查③ 懸空的房客（急救）",
+            "content": "成功：叫出懷錶上的名字，他們就會慢慢醒來。\n失敗：他們睜開眼睛，但想不起自己是誰。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-8-location-4",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "parentId": "stopped-clock-inn-scene-8",
+        "name": "④ 鐘擺下方",
+        "notes": "檢定：閃避",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-8-action-4",
+            "action": "調查④ 鐘擺下方（閃避）",
+            "content": "成功：穿過鐘擺，可以拿到卡住齒輪的鐵條。\n失敗：被鐘擺掃到，HP −1d4。"
+          }
+        ]
+      },
+      {
+        "id": "stopped-clock-inn-scene-8-location-5",
+        "chapterId": "stopped-clock-inn-chapter-4",
+        "parentId": "stopped-clock-inn-scene-8",
+        "name": "⑤ 何守時",
+        "notes": "檢定：心理學",
+        "actions": [
+          {
+            "id": "stopped-clock-inn-scene-8-action-5",
+            "action": "調查⑤ 何守時（心理學）",
+            "content": "成功：他其實一直在等有人來阻止他。拿生日卡給他，說服檢定加 1 顆獎勵骰。\n失敗：他擋在主鐘前面，不肯讓開。"
+          }
+        ]
+      }
+    ],
+    "npcs": [
+      {
+        "id": "stopped-clock-inn-npc-1",
+        "name": "何守時",
+        "notes": "旅館老闆、鐘錶匠，看起來 60 歲，四十年沒有變老。說話很慢，非常在意準時。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-1.png"
+      },
+      {
+        "id": "stopped-clock-inn-npc-2",
+        "name": "沈玉蘭",
+        "notes": "老闆娘，62 歲。溫和、疲倦，知道全部的真相，希望有人結束這一切。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-2.png"
+      },
+      {
+        "id": "stopped-clock-inn-npc-3",
+        "name": "何晴",
+        "notes": "老闆的女兒，永遠十歲。好奇、有禮貌，想知道長大是什麼感覺。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-3.png"
+      },
+      {
+        "id": "stopped-clock-inn-npc-4",
+        "name": "羅恩",
+        "notes": "206 號房的攝影師，34 歲。第一晚被遺忘，靠鏡子向外求救。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-4.png"
+      },
+      {
+        "id": "stopped-clock-inn-npc-5",
+        "name": "小滿",
+        "notes": "打工的櫃台，19 歲。每天都忘記前一天的事，口袋裡寫滿提醒自己的紙條。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-5.png"
+      },
+      {
+        "id": "stopped-clock-inn-npc-6",
+        "name": "阿冬",
+        "notes": "廚師，45 歲。話少，每天多做一份兒童餐，從來不問原因。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-6.png"
+      },
+      {
+        "id": "stopped-clock-inn-npc-7",
+        "name": "杜先生",
+        "notes": "常客，50 歲，自稱業務員。已經住了七年，自己沒有發現。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-7.png"
+      },
+      {
+        "id": "stopped-clock-inn-npc-8",
+        "name": "停住的影子",
+        "notes": "時間停住後留下的影子，動作一格一格的，會把人推向鐘塔。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-8.png"
+      }
+    ]
+  }
+}

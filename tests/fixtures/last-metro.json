@@ -1,0 +1,738 @@
+{
+  "title": "末班地下鐵",
+  "ruleSystem": "CoC 7e",
+  "category": "冒險劇本",
+  "synopsis": "末班車上剩下十幾個人。過了應該到站的時間，列車還在往下開。車門終於打開，站牌上沒有站名，只有一個「零」。廣播說：「本列車到此為止，請補票後再離開。」月台上的人告訴你們，他們也是搭末班車來的，只是，那已經是好幾年前的事了。",
+  "tags": [
+    "現代",
+    "冒險",
+    "都市怪談",
+    "大團",
+    "測試用"
+  ],
+  "playerMin": 6,
+  "playerMax": 10,
+  "estimatedHoursMin": 4,
+  "estimatedHoursMax": 6,
+  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/covers/cover.jpg",
+  "content": {
+    "chapters": [
+      {
+        "id": "last-metro-chapter-1",
+        "name": "第一章　終點是零",
+        "notes": "### 故事真相（只給 GM 看，不要貼給玩家）\n\n- 零號站是蓋到一半就停工的車站，錯過重要事情的人，有時會搭到那裡。\n- 站長不收錢，要乘客拿一段「最捨不得忘記的回憶」補票。付了的人會留下來，慢慢忘記要去哪裡。\n- 站長自己是第一位乘客，七十年前他趕著去見家人，錯過了最後一班車。\n- 每天凌晨 3:33 有一班真的列車經過，只有訊號變成綠燈才會停。\n- **解法**：修好信號控制室，在 3:33 讓列車停靠，並幫站長想起他要去哪裡。\n\n**探索規則**：每個場景每位玩家至少可以查兩個位置。同一個位置可以換人再試一次。圖上的 ①～⑤ 和表格編號一樣。\n\n**不會卡關**：列車時間可以從時刻表、收音機、清潔阿姨知道。全部失敗時，第三章結束前會聽到列車經過的聲音。\n\n> 車廂的燈閃了兩下。跑馬燈上的站名一個一個消失，最後只剩下「下一站：零」。車門打開，冷風吹進來。月台很乾淨，時鐘指著 0:00，有人坐在長椅上抬頭對你們笑：「新來的？別急，我也在等車。」\n\n- 理智檢定：發現手機地圖上沒有這個地方：0/1d3。\n\n**場景**：末班車廂（NPC：許曼、老姜、安安）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 路線圖 | 領航 | 最底下有一條褪色的線，終點寫著「零」，旁邊標著 3:33。 | 只看得出有一條線被刮掉。 |\n| ② 跑馬燈 | 電腦使用 | 倒著播放可以看到上一批乘客的人數：十二人上車，零人下車。 | 字一直重複「請補票」。 |\n| ③ 緊急對講機 | 聆聽 | 另一頭有人在哭，說他忘了自己要去哪一站。 | 只有雜音，然後有人叫你的名字。 |\n| ④ 遺落的背包 | 偵察 | 裡面有手電筒和一本五年前的行事曆，最後一天寫「一定要趕上」。 | 拉鍊壞了，只拿到手電筒。 |\n| ⑤ 博愛座 | 心理學 | 小女孩安安說她在等姊姊，她的制服是十年前的款式。 | 她不說話，只是把腳收起來。 |\n\n**場景**：零號月台（NPC：站長、洪阿姨）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 站名牌 | 偵察 | 「零」底下還有舊的字，是「靈安站，興建中」。 | 漆很厚，只刮下一點點。 |\n| ② 月台時鐘 | 機械維修 | 鐘其實會走，只是每到 3:33 就跳回 0:00。 | 指針刮到手，HP −1。 |\n| ③ 時刻表 | 圖書館使用 | 只有一班車：3:33，備註「綠燈才停」。 | 字很小，只看到一個 3。 |\n| ④ 長椅上的人 | 說服 | 他承認已經坐了五年，提醒你們：「不要補票。」 | 他笑著說：「等一下就來了。」 |\n| ⑤ 月台邊緣 | 偵察 | 軌道是亮的，代表真的有車經過。 | 差點掉下去，HP −1。 |\n\n**章節最後**：列車熄燈，車門關上，變成一面牆。大家只能往剪票口走。"
+      },
+      {
+        "id": "last-metro-chapter-2",
+        "name": "第二章　請補票",
+        "notes": "> 剪票口後面站著穿舊制服的站長，帽簷壓得很低。他把一張空白車票推過來：「一段最捨不得忘記的回憶，就可以換一張票。」旁邊的男人付了。他走過剪票口，回頭看著自己的妻子，客氣地問：「請問，您是？」\n\n- 理智檢定：看見有人付出回憶後忘記家人：1/1d4。\n\n**場景**：剪票大廳（NPC：站長、許曼、陳先生）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 剪票口 | 隱密行動 | 趁站長轉身時通過，沒有被發現。 | 警示音響起，站長記住了你的臉。 |\n| ② 售票機 | 電器維修 | 退票鍵還能用，吐出一張七十年前的票，乘客姓「葉」。 | 機器吃掉你的零錢。 |\n| ③ 鐵捲門 | 機械維修 | 往上拉開一半，後面是地下商店街。 | 門掉下來，HP −1d2。 |\n| ④ 尋人啟事牆 | 偵察 | 上面貼著幾十年來的尋人啟事，其中一張是安安，姊姊留的電話還在。 | 紙太多了，只認出長椅上的男人。 |\n| ⑤ 站長的影子 | 心理學 | 他的影子提著行李箱，像是正要趕車。 | 影子對你搖了搖頭，做理智檢定 0/1d2。 |\n\n**場景**：失物招領處（NPC：洪阿姨、安安）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 物品架 | 偵察 | 標籤寫的不是物品，是回憶：「第一次騎腳踏車」「媽媽的笑聲」。 | 東西掉下來，HP −1。 |\n| ② 登記簿 | 會計 | 第一筆登記在七十年前，物品是「要去見誰」，沒有人領走。 | 數字太亂，只看出有上千筆。 |\n| ③ 壞掉的雨傘 | 巧手 | 傘柄裡藏著一把控制室的鑰匙。 | 傘打不開，但聽到裡面有東西在響。 |\n| ④ 舊皮箱 | 鎖匠 | 站長的皮箱：一件沒送出去的小洋裝，和一張家人的照片。 | 鎖生鏽了，只從縫裡看到布料。 |\n| ⑤ 領取櫃台 | 法律 | 規定寫著：「物主親自說出名字，就能領回。」 | 字太小，洪阿姨叫你去排隊。 |\n\n**章節最後**：付過票的 NPC 會留在零號站。玩家也可以付票，那位玩家 SAN −1d4，並失去一段自己設定的回憶。"
+      },
+      {
+        "id": "last-metro-chapter-3",
+        "name": "第三章　住在地下的人",
+        "notes": "> 商店街還在營業。麵店冒著熱氣，理髮店放著老歌，每個人都說這裡很好，不用趕時間。你忽然發現，自己想不起來今天出門前，是誰跟你說了再見。\n\n- 理智檢定：發現自己想不起一件小事：1/1d4。\n\n**場景**：地下商店街（NPC：麵店老闆娘、陳先生、老姜）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 麵店 | 話術 | 老闆娘說，吃了這裡的麵會忘記餓，也會忘記回家。 | 麵很香，做 POW 檢定，失敗就吃了一口，SAN −1。 |\n| ② 理髮店鏡子 | 偵察 | 鏡子照出每個人原本的樣子，可以提醒別人自己是誰。 | 鏡子裡的你比較老，做理智檢定 0/1d2。 |\n| ③ 電器行 | 電子學 | 買到信號機的保險絲，老闆收的是一個笑話，不是回憶。 | 型號不對，但也許能將就用。 |\n| ④ 公共電話 | 說服 | 撥通尋人啟事上的號碼，安安的姊姊還在找她。 | 響了很久，沒有人接。 |\n| ⑤ 自動販賣機 | 估價 | 發現可以用「還沒發生的事」付帳，不會忘記任何東西。 | 掉出一罐三十年前的汽水。 |\n\n**場景**：員工休息室（NPC：洪阿姨、站長）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 排班表 | 偵察 | 七十年來只有一個名字：葉守信。每一格都是他。 | 字跡重複太多次，看得頭暈。 |\n| ② 置物櫃 | 鎖匠 | 站長的日記：「等女兒生日，我就回家。」日期停在開站那天。 | 櫃子打不開，但門縫裡有一張生日卡。 |\n| ③ 工具牆 | 機械維修 | 找到扳手和絕緣手套，修信號時加 1 顆獎勵骰。 | 工具掉下來，HP −1。 |\n| ④ 熱茶 | 說服 | 洪阿姨說她每天都幫站長泡茶，想找機會告訴他：該下班了。 | 茶太燙，HP −1。 |\n| ⑤ 監視畫面 | 電腦使用 | 隧道裡有一個地方鐵軌斷了，列車會出事，要先修好。 | 畫面只有隧道，一直很暗。 |\n\n**章節最後**：3:00 時所有燈變暗一次。遠處有列車的聲音，越來越近，然後沒有停。"
+      },
+      {
+        "id": "last-metro-chapter-4",
+        "name": "第四章　3:33",
+        "notes": "> 控制室的燈一盞一盞亮起，最後一盞是紅的。隧道裡有風，也有很多腳步聲。站長站在門口，帽子拿在手上，第一次露出眼睛：「你們走了，就沒有人陪我等車了。」\n\n- 理智檢定：隧道裡的影子叫出你的名字：1/1d6。\n\n**場景**：廢棄隧道（NPC：隧道影子）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 隧道壁畫 | 歷史 | 是當年的工人畫的，畫裡的人都往有光的方向走。 | 顏料還是濕的，做理智檢定 0/1。 |\n| ② 通風口 | 攀爬 | 可以直接爬到控制室上方。 | 滑下來，HP −1d3。 |\n| ③ 緊急電箱 | 電器維修 | 隧道的燈亮了，影子全部退到牆邊。 | 只亮了兩秒，看到滿滿的影子。 |\n| ④ 斷掉的鐵軌 | 重機械操作 | 接好了，列車可以安全通過。 | 勉強接上，最後一輪要再做一次檢定。 |\n| ⑤ 影子 | 閃避 | 躲開了。它們只是想有人帶它們上車。 | 被拉住，HP −1d4，失去一輪。 |\n\n**場景**：信號控制室（NPC：站長、洪阿姨）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 信號面板 | 電子學 | 紅燈變成綠燈，3:33 的列車開始減速。 | 燈閃了一下又變回紅色，要再試一次。 |\n| ② 保險絲盒 | 電器維修 | 換上新的保險絲，電力穩定。 | 被電到，HP −1d3，但接上了。 |\n| ③ 廣播麥克風 | 說服 | 請所有人到月台，商店街的人也跟著來了。 | 聲音太小，只有一半的人聽到。 |\n| ④ 站長 | 心理分析／心理治療 | 拿出小洋裝和照片，他想起女兒的名字：葉小鈴。 | 他把帽子戴回去，說：「還沒到下班時間。」 |\n| ⑤ 手動轉轍器 | 巧手 | 把列車導向一號線，出口是你們原本要去的車站。 | 太緊了，要兩個人一起扳。 |\n\n**章節最後**：從 3:27 開始，一共六輪。需要：修好鐵軌、換保險絲、切換綠燈、帶所有人到月台。\n\n### 結局\n\n| 結局 | 條件 | 結果 |\n|---|---|---|\n| A 全員到站 | 列車停靠，站長也一起上車 | 天亮時，你們站在原本的月台。每人 SAN 回復 1d6，付出的回憶會回來。 |\n| B 新的站長 | 有玩家留下來控制訊號 | 其他人平安離開，零號站的制服換了人穿。 |\n| C 還在等車 | 錯過 3:33 | 時鐘跳回 0:00。有一群新的乘客走下車，你們抬頭對他們笑。 |\n| D 走隧道 | 不等列車，徒步離開 | 做三次領航，成功兩次就能回到地面，但已經過了一年。 |\n\n### 敵人數值\n\n| 名稱 | 體力 | 攻擊 | 傷害 | 特殊 |\n|---|---|---|---|---|\n| 隧道影子 ×5 | HP 6 | 攻擊 35 | 傷害 1d4 | 有燈光時不能靠近 |\n| 站長 | HP 14 | 攻擊 45 | 傷害 1d4，並忘記一件小事 | 聽到「葉小鈴」就不再攻擊 |\n\n### 重要線索\n\n1. 3:33 有一班車，綠燈才停。\n2. 不要補票。\n3. 「物主親自說出名字，就能領回。」\n4. 站長叫葉守信，皮箱裡有一件小洋裝。\n5. 隧道裡的鐵軌斷了，要先修好。"
+      }
+    ],
+    "scenes": [
+      {
+        "id": "last-metro-scene-1",
+        "chapterId": "last-metro-chapter-1",
+        "name": "末班車廂",
+        "notes": "日光燈閃爍，廣告上的日期每一張都不一樣。探索位置：①路線圖、②跑馬燈、③緊急對講機、④遺落的背包、⑤博愛座。NPC：許曼、老姜、安安。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-1.jpg",
+        "actions": []
+      },
+      {
+        "id": "last-metro-scene-1-location-1",
+        "chapterId": "last-metro-chapter-1",
+        "parentId": "last-metro-scene-1",
+        "name": "① 路線圖",
+        "notes": "檢定：領航",
+        "actions": [
+          {
+            "id": "last-metro-scene-1-action-1",
+            "action": "調查① 路線圖（領航）",
+            "content": "成功：最底下有一條褪色的線，終點寫著「零」，旁邊標著 3:33。\n失敗：只看得出有一條線被刮掉。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-1-location-2",
+        "chapterId": "last-metro-chapter-1",
+        "parentId": "last-metro-scene-1",
+        "name": "② 跑馬燈",
+        "notes": "檢定：電腦使用",
+        "actions": [
+          {
+            "id": "last-metro-scene-1-action-2",
+            "action": "調查② 跑馬燈（電腦使用）",
+            "content": "成功：倒著播放可以看到上一批乘客的人數：十二人上車，零人下車。\n失敗：字一直重複「請補票」。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-1-location-3",
+        "chapterId": "last-metro-chapter-1",
+        "parentId": "last-metro-scene-1",
+        "name": "③ 緊急對講機",
+        "notes": "檢定：聆聽",
+        "actions": [
+          {
+            "id": "last-metro-scene-1-action-3",
+            "action": "調查③ 緊急對講機（聆聽）",
+            "content": "成功：另一頭有人在哭，說他忘了自己要去哪一站。\n失敗：只有雜音，然後有人叫你的名字。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-1-location-4",
+        "chapterId": "last-metro-chapter-1",
+        "parentId": "last-metro-scene-1",
+        "name": "④ 遺落的背包",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "last-metro-scene-1-action-4",
+            "action": "調查④ 遺落的背包（偵察）",
+            "content": "成功：裡面有手電筒和一本五年前的行事曆，最後一天寫「一定要趕上」。\n失敗：拉鍊壞了，只拿到手電筒。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-1-location-5",
+        "chapterId": "last-metro-chapter-1",
+        "parentId": "last-metro-scene-1",
+        "name": "⑤ 博愛座",
+        "notes": "檢定：心理學",
+        "actions": [
+          {
+            "id": "last-metro-scene-1-action-5",
+            "action": "調查⑤ 博愛座（心理學）",
+            "content": "成功：小女孩安安說她在等姊姊，她的制服是十年前的款式。\n失敗：她不說話，只是把腳收起來。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-2",
+        "chapterId": "last-metro-chapter-1",
+        "name": "零號月台",
+        "notes": "沒有出口標示，隧道兩端都看不到底。探索位置：①站名牌、②月台時鐘、③時刻表、④長椅上的人、⑤月台邊緣。NPC：站長、洪阿姨。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-2.jpg",
+        "actions": []
+      },
+      {
+        "id": "last-metro-scene-2-location-1",
+        "chapterId": "last-metro-chapter-1",
+        "parentId": "last-metro-scene-2",
+        "name": "① 站名牌",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "last-metro-scene-2-action-1",
+            "action": "調查① 站名牌（偵察）",
+            "content": "成功：「零」底下還有舊的字，是「靈安站，興建中」。\n失敗：漆很厚，只刮下一點點。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-2-location-2",
+        "chapterId": "last-metro-chapter-1",
+        "parentId": "last-metro-scene-2",
+        "name": "② 月台時鐘",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "last-metro-scene-2-action-2",
+            "action": "調查② 月台時鐘（機械維修）",
+            "content": "成功：鐘其實會走，只是每到 3:33 就跳回 0:00。\n失敗：指針刮到手，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-2-location-3",
+        "chapterId": "last-metro-chapter-1",
+        "parentId": "last-metro-scene-2",
+        "name": "③ 時刻表",
+        "notes": "檢定：圖書館使用",
+        "actions": [
+          {
+            "id": "last-metro-scene-2-action-3",
+            "action": "調查③ 時刻表（圖書館使用）",
+            "content": "成功：只有一班車：3:33，備註「綠燈才停」。\n失敗：字很小，只看到一個 3。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-2-location-4",
+        "chapterId": "last-metro-chapter-1",
+        "parentId": "last-metro-scene-2",
+        "name": "④ 長椅上的人",
+        "notes": "檢定：說服",
+        "actions": [
+          {
+            "id": "last-metro-scene-2-action-4",
+            "action": "調查④ 長椅上的人（說服）",
+            "content": "成功：他承認已經坐了五年，提醒你們：「不要補票。」\n失敗：他笑著說：「等一下就來了。」"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-2-location-5",
+        "chapterId": "last-metro-chapter-1",
+        "parentId": "last-metro-scene-2",
+        "name": "⑤ 月台邊緣",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "last-metro-scene-2-action-5",
+            "action": "調查⑤ 月台邊緣（偵察）",
+            "content": "成功：軌道是亮的，代表真的有車經過。\n失敗：差點掉下去，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-3",
+        "chapterId": "last-metro-chapter-2",
+        "name": "剪票大廳",
+        "notes": "很大的圓形大廳，所有出口都被鐵捲門關上。探索位置：①剪票口、②售票機、③鐵捲門、④尋人啟事牆、⑤站長的影子。NPC：站長、許曼、陳先生。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-3.jpg",
+        "actions": []
+      },
+      {
+        "id": "last-metro-scene-3-location-1",
+        "chapterId": "last-metro-chapter-2",
+        "parentId": "last-metro-scene-3",
+        "name": "① 剪票口",
+        "notes": "檢定：隱密行動",
+        "actions": [
+          {
+            "id": "last-metro-scene-3-action-1",
+            "action": "調查① 剪票口（隱密行動）",
+            "content": "成功：趁站長轉身時通過，沒有被發現。\n失敗：警示音響起，站長記住了你的臉。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-3-location-2",
+        "chapterId": "last-metro-chapter-2",
+        "parentId": "last-metro-scene-3",
+        "name": "② 售票機",
+        "notes": "檢定：電器維修",
+        "actions": [
+          {
+            "id": "last-metro-scene-3-action-2",
+            "action": "調查② 售票機（電器維修）",
+            "content": "成功：退票鍵還能用，吐出一張七十年前的票，乘客姓「葉」。\n失敗：機器吃掉你的零錢。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-3-location-3",
+        "chapterId": "last-metro-chapter-2",
+        "parentId": "last-metro-scene-3",
+        "name": "③ 鐵捲門",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "last-metro-scene-3-action-3",
+            "action": "調查③ 鐵捲門（機械維修）",
+            "content": "成功：往上拉開一半，後面是地下商店街。\n失敗：門掉下來，HP −1d2。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-3-location-4",
+        "chapterId": "last-metro-chapter-2",
+        "parentId": "last-metro-scene-3",
+        "name": "④ 尋人啟事牆",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "last-metro-scene-3-action-4",
+            "action": "調查④ 尋人啟事牆（偵察）",
+            "content": "成功：上面貼著幾十年來的尋人啟事，其中一張是安安，姊姊留的電話還在。\n失敗：紙太多了，只認出長椅上的男人。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-3-location-5",
+        "chapterId": "last-metro-chapter-2",
+        "parentId": "last-metro-scene-3",
+        "name": "⑤ 站長的影子",
+        "notes": "檢定：心理學",
+        "actions": [
+          {
+            "id": "last-metro-scene-3-action-5",
+            "action": "調查⑤ 站長的影子（心理學）",
+            "content": "成功：他的影子提著行李箱，像是正要趕車。\n失敗：影子對你搖了搖頭，做理智檢定 0/1d2。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-4",
+        "chapterId": "last-metro-chapter-2",
+        "name": "失物招領處",
+        "notes": "架子高到看不見頂，每一件東西都貼著標籤。探索位置：①物品架、②登記簿、③壞掉的雨傘、④舊皮箱、⑤領取櫃台。NPC：洪阿姨、安安。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-4.jpg",
+        "actions": []
+      },
+      {
+        "id": "last-metro-scene-4-location-1",
+        "chapterId": "last-metro-chapter-2",
+        "parentId": "last-metro-scene-4",
+        "name": "① 物品架",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "last-metro-scene-4-action-1",
+            "action": "調查① 物品架（偵察）",
+            "content": "成功：標籤寫的不是物品，是回憶：「第一次騎腳踏車」「媽媽的笑聲」。\n失敗：東西掉下來，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-4-location-2",
+        "chapterId": "last-metro-chapter-2",
+        "parentId": "last-metro-scene-4",
+        "name": "② 登記簿",
+        "notes": "檢定：會計",
+        "actions": [
+          {
+            "id": "last-metro-scene-4-action-2",
+            "action": "調查② 登記簿（會計）",
+            "content": "成功：第一筆登記在七十年前，物品是「要去見誰」，沒有人領走。\n失敗：數字太亂，只看出有上千筆。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-4-location-3",
+        "chapterId": "last-metro-chapter-2",
+        "parentId": "last-metro-scene-4",
+        "name": "③ 壞掉的雨傘",
+        "notes": "檢定：巧手",
+        "actions": [
+          {
+            "id": "last-metro-scene-4-action-3",
+            "action": "調查③ 壞掉的雨傘（巧手）",
+            "content": "成功：傘柄裡藏著一把控制室的鑰匙。\n失敗：傘打不開，但聽到裡面有東西在響。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-4-location-4",
+        "chapterId": "last-metro-chapter-2",
+        "parentId": "last-metro-scene-4",
+        "name": "④ 舊皮箱",
+        "notes": "檢定：鎖匠",
+        "actions": [
+          {
+            "id": "last-metro-scene-4-action-4",
+            "action": "調查④ 舊皮箱（鎖匠）",
+            "content": "成功：站長的皮箱：一件沒送出去的小洋裝，和一張家人的照片。\n失敗：鎖生鏽了，只從縫裡看到布料。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-4-location-5",
+        "chapterId": "last-metro-chapter-2",
+        "parentId": "last-metro-scene-4",
+        "name": "⑤ 領取櫃台",
+        "notes": "檢定：法律",
+        "actions": [
+          {
+            "id": "last-metro-scene-4-action-5",
+            "action": "調查⑤ 領取櫃台（法律）",
+            "content": "成功：規定寫著：「物主親自說出名字，就能領回。」\n失敗：字太小，洪阿姨叫你去排隊。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-5",
+        "chapterId": "last-metro-chapter-3",
+        "name": "地下商店街",
+        "notes": "霓虹燈招牌，客人都穿著不同年代的衣服。探索位置：①麵店、②理髮店鏡子、③電器行、④公共電話、⑤自動販賣機。NPC：麵店老闆娘、陳先生、老姜。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-5.jpg",
+        "actions": []
+      },
+      {
+        "id": "last-metro-scene-5-location-1",
+        "chapterId": "last-metro-chapter-3",
+        "parentId": "last-metro-scene-5",
+        "name": "① 麵店",
+        "notes": "檢定：話術",
+        "actions": [
+          {
+            "id": "last-metro-scene-5-action-1",
+            "action": "調查① 麵店（話術）",
+            "content": "成功：老闆娘說，吃了這裡的麵會忘記餓，也會忘記回家。\n失敗：麵很香，做 POW 檢定，失敗就吃了一口，SAN −1。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-5-location-2",
+        "chapterId": "last-metro-chapter-3",
+        "parentId": "last-metro-scene-5",
+        "name": "② 理髮店鏡子",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "last-metro-scene-5-action-2",
+            "action": "調查② 理髮店鏡子（偵察）",
+            "content": "成功：鏡子照出每個人原本的樣子，可以提醒別人自己是誰。\n失敗：鏡子裡的你比較老，做理智檢定 0/1d2。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-5-location-3",
+        "chapterId": "last-metro-chapter-3",
+        "parentId": "last-metro-scene-5",
+        "name": "③ 電器行",
+        "notes": "檢定：電子學",
+        "actions": [
+          {
+            "id": "last-metro-scene-5-action-3",
+            "action": "調查③ 電器行（電子學）",
+            "content": "成功：買到信號機的保險絲，老闆收的是一個笑話，不是回憶。\n失敗：型號不對，但也許能將就用。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-5-location-4",
+        "chapterId": "last-metro-chapter-3",
+        "parentId": "last-metro-scene-5",
+        "name": "④ 公共電話",
+        "notes": "檢定：說服",
+        "actions": [
+          {
+            "id": "last-metro-scene-5-action-4",
+            "action": "調查④ 公共電話（說服）",
+            "content": "成功：撥通尋人啟事上的號碼，安安的姊姊還在找她。\n失敗：響了很久，沒有人接。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-5-location-5",
+        "chapterId": "last-metro-chapter-3",
+        "parentId": "last-metro-scene-5",
+        "name": "⑤ 自動販賣機",
+        "notes": "檢定：估價",
+        "actions": [
+          {
+            "id": "last-metro-scene-5-action-5",
+            "action": "調查⑤ 自動販賣機（估價）",
+            "content": "成功：發現可以用「還沒發生的事」付帳，不會忘記任何東西。\n失敗：掉出一罐三十年前的汽水。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-6",
+        "chapterId": "last-metro-chapter-3",
+        "name": "員工休息室",
+        "notes": "很久沒人用，桌上的茶卻是熱的。探索位置：①排班表、②置物櫃、③工具牆、④熱茶、⑤監視畫面。NPC：洪阿姨、站長。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-6.jpg",
+        "actions": []
+      },
+      {
+        "id": "last-metro-scene-6-location-1",
+        "chapterId": "last-metro-chapter-3",
+        "parentId": "last-metro-scene-6",
+        "name": "① 排班表",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "last-metro-scene-6-action-1",
+            "action": "調查① 排班表（偵察）",
+            "content": "成功：七十年來只有一個名字：葉守信。每一格都是他。\n失敗：字跡重複太多次，看得頭暈。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-6-location-2",
+        "chapterId": "last-metro-chapter-3",
+        "parentId": "last-metro-scene-6",
+        "name": "② 置物櫃",
+        "notes": "檢定：鎖匠",
+        "actions": [
+          {
+            "id": "last-metro-scene-6-action-2",
+            "action": "調查② 置物櫃（鎖匠）",
+            "content": "成功：站長的日記：「等女兒生日，我就回家。」日期停在開站那天。\n失敗：櫃子打不開，但門縫裡有一張生日卡。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-6-location-3",
+        "chapterId": "last-metro-chapter-3",
+        "parentId": "last-metro-scene-6",
+        "name": "③ 工具牆",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "last-metro-scene-6-action-3",
+            "action": "調查③ 工具牆（機械維修）",
+            "content": "成功：找到扳手和絕緣手套，修信號時加 1 顆獎勵骰。\n失敗：工具掉下來，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-6-location-4",
+        "chapterId": "last-metro-chapter-3",
+        "parentId": "last-metro-scene-6",
+        "name": "④ 熱茶",
+        "notes": "檢定：說服",
+        "actions": [
+          {
+            "id": "last-metro-scene-6-action-4",
+            "action": "調查④ 熱茶（說服）",
+            "content": "成功：洪阿姨說她每天都幫站長泡茶，想找機會告訴他：該下班了。\n失敗：茶太燙，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-6-location-5",
+        "chapterId": "last-metro-chapter-3",
+        "parentId": "last-metro-scene-6",
+        "name": "⑤ 監視畫面",
+        "notes": "檢定：電腦使用",
+        "actions": [
+          {
+            "id": "last-metro-scene-6-action-5",
+            "action": "調查⑤ 監視畫面（電腦使用）",
+            "content": "成功：隧道裡有一個地方鐵軌斷了，列車會出事，要先修好。\n失敗：畫面只有隧道，一直很暗。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-7",
+        "chapterId": "last-metro-chapter-4",
+        "name": "廢棄隧道",
+        "notes": "只有手電筒的光，偵察沒有光時加 1 顆懲罰骰。探索位置：①隧道壁畫、②通風口、③緊急電箱、④斷掉的鐵軌、⑤影子。NPC：隧道影子。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-7.jpg",
+        "actions": []
+      },
+      {
+        "id": "last-metro-scene-7-location-1",
+        "chapterId": "last-metro-chapter-4",
+        "parentId": "last-metro-scene-7",
+        "name": "① 隧道壁畫",
+        "notes": "檢定：歷史",
+        "actions": [
+          {
+            "id": "last-metro-scene-7-action-1",
+            "action": "調查① 隧道壁畫（歷史）",
+            "content": "成功：是當年的工人畫的，畫裡的人都往有光的方向走。\n失敗：顏料還是濕的，做理智檢定 0/1。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-7-location-2",
+        "chapterId": "last-metro-chapter-4",
+        "parentId": "last-metro-scene-7",
+        "name": "② 通風口",
+        "notes": "檢定：攀爬",
+        "actions": [
+          {
+            "id": "last-metro-scene-7-action-2",
+            "action": "調查② 通風口（攀爬）",
+            "content": "成功：可以直接爬到控制室上方。\n失敗：滑下來，HP −1d3。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-7-location-3",
+        "chapterId": "last-metro-chapter-4",
+        "parentId": "last-metro-scene-7",
+        "name": "③ 緊急電箱",
+        "notes": "檢定：電器維修",
+        "actions": [
+          {
+            "id": "last-metro-scene-7-action-3",
+            "action": "調查③ 緊急電箱（電器維修）",
+            "content": "成功：隧道的燈亮了，影子全部退到牆邊。\n失敗：只亮了兩秒，看到滿滿的影子。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-7-location-4",
+        "chapterId": "last-metro-chapter-4",
+        "parentId": "last-metro-scene-7",
+        "name": "④ 斷掉的鐵軌",
+        "notes": "檢定：重機械操作",
+        "actions": [
+          {
+            "id": "last-metro-scene-7-action-4",
+            "action": "調查④ 斷掉的鐵軌（重機械操作）",
+            "content": "成功：接好了，列車可以安全通過。\n失敗：勉強接上，最後一輪要再做一次檢定。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-7-location-5",
+        "chapterId": "last-metro-chapter-4",
+        "parentId": "last-metro-scene-7",
+        "name": "⑤ 影子",
+        "notes": "檢定：閃避",
+        "actions": [
+          {
+            "id": "last-metro-scene-7-action-5",
+            "action": "調查⑤ 影子（閃避）",
+            "content": "成功：躲開了。它們只是想有人帶它們上車。\n失敗：被拉住，HP −1d4，失去一輪。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-8",
+        "chapterId": "last-metro-chapter-4",
+        "name": "信號控制室",
+        "notes": "整面牆的燈號，只有一盞紅燈亮著。探索位置：①信號面板、②保險絲盒、③廣播麥克風、④站長、⑤手動轉轍器。NPC：站長、洪阿姨。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-8.jpg",
+        "actions": []
+      },
+      {
+        "id": "last-metro-scene-8-location-1",
+        "chapterId": "last-metro-chapter-4",
+        "parentId": "last-metro-scene-8",
+        "name": "① 信號面板",
+        "notes": "檢定：電子學",
+        "actions": [
+          {
+            "id": "last-metro-scene-8-action-1",
+            "action": "調查① 信號面板（電子學）",
+            "content": "成功：紅燈變成綠燈，3:33 的列車開始減速。\n失敗：燈閃了一下又變回紅色，要再試一次。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-8-location-2",
+        "chapterId": "last-metro-chapter-4",
+        "parentId": "last-metro-scene-8",
+        "name": "② 保險絲盒",
+        "notes": "檢定：電器維修",
+        "actions": [
+          {
+            "id": "last-metro-scene-8-action-2",
+            "action": "調查② 保險絲盒（電器維修）",
+            "content": "成功：換上新的保險絲，電力穩定。\n失敗：被電到，HP −1d3，但接上了。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-8-location-3",
+        "chapterId": "last-metro-chapter-4",
+        "parentId": "last-metro-scene-8",
+        "name": "③ 廣播麥克風",
+        "notes": "檢定：說服",
+        "actions": [
+          {
+            "id": "last-metro-scene-8-action-3",
+            "action": "調查③ 廣播麥克風（說服）",
+            "content": "成功：請所有人到月台，商店街的人也跟著來了。\n失敗：聲音太小，只有一半的人聽到。"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-8-location-4",
+        "chapterId": "last-metro-chapter-4",
+        "parentId": "last-metro-scene-8",
+        "name": "④ 站長",
+        "notes": "檢定：心理分析／心理治療",
+        "actions": [
+          {
+            "id": "last-metro-scene-8-action-4",
+            "action": "調查④ 站長（心理分析／心理治療）",
+            "content": "成功：拿出小洋裝和照片，他想起女兒的名字：葉小鈴。\n失敗：他把帽子戴回去，說：「還沒到下班時間。」"
+          }
+        ]
+      },
+      {
+        "id": "last-metro-scene-8-location-5",
+        "chapterId": "last-metro-chapter-4",
+        "parentId": "last-metro-scene-8",
+        "name": "⑤ 手動轉轍器",
+        "notes": "檢定：巧手",
+        "actions": [
+          {
+            "id": "last-metro-scene-8-action-5",
+            "action": "調查⑤ 手動轉轍器（巧手）",
+            "content": "成功：把列車導向一號線，出口是你們原本要去的車站。\n失敗：太緊了，要兩個人一起扳。"
+          }
+        ]
+      }
+    ],
+    "npcs": [
+      {
+        "id": "last-metro-npc-1",
+        "name": "站長",
+        "notes": "本名葉守信，零號站的第一位乘客。有禮貌，從來不休息，忘了自己在等誰。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-1.png"
+      },
+      {
+        "id": "last-metro-npc-2",
+        "name": "洪阿姨",
+        "notes": "清潔人員，63 歲。知道所有規則，每天替站長泡茶。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-2.png"
+      },
+      {
+        "id": "last-metro-npc-3",
+        "name": "安安",
+        "notes": "穿制服的小女孩，9 歲，等姊姊等了十年，沒有長大。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-3.png"
+      },
+      {
+        "id": "last-metro-npc-4",
+        "name": "許曼",
+        "notes": "同車的律師，36 歲。很急著離開，可能會第一個付票。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-4.png"
+      },
+      {
+        "id": "last-metro-npc-5",
+        "name": "老姜",
+        "notes": "同車的計程車司機，58 歲。健談，記得每一條路。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-5.png"
+      },
+      {
+        "id": "last-metro-npc-6",
+        "name": "陳先生",
+        "notes": "坐在長椅上的男人，45 歲，等了五年，忘了自己的名字。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-6.png"
+      },
+      {
+        "id": "last-metro-npc-7",
+        "name": "陳太太",
+        "notes": "同車的乘客，43 歲。一直在找失蹤的丈夫，認出長椅上的人就是他。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-7.png"
+      },
+      {
+        "id": "last-metro-npc-8",
+        "name": "麵店老闆娘",
+        "notes": "地下商店街的人，看起來 50 歲。很照顧人，不希望任何人離開。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-8.png"
+      },
+      {
+        "id": "last-metro-npc-9",
+        "name": "阿哲",
+        "notes": "電器行老闆，30 歲。收集笑話當貨款，想回去看海。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-9.png"
+      },
+      {
+        "id": "last-metro-npc-10",
+        "name": "隧道影子",
+        "notes": "沒有等到車的乘客，只剩下影子，想要有人帶它們離開。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-10.png"
+      }
+    ]
+  }
+}

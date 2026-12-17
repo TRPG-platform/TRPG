@@ -1,0 +1,726 @@
+{
+  "title": "第十三號教室",
+  "ruleSystem": "CoC 7e",
+  "category": "調查劇本",
+  "synopsis": "舊校舍下週就要拆除，它只有十二間教室。可是最近每到半夜，三樓最裡面會亮起第十三盞燈，還傳出點名的聲音。校友會請你們進去拍最後的紀錄影片，結果大門鎖上了，廣播響起：「三年十三班，還有人沒到。」而點名簿上，寫著你們的名字。",
+  "tags": [
+    "校園",
+    "調查",
+    "怪談",
+    "新手友善",
+    "測試用"
+  ],
+  "playerMin": 4,
+  "playerMax": 6,
+  "estimatedHoursMin": 3,
+  "estimatedHoursMax": 4,
+  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/covers/cover.jpg",
+  "content": {
+    "chapters": [
+      {
+        "id": "classroom-thirteen-chapter-1",
+        "name": "第一章　還有人沒到",
+        "notes": "### 故事真相（只給 GM 看，不要貼給玩家）\n\n- 三十年前，畢業典禮前一天地震，舊校舍走廊倒塌，三年十三班的七位學生沒能走出來。\n- 學校為了名聲，把十三班從所有紀錄裡刪除，對外說只有十二個班。\n- 七位學生不知道自己已經過世，一直等著那場沒有辦成的畢業典禮。\n- 當年的班導周慕青辭職後回來當警衛，每晚替他們開燈。\n- **解法**：找齊畢業證書、校歌和班級合照，在禮堂替十三班補辦畢業典禮。\n\n**探索規則**：每個場景每位玩家至少可以查兩個位置。同一個位置可以換人再試一次。圖上的 ①～⑤ 和表格編號一樣。\n\n**不會卡關**：三樣東西沒找到時，警衛周慕青會在第三章結束時交出一份，但說服檢定加 1 顆懲罰骰。\n\n> 晚上十點，你們扛著器材走進舊校舍。身後的鐵門「喀」一聲鎖上。廣播先是沙沙聲，接著一個溫柔的女聲開始點名。點到第七個，停了一下，然後一個一個，唸出你們的名字。\n\n- 理智檢定：聽到廣播唸出自己的名字：0/1d3。\n\n**場景**：校門警衛室（NPC：周慕青、沈會長）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 監視器 | 電腦使用 | 三樓的畫面裡，有七張椅子自己排整齊了。 | 畫面全是雜訊，只有三樓那一格是亮的。 |\n| ② 校舍平面圖 | 偵察 | 圖上三樓最裡面被修正液塗掉，底下印著「3-13」。 | 看得出有一塊被塗白。 |\n| ③ 鑰匙箱 | 鎖匠 | 找到一把沒有標籤的鑰匙，握起來是溫的。 | 箱子打開了，但鑰匙散了一地，警衛聽到聲音。 |\n| ④ 警衛的外套 | 偵察 | 口袋裡有一張教師證，日期是三十年前，名字是周慕青。 | 只摸到一包粉筆。 |\n| ⑤ 收音機 | 電器維修 | 調到空白頻道，會聽到有人在練校歌，唱到一半就停。 | 聲音突然變大，耳朵嗡嗡響，HP −1。 |\n\n**場景**：舊校舍玄關（NPC：林可晴、阿凱）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 公布欄 | 圖書館使用 | 最底下那張是畢業典禮流程，日期的隔天就是大地震。 | 紙張一碰就碎，只看到「畢業典禮」四個字。 |\n| ② 榮譽牆 | 歷史 | 每一屆都有班級合照，只有三十年前那一屆少了一張。 | 看到一塊比較白的方形痕跡。 |\n| ③ 壞掉的大門 | 機械維修 | 鎖沒有壞，是從裡面被拉住的。門上有七個小小的手印。 | 門把很冰，手凍到發麻，HP −1。 |\n| ④ 乾淨的鞋櫃 | 偵察 | 七雙室內鞋排得整整齊齊，鞋裡寫著名字，其中一個是「江小樂」。 | 鞋櫃自己關上，夾到手，HP −1。 |\n| ⑤ 灰塵上的腳印 | 追蹤 | 腳印只有上樓的，沒有下樓的。 | 腳印很亂，只看得出往樓上走。 |\n\n**章節最後**：三樓的燈由左到右亮起。一、二、三……十三。"
+      },
+      {
+        "id": "classroom-thirteen-chapter-2",
+        "name": "第二章　缺席的人",
+        "notes": "> 二樓的走廊比外面看起來還長。音樂教室裡有人在彈琴，每次都停在同一個音。隔壁的理科教室傳來笑聲，門一打開，裡面只有一副人體模型，頭正好轉過來看你們。\n\n- 理智檢定：看見沒有人的鋼琴自己彈奏：0/1d4。\n\n**場景**：音樂教室（NPC：江小樂、余老師）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 蓋布的畫像 | 偵察 | 其中一張不是音樂家，是十三班的班級合照（三樣東西之一）。 | 布掉下來，畫像的眼睛好像動了，做理智檢定 0/1。 |\n| ② 五線黑板 | 美術 | 把漏掉的音符補上，就是校歌最後一句的旋律。 | 只認得出前半段。 |\n| ③ 唱片櫃 | 圖書館使用 | 找到畢業典禮預演的錄音帶（三樣東西之一）。 | 櫃子倒下來，HP −1d2，但錄音帶滾了出來。 |\n| ④ 鋼琴 | 聆聽 | 江小樂在練伴奏，她一直彈不好最後一句，因為沒有人陪她唱。 | 琴蓋突然關上，HP −1。 |\n| ⑤ 譜架 | 心理學 | 譜上寫著：「明天不要再彈錯了，大家加油！」 | 紙被風吹走，只抓到半張。 |\n\n**場景**：理科教室（NPC：高子軒）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 藥品櫃 | 化學 | 找到可以讓褪色墨水重新顯現的藥水。 | 打破一瓶，味道很嗆，HP −1。 |\n| ② 元素表 | 密碼學 | 有幾格被圈起來，照順序讀是「三樓最裡面」。 | 看得出有人圈過，但不懂意思。 |\n| ③ 停住的掛鐘 | 歷史 | 停在下午 4:13，就是當年地震的時間。 | 只知道鐘已經停了很久。 |\n| ④ 人體模型 | 醫學 | 模型胸口卡著一張成績單，姓名「高子軒」，班級被塗黑。 | 模型倒下來，做理智檢定 0/1d3。 |\n| ⑤ 實驗桌 | 偵察 | 桌面刻著七個人的綽號，圍成一個圈。 | 只看到滿滿的塗鴉。 |\n\n**章節最後**：廣播再次響起：「請同學回教室，準備明天的典禮。」有一位玩家發現自己穿著室內鞋。"
+      },
+      {
+        "id": "classroom-thirteen-chapter-3",
+        "name": "第三章　被刪掉的班級",
+        "notes": "> 圖書室的校史一本不少，唯獨三十年前那一冊，中間被整齊地割掉十三頁。保健室的床上還留著摺好的毯子，七張病歷，診斷欄都寫著同樣四個字：「查無此人」。\n\n- 理智檢定：發現學校隱瞞了七位學生的死：1/1d4。\n\n**場景**：圖書室（NPC：溫書涵、沈會長）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 校史書架 | 圖書館使用 | 被割掉的頁面夾在隔壁的字典裡，寫著十三班七個人的名字。 | 只找到割頁的痕跡。 |\n| ② 借閱卡 | 偵察 | 溫書涵借的最後一本書是《如何寫畢業致詞》，到現在還沒還。 | 卡片上的名字糊掉了。 |\n| ③ 舊報紙架 | 法律 | 報導寫「全校師生平安」，底下的簽名是當時的校長，姓沈。 | 只看到「平安」兩個大字。 |\n| ④ 自動翻頁的書 | 說服 | 溫書涵願意把寫好的致詞借給你們。 | 書啪一聲合上，燈暗了一下。 |\n| ⑤ 還書箱 | 巧手 | 裡面塞著沒有發出去的畢業證書，一共七張（三樣東西之一）。 | 手卡住了，拔出來時 HP −1，只拿到其中六張。 |\n\n**場景**：保健室（NPC：余老師、林可晴）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 病歷櫃 | 醫學 | 七份病歷的時間完全相同，有人後來把死因欄改成空白。 | 櫃子卡住了，只抽出一份。 |\n| ② 視力表 | 偵察 | 從下往上讀是一句話：「老師，典禮開始了嗎？」 | 字好像一直在動，眼睛很痠。 |\n| ③ 窗外 | 偵察 | 操場上站著七個影子，面向升旗台，像在排練。 | 只看到自己的倒影，後面多了一個人，做理智檢定 0/1。 |\n| ④ 拉起的簾子 | 急救 | 後面是走失的攝影助理阿凱，他只是昏倒了，可以叫醒。 | 他醒了，但以為自己是十三班的學生。 |\n| ⑤ 藥箱 | 藥學 | 找到還能用的繃帶，這一場可以幫一個人回復 1d3 HP。 | 藥都過期了。 |\n\n**章節最後**：周慕青出現在門口。她說：「我每天都跟他們說，明天才是典禮。我說不出口。」"
+      },
+      {
+        "id": "classroom-thirteen-chapter-4",
+        "name": "第四章　補辦的典禮",
+        "notes": "> 門牌上寫著「3-13」。七個學生坐得直直的，黑板寫著「離畢業還有 1 天」。前排的女孩回頭，露出鬆了一口氣的表情：「太好了，你們終於來了。老師說人到齊了，才能畢業。」\n\n- 理智檢定：走進第十三號教室：1/1d6。\n\n**場景**：第十三號教室（NPC：江小樂、高子軒、溫書涵）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 倒數黑板 | 心理學 | 「1」被描了一萬多次。他們知道有什麼不對，只是不敢問。 | 粉筆斷了，所有學生同時看向你。 |\n| ② 夕陽的窗 | 天文學 | 太陽的位置一直停在 4:13，這間教室還在三十年前。 | 光太刺眼，下一次偵察加 1 顆懲罰骰。 |\n| ③ 班級公約 | 偵察 | 最後一條是：「要一起畢業，一個都不能少。」 | 看到一排簽名，但看不清楚。 |\n| ④ 空的座位 | 話術 | 學生們接受你們是轉學生，願意跟著去禮堂。 | 他們要你坐下，先考一次試，做 INT 檢定。 |\n| ⑤ 講桌 | 偵察 | 點名簿最後一頁是周慕青的字：「對不起，老師沒有回來找你們。」 | 抽屜卡住，只聽見裡面有東西在敲。 |\n\n**場景**：舊禮堂（NPC：周慕青、江小樂、沈會長）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 布幕 | 機械維修 | 布幕順利拉開，燈光照在舞台上，學生們發出歡呼。 | 布幕掉下來一半，HP −1。 |\n| ② 校旗 | 歷史 | 知道典禮的正確流程：唱校歌、致詞、頒證書、合照。 | 順序搞錯了，要重來一次。 |\n| ③ 音響 | 電器維修 | 錄音帶播出校歌，最後一句，所有人一起唱完了。 | 錄音帶卡住，要靠玩家自己唱。 |\n| ④ 舞台中央 | 演技 | 你替校長唸出七個人的名字，他們一個一個上台領證書。 | 唸錯一個名字，燈全滅，做理智檢定 0/1d4。 |\n| ⑤ 周慕青 | 說服 | 她走上台，對學生們說出真相，然後說：「畢業快樂。」 | 她站在門口不敢進來，需要有人陪她。 |\n\n**章節最後**：把三樣東西帶到禮堂。每有一樣，最後的說服或演技檢定就加 1 顆獎勵骰，最多 2 顆。\n\n### 結局\n\n| 結局 | 條件 | 結果 |\n|---|---|---|\n| A 畢業快樂 | 三樣東西都有，周慕青也上台 | 七位學生笑著離開，天亮了。每人 SAN 回復 1d6。 |\n| B 安靜的典禮 | 少了一樣東西，典禮還是辦完 | 學生離開了，點名簿上留下一個沒有劃掉的名字。 |\n| C 轉學生 | 沒有辦典禮，天就亮了 | 校舍拆除後，新大樓的平面圖上多了一間教室，名單上有你們。 |\n| D 公開真相 | 帶走證據並交給媒體 | 學校正式道歉，立了一座寫著七個名字的紀念碑。可以和 A、B 同時成立。 |\n\n### 敵人數值\n\n| 名稱 | 體力 | 攻擊 | 傷害 | 特殊 |\n|---|---|---|---|---|\n| 人體模型 | HP 9 | 攻擊 35 | 傷害 1d4 | 打倒後一輪會站起來，叫出「高子軒」就停止 |\n| 沉默的點名聲 | 沒有 HP | 每輪一位玩家 | 理智 0/1d3 | 回答「有」就不會再被點到 |\n\n### 重要線索\n\n1. 平面圖上的 3-13 被修正液塗掉。\n2. 鐘停在下午 4:13，是地震的時間。\n3. 校史裡有七個人的名字被割掉。\n4. 三樣東西：班級合照、校歌錄音帶、畢業證書。\n5. 「要一起畢業，一個都不能少。」"
+      }
+    ],
+    "scenes": [
+      {
+        "id": "classroom-thirteen-scene-1",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "name": "校門警衛室",
+        "notes": "小小的房間，收音機放著三十年前的歌。探索位置：①監視器、②校舍平面圖、③鑰匙箱、④警衛的外套、⑤收音機。NPC：周慕青、沈會長。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-1.jpg",
+        "actions": []
+      },
+      {
+        "id": "classroom-thirteen-scene-1-location-1",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "parentId": "classroom-thirteen-scene-1",
+        "name": "① 監視器",
+        "notes": "檢定：電腦使用",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-1-action-1",
+            "action": "調查① 監視器（電腦使用）",
+            "content": "成功：三樓的畫面裡，有七張椅子自己排整齊了。\n失敗：畫面全是雜訊，只有三樓那一格是亮的。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-1-location-2",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "parentId": "classroom-thirteen-scene-1",
+        "name": "② 校舍平面圖",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-1-action-2",
+            "action": "調查② 校舍平面圖（偵察）",
+            "content": "成功：圖上三樓最裡面被修正液塗掉，底下印著「3-13」。\n失敗：看得出有一塊被塗白。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-1-location-3",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "parentId": "classroom-thirteen-scene-1",
+        "name": "③ 鑰匙箱",
+        "notes": "檢定：鎖匠",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-1-action-3",
+            "action": "調查③ 鑰匙箱（鎖匠）",
+            "content": "成功：找到一把沒有標籤的鑰匙，握起來是溫的。\n失敗：箱子打開了，但鑰匙散了一地，警衛聽到聲音。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-1-location-4",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "parentId": "classroom-thirteen-scene-1",
+        "name": "④ 警衛的外套",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-1-action-4",
+            "action": "調查④ 警衛的外套（偵察）",
+            "content": "成功：口袋裡有一張教師證，日期是三十年前，名字是周慕青。\n失敗：只摸到一包粉筆。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-1-location-5",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "parentId": "classroom-thirteen-scene-1",
+        "name": "⑤ 收音機",
+        "notes": "檢定：電器維修",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-1-action-5",
+            "action": "調查⑤ 收音機（電器維修）",
+            "content": "成功：調到空白頻道，會聽到有人在練校歌，唱到一半就停。\n失敗：聲音突然變大，耳朵嗡嗡響，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-2",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "name": "舊校舍玄關",
+        "notes": "一整排鞋櫃，地上鋪滿灰塵，只有七格是乾淨的。探索位置：①公布欄、②榮譽牆、③壞掉的大門、④乾淨的鞋櫃、⑤灰塵上的腳印。NPC：林可晴、阿凱。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-2.jpg",
+        "actions": []
+      },
+      {
+        "id": "classroom-thirteen-scene-2-location-1",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "parentId": "classroom-thirteen-scene-2",
+        "name": "① 公布欄",
+        "notes": "檢定：圖書館使用",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-2-action-1",
+            "action": "調查① 公布欄（圖書館使用）",
+            "content": "成功：最底下那張是畢業典禮流程，日期的隔天就是大地震。\n失敗：紙張一碰就碎，只看到「畢業典禮」四個字。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-2-location-2",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "parentId": "classroom-thirteen-scene-2",
+        "name": "② 榮譽牆",
+        "notes": "檢定：歷史",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-2-action-2",
+            "action": "調查② 榮譽牆（歷史）",
+            "content": "成功：每一屆都有班級合照，只有三十年前那一屆少了一張。\n失敗：看到一塊比較白的方形痕跡。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-2-location-3",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "parentId": "classroom-thirteen-scene-2",
+        "name": "③ 壞掉的大門",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-2-action-3",
+            "action": "調查③ 壞掉的大門（機械維修）",
+            "content": "成功：鎖沒有壞，是從裡面被拉住的。門上有七個小小的手印。\n失敗：門把很冰，手凍到發麻，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-2-location-4",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "parentId": "classroom-thirteen-scene-2",
+        "name": "④ 乾淨的鞋櫃",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-2-action-4",
+            "action": "調查④ 乾淨的鞋櫃（偵察）",
+            "content": "成功：七雙室內鞋排得整整齊齊，鞋裡寫著名字，其中一個是「江小樂」。\n失敗：鞋櫃自己關上，夾到手，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-2-location-5",
+        "chapterId": "classroom-thirteen-chapter-1",
+        "parentId": "classroom-thirteen-scene-2",
+        "name": "⑤ 灰塵上的腳印",
+        "notes": "檢定：追蹤",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-2-action-5",
+            "action": "調查⑤ 灰塵上的腳印（追蹤）",
+            "content": "成功：腳印只有上樓的，沒有下樓的。\n失敗：腳印很亂，只看得出往樓上走。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-3",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "name": "音樂教室",
+        "notes": "牆上的音樂家畫像都用布蓋著，鋼琴蓋是打開的。探索位置：①蓋布的畫像、②五線黑板、③唱片櫃、④鋼琴、⑤譜架。NPC：江小樂、余老師。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-3.jpg",
+        "actions": []
+      },
+      {
+        "id": "classroom-thirteen-scene-3-location-1",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "parentId": "classroom-thirteen-scene-3",
+        "name": "① 蓋布的畫像",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-3-action-1",
+            "action": "調查① 蓋布的畫像（偵察）",
+            "content": "成功：其中一張不是音樂家，是十三班的班級合照（三樣東西之一）。\n失敗：布掉下來，畫像的眼睛好像動了，做理智檢定 0/1。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-3-location-2",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "parentId": "classroom-thirteen-scene-3",
+        "name": "② 五線黑板",
+        "notes": "檢定：美術",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-3-action-2",
+            "action": "調查② 五線黑板（美術）",
+            "content": "成功：把漏掉的音符補上，就是校歌最後一句的旋律。\n失敗：只認得出前半段。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-3-location-3",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "parentId": "classroom-thirteen-scene-3",
+        "name": "③ 唱片櫃",
+        "notes": "檢定：圖書館使用",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-3-action-3",
+            "action": "調查③ 唱片櫃（圖書館使用）",
+            "content": "成功：找到畢業典禮預演的錄音帶（三樣東西之一）。\n失敗：櫃子倒下來，HP −1d2，但錄音帶滾了出來。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-3-location-4",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "parentId": "classroom-thirteen-scene-3",
+        "name": "④ 鋼琴",
+        "notes": "檢定：聆聽",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-3-action-4",
+            "action": "調查④ 鋼琴（聆聽）",
+            "content": "成功：江小樂在練伴奏，她一直彈不好最後一句，因為沒有人陪她唱。\n失敗：琴蓋突然關上，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-3-location-5",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "parentId": "classroom-thirteen-scene-3",
+        "name": "⑤ 譜架",
+        "notes": "檢定：心理學",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-3-action-5",
+            "action": "調查⑤ 譜架（心理學）",
+            "content": "成功：譜上寫著：「明天不要再彈錯了，大家加油！」\n失敗：紙被風吹走，只抓到半張。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-4",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "name": "理科教室",
+        "notes": "玻璃瓶整齊排列，標籤上的日期都是同一天。探索位置：①藥品櫃、②元素表、③停住的掛鐘、④人體模型、⑤實驗桌。NPC：高子軒。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-4.jpg",
+        "actions": []
+      },
+      {
+        "id": "classroom-thirteen-scene-4-location-1",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "parentId": "classroom-thirteen-scene-4",
+        "name": "① 藥品櫃",
+        "notes": "檢定：化學",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-4-action-1",
+            "action": "調查① 藥品櫃（化學）",
+            "content": "成功：找到可以讓褪色墨水重新顯現的藥水。\n失敗：打破一瓶，味道很嗆，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-4-location-2",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "parentId": "classroom-thirteen-scene-4",
+        "name": "② 元素表",
+        "notes": "檢定：密碼學",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-4-action-2",
+            "action": "調查② 元素表（密碼學）",
+            "content": "成功：有幾格被圈起來，照順序讀是「三樓最裡面」。\n失敗：看得出有人圈過，但不懂意思。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-4-location-3",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "parentId": "classroom-thirteen-scene-4",
+        "name": "③ 停住的掛鐘",
+        "notes": "檢定：歷史",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-4-action-3",
+            "action": "調查③ 停住的掛鐘（歷史）",
+            "content": "成功：停在下午 4:13，就是當年地震的時間。\n失敗：只知道鐘已經停了很久。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-4-location-4",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "parentId": "classroom-thirteen-scene-4",
+        "name": "④ 人體模型",
+        "notes": "檢定：醫學",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-4-action-4",
+            "action": "調查④ 人體模型（醫學）",
+            "content": "成功：模型胸口卡著一張成績單，姓名「高子軒」，班級被塗黑。\n失敗：模型倒下來，做理智檢定 0/1d3。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-4-location-5",
+        "chapterId": "classroom-thirteen-chapter-2",
+        "parentId": "classroom-thirteen-scene-4",
+        "name": "⑤ 實驗桌",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-4-action-5",
+            "action": "調查⑤ 實驗桌（偵察）",
+            "content": "成功：桌面刻著七個人的綽號，圍成一個圈。\n失敗：只看到滿滿的塗鴉。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-5",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "name": "圖書室",
+        "notes": "高高的書架圍成迷宮，有人在最裡面翻書。探索位置：①校史書架、②借閱卡、③舊報紙架、④自動翻頁的書、⑤還書箱。NPC：溫書涵、沈會長。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-5.jpg",
+        "actions": []
+      },
+      {
+        "id": "classroom-thirteen-scene-5-location-1",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "parentId": "classroom-thirteen-scene-5",
+        "name": "① 校史書架",
+        "notes": "檢定：圖書館使用",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-5-action-1",
+            "action": "調查① 校史書架（圖書館使用）",
+            "content": "成功：被割掉的頁面夾在隔壁的字典裡，寫著十三班七個人的名字。\n失敗：只找到割頁的痕跡。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-5-location-2",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "parentId": "classroom-thirteen-scene-5",
+        "name": "② 借閱卡",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-5-action-2",
+            "action": "調查② 借閱卡（偵察）",
+            "content": "成功：溫書涵借的最後一本書是《如何寫畢業致詞》，到現在還沒還。\n失敗：卡片上的名字糊掉了。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-5-location-3",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "parentId": "classroom-thirteen-scene-5",
+        "name": "③ 舊報紙架",
+        "notes": "檢定：法律",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-5-action-3",
+            "action": "調查③ 舊報紙架（法律）",
+            "content": "成功：報導寫「全校師生平安」，底下的簽名是當時的校長，姓沈。\n失敗：只看到「平安」兩個大字。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-5-location-4",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "parentId": "classroom-thirteen-scene-5",
+        "name": "④ 自動翻頁的書",
+        "notes": "檢定：說服",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-5-action-4",
+            "action": "調查④ 自動翻頁的書（說服）",
+            "content": "成功：溫書涵願意把寫好的致詞借給你們。\n失敗：書啪一聲合上，燈暗了一下。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-5-location-5",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "parentId": "classroom-thirteen-scene-5",
+        "name": "⑤ 還書箱",
+        "notes": "檢定：巧手",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-5-action-5",
+            "action": "調查⑤ 還書箱（巧手）",
+            "content": "成功：裡面塞著沒有發出去的畢業證書，一共七張（三樣東西之一）。\n失敗：手卡住了，拔出來時 HP −1，只拿到其中六張。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-6",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "name": "保健室",
+        "notes": "白色的簾子輕輕飄動，消毒水味道很重。探索位置：①病歷櫃、②視力表、③窗外、④拉起的簾子、⑤藥箱。NPC：余老師、林可晴。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-6.jpg",
+        "actions": []
+      },
+      {
+        "id": "classroom-thirteen-scene-6-location-1",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "parentId": "classroom-thirteen-scene-6",
+        "name": "① 病歷櫃",
+        "notes": "檢定：醫學",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-6-action-1",
+            "action": "調查① 病歷櫃（醫學）",
+            "content": "成功：七份病歷的時間完全相同，有人後來把死因欄改成空白。\n失敗：櫃子卡住了，只抽出一份。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-6-location-2",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "parentId": "classroom-thirteen-scene-6",
+        "name": "② 視力表",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-6-action-2",
+            "action": "調查② 視力表（偵察）",
+            "content": "成功：從下往上讀是一句話：「老師，典禮開始了嗎？」\n失敗：字好像一直在動，眼睛很痠。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-6-location-3",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "parentId": "classroom-thirteen-scene-6",
+        "name": "③ 窗外",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-6-action-3",
+            "action": "調查③ 窗外（偵察）",
+            "content": "成功：操場上站著七個影子，面向升旗台，像在排練。\n失敗：只看到自己的倒影，後面多了一個人，做理智檢定 0/1。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-6-location-4",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "parentId": "classroom-thirteen-scene-6",
+        "name": "④ 拉起的簾子",
+        "notes": "檢定：急救",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-6-action-4",
+            "action": "調查④ 拉起的簾子（急救）",
+            "content": "成功：後面是走失的攝影助理阿凱，他只是昏倒了，可以叫醒。\n失敗：他醒了，但以為自己是十三班的學生。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-6-location-5",
+        "chapterId": "classroom-thirteen-chapter-3",
+        "parentId": "classroom-thirteen-scene-6",
+        "name": "⑤ 藥箱",
+        "notes": "檢定：藥學",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-6-action-5",
+            "action": "調查⑤ 藥箱（藥學）",
+            "content": "成功：找到還能用的繃帶，這一場可以幫一個人回復 1d3 HP。\n失敗：藥都過期了。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-7",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "name": "第十三號教室",
+        "notes": "夕陽從窗外照進來，外面明明是半夜。探索位置：①倒數黑板、②夕陽的窗、③班級公約、④空的座位、⑤講桌。NPC：江小樂、高子軒、溫書涵。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-7.jpg",
+        "actions": []
+      },
+      {
+        "id": "classroom-thirteen-scene-7-location-1",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "parentId": "classroom-thirteen-scene-7",
+        "name": "① 倒數黑板",
+        "notes": "檢定：心理學",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-7-action-1",
+            "action": "調查① 倒數黑板（心理學）",
+            "content": "成功：「1」被描了一萬多次。他們知道有什麼不對，只是不敢問。\n失敗：粉筆斷了，所有學生同時看向你。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-7-location-2",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "parentId": "classroom-thirteen-scene-7",
+        "name": "② 夕陽的窗",
+        "notes": "檢定：天文學",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-7-action-2",
+            "action": "調查② 夕陽的窗（天文學）",
+            "content": "成功：太陽的位置一直停在 4:13，這間教室還在三十年前。\n失敗：光太刺眼，下一次偵察加 1 顆懲罰骰。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-7-location-3",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "parentId": "classroom-thirteen-scene-7",
+        "name": "③ 班級公約",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-7-action-3",
+            "action": "調查③ 班級公約（偵察）",
+            "content": "成功：最後一條是：「要一起畢業，一個都不能少。」\n失敗：看到一排簽名，但看不清楚。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-7-location-4",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "parentId": "classroom-thirteen-scene-7",
+        "name": "④ 空的座位",
+        "notes": "檢定：話術",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-7-action-4",
+            "action": "調查④ 空的座位（話術）",
+            "content": "成功：學生們接受你們是轉學生，願意跟著去禮堂。\n失敗：他們要你坐下，先考一次試，做 INT 檢定。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-7-location-5",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "parentId": "classroom-thirteen-scene-7",
+        "name": "⑤ 講桌",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-7-action-5",
+            "action": "調查⑤ 講桌（偵察）",
+            "content": "成功：點名簿最後一頁是周慕青的字：「對不起，老師沒有回來找你們。」\n失敗：抽屜卡住，只聽見裡面有東西在敲。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-8",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "name": "舊禮堂",
+        "notes": "紅色布幕、整齊的椅子，舞台上掛著褪色的「畢業快樂」。探索位置：①布幕、②校旗、③音響、④舞台中央、⑤周慕青。NPC：周慕青、江小樂、沈會長。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-8.jpg",
+        "actions": []
+      },
+      {
+        "id": "classroom-thirteen-scene-8-location-1",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "parentId": "classroom-thirteen-scene-8",
+        "name": "① 布幕",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-8-action-1",
+            "action": "調查① 布幕（機械維修）",
+            "content": "成功：布幕順利拉開，燈光照在舞台上，學生們發出歡呼。\n失敗：布幕掉下來一半，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-8-location-2",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "parentId": "classroom-thirteen-scene-8",
+        "name": "② 校旗",
+        "notes": "檢定：歷史",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-8-action-2",
+            "action": "調查② 校旗（歷史）",
+            "content": "成功：知道典禮的正確流程：唱校歌、致詞、頒證書、合照。\n失敗：順序搞錯了，要重來一次。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-8-location-3",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "parentId": "classroom-thirteen-scene-8",
+        "name": "③ 音響",
+        "notes": "檢定：電器維修",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-8-action-3",
+            "action": "調查③ 音響（電器維修）",
+            "content": "成功：錄音帶播出校歌，最後一句，所有人一起唱完了。\n失敗：錄音帶卡住，要靠玩家自己唱。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-8-location-4",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "parentId": "classroom-thirteen-scene-8",
+        "name": "④ 舞台中央",
+        "notes": "檢定：演技",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-8-action-4",
+            "action": "調查④ 舞台中央（演技）",
+            "content": "成功：你替校長唸出七個人的名字，他們一個一個上台領證書。\n失敗：唸錯一個名字，燈全滅，做理智檢定 0/1d4。"
+          }
+        ]
+      },
+      {
+        "id": "classroom-thirteen-scene-8-location-5",
+        "chapterId": "classroom-thirteen-chapter-4",
+        "parentId": "classroom-thirteen-scene-8",
+        "name": "⑤ 周慕青",
+        "notes": "檢定：說服",
+        "actions": [
+          {
+            "id": "classroom-thirteen-scene-8-action-5",
+            "action": "調查⑤ 周慕青（說服）",
+            "content": "成功：她走上台，對學生們說出真相，然後說：「畢業快樂。」\n失敗：她站在門口不敢進來，需要有人陪她。"
+          }
+        ]
+      }
+    ],
+    "npcs": [
+      {
+        "id": "classroom-thirteen-npc-1",
+        "name": "周慕青",
+        "notes": "夜班警衛，58 歲，三十年前的十三班班導。嚴肅，提到學生時會避開眼神。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-1.png"
+      },
+      {
+        "id": "classroom-thirteen-npc-2",
+        "name": "江小樂",
+        "notes": "十三班學生，鋼琴伴奏。開朗、愛道歉，最後一句總是彈錯。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-2.png"
+      },
+      {
+        "id": "classroom-thirteen-npc-3",
+        "name": "高子軒",
+        "notes": "十三班學生，愛惡作劇，會躲在人體模型裡嚇人。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-3.png"
+      },
+      {
+        "id": "classroom-thirteen-npc-4",
+        "name": "溫書涵",
+        "notes": "十三班班長，安靜可靠。寫好了致詞，一直沒有機會唸。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-4.png"
+      },
+      {
+        "id": "classroom-thirteen-npc-5",
+        "name": "沈會長",
+        "notes": "校友會會長，55 歲，當年校長的兒子。很急著拆掉校舍。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-5.png"
+      },
+      {
+        "id": "classroom-thirteen-npc-6",
+        "name": "林可晴",
+        "notes": "紀錄片導演，29 歲。膽子很大，什麼都想拍。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-6.png"
+      },
+      {
+        "id": "classroom-thirteen-npc-7",
+        "name": "阿凱",
+        "notes": "攝影助理，22 歲。膽小，第二章時走失，躺在保健室。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-7.png"
+      },
+      {
+        "id": "classroom-thirteen-npc-8",
+        "name": "余老師",
+        "notes": "退休的保健老師，70 歲。替學校改過病歷，想在死前說出來。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-8.png"
+      }
+    ]
+  }
+}

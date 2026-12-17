@@ -12,6 +12,15 @@ if (!key || key.length < 32 || !/^\/takoyaki_team_test(_[a-z0-9]+)?$/.test(new U
   throw new Error('Dedicated team database and a strong account secret are required');
 }
 const fixture = JSON.parse(await readFile(new URL('../../tests/fixtures/seventh-passenger.json', import.meta.url), 'utf8'));
+// 另外 4 本測試劇本，編號固定；只補上缺少的，不覆蓋已經改過的內容。
+const extraScripts = await Promise.all([
+  ['3a6d1f52-8c07-4e1b-9b35-5f0e2c7a1d01', 'stopped-clock-inn'],
+  ['3a6d1f52-8c07-4e1b-9b35-5f0e2c7a1d02', 'classroom-thirteen'],
+  ['3a6d1f52-8c07-4e1b-9b35-5f0e2c7a1d03', 'snow-station'],
+  ['3a6d1f52-8c07-4e1b-9b35-5f0e2c7a1d04', 'last-metro'],
+].map(async ([id, name]) => ({
+  id, data: JSON.parse(await readFile(new URL('../../tests/fixtures/' + name + '.json', import.meta.url), 'utf8')),
+})));
 // Render 重建容器後只補回測試角色缺少的肖像，不改角色卡與現存檔案。
 const portraits = new Map([['林晏', 'lin-yan'], ['周大川', 'zhou-dachuan'], ['許心柔', 'xu-xinrou'], ['高立群', 'gao-liqun']]);
 async function restorePortraits(ownerId) {
@@ -70,6 +79,9 @@ try {
           where: { id: '764ddbf5-068f-457e-a34d-42c7b2de9ab1' }, update: {},
           create: { ...fixture, id: '764ddbf5-068f-457e-a34d-42c7b2de9ab1', ownerId: account.id },
         });
+        for (const { id, data } of extraScripts) {
+          await db.script.upsert({ where: { id }, update: {}, create: { ...data, id, ownerId: account.id } });
+        }
       }
     }
 } finally {

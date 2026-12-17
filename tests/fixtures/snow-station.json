@@ -1,0 +1,732 @@
+{
+  "title": "雪山觀測站",
+  "ruleSystem": "CoC 7e",
+  "category": "冒險劇本",
+  "synopsis": "海拔三千八百公尺的觀測站失聯兩天，你們是唯一趕得上天氣空檔的救援隊。抵達時，站裡的人都平安，只少了技師方哲。奇怪的是，無線電裡一直有他的聲音，求你們出去接他。暴風雪關上了回去的路，而那個聲音，開始學會叫你們每個人的名字。",
+  "tags": [
+    "現代",
+    "冒險",
+    "雪山",
+    "求生",
+    "測試用"
+  ],
+  "playerMin": 5,
+  "playerMax": 8,
+  "estimatedHoursMin": 4,
+  "estimatedHoursMax": 6,
+  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/covers/cover.jpg",
+  "content": {
+    "chapters": [
+      {
+        "id": "snow-station-chapter-1",
+        "name": "第一章　失聯四十八小時",
+        "notes": "### 故事真相（只給 GM 看，不要貼給玩家）\n\n- 觀測站在冰層深處鑽出一個空洞，裡面有會模仿聲音的東西，隊員叫它「回聲」。\n- 回聲靠聲音認路，用熟人的聲音把人引到外面，再困進冰穴。\n- 方哲還活著，躲在冰穴裡，不敢出聲。無線電裡的聲音不是他。\n- 站長秦若嵐知道鑽井出了事，卻為了保住研究沒有回報。\n- **解法**：分辨真假聲音，從冰穴救出方哲，再用鑽井塔的警笛擾亂回聲並封住井口。\n\n**探索規則**：每個場景每位玩家至少可以查兩個位置。同一個位置可以換人再試一次。圖上的 ①～⑤ 和表格編號一樣。\n\n**不會卡關**：回聲只會重複聽過的話，答不出新的問題。沒有人發現時，第三章開頭醫師賀永安會提醒大家。\n\n> 直升機放下你們就走了，下一個天氣空檔是三十小時後。觀測站的燈全亮著，門口的雪鏟排得很整齊。開門的人數了數你們，鬆了一口氣，又馬上皺起眉頭：「你們剛剛……是不是已經敲過一次門了？」\n\n- 理智檢定：聽見失蹤的人在無線電裡說話：0/1d2。\n\n**場景**：停機坪（NPC：魏國華、杜小隊長）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 標示燈塔 | 電器維修 | 燈閃的節奏被人改過，是求救訊號。 | 手凍僵了，HP −1，燈還是一直閃。 |\n| ② 風向袋 | 氣象學 | 暴風雪會提早六小時到，要先固定直升機的油桶。 | 只知道風越來越大。 |\n| ③ 觀測站外牆 | 偵察 | 外牆有一排敲痕，位置比人還高。 | 看到一些凹痕，像冰雹打的。 |\n| ④ 雪地腳印 | 追蹤 | 一個人走出去，在三十公尺外消失，腳印後面沒有第二個人。 | 雪太大，只看得出往鑽井塔的方向。 |\n| ⑤ 雪上摩托車 | 機械維修 | 修好一輛，可以載兩個人。 | 引擎咳了幾聲，需要從別的地方找零件。 |\n\n**場景**：生活艙（NPC：秦若嵐、賀永安、莉莉亞）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 輪值表 | 偵察 | 方哲失蹤那天，他的班被人改成「鑽井塔」，是站長的筆跡。 | 只看到方哲的名字被圈起來。 |\n| ② 合照 | 心理學 | 每個人提到方哲時都看向站長，她沒有抬頭。 | 大家都說照片拍得很好，氣氛很怪。 |\n| ③ 保溫窗 | 聆聽 | 外面有人輕輕敲玻璃，節奏和你剛才敲桌子一樣。 | 只聽到風聲，窗上有一個霧氣手印。 |\n| ④ 方哲的床位 | 偵察 | 枕頭下有錄音筆，最後一段是他說：「它不會回答問題。」 | 錄音筆沒電了，要找電池。 |\n| ⑤ 暖爐 | 生存 | 省著用可以撐三十小時，所有人這一晚不會失溫。 | 煤油比想像中少，第二章每人做一次 CON 檢定。 |\n\n**章節最後**：晚上八點，無線電響起方哲的聲音：「我在外面，好冷，開門。」監視器上沒有人。"
+      },
+      {
+        "id": "snow-station-chapter-2",
+        "name": "第二章　會學話的風",
+        "notes": "> 通訊室的喇叭裡，方哲一直重複同一句話。你按下通話鍵，問他：「你在哪裡？」沙沙聲停了一下，接著傳來的是你自己的聲音，一字不差：「你在哪裡？」\n\n- 理智檢定：聽見自己的聲音從無線電傳出來：1/1d4。\n\n**場景**：通訊室（NPC：石頭、秦若嵐）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 主控螢幕 | 電腦使用 | 訊號來源不在外面，是從地底下傳上來的。 | 畫面一直跳，只看到一個往下的箭頭。 |\n| ② 頻率表 | 電子學 | 有一個頻率回聲學不會，用它講話是安全的。 | 雜音太多，找不到安全的頻率。 |\n| ③ 求救紀錄 | 偵察 | 求救訊號早就打好了，但被站長攔下來沒有發出去。 | 最後兩頁被撕掉了。 |\n| ④ 無線電 | 心理學 | 問他只有方哲知道的事，對方答不出來，只會重複你的問題。 | 你覺得他是真的，下一次抵抗誘惑加 1 顆懲罰骰。 |\n| ⑤ 拔掉的天線 | 機械維修 | 裝回去就能聯絡山下，救援會提早六小時。 | 接頭斷了，需要鑽井塔的備用品。 |\n\n**場景**：冰芯實驗室（NPC：莉莉亞、賀永安）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 冰芯架 | 地質學 | 編號 13 的冰芯中間是空的，裡面有一圈一圈像年輪的紋路。 | 手滑弄斷一根，裡面傳出很小的聲音。 |\n| ② 顯微鏡照片 | 生物學 | 紋路會跟著聲音改變形狀，它是活的。 | 看起來只是漂亮的冰晶。 |\n| ③ 溫度記錄 | 數學 | 每次有人說話，13 號冰芯的溫度就上升一點。 | 數字太多，只看得出有異常。 |\n| ④ 解剖桌 | 醫學 | 桌上是一隻雪鳥，外表完好，聲帶的位置是一小塊冰。 | 看了很不舒服，做理智檢定 0/1d2。 |\n| ⑤ 冷凍箱 | 鎖匠 | 站長的報告：「回聲怕高頻率的長音。」 | 箱子打開了，但手被黏住，HP −1。 |\n\n**章節最後**：站裡少了一個人。研究員莉莉亞穿著拖鞋走進雪裡，說她媽媽在叫她。"
+      },
+      {
+        "id": "snow-station-chapter-3",
+        "name": "第三章　不要回答",
+        "notes": "> 發電機停了，整座觀測站陷入黑暗。每一扇門外都有人在敲門，每一個聲音都是你們認識的人。賀醫師用手電筒照著紙條給大家看，上面寫著：不要回答。\n\n- 理智檢定：看見「方哲」站在雪地裡揮手：1/1d6。\n\n**場景**：發電機房（NPC：魏國華、石頭）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 配電箱 | 電器維修 | 電力恢復，門外的敲門聲全部停了。 | 只恢復一半，走廊還是暗的。 |\n| ② 排氣管 | 偵察 | 管子裡結了一層冰，冰的形狀像一張嘴。 | 被燙到，HP −1。 |\n| ③ 警告標示 | 偵察 | 有人用刀刻著：「吵的地方比較安全」。 | 只看到一堆刮痕。 |\n| ④ 發電機 | 機械維修 | 全速運轉可以撐三小時，這段時間站內不受影響。 | 重新啟動了，但只能撐一小時。 |\n| ⑤ 油桶 | 重機械操作 | 搬兩桶去鑽井塔，警笛就能長時間響。 | 搬得動，但有人扭到腰，HP −1d2。 |\n\n**場景**：冰原營地（NPC：回聲、莉莉亞）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 信號旗 | 領航 | 沿著紅旗走可以安全到冰穴，藍旗是被人移動過的。 | 走錯一段，每人做一次 CON 檢定，失敗 HP −1。 |\n| ② 遠方的人影 | 偵察 | 「方哲」沒有影子，也沒有呼出白氣。 | 他看起來很真，做 POW 檢定。 |\n| ③ 冰裂縫 | 跳躍 | 跳過去，可以省下很多時間。 | 掉下去一半，被繩子拉住，HP −1d4。 |\n| ④ 帳篷 | 偵察 | 找到方哲的筆記：「我躲在最裡面，用燈閃三下，我才會出來。」 | 帳篷塌了，只拿到一支螢光棒。 |\n| ⑤ 雪橇 | 生存 | 可以載傷患，回程不用減速。 | 滑下山坡，追回來花了不少力氣。 |\n\n**章節最後**：想抵抗聲音要做 POW 檢定。失敗的人會往外走三步，同伴拉得住他。"
+      },
+      {
+        "id": "snow-station-chapter-4",
+        "name": "第四章　冰層底下",
+        "notes": "> 冰穴裡沒有風，卻有上百個聲音同時低語，全是你們這兩天說過的話。最深處有一點光，閃了三下。一個滿臉鬍渣的男人用手摀著自己的嘴，眼淚結成了冰。\n\n- 理智檢定：看見回聲的本體：1d3/1d10。\n\n**場景**：回聲冰穴（NPC：方哲、回聲）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 冰壁裡的人影 | 急救 | 那是失蹤的鑽井員，還有微弱的心跳，敲開冰就能救。 | 冰裂了一條縫，聲音傳得很遠。 |\n| ② 發光的紋路 | 物理學 | 紋路聚集的地方就是它的中心，在鑽井塔正下方。 | 看久了頭很暈，做理智檢定 0/1d3。 |\n| ③ 冰柱 | 隱密行動 | 安靜通過，沒有驚動任何東西。 | 冰柱掉下來，HP −1d4，所有聲音同時停住。 |\n| ④ 方哲 | 心理分析／心理治療 | 他冷靜下來，願意跟你們走，還記得井口的關閉密碼。 | 他不肯出聲，只能用手勢溝通。 |\n| ⑤ 地上的螢光棒 | 領航 | 照著螢光棒排的路走，是最短的出口。 | 繞了一圈又回到原地，多花一輪。 |\n\n**場景**：鑽井塔（NPC：秦若嵐、回聲、杜小隊長）\n\n| 位置 | 檢定 | 成功 | 失敗 |\n|---|---|---|---|\n| ① 警笛 | 電子學 | 調成高頻率的長音，回聲痛苦地縮回井裡。 | 聲音不夠高，只能爭取一輪。 |\n| ② 控制台 | 重機械操作 | 井蓋開始關閉，需要三輪。 | 液壓卡住，要有人去現場推。 |\n| ③ 塔頂平台 | 攀爬 | 從上面可以看到救援直升機的燈。 | 滑了一跤，HP −1d4。 |\n| ④ 井口 | 投擲 | 把油桶丟下去再點火，直接封死井口。 | 丟歪了，油灑在雪上，要小心火。 |\n| ⑤ 秦若嵐 | 說服 | 她承認隱瞞，親手按下關閉鍵。 | 她擋在控制台前面：「再給我一天。」 |\n\n**章節最後**：離開冰穴後有六輪時間啟動警笛並封井。每輪結束，回聲會學會一個人的聲音。\n\n### 結局\n\n| 結局 | 條件 | 結果 |\n|---|---|---|\n| A 全員下山 | 救出方哲並封住井口 | 直升機在晨光裡降落。每人 SAN 回復 1d6。 |\n| B 沉默的井 | 封住井口，但沒有救出方哲 | 偶爾還是有人收到他的訊號，這次他會回答問題。 |\n| C 回聲下山 | 沒有封井就搭上直升機 | 三個月後，你接到一通自己打來的電話。 |\n| D 站長留下 | 秦若嵐手動關閉井蓋 | 其他人平安離開，她的聲音留在井裡。 |\n\n### 敵人數值\n\n| 名稱 | 體力 | 攻擊 | 傷害 | 特殊 |\n|---|---|---|---|---|\n| 回聲的分身 ×4 | HP 6 | 攻擊 40 | 傷害 1d4（凍傷） | 在吵的地方不能行動 |\n| 回聲 | HP 30 | 攻擊 50 | 傷害 1d6 | 警笛響時每輪失去 1d10 HP |\n\n### 重要線索\n\n1. 「它不會回答問題。」\n2. 訊號是從地底下傳上來的。\n3. 用燈閃三下，真的方哲才會出來。\n4. 回聲怕高頻率的長音。\n5. 吵的地方比較安全。"
+      }
+    ],
+    "scenes": [
+      {
+        "id": "snow-station-scene-1",
+        "chapterId": "snow-station-chapter-1",
+        "name": "停機坪",
+        "notes": "強風，能見度不到二十公尺，標示燈一閃一閃。探索位置：①標示燈塔、②風向袋、③觀測站外牆、④雪地腳印、⑤雪上摩托車。NPC：魏國華、杜小隊長。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-1.jpg",
+        "actions": []
+      },
+      {
+        "id": "snow-station-scene-1-location-1",
+        "chapterId": "snow-station-chapter-1",
+        "parentId": "snow-station-scene-1",
+        "name": "① 標示燈塔",
+        "notes": "檢定：電器維修",
+        "actions": [
+          {
+            "id": "snow-station-scene-1-action-1",
+            "action": "調查① 標示燈塔（電器維修）",
+            "content": "成功：燈閃的節奏被人改過，是求救訊號。\n失敗：手凍僵了，HP −1，燈還是一直閃。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-1-location-2",
+        "chapterId": "snow-station-chapter-1",
+        "parentId": "snow-station-scene-1",
+        "name": "② 風向袋",
+        "notes": "檢定：氣象學",
+        "actions": [
+          {
+            "id": "snow-station-scene-1-action-2",
+            "action": "調查② 風向袋（氣象學）",
+            "content": "成功：暴風雪會提早六小時到，要先固定直升機的油桶。\n失敗：只知道風越來越大。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-1-location-3",
+        "chapterId": "snow-station-chapter-1",
+        "parentId": "snow-station-scene-1",
+        "name": "③ 觀測站外牆",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "snow-station-scene-1-action-3",
+            "action": "調查③ 觀測站外牆（偵察）",
+            "content": "成功：外牆有一排敲痕，位置比人還高。\n失敗：看到一些凹痕，像冰雹打的。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-1-location-4",
+        "chapterId": "snow-station-chapter-1",
+        "parentId": "snow-station-scene-1",
+        "name": "④ 雪地腳印",
+        "notes": "檢定：追蹤",
+        "actions": [
+          {
+            "id": "snow-station-scene-1-action-4",
+            "action": "調查④ 雪地腳印（追蹤）",
+            "content": "成功：一個人走出去，在三十公尺外消失，腳印後面沒有第二個人。\n失敗：雪太大，只看得出往鑽井塔的方向。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-1-location-5",
+        "chapterId": "snow-station-chapter-1",
+        "parentId": "snow-station-scene-1",
+        "name": "⑤ 雪上摩托車",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "snow-station-scene-1-action-5",
+            "action": "調查⑤ 雪上摩托車（機械維修）",
+            "content": "成功：修好一輛，可以載兩個人。\n失敗：引擎咳了幾聲，需要從別的地方找零件。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-2",
+        "chapterId": "snow-station-chapter-1",
+        "name": "生活艙",
+        "notes": "溫暖、擁擠，餐桌上多擺了一副碗筷。探索位置：①輪值表、②合照、③保溫窗、④方哲的床位、⑤暖爐。NPC：秦若嵐、賀永安、莉莉亞。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-2.jpg",
+        "actions": []
+      },
+      {
+        "id": "snow-station-scene-2-location-1",
+        "chapterId": "snow-station-chapter-1",
+        "parentId": "snow-station-scene-2",
+        "name": "① 輪值表",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "snow-station-scene-2-action-1",
+            "action": "調查① 輪值表（偵察）",
+            "content": "成功：方哲失蹤那天，他的班被人改成「鑽井塔」，是站長的筆跡。\n失敗：只看到方哲的名字被圈起來。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-2-location-2",
+        "chapterId": "snow-station-chapter-1",
+        "parentId": "snow-station-scene-2",
+        "name": "② 合照",
+        "notes": "檢定：心理學",
+        "actions": [
+          {
+            "id": "snow-station-scene-2-action-2",
+            "action": "調查② 合照（心理學）",
+            "content": "成功：每個人提到方哲時都看向站長，她沒有抬頭。\n失敗：大家都說照片拍得很好，氣氛很怪。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-2-location-3",
+        "chapterId": "snow-station-chapter-1",
+        "parentId": "snow-station-scene-2",
+        "name": "③ 保溫窗",
+        "notes": "檢定：聆聽",
+        "actions": [
+          {
+            "id": "snow-station-scene-2-action-3",
+            "action": "調查③ 保溫窗（聆聽）",
+            "content": "成功：外面有人輕輕敲玻璃，節奏和你剛才敲桌子一樣。\n失敗：只聽到風聲，窗上有一個霧氣手印。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-2-location-4",
+        "chapterId": "snow-station-chapter-1",
+        "parentId": "snow-station-scene-2",
+        "name": "④ 方哲的床位",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "snow-station-scene-2-action-4",
+            "action": "調查④ 方哲的床位（偵察）",
+            "content": "成功：枕頭下有錄音筆，最後一段是他說：「它不會回答問題。」\n失敗：錄音筆沒電了，要找電池。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-2-location-5",
+        "chapterId": "snow-station-chapter-1",
+        "parentId": "snow-station-scene-2",
+        "name": "⑤ 暖爐",
+        "notes": "檢定：生存",
+        "actions": [
+          {
+            "id": "snow-station-scene-2-action-5",
+            "action": "調查⑤ 暖爐（生存）",
+            "content": "成功：省著用可以撐三十小時，所有人這一晚不會失溫。\n失敗：煤油比想像中少，第二章每人做一次 CON 檢定。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-3",
+        "chapterId": "snow-station-chapter-2",
+        "name": "通訊室",
+        "notes": "滿牆的儀器，有一支天線被拔掉了。探索位置：①主控螢幕、②頻率表、③求救紀錄、④無線電、⑤拔掉的天線。NPC：石頭、秦若嵐。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-3.jpg",
+        "actions": []
+      },
+      {
+        "id": "snow-station-scene-3-location-1",
+        "chapterId": "snow-station-chapter-2",
+        "parentId": "snow-station-scene-3",
+        "name": "① 主控螢幕",
+        "notes": "檢定：電腦使用",
+        "actions": [
+          {
+            "id": "snow-station-scene-3-action-1",
+            "action": "調查① 主控螢幕（電腦使用）",
+            "content": "成功：訊號來源不在外面，是從地底下傳上來的。\n失敗：畫面一直跳，只看到一個往下的箭頭。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-3-location-2",
+        "chapterId": "snow-station-chapter-2",
+        "parentId": "snow-station-scene-3",
+        "name": "② 頻率表",
+        "notes": "檢定：電子學",
+        "actions": [
+          {
+            "id": "snow-station-scene-3-action-2",
+            "action": "調查② 頻率表（電子學）",
+            "content": "成功：有一個頻率回聲學不會，用它講話是安全的。\n失敗：雜音太多，找不到安全的頻率。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-3-location-3",
+        "chapterId": "snow-station-chapter-2",
+        "parentId": "snow-station-scene-3",
+        "name": "③ 求救紀錄",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "snow-station-scene-3-action-3",
+            "action": "調查③ 求救紀錄（偵察）",
+            "content": "成功：求救訊號早就打好了，但被站長攔下來沒有發出去。\n失敗：最後兩頁被撕掉了。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-3-location-4",
+        "chapterId": "snow-station-chapter-2",
+        "parentId": "snow-station-scene-3",
+        "name": "④ 無線電",
+        "notes": "檢定：心理學",
+        "actions": [
+          {
+            "id": "snow-station-scene-3-action-4",
+            "action": "調查④ 無線電（心理學）",
+            "content": "成功：問他只有方哲知道的事，對方答不出來，只會重複你的問題。\n失敗：你覺得他是真的，下一次抵抗誘惑加 1 顆懲罰骰。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-3-location-5",
+        "chapterId": "snow-station-chapter-2",
+        "parentId": "snow-station-scene-3",
+        "name": "⑤ 拔掉的天線",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "snow-station-scene-3-action-5",
+            "action": "調查⑤ 拔掉的天線（機械維修）",
+            "content": "成功：裝回去就能聯絡山下，救援會提早六小時。\n失敗：接頭斷了，需要鑽井塔的備用品。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-4",
+        "chapterId": "snow-station-chapter-2",
+        "name": "冰芯實驗室",
+        "notes": "零下二十度，架上排滿一根一根的冰芯。探索位置：①冰芯架、②顯微鏡照片、③溫度記錄、④解剖桌、⑤冷凍箱。NPC：莉莉亞、賀永安。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-4.jpg",
+        "actions": []
+      },
+      {
+        "id": "snow-station-scene-4-location-1",
+        "chapterId": "snow-station-chapter-2",
+        "parentId": "snow-station-scene-4",
+        "name": "① 冰芯架",
+        "notes": "檢定：地質學",
+        "actions": [
+          {
+            "id": "snow-station-scene-4-action-1",
+            "action": "調查① 冰芯架（地質學）",
+            "content": "成功：編號 13 的冰芯中間是空的，裡面有一圈一圈像年輪的紋路。\n失敗：手滑弄斷一根，裡面傳出很小的聲音。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-4-location-2",
+        "chapterId": "snow-station-chapter-2",
+        "parentId": "snow-station-scene-4",
+        "name": "② 顯微鏡照片",
+        "notes": "檢定：生物學",
+        "actions": [
+          {
+            "id": "snow-station-scene-4-action-2",
+            "action": "調查② 顯微鏡照片（生物學）",
+            "content": "成功：紋路會跟著聲音改變形狀，它是活的。\n失敗：看起來只是漂亮的冰晶。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-4-location-3",
+        "chapterId": "snow-station-chapter-2",
+        "parentId": "snow-station-scene-4",
+        "name": "③ 溫度記錄",
+        "notes": "檢定：數學",
+        "actions": [
+          {
+            "id": "snow-station-scene-4-action-3",
+            "action": "調查③ 溫度記錄（數學）",
+            "content": "成功：每次有人說話，13 號冰芯的溫度就上升一點。\n失敗：數字太多，只看得出有異常。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-4-location-4",
+        "chapterId": "snow-station-chapter-2",
+        "parentId": "snow-station-scene-4",
+        "name": "④ 解剖桌",
+        "notes": "檢定：醫學",
+        "actions": [
+          {
+            "id": "snow-station-scene-4-action-4",
+            "action": "調查④ 解剖桌（醫學）",
+            "content": "成功：桌上是一隻雪鳥，外表完好，聲帶的位置是一小塊冰。\n失敗：看了很不舒服，做理智檢定 0/1d2。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-4-location-5",
+        "chapterId": "snow-station-chapter-2",
+        "parentId": "snow-station-scene-4",
+        "name": "⑤ 冷凍箱",
+        "notes": "檢定：鎖匠",
+        "actions": [
+          {
+            "id": "snow-station-scene-4-action-5",
+            "action": "調查⑤ 冷凍箱（鎖匠）",
+            "content": "成功：站長的報告：「回聲怕高頻率的長音。」\n失敗：箱子打開了，但手被黏住，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-5",
+        "chapterId": "snow-station-chapter-3",
+        "name": "發電機房",
+        "notes": "很吵，是整座站裡唯一聽不到回聲的地方。探索位置：①配電箱、②排氣管、③警告標示、④發電機、⑤油桶。NPC：魏國華、石頭。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-5.jpg",
+        "actions": []
+      },
+      {
+        "id": "snow-station-scene-5-location-1",
+        "chapterId": "snow-station-chapter-3",
+        "parentId": "snow-station-scene-5",
+        "name": "① 配電箱",
+        "notes": "檢定：電器維修",
+        "actions": [
+          {
+            "id": "snow-station-scene-5-action-1",
+            "action": "調查① 配電箱（電器維修）",
+            "content": "成功：電力恢復，門外的敲門聲全部停了。\n失敗：只恢復一半，走廊還是暗的。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-5-location-2",
+        "chapterId": "snow-station-chapter-3",
+        "parentId": "snow-station-scene-5",
+        "name": "② 排氣管",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "snow-station-scene-5-action-2",
+            "action": "調查② 排氣管（偵察）",
+            "content": "成功：管子裡結了一層冰，冰的形狀像一張嘴。\n失敗：被燙到，HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-5-location-3",
+        "chapterId": "snow-station-chapter-3",
+        "parentId": "snow-station-scene-5",
+        "name": "③ 警告標示",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "snow-station-scene-5-action-3",
+            "action": "調查③ 警告標示（偵察）",
+            "content": "成功：有人用刀刻著：「吵的地方比較安全」。\n失敗：只看到一堆刮痕。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-5-location-4",
+        "chapterId": "snow-station-chapter-3",
+        "parentId": "snow-station-scene-5",
+        "name": "④ 發電機",
+        "notes": "檢定：機械維修",
+        "actions": [
+          {
+            "id": "snow-station-scene-5-action-4",
+            "action": "調查④ 發電機（機械維修）",
+            "content": "成功：全速運轉可以撐三小時，這段時間站內不受影響。\n失敗：重新啟動了，但只能撐一小時。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-5-location-5",
+        "chapterId": "snow-station-chapter-3",
+        "parentId": "snow-station-scene-5",
+        "name": "⑤ 油桶",
+        "notes": "檢定：重機械操作",
+        "actions": [
+          {
+            "id": "snow-station-scene-5-action-5",
+            "action": "調查⑤ 油桶（重機械操作）",
+            "content": "成功：搬兩桶去鑽井塔，警笛就能長時間響。\n失敗：搬得動，但有人扭到腰，HP −1d2。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-6",
+        "chapterId": "snow-station-chapter-3",
+        "name": "冰原營地",
+        "notes": "鑽井隊的臨時營地，帳篷還立著，裡面沒有人。探索位置：①信號旗、②遠方的人影、③冰裂縫、④帳篷、⑤雪橇。NPC：回聲、莉莉亞。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-6.jpg",
+        "actions": []
+      },
+      {
+        "id": "snow-station-scene-6-location-1",
+        "chapterId": "snow-station-chapter-3",
+        "parentId": "snow-station-scene-6",
+        "name": "① 信號旗",
+        "notes": "檢定：領航",
+        "actions": [
+          {
+            "id": "snow-station-scene-6-action-1",
+            "action": "調查① 信號旗（領航）",
+            "content": "成功：沿著紅旗走可以安全到冰穴，藍旗是被人移動過的。\n失敗：走錯一段，每人做一次 CON 檢定，失敗 HP −1。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-6-location-2",
+        "chapterId": "snow-station-chapter-3",
+        "parentId": "snow-station-scene-6",
+        "name": "② 遠方的人影",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "snow-station-scene-6-action-2",
+            "action": "調查② 遠方的人影（偵察）",
+            "content": "成功：「方哲」沒有影子，也沒有呼出白氣。\n失敗：他看起來很真，做 POW 檢定。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-6-location-3",
+        "chapterId": "snow-station-chapter-3",
+        "parentId": "snow-station-scene-6",
+        "name": "③ 冰裂縫",
+        "notes": "檢定：跳躍",
+        "actions": [
+          {
+            "id": "snow-station-scene-6-action-3",
+            "action": "調查③ 冰裂縫（跳躍）",
+            "content": "成功：跳過去，可以省下很多時間。\n失敗：掉下去一半，被繩子拉住，HP −1d4。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-6-location-4",
+        "chapterId": "snow-station-chapter-3",
+        "parentId": "snow-station-scene-6",
+        "name": "④ 帳篷",
+        "notes": "檢定：偵察",
+        "actions": [
+          {
+            "id": "snow-station-scene-6-action-4",
+            "action": "調查④ 帳篷（偵察）",
+            "content": "成功：找到方哲的筆記：「我躲在最裡面，用燈閃三下，我才會出來。」\n失敗：帳篷塌了，只拿到一支螢光棒。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-6-location-5",
+        "chapterId": "snow-station-chapter-3",
+        "parentId": "snow-station-scene-6",
+        "name": "⑤ 雪橇",
+        "notes": "檢定：生存",
+        "actions": [
+          {
+            "id": "snow-station-scene-6-action-5",
+            "action": "調查⑤ 雪橇（生存）",
+            "content": "成功：可以載傷患，回程不用減速。\n失敗：滑下山坡，追回來花了不少力氣。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-7",
+        "chapterId": "snow-station-chapter-4",
+        "name": "回聲冰穴",
+        "notes": "藍色的冰壁會發光，走路要很輕。探索位置：①冰壁裡的人影、②發光的紋路、③冰柱、④方哲、⑤地上的螢光棒。NPC：方哲、回聲。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-7.jpg",
+        "actions": []
+      },
+      {
+        "id": "snow-station-scene-7-location-1",
+        "chapterId": "snow-station-chapter-4",
+        "parentId": "snow-station-scene-7",
+        "name": "① 冰壁裡的人影",
+        "notes": "檢定：急救",
+        "actions": [
+          {
+            "id": "snow-station-scene-7-action-1",
+            "action": "調查① 冰壁裡的人影（急救）",
+            "content": "成功：那是失蹤的鑽井員，還有微弱的心跳，敲開冰就能救。\n失敗：冰裂了一條縫，聲音傳得很遠。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-7-location-2",
+        "chapterId": "snow-station-chapter-4",
+        "parentId": "snow-station-scene-7",
+        "name": "② 發光的紋路",
+        "notes": "檢定：物理學",
+        "actions": [
+          {
+            "id": "snow-station-scene-7-action-2",
+            "action": "調查② 發光的紋路（物理學）",
+            "content": "成功：紋路聚集的地方就是它的中心，在鑽井塔正下方。\n失敗：看久了頭很暈，做理智檢定 0/1d3。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-7-location-3",
+        "chapterId": "snow-station-chapter-4",
+        "parentId": "snow-station-scene-7",
+        "name": "③ 冰柱",
+        "notes": "檢定：隱密行動",
+        "actions": [
+          {
+            "id": "snow-station-scene-7-action-3",
+            "action": "調查③ 冰柱（隱密行動）",
+            "content": "成功：安靜通過，沒有驚動任何東西。\n失敗：冰柱掉下來，HP −1d4，所有聲音同時停住。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-7-location-4",
+        "chapterId": "snow-station-chapter-4",
+        "parentId": "snow-station-scene-7",
+        "name": "④ 方哲",
+        "notes": "檢定：心理分析／心理治療",
+        "actions": [
+          {
+            "id": "snow-station-scene-7-action-4",
+            "action": "調查④ 方哲（心理分析／心理治療）",
+            "content": "成功：他冷靜下來，願意跟你們走，還記得井口的關閉密碼。\n失敗：他不肯出聲，只能用手勢溝通。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-7-location-5",
+        "chapterId": "snow-station-chapter-4",
+        "parentId": "snow-station-scene-7",
+        "name": "⑤ 地上的螢光棒",
+        "notes": "檢定：領航",
+        "actions": [
+          {
+            "id": "snow-station-scene-7-action-5",
+            "action": "調查⑤ 地上的螢光棒（領航）",
+            "content": "成功：照著螢光棒排的路走，是最短的出口。\n失敗：繞了一圈又回到原地，多花一輪。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-8",
+        "chapterId": "snow-station-chapter-4",
+        "name": "鑽井塔",
+        "notes": "鐵塔在風裡搖晃，井口冒著白色的霧。探索位置：①警笛、②控制台、③塔頂平台、④井口、⑤秦若嵐。NPC：秦若嵐、回聲、杜小隊長。",
+        "parentId": null,
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-8.jpg",
+        "actions": []
+      },
+      {
+        "id": "snow-station-scene-8-location-1",
+        "chapterId": "snow-station-chapter-4",
+        "parentId": "snow-station-scene-8",
+        "name": "① 警笛",
+        "notes": "檢定：電子學",
+        "actions": [
+          {
+            "id": "snow-station-scene-8-action-1",
+            "action": "調查① 警笛（電子學）",
+            "content": "成功：調成高頻率的長音，回聲痛苦地縮回井裡。\n失敗：聲音不夠高，只能爭取一輪。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-8-location-2",
+        "chapterId": "snow-station-chapter-4",
+        "parentId": "snow-station-scene-8",
+        "name": "② 控制台",
+        "notes": "檢定：重機械操作",
+        "actions": [
+          {
+            "id": "snow-station-scene-8-action-2",
+            "action": "調查② 控制台（重機械操作）",
+            "content": "成功：井蓋開始關閉，需要三輪。\n失敗：液壓卡住，要有人去現場推。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-8-location-3",
+        "chapterId": "snow-station-chapter-4",
+        "parentId": "snow-station-scene-8",
+        "name": "③ 塔頂平台",
+        "notes": "檢定：攀爬",
+        "actions": [
+          {
+            "id": "snow-station-scene-8-action-3",
+            "action": "調查③ 塔頂平台（攀爬）",
+            "content": "成功：從上面可以看到救援直升機的燈。\n失敗：滑了一跤，HP −1d4。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-8-location-4",
+        "chapterId": "snow-station-chapter-4",
+        "parentId": "snow-station-scene-8",
+        "name": "④ 井口",
+        "notes": "檢定：投擲",
+        "actions": [
+          {
+            "id": "snow-station-scene-8-action-4",
+            "action": "調查④ 井口（投擲）",
+            "content": "成功：把油桶丟下去再點火，直接封死井口。\n失敗：丟歪了，油灑在雪上，要小心火。"
+          }
+        ]
+      },
+      {
+        "id": "snow-station-scene-8-location-5",
+        "chapterId": "snow-station-chapter-4",
+        "parentId": "snow-station-scene-8",
+        "name": "⑤ 秦若嵐",
+        "notes": "檢定：說服",
+        "actions": [
+          {
+            "id": "snow-station-scene-8-action-5",
+            "action": "調查⑤ 秦若嵐（說服）",
+            "content": "成功：她承認隱瞞，親手按下關閉鍵。\n失敗：她擋在控制台前面：「再給我一天。」"
+          }
+        ]
+      }
+    ],
+    "npcs": [
+      {
+        "id": "snow-station-npc-1",
+        "name": "秦若嵐",
+        "notes": "觀測站站長，48 歲。冷靜、固執，為了研究隱瞞鑽井事故。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-1.png"
+      },
+      {
+        "id": "snow-station-npc-2",
+        "name": "方哲",
+        "notes": "失蹤的技師，33 歲。還活著，躲在冰穴，已經兩天沒說話。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-2.png"
+      },
+      {
+        "id": "snow-station-npc-3",
+        "name": "賀永安",
+        "notes": "站上的醫師，56 歲。第一個發現聲音會學人，改用紙條溝通。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-3.png"
+      },
+      {
+        "id": "snow-station-npc-4",
+        "name": "莉莉亞",
+        "notes": "外籍研究員，27 歲。很想家，第二章被母親的聲音引出去。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-4.png"
+      },
+      {
+        "id": "snow-station-npc-5",
+        "name": "魏國華",
+        "notes": "機電組長，51 歲。聽力不好，反而最不受影響。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-5.png"
+      },
+      {
+        "id": "snow-station-npc-6",
+        "name": "石頭",
+        "notes": "通訊員，24 歲。本名石宇航，三天沒睡，會跟無線電聊天。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-6.png"
+      },
+      {
+        "id": "snow-station-npc-7",
+        "name": "杜小隊長",
+        "notes": "救援隊隊長，40 歲。經驗豐富，會依玩家決定行動。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-7.png"
+      },
+      {
+        "id": "snow-station-npc-8",
+        "name": "假方哲",
+        "notes": "回聲的分身，笑容停在同一個角度，沒有影子，也不會呼出白氣。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-8.png"
+      },
+      {
+        "id": "snow-station-npc-9",
+        "name": "回聲",
+        "notes": "冰層底下會模仿聲音的東西，形狀像很多張疊在一起的嘴。",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-9.png"
+      }
+    ]
+  }
+}
