@@ -19,6 +19,9 @@ const EASING = 'cubic-bezier(0.45, 0.05, 0.3, 1)';
 const CLOSED_SCALE = 0.92;
 const CLOSED_SHIFT_X = -351;
 
+/** 單獨按下這些鍵不算要跳過。 */
+const MODIFIER_KEYS = ['Control', 'Shift', 'Alt', 'Meta'];
+
 interface BookOpeningProps {
   /** 闔上的手冊。 */
   cover: string;
@@ -119,12 +122,16 @@ export default function BookOpening({ cover, image, stageRef, onDone }: BookOpen
     );
     whenDone(onDone);
 
+    // 進頁面之前就按住的鍵（例如 Ctrl+R 的 Ctrl）會一直送出 keydown，不算要跳過
+    const skipByKey = (event: KeyboardEvent) => {
+      if (!event.repeat && !MODIFIER_KEYS.includes(event.key)) onDone();
+    };
     window.addEventListener('pointerdown', onDone);
-    window.addEventListener('keydown', onDone);
+    window.addEventListener('keydown', skipByKey);
     return () => {
       cancel();
       window.removeEventListener('pointerdown', onDone);
-      window.removeEventListener('keydown', onDone);
+      window.removeEventListener('keydown', skipByKey);
     };
   }, [onDone, stageRef]);
 
