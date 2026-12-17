@@ -87,6 +87,12 @@
   overflow-y: auto;
 }
 
+/* GM 左欄的玩家列表：維持 4 位玩家的長度，更多人時在列表裡捲動，不把遊戲設定往下推 */
+.game-room__sidebar .game-room__players {
+  max-height: 19rem;
+  overflow-y: auto;
+}
+
 .game-room__map-content {
   display: grid;
   min-height: 12rem;

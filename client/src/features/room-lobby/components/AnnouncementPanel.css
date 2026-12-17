@@ -23,33 +23,9 @@
   line-height: 32px;
 }
 
-.announcement__author {
-  display: flex;
-  flex: none;
-  gap: 12px;
-  align-items: center;
-  margin-top: 20px;
-}
 
-.announcement__role {
-  padding: 4px 14px;
-  border-radius: var(--radius-card);
-  background: var(--color-bg-panel-raised);
-  color: var(--color-text-secondary);
-  font-size: 14px;
-}
 
-.announcement__name {
-  display: block;
-  font-size: 15px;
-  font-weight: 700;
-}
 
-.announcement__time {
-  display: block;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-}
 
 .announcement__body,
 .announcement__empty {
@@ -117,9 +93,6 @@
   padding-right: 0;
 }
 
-.announcement--embedded .announcement__author {
-  margin-top: 12px;
-}
 
 .announcement--embedded .announcement__body,
 .announcement--embedded .announcement__empty {

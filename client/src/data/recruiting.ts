@@ -1,10 +1,10 @@
 import { dataSource, readData } from './index';
-import { pickMyPlaying, type MyPlayingRoom, type MyRoomWithStatus } from './myPlayingRooms';
+import { pickMyRooms, type MyRoom, type MyRoomWithStatus } from './myPlayingRooms';
 
-export type { MyPlayingRoom } from './myPlayingRooms';
+export type { MyRoom } from './myPlayingRooms';
 
 // 首頁「近期開團」的資料（home-and-join-room / home-page「Upcoming recruiting games」）。
-// 2026-12-14 起首頁改列「跑團中、我是 GM 或玩家」的房間（getMyPlayingRooms）；公開招募的 getRecruitingRooms 保留。
+// 2026-12-14 起首頁改列「等待中或跑團中、我是 GM 或玩家」的房間（getMyRooms）；公開招募的 getRecruitingRooms 保留。
 // 正式版由 GET /api/rooms/recruiting?sort=<created|scheduled> 在伺服器端篩選、排序，前端照順序顯示。
 // 筆數不設上限（團隊決定，規格原本是最多 4 張），首頁橫向捲動。
 
@@ -115,8 +115,8 @@ export function pickRecruiting(
     );
 }
 
-/** 假資料：我在的房間。等待中、已結束的不應該出現（規格「Rooms the user cannot return to are hidden」）。 */
-const MOCK_MY_ROOMS: Record<string, [MyPlayingRoom['role'], MockRoom['status']]> = {
+/** 假資料：我在的房間。已結束的不應該出現（規格「Rooms the user cannot return to are hidden」）。 */
+const MOCK_MY_ROOMS: Record<string, [MyRoom['role'], MockRoom['status']]> = {
   Y7G2K4: ['gm', 'playing'],
   L3W8N6: ['pl', 'playing'],
   F5D9R1: ['pl', 'playing'],
@@ -130,7 +130,7 @@ function mockMyRooms(): MyRoomWithStatus[] {
     if (!mine) return [];
     const { roomId, roomCode, title, coverUrl, ruleLabel, playStyle, playerMin, playerMax } = room;
     const { scheduledAt, createdAt, joinedCount, maxPlayers } = room;
-    const card: MyPlayingRoom = {
+    const card: MyRoomWithStatus['room'] = {
       roomId, roomCode, title, coverUrl, ruleLabel, playStyle, playerMin, playerMax,
       scheduledAt, createdAt, joinedCount, maxPlayers, role: mine[0],
     };
@@ -138,11 +138,11 @@ function mockMyRooms(): MyRoomWithStatus[] {
   });
 }
 
-/** 首頁近期開團：跑團中、我是 GM 或玩家的房間，離開遊戲房後從這裡回去。 */
-export function getMyPlayingRooms(
+/** 首頁近期開團：等待中或跑團中、我是 GM 或玩家的房間，關掉頁面後從這裡回去。 */
+export function getMyRooms(
   sort: RecruitingSort,
   signal?: AbortSignal,
-): Promise<MyPlayingRoom[]> {
+): Promise<MyRoom[]> {
   return readData(
     `/api/v1/rooms/mine?sort=${sort}`,
     () => {
@@ -153,7 +153,7 @@ export function getMyPlayingRooms(
       ) {
         return [];
       }
-      return pickMyPlaying(mockMyRooms(), sort);
+      return pickMyRooms(mockMyRooms(), sort);
     },
     signal,
   );

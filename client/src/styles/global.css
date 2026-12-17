@@ -27,6 +27,66 @@ h6 {
 }
 
 /*
+ * 全站滾軸（Chrome、Safari 共用）：半透明圓角細滾軸，軌道透明，和房間大廳的佈告欄一樣。
+ * 只要有 scrollbar-color／scrollbar-width，瀏覽器就會忽略 ::-webkit-scrollbar，所以先還原；
+ * 導覽列（.top-nav__items）是刻意隱藏滾軸，不還原。
+ * 用 !important 是因為各頁自己的滾軸寫法會蓋掉這裡。
+ */
+@supports selector(::-webkit-scrollbar) {
+  :not(.top-nav__items) {
+    scrollbar-color: auto !important;
+    scrollbar-width: auto !important;
+  }
+
+  ::-webkit-scrollbar {
+    width: var(--scrollbar-size, 13px) !important;
+    height: var(--scrollbar-size, 13px) !important;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent !important;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: var(--scrollbar-gap, 2px) solid transparent !important;
+    border-radius: 999px !important;
+    background: var(
+        --scrollbar-thumb,
+        color-mix(in srgb, var(--color-primary-light) 25%, transparent)
+      )
+      padding-box !important;
+  }
+}
+
+/*
+ * ===== 只給 Safari =====
+ * -apple-system-body 只有 Safari 認得，Chrome、Edge、Firefox 會略過整段。
+ * 用 !important 是因為各頁自己的下拉選單寫法會蓋掉這裡。
+ */
+@supports (font: -apple-system-body) {
+  /* 下拉選單：Safari 的原生外觀會忽略 padding，比 Chrome 矮一截，所以自己畫箭頭。
+     劇本庫的「規則系統」已經有自己的箭頭，不套用。 */
+  select:not(.script-rule-filter select) {
+    appearance: none;
+    padding-inline-end: 28px !important;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentcolor 50% 78%, transparent 78%),
+      linear-gradient(-45deg, transparent 50%, currentcolor 50% 78%, transparent 78%) !important;
+    background-position:
+      right 14px center,
+      right 9px center !important;
+    background-size: 5px 5px !important;
+    background-repeat: no-repeat !important;
+  }
+
+  /* 提示字：Safari 預設比 Chrome 亮 */
+  ::placeholder {
+    color: color-mix(in srgb, currentcolor 50%, transparent);
+  }
+}
+
+/*
  * 「減少動畫」偏好（帳號設定頁，#105）：開啟時 <html> 會有 data-reduce-motion，
  * 遊戲外的 CSS 動畫和轉場瞬間結束，效果和系統的「減少動態效果」相同。
  * 遊戲畫面（.game-room）不受影響，遊戲內另有自己的動畫開關。

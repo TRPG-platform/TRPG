@@ -61,20 +61,22 @@ interface ScriptEditorPageProps {
    * 儲存不改劇本狀態，儲存或取消後回到這個網址。沒傳時是劇本與素材管理的編輯頁。
    */
   returnPath?: string;
+  /** 打開時先顯示的分頁，沒傳時是「劇本文本」。 */
+  initialTab?: Tab;
 }
 
-export function ScriptEditorPage({ scriptId: scriptIdProp, returnPath }: ScriptEditorPageProps) {
+export function ScriptEditorPage({ scriptId: scriptIdProp, returnPath, initialTab }: ScriptEditorPageProps) {
   const params = useParams();
   const scriptId = scriptIdProp ?? params.scriptId;
   const location = useLocation();
   return (
     <div className="script-editor-page">
-      <EditorLoader key={`${scriptId ?? 'new'}:${location.key}`} scriptId={scriptId} returnPath={returnPath} />
+      <EditorLoader key={`${scriptId ?? 'new'}:${location.key}`} scriptId={scriptId} returnPath={returnPath} initialTab={initialTab} />
     </div>
   );
 }
 
-function EditorLoader({ scriptId, returnPath }: { scriptId?: string; returnPath?: string }) {
+function EditorLoader({ scriptId, returnPath, initialTab }: ScriptEditorPageProps) {
   const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadApiDraft>> | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -98,11 +100,11 @@ function EditorLoader({ scriptId, returnPath }: { scriptId?: string; returnPath?
       </>
     );
   }
-  return <ScriptEditorForm scriptId={scriptId} remote={loaded ?? undefined} returnPath={returnPath} />;
+  return <ScriptEditorForm scriptId={scriptId} remote={loaded ?? undefined} returnPath={returnPath} initialTab={initialTab} />;
 }
 
-function ScriptEditorForm({ scriptId, remote, returnPath }: {
-  scriptId?: string; remote?: Awaited<ReturnType<typeof loadApiDraft>>; returnPath?: string;
+function ScriptEditorForm({ scriptId, remote, returnPath, initialTab = '劇本文本' }: ScriptEditorPageProps & {
+  remote?: Awaited<ReturnType<typeof loadApiDraft>>;
 }) {
   const isRoomEdit = returnPath !== undefined;
   const navigate = useNavigate();
@@ -160,7 +162,7 @@ function ScriptEditorForm({ scriptId, remote, returnPath }: {
     setEditingChapterId(entry.id);
   }
   const [chapterId, setChapterId] = useState(() => draft.chapters[0].id);
-  const [tab, setTab] = useState<Tab>('劇本文本');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [showTags, setShowTags] = useState(false);
   const [message, setMessage] = useState('');
   const [showRequiredErrors, setShowRequiredErrors] = useState(false);

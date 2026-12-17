@@ -4,6 +4,7 @@ import { signIn } from '../../auth/session';
 import { dataSource } from '../../data';
 import { registerAccount, requestVerificationCode } from '../../data/auth';
 import { getEmailError } from './email';
+import { focusFirstError } from './focusFirstError';
 import { getPasswordError, PASSWORD_RULE_TEXT } from './password';
 import PasswordInput from './PasswordInput';
 import {
@@ -15,6 +16,15 @@ import {
 
 type Field = 'email' | 'displayName' | 'password' | 'confirmPassword' | 'code';
 type Errors = Partial<Record<Field, string>>;
+
+/** 每個欄位的 id，照畫面由上到下排；送出有錯時游標跳到第一個有錯的欄位。 */
+const FIELD_IDS: Record<Field, string> = {
+  email: 'register-email',
+  displayName: 'register-display-name',
+  password: 'register-password',
+  confirmPassword: 'register-confirm-password',
+  code: 'register-code',
+};
 
 // Email 就是帳號，不另外填帳號。
 // TODO：account-auth 規格還是舊的（帳號 4–20 個字、密碼至少 8 個字元），要跟組員確認後更新。
@@ -82,7 +92,10 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
     if (isSending) return;
     const emailError = getAccountEmailError();
     setErrors((previous) => ({ ...previous, email: emailError, code: undefined }));
-    if (emailError) return;
+    if (emailError) {
+      document.getElementById(FIELD_IDS.email)?.focus();
+      return;
+    }
 
     setServerError('');
     setIsSending(true);
@@ -132,6 +145,7 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
       // 規格：有錯時兩個密碼欄都清空
       setPassword('');
       setConfirmPassword('');
+      focusFirstError(FIELD_IDS, nextErrors);
       return;
     }
 

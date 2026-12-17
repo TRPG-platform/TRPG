@@ -25,6 +25,8 @@ interface PlayerRowProps {
   isCurrentUser?: boolean;
   /** 顯示選的角色名字和立繪（PL 大廳）；還沒選角色顯示「未選擇角色」。GM 那列一律顯示暱稱和大頭貼。 */
   isShowingCharacterName?: boolean;
+  /** 有傳時右上角顯示 ✕，點了由 GM 踢除這位玩家（GM 大廳）。 */
+  onKick?: () => void;
 }
 
 export default function PlayerRow({
@@ -32,6 +34,7 @@ export default function PlayerRow({
   isGm,
   isCurrentUser = false,
   isShowingCharacterName = false,
+  onKick,
 }: PlayerRowProps) {
   const isCharacterRow = isShowingCharacterName && !isGm;
   const isChoosingCharacter = isCharacterRow && member.characterName === null;
@@ -82,6 +85,17 @@ export default function PlayerRow({
       </span>
 
       {!isGm && member.isReady && <span className="player-row__ready">已準備</span>}
+      {onKick && (
+        <button
+          type="button"
+          className="player-row__kick"
+          aria-label={`踢除 ${member.characterName ?? member.displayName}`}
+          title="踢除玩家"
+          onClick={onKick}
+        >
+          ✕
+        </button>
+      )}
     </li>
   );
 }

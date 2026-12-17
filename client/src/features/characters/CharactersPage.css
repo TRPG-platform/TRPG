@@ -287,6 +287,14 @@
   scrollbar-color: var(--paper-line) transparent;
 }
 
+/* 滾軸（樣式在 styles/global.css）：筆記本會整體縮放，滾軸除以縮放比例才會和其他頁一樣粗；
+   紙是淺色的，滾軸用半透明的紫色 */
+.notebook {
+  --scrollbar-size: calc(13px / var(--stage-scale, 1));
+  --scrollbar-gap: calc(2px / var(--stage-scale, 1));
+  --scrollbar-thumb: color-mix(in srgb, var(--paper-accent) 30%, transparent);
+}
+
 .sheet__page:first-child > .sheet__heading {
   padding-left: 72px;
 }
@@ -620,11 +628,12 @@
   transform: rotate(-22deg);
 }
 
+/* 用絕對定位貼齊 .portrait 的 padding：Safari 的 height: 100% 不會扣掉 padding，照片會蓋住下方的「人物肖像」 */
 .portrait__photo {
+  position: absolute;
+  inset: 14px 14px 40px;
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
   overflow: hidden;
   background: var(--paper-line);
   color: var(--paper-slot);
@@ -1030,6 +1039,36 @@
   align-items: center;
   padding: 3px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--paper-line) 60%, transparent);
+}
+
+/* 只給 Safari：原生勾選框比較小又沒有邊框，在紙上幾乎看不到 */
+@supports (font: -apple-system-body) {
+  .sheet__page :is(.skill-row, .skill-tools) input[type='checkbox'] {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--paper-line);
+    border-radius: 3px;
+    background: var(--paper-slot);
+    appearance: none;
+  }
+
+  .sheet__page :is(.skill-row, .skill-tools) input[type='checkbox']:checked {
+    border-color: var(--paper-accent);
+    background: var(--paper-accent);
+  }
+
+  .sheet__page :is(.skill-row, .skill-tools) input[type='checkbox']:checked::before {
+    content: '';
+    width: 6px;
+    height: 11px;
+    margin-top: -3px;
+    border: solid var(--paper-slot);
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg);
+  }
 }
 
 .skill-row--head {

@@ -1,6 +1,6 @@
 ## Purpose
 
-Percentile checks are the rule module's skill check and sanity check. The module asks the dice roller for raw d100 values, judges the success level against the character's values, applies sanity loss, and returns a generic result level plus display text for the core to show.
+Percentile checks are the rule module's skill check and sanity check. The module asks the dice roller for raw d100 values, judges the success level against the character's values, defines the sanity check rules, and returns a generic result level plus display text for the core to show.
 
 ## ADDED Requirements
 
@@ -51,17 +51,17 @@ A skill check SHALL accept up to 2 bonus dice or up to 2 penalty dice, not both.
 
 ### Requirement: Skill check panel
 
-The dice panel SHALL have no tabs. From top to bottom it SHALL contain: a skill dropdown that shows each skill of the viewer's own character with its final value, bonus or penalty dice and open or hidden choices, the 進行判定 button, a dice expression input with a 擲骰 button for free rolls, and the 擲骰紀錄 list. The GM SHALL request a skill check from a player through that player's menu in the player list, which shows the player a prompt to roll. The result SHALL be recorded in 擲骰紀錄 as 1D100 ≦ target → roll with a green label for positive or best levels and a red label for negative or worst levels.
+The dice panel SHALL have the tabs 圖形化擲骰 and 指令擲骰, plus a 擲骰紀錄 tab where the page turns it on (the character notebook does; the game room does not by default). 圖形化擲骰 SHALL offer the 擲骰類型 一般擲骰 or 技能判定: 一般擲骰 picks the dice faces (preset faces or 自訂面數) and the number of dice; 技能判定 picks a skill of the viewer's own character, shows its 技能成功率, and offers 判定難度 普通, 困難 (target halved, rounded down), or 極限 (target divided by 5, rounded down) and 額外骰子 for bonus or penalty dice. 指令擲骰 SHALL accept a dice expression typed by the user, with 常用指令 buttons. Both tabs SHALL offer 公開擲骰 or 暗骰. The GM SHALL ask players for checks verbally; the game room SHALL NOT have a separate check request. The result SHALL be recorded in 擲骰紀錄 as 1D100 ≦ target → roll with a green label for positive or best levels and a red label for negative or worst levels.
 
 #### Scenario: Design sample record
 
 - **WHEN** a player checks 偵查 with final value 75 and rolls 34
 - **THEN** 擲骰紀錄 shows 1D100 ≦ 75 → 34 with a green 成功 label
 
-#### Scenario: GM requests a check
+#### Scenario: Hard difficulty
 
-- **WHEN** the GM opens 斯卓貝瑞's menu in the player list and requests 聆聽
-- **THEN** 斯卓貝瑞 sees a prompt 請進行 聆聽 檢定 with the 進行判定 button ready
+- **WHEN** a player chooses 技能判定, 偵查 with final value 75, and 困難
+- **THEN** the check is judged against 37
 
 #### Scenario: Free roll
 
@@ -70,7 +70,7 @@ The dice panel SHALL have no tabs. From top to bottom it SHALL contain: a skill 
 
 ### Requirement: Sanity check
 
-Only the GM SHALL start a sanity check, by choosing a player from the player list menu and entering a loss expression pair success/failure (for example 1/1d6). The chosen player SHALL see the prompt 請進行理智檢定 and press 擲骰; the server SHALL then roll 1d100 against the character's current SAN: success when roll ≤ current SAN, failure otherwise, with roll 100 always failure. The server SHALL roll the matching loss expression, subtract it from current SAN (not below 0), save the character, and broadcast the new SAN. If the loss in one check is 5 or more, the result SHALL include 需進行 INT 檢定判定是否陷入暫時性瘋狂. If SAN reaches 0, the result SHALL include 永久性瘋狂 and the character's insanity state SHALL become 永久性瘋狂.
+The GM SHALL ask a player for a sanity check verbally and tell them the loss expression pair success/failure (for example 1/1d6); the game room SHALL NOT have a separate sanity check request. The player SHALL roll 1d100 with the dice panel and compare it with the character's current SAN: success when roll ≤ current SAN, failure otherwise, with roll 100 always failure. The player SHALL then roll the matching loss expression with the dice panel and subtract it from current SAN (not below 0). If the loss in one check is 5 or more, the result SHALL include 需進行 INT 檢定判定是否陷入暫時性瘋狂. If SAN reaches 0, the result SHALL include 永久性瘋狂 and the character's insanity state SHALL become 永久性瘋狂.
 
 #### Scenario: Sanity results
 
@@ -86,14 +86,9 @@ Only the GM SHALL start a sanity check, by choosing a player from the player lis
 | 65 | 0/1d10 | 90 | 7 | 58 | INT check prompt |
 | 3 | 1/1d6 | 50 | 5 | 0 | 永久性瘋狂, INT check prompt |
 
-#### Scenario: Player cannot start a sanity check
-
-- **WHEN** a player sends a request to start a sanity check
-- **THEN** the server rejects it and no roll is made
-
 ### Requirement: Check visibility and authority
 
-Checks SHALL use the server's stored character values, not values sent by the browser. Players SHALL make skill checks only for their own characters and SHALL NOT start sanity checks; the GM SHALL be able to request checks for any character in the room. Hidden checks SHALL follow the dice-roller hidden roll rule.
+Checks SHALL use the server's stored character values, not values sent by the browser. Players SHALL make skill checks only for their own characters. Hidden checks SHALL follow the dice-roller hidden roll rule.
 
 #### Scenario: Forged target value
 

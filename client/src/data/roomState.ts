@@ -13,8 +13,8 @@ export type RoomStateMember = Room['members'][number] & {
 };
 
 /**
- * 訊息、擲骰紀錄的發送者不在房間成員裡時顯示的名稱。
- * 只有刪除帳號會把人從跑團中的房間移出（user-account「Messages after deleting the account」）。
+ * 訊息、擲骰紀錄的發送者不在房間成員、也不在 departedMembers 裡時顯示的名稱，
+ * 也就是刪除帳號的人（user-account「Messages after deleting the account」）。
  */
 export const DELETED_USER_NAME = '已刪除的使用者';
 
@@ -25,10 +25,17 @@ export interface RoomStateSnapshot {
     guide: string | null;
   };
   members: Omit<RoomStateMember, 'isOnline'>[];
+  /** 中途退出、但留下訊息或擲骰紀錄的玩家。 */
+  departedMembers: { userId: string; displayName: string }[];
   currentUserId: string;
   eligibleCharacterIds: string[];
   script: ScriptApiSummary | null;
   version: number;
+}
+
+/** 訊息、擲骰紀錄發送者的暱稱：成員 → 中途退出的玩家 → 已刪除的使用者。 */
+export function senderDisplayName(state: Pick<RoomStateSnapshot, 'members' | 'departedMembers'>, userId: string): string {
+  return [...state.members, ...state.departedMembers].find((member) => member.userId === userId)?.displayName ?? DELETED_USER_NAME;
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -97,6 +104,11 @@ export function leaveRoom(code: string, isGm: boolean) {
   return request<{ ok: true }>(`${roomPath(code)}/${isGm ? 'disband' : 'leave'}`, { method: 'POST' });
 }
 
+/** GM 踢除等待中房間的玩家。 */
+export function kickRoomMember(code: string, userId: string) {
+  return request<{ ok: true }>(`${roomPath(code)}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' });
+}
+
 export function updateRoomSettings(code: string, settings: Partial<Room['settings']>) {
   return request<{ ok: true }>(`${roomPath(code)}/settings`, {
     method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ settings }),
@@ -119,7 +131,7 @@ export function updateRoomScript(code: string, scriptId: string) {
 export function subscribeRoomState(
   code: string,
   onState: (snapshot: RoomStateSnapshot) => void,
-  onStatus: (status: 'connecting' | 'connected' | 'disconnected' | 'ended' | 'error') => void,
+  onStatus: (status: 'connecting' | 'connected' | 'disconnected' | 'ended' | 'kicked' | 'error') => void,
 ): () => void {
   let closed = false;
   let ended = false;
@@ -165,6 +177,12 @@ export function subscribeRoomState(
     if (error.message === 'forbidden') void refresh(true);
   });
   socket.on('room.event', (event: { type?: unknown; payload?: { status?: unknown } }) => {
+    if (event?.type === 'room.kicked') {
+      ended = true;
+      onStatus('kicked');
+      socket.disconnect();
+      return;
+    }
     if (event?.type !== 'room.updated') return;
     if (event.payload?.status === 'ended') {
       ended = true;
