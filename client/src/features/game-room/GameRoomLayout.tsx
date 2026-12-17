@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import RoomTopNav from '../../components/RoomTopNav';
+import SessionLogDialog from './SessionLogDialog';
 import './GameRoomPage.css';
 
 interface Props {
@@ -29,6 +30,8 @@ export default function GameRoomLayout({
   dialogs,
   ended,
 }: Props) {
+  const [isExporting, setIsExporting] = useState(false);
+  const closeExport = useCallback(() => setIsExporting(false), []);
   return (
     <main className="game-room">
       <RoomTopNav roomCode={roomCode} backLabel="返回首頁" onBack={onBack} />
@@ -49,10 +52,14 @@ export default function GameRoomLayout({
           {overlay}
           <aside className="game-room__sidebar" aria-label="擲骰、房間資訊與備忘錄">
             {tools}
+            <button type="button" onClick={() => setIsExporting(true)}>
+              匯出團錄
+            </button>
           </aside>
         </div>
       )}
       {dialogs}
+      {isExporting && <SessionLogDialog roomCode={roomCode} isGm={isGm} onClose={closeExport} />}
     </main>
   );
 }
