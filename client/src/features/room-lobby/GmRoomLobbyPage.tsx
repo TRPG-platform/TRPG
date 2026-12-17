@@ -274,7 +274,6 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
         aside={
           <GmToolsPanel
             announcement={lobby.announcement}
-            gmName={gm?.displayName ?? '—'}
             onEditAnnouncement={() => isDraft ? setNotice('請先選擇劇本以建立房間。') : setIsEditingAnnouncement(true)}
             onOpenGuide={() => isDraft ? setNotice('請先選擇劇本以建立房間。') : setIsGuideOpen(true)}
             hasScript={script !== null}

@@ -6,17 +6,12 @@ The shared data model defines the User, Script, Character, Room, and Message dat
 
 ### Requirement: Single shared type definitions
 
-The User, Script, Character, Room, and Message types SHALL be defined once in the shared types folder and imported by both the frontend and the backend. Neither the frontend nor the backend SHALL redefine these types locally.
+The User, Script, Character, Room, and Message types SHALL be defined once in the shared types folder and imported by both the frontend and the backend. Neither the frontend nor the backend SHALL redefine these types locally; code review SHALL catch a local redefinition (no lint rule is used for this).
 
 #### Scenario: Both sides import the same type
 
 - **WHEN** a field is added to the Room type in the shared folder
 - **THEN** both the frontend build and the backend build see the new field without any other file being changed
-
-#### Scenario: Local redefinition is rejected
-
-- **WHEN** a teammate declares a second type named Room inside the frontend folder
-- **THEN** the lint check reports an error pointing to the shared Room type
 
 ### Requirement: Core entity fields
 
@@ -25,7 +20,7 @@ Each shared type SHALL contain at least the fields below. Identifiers SHALL be s
 | Type | Required fields |
 |---|---|
 | User | id, displayName, avatarUrl (nullable), createdAt |
-| Script | id, ownerId, title, coverUrl (nullable), ruleSystem, playerMin, playerMax, sceneCount, estimatedHoursMin (nullable), estimatedHoursMax (nullable), tags, synopsis, status (draft / in-progress / completed), updatedAt |
+| Script | id, ownerId, title, coverUrl (nullable), ruleSystem, playerMin, playerMax, sceneCount, estimatedHoursMin (nullable), estimatedHoursMax (nullable), tags, synopsis, status (draft / published / in-progress / completed), updatedAt |
 | Character | id, ownerId, name, occupation, portraitUrl (nullable), ruleSystem, ruleData, tags, updatedAt |
 | Room | id, roomCode, gmId, scriptId, ruleSystem, maxPlayers, scheduledAt (nullable), status (waiting / playing / ended), settings, members |
 | Message | id, roomId, senderId, channel (main / whisper / gm-notice / dice), recipientIds (empty for public), body, createdAt, editedAt (nullable), deleted |
