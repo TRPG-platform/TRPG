@@ -21,7 +21,7 @@
 
 ## 4. 串接票
 
-- [ ] 4.1 列表、編輯器、確定新增／確定修改存檔改接 API，以伺服器回傳的衍生數值為準；離開時取消新增的角色要呼叫 DELETE；驗證：`VITE_DATA_SOURCE=api` 時手動走過 Save with 確定修改、Leave a new character 與 Rejected save [after: 2.5, 3.1]
+- [ ] 4.1 列表、編輯器、確定新增／確定修改存檔改接 API，以伺服器回傳的衍生數值為準；按「確定新增」才用 POST 建立角色，離開或重新整理都不留下空白角色；驗證：`VITE_DATA_SOURCE=api` 時手動走過 Save with 確定修改、Leave a new character 與 Rejected save [after: 2.5, 3.1]
 - [ ] 4.2 刪除與角色摘要改接 API，使用中角色唯讀顯示；驗證：使用中角色打開時全部唯讀並顯示「這個角色正在房間中使用，無法編輯」、刪除時顯示拒絕訊息，摘要在房間大廳顯示 HP、SAN 與簡介開頭 [after: 4.1, 3.2]
 
 ## 5. 第二階段（12/24 之後）

@@ -19,7 +19,14 @@ import {
 } from '../../data/characters';
 import handbookImage from '../../assets/investigator-handbook.webp';
 import notebookImage from '../../assets/notebook.webp';
-import { toChanges, toDraft, type Draft, type UpdateDraft } from './draft';
+import {
+  createBlankDraft,
+  NEW_DRAFT_ID,
+  toChanges,
+  toDraft,
+  type Draft,
+  type UpdateDraft,
+} from './draft';
 import IdentityTab from './IdentityTab';
 import {
   ROSTER_SORT_LABELS,
@@ -133,8 +140,6 @@ export default function CharactersPage() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [confirmingEdit, setConfirmingEdit] = useState(false);
-  // 剛按「新增調查員」建立、還沒按「確定新增」的角色 id。
-  const [creatingId, setCreatingId] = useState<string | null>(null);
   // 有沒有還沒按確定的修改。
   const [dirty, setDirty] = useState(false);
   // 匯出後的提示（#108），編輯或換角色時清掉。
@@ -180,53 +185,63 @@ export default function CharactersPage() {
     setCharacters((list) => list?.map((item) => (item.id === saved.id ? saved : item)) ?? list);
   };
 
+  /** 按「確定新增」建立角色後：草稿換成正式的 id，角色放進列表。 */
+  const applyCreated = (created: MyCharacter) => {
+    setDraft((draft) =>
+      draft?.id === NEW_DRAFT_ID
+        ? { ...draft, id: created.id, updatedAt: created.updatedAt }
+        : draft,
+    );
+    setCharacters((list) => [created, ...(list ?? [])]);
+  };
+
   /** 存檔目前的草稿，成功回傳 true。 */
   const persist = async (): Promise<boolean> => {
     const current = draftRef.current;
     if (!current) return true;
+    const isNew = current.id === NEW_DRAFT_ID;
+    const apply = isNew ? applyCreated : applySaved;
     setSaveState('saving');
     try {
-      const saved = await saveCharacter(current.id, toChanges(current));
-      applySaved(saved);
+      const changes = toChanges(current);
+      apply(await (isNew ? createCharacter(changes) : saveCharacter(current.id, changes)));
       setDirty(false);
       setSaveState('idle');
       return true;
     } catch (error) {
-      // 欄位已經存好、只有肖像失敗：更新版本，再按一次確定才不會變成版本衝突
-      if (error instanceof PortraitUploadError) applySaved(error.saved);
+      // 欄位已經存好、只有肖像失敗：更新版本，再按一次確定才不會變成版本衝突；
+      // 新增的角色這時已經建立，換成正式的 id，再按一次才不會重複新增
+      if (error instanceof PortraitUploadError) apply(error.saved);
       setSaveError(error instanceof Error ? error.message : SAVE_MESSAGES.error);
       setSaveState('error');
       return false;
     }
   };
 
-  const open = (character: Character) => {
+  const open = (next: Draft) => {
     setSaveState('idle');
     setDirty(false);
     setExportMessage('');
-    setDraft(toDraft(character));
+    setDraft(next);
     setTab('identity');
-    setCreatingId(null);
   };
 
   const pick = (id: string) => {
     const character = characters?.find((item) => item.id === id);
-    if (character) open(character);
+    if (character) open(toDraft(character));
   };
 
-  const create = async () => {
-    const created = await createCharacter();
-    setCharacters((list) => [created, ...(list ?? [])]);
+  // 這時只開空白草稿，按「確定新增」才建立角色；中途離開、重新整理都不會留下空白角色。
+  const create = () => {
     setQuery('');
     setRosterPage(0);
-    open(created);
-    setCreatingId(created.id);
+    open(createBlankDraft());
   };
 
   // 編輯分頁的右上角按鈕：新增中的角色顯示「確定新增」、原有的角色顯示「確定修改」，
   // 按下後存檔並回到角色總覽。總覽時顯示「新增調查員」。
   const isEditing = tab !== 'roster' && draft !== null;
-  const isCreating = isEditing && draft.id === creatingId;
+  const isCreating = isEditing && draft.id === NEW_DRAFT_ID;
   // 使用中的角色（character-sheet「Character in use」）：可以打開、換分頁，但全部唯讀，
   // 沒有「確定修改」和「刪除調查員」；遊戲房的數值修改由房間 API 存回
   const inUseRoomCode =
@@ -237,7 +252,6 @@ export default function CharactersPage() {
   const confirmEdit = async () => {
     if (!(await persist())) return;
     setConfirmingEdit(false);
-    setCreatingId(null);
     setTab('roster');
   };
 
@@ -254,18 +268,21 @@ export default function CharactersPage() {
   // 返回鍵、調查員分頁走 backToRoster；導覽列連結、瀏覽器上一頁由 useBlocker 擋下。
   const needsConfirm = isEditing && (isCreating || dirty);
   const blocker = useBlocker(needsConfirm);
-  const creatingIdRef = useRef<string | null>(null);
-  creatingIdRef.current = creatingId;
 
-  /** 放棄這次編輯：新增中的角色取消新增（刪掉），原有角色不保存修改。 */
+  // 重新整理、關閉分頁（Leave with unsaved edits）：useBlocker 擋不到，改用瀏覽器內建的
+  // 離開確認視窗，樣式和文字由瀏覽器決定。沒有未儲存的修改時不掛，避免多跳視窗。
+  useEffect(() => {
+    if (!needsConfirm) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true; // 舊版瀏覽器只認 returnValue
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [needsConfirm]);
+
+  /** 放棄這次編輯：新增中的角色還沒存進資料庫，丟掉草稿就好；原有角色不保存修改。 */
   const discardEdits = () => {
-    const id = creatingIdRef.current;
-    if (id) {
-      creatingIdRef.current = null;
-      setCharacters((list) => list?.filter((item) => item.id !== id) ?? list);
-      void deleteCharacter(id).catch(() => undefined);
-    }
-    setCreatingId(null);
     setDraft(null);
     setDirty(false);
     setSaveState('idle');
@@ -288,15 +305,6 @@ export default function CharactersPage() {
     if (blocker.state === 'blocked') blocker.reset();
     setLeaving(null);
   };
-
-  // 保險：離開頁面時，還沒按「確定新增」的角色也取消新增。
-  useEffect(
-    () => () => {
-      const id = creatingIdRef.current;
-      if (id) void deleteCharacter(id).catch(() => undefined);
-    },
-    [],
-  );
 
   /**
    * 匯出角色卡（#108）：選 PDF 或 Excel。
@@ -337,10 +345,9 @@ export default function CharactersPage() {
     if (!draft) return;
     setDeleteError('');
     try {
-      await deleteCharacter(draft.id);
+      // 還沒按「確定新增」的角色不在資料庫裡，丟掉草稿就好
+      if (draft.id !== NEW_DRAFT_ID) await deleteCharacter(draft.id);
       setCharacters((list) => list?.filter((item) => item.id !== draft.id) ?? list);
-      creatingIdRef.current = null;
-      setCreatingId(null);
       setDirty(false);
       setDraft(null);
       setTab('roster');
@@ -376,7 +383,7 @@ export default function CharactersPage() {
           page={safeRosterPage}
           onPageChange={setRosterPage}
           onPick={pick}
-          onCreate={() => void create()}
+          onCreate={create}
         />
       );
     }
@@ -454,6 +461,7 @@ export default function CharactersPage() {
                 <button
                   type="button"
                   className="characters__button characters__button--primary"
+                  disabled={saveState === 'saving'}
                   onClick={onConfirmButton}
                 >
                   {isCreating ? '確定新增' : '確定修改'}
@@ -465,7 +473,7 @@ export default function CharactersPage() {
                 type="button"
                 className="characters__button"
                 disabled={!characters}
-                onClick={() => void create()}
+                onClick={create}
               >
                 新增調查員
               </button>
