@@ -391,7 +391,8 @@ function ScriptEditorForm({ scriptId, remote, returnPath, initialTab = '劇本�
                         setEditingChapterId(null);
                       }}
                       onKeyDown={event => {
-                        if (event.nativeEvent.isComposing) return;
+                        // Safari 選字的 Enter 不算 isComposing，要另外看 keyCode 229
+                        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                         if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); }
                         if (event.key === 'Escape') {
                           updateEntry('chapters', item.id, { name: originalChapterName.current });
