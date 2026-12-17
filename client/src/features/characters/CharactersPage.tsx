@@ -241,6 +241,19 @@ export default function CharactersPage() {
   // 返回鍵、調查員分頁走 backToRoster；導覽列連結、瀏覽器上一頁由 useBlocker 擋下。
   const needsConfirm = isEditing && (isCreating || dirty);
   const blocker = useBlocker(needsConfirm);
+
+  // 重新整理、關閉分頁（Leave with unsaved edits）：useBlocker 擋不到，改用瀏覽器內建的
+  // 離開確認視窗，樣式和文字由瀏覽器決定。沒有未儲存的修改時不掛，避免多跳視窗。
+  useEffect(() => {
+    if (!needsConfirm) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true; // 舊版瀏覽器只認 returnValue
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [needsConfirm]);
+
   const creatingIdRef = useRef<string | null>(null);
   creatingIdRef.current = creatingId;
 
