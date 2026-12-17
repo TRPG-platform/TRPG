@@ -1374,3 +1374,7 @@ html:has(.script-editor-page) #root {
   font-size: 0.7rem;
   font-weight: 700;
 }
+
+.script-editor__title option:disabled {
+  color: color-mix(in srgb, var(--color-text-secondary) 50%, var(--color-bg-deepest));
+}

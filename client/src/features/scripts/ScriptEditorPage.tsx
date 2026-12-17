@@ -240,8 +240,8 @@ function ScriptEditorForm({ scriptId, remote, returnPath }: {
       setMessage('圖片仍在儲存中，請稍候再儲存劇本。');
       return;
     }
-    setShowRequiredErrors(true);
-    const errors = scriptRequiredErrors(draft);
+    setShowRequiredErrors(publish);
+    const errors = publish ? scriptRequiredErrors(draft) : {};
     if (Object.keys(errors).length) {
       setMessage('請填寫必填項目');
       if (errors.scenes && !errors.title && !errors.synopsis && !errors.cover) setTab('場景設定');
@@ -438,8 +438,8 @@ function ScriptEditorForm({ scriptId, remote, returnPath }: {
                 onChange={(event) => setField('rule', event.target.value)}
               >
                 <option>CoC 7e</option>
-                <option>CoC 6e</option>
-                <option>CoC 5e</option>
+                <option disabled>CoC 6e</option>
+                <option disabled>CoC 5e</option>
               </select>
               <button type="button" aria-expanded={showTags} onClick={() => setShowTags(!showTags)}>
                 標籤

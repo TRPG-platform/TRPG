@@ -1,3 +1,4 @@
+import { scriptSharePreviewRouter } from './scripts/script-transfer.js';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -34,6 +35,7 @@ app.use(['/api/script-images', '/api/v1/script-images'], (req, res, next) => {
   if (!userId) return next(new ApiError(401, 'unauthorized', '請先登入'));
   return scriptImageRouter(imagesRoot, userId, true)(req, res, next);
 });
+app.use('/api/v1/scripts/transfer/preview', scriptSharePreviewRouter(roomDb));
 app.use('/api/v1/scripts', express.json({ limit: '1mb' }), (req, res, next) => {
   const userId = getCurrentUserId(req);
   if (!userId) return next(new ApiError(401, 'unauthorized', '請先登入'));
