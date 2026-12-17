@@ -16,6 +16,8 @@ interface CharacterLibraryListProps {
   /** 在這個大廳裡新建的角色，禁止既有角色時仍可選。 */
   newCharacterIds: string[];
   onSelect: (characterId: string) => void;
+  /** 已準備時不能換角色（room-lobby「Ready state」）。 */
+  isSelectionLocked?: boolean;
 }
 
 export default function CharacterLibraryList({
@@ -25,6 +27,7 @@ export default function CharacterLibraryList({
   isExistingDisallowed,
   newCharacterIds,
   onSelect,
+  isSelectionLocked = false,
 }: CharacterLibraryListProps) {
   return (
     <>
@@ -33,6 +36,10 @@ export default function CharacterLibraryList({
         <p className="character-library__notice">
           GM 已禁止使用既有角色，請按「建立新角色」新增本次使用的角色
         </p>
+      )}
+
+      {isSelectionLocked && (
+        <p className="character-library__notice">已準備，取消準備後才能更換角色</p>
       )}
 
       {characters.length === 0 ? (
@@ -46,9 +53,11 @@ export default function CharacterLibraryList({
               character.inUseRoomCode && character.inUseRoomCode !== roomCode.toUpperCase()
                 ? character.inUseRoomCode
                 : null;
-            const isLocked = isDisallowed || inUseRoomCode !== null;
+            const isReadyLocked = isSelectionLocked && !isSelected;
+            const isLocked = isDisallowed || inUseRoomCode !== null || isReadyLocked;
             let lockedReason: string | undefined;
-            if (inUseRoomCode) lockedReason = `這個角色正在其他房間使用（房號 ${inUseRoomCode}）`;
+            if (isReadyLocked) lockedReason = '已準備，取消準備後才能更換角色';
+            else if (inUseRoomCode) lockedReason = `這個角色正在其他房間使用（房號 ${inUseRoomCode}）`;
             else if (isDisallowed) lockedReason = 'GM 已禁止使用既有角色';
             return (
               <li key={character.id}>

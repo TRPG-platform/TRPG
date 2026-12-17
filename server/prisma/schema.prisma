@@ -41,6 +41,7 @@ model User {
 
   sessions       Session[]
   passwordResets PasswordReset[]
+  donations      Donation[] // 贊助段落（#186）加的反向欄位
 
   @@map("users")
 }
@@ -254,6 +255,9 @@ model RoomMember {
 //   Message    訊息：主要頻道、場外、私訊
 //   DiceRoll   擲骰紀錄（不進聊天，只在擲骰紀錄面板顯示）
 //   RoomScene  房間場景
+//   RoomMemberScene   每位成員目前所在的場景（分頭行動）
+//   RoomSceneOverlay  每個場景上展示中的立繪與道具
+//   RoomSceneAccess   GM 開放給每位玩家的場景
 //   Note       個人筆記（只有本人看得到）
 //
 // 外鍵：這一版先不加（不在別組的 model 寫反向欄位）
@@ -368,6 +372,56 @@ model RoomScene {
   @@map("room_scenes")
 }
 
+/// 每位成員目前所在的場景：玩家自己前往 GM 開放的場景（#197）
+/// 沒有這一列的成員沿用 RoomScene（開場場景）；GM 自己的這一列是「GM 正在看的場景」
+/// 限制（在 migration.sql 最後手動加的 CHECK）：caption ≤50 字
+model RoomMemberScene {
+  roomId            String   @map("room_id") @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  /// 背景：房間上傳的素材，或劇本場景（由 scriptBackgrounds 算出的 id）
+  backgroundAssetId String   @map("background_asset_id") @db.Uuid
+  /// 場景標題，畫面顯示「場景：<caption>」
+  caption           String   @default("")
+  /// @updatedAt：Prisma 每次 update 自動填現在時間
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([roomId, userId])
+  @@index([roomId, backgroundAssetId])
+  @@map("room_member_scenes")
+}
+
+/// 每個場景上展示中的立繪與道具：只有在這個場景的成員看得到
+/// 限制（在 migration.sql 最後手動加的 CHECK）：立繪最多 3 張
+model RoomSceneOverlay {
+  roomId            String   @map("room_id") @db.Uuid
+  backgroundAssetId String   @map("background_asset_id") @db.Uuid
+  /// 最多 3 張立繪，舊的在前。是陣列，資料庫沒辦法對它建外鍵，由 API 檢查
+  shownPortraitIds  String[] @default([]) @map("shown_portrait_ids") @db.Uuid
+  /// 最多 1 個道具
+  shownPropId       String?  @map("shown_prop_id") @db.Uuid
+  /// @updatedAt：Prisma 每次 update 自動填現在時間
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([roomId, backgroundAssetId])
+  @@map("room_scene_overlays")
+}
+
+/// GM 開放給玩家的場景：一位玩家、一個場景一列；取消開放就刪掉那一列
+/// 玩家目前所在的場景一律視為已開放，所以還沒開放過任何場景的玩家沒有資料
+model RoomSceneAccess {
+  roomId            String   @map("room_id") @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  /// 房間上傳的素材，或劇本場景（由 scriptBackgrounds 算出的 id）
+  backgroundAssetId String   @map("background_asset_id") @db.Uuid
+  /// 去過沒有；沒去過的在畫面上標「新」
+  isVisited         Boolean  @default(false) @map("is_visited")
+  /// 開放的時間，場景清單照這個排
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([roomId, userId, backgroundAssetId])
+  @@map("room_scene_access")
+}
+
 /// 個人筆記：每人在每個房間一份，只有本人看得到（GM 也看不到）
 /// 限制（在 migration.sql 最後手動加的 CHECK）：content ≤5000 字
 model Note {
@@ -394,4 +448,37 @@ model RoomAsset {
 
   @@index([roomId, deletedAt, createdAt])
   @@map("room_assets")
+}
+
+// ===== 贊助 =====
+// 規格：docs/spectra/changes/donate-payment/（#186）。負責的組還沒定，改之前先問 Ling。
+// 金額範圍 10–999 的 CHECK 手寫在這段 migration 的 migration.sql 最後面。
+// 刪除帳號時贊助紀錄保留：User 是軟刪除，外鍵用 Restrict（AGENTS.md 12.4）。
+
+/// 贊助訂單：建立時是 pending，收到綠界的付款通知後改成 paid 或 failed
+model Donation {
+  id              String         @id @default(uuid()) @db.Uuid
+  userId          String         @map("user_id") @db.Uuid
+  /// 送給綠界的 MerchantTradeNo：TK 加 18 個英數字。綠界限 20 字，放不下 UUID，所以另開欄位
+  tradeNo         String         @unique @map("trade_no") @db.VarChar(20)
+  /// 新台幣，10–999（CHECK）；由後端決定，不採信前端
+  amount          Int
+  status          DonationStatus @default(pending)
+  /// 綠界的交易編號 TradeNo，收到通知後才有
+  providerTradeNo String?        @map("provider_trade_no")
+  paidAt          DateTime?      @map("paid_at") @db.Timestamptz(3)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  user            User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // 贊助紀錄：某人 paid 的訂單依付款時間排序
+  @@index([userId, status, paidAt])
+  @@map("donations")
+}
+
+enum DonationStatus {
+  pending
+  paid
+  failed
+
+  @@map("donation_status")
 }

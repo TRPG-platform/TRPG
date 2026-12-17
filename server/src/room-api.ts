@@ -13,6 +13,7 @@ import { publishRoomChange } from './realtime/socket.js';
 import { ApiError as SharedApiError } from './errors.js';
 import { readFile } from 'node:fs/promises';
 import { coverFile, roomCoverUrl } from './rooms/cover.js';
+import { DEFAULT_GUIDE } from '@takoyaki/shared';
 
 type Tx = Prisma.TransactionClient;
 async function query<T = Record<string, unknown>>(db: Tx | PrismaClient, sql: string, values: unknown[] = []): Promise<{ rows: T[]; rowCount: number }> {
@@ -142,7 +143,7 @@ export function roomRouter(db: PrismaClient): Router {
         const script = await findOwnedScript(client, scriptId, actor);
         if (!script) throw new ApiError(404, '找不到劇本');
         if (script.ruleSystem !== ruleSystem) throw new ApiError(400, '房間規則與劇本不一致');
-        const inserted = await query(client, 'INSERT INTO rooms (id, room_code, gm_id, script_id, rule_system, max_players, scheduled_at, is_public, settings) VALUES ($1::uuid,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9::jsonb) ON CONFLICT (room_code) DO NOTHING RETURNING room_code', [id, code, actor, scriptId, ruleSystem, maxPlayers, scheduledAt ?? null, isPublic ?? false, JSON.stringify(flags)]);
+        const inserted = await query(client, 'INSERT INTO rooms (id, room_code, gm_id, script_id, rule_system, max_players, scheduled_at, is_public, settings, guide) VALUES ($1::uuid,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9::jsonb,$10) ON CONFLICT (room_code) DO NOTHING RETURNING room_code', [id, code, actor, scriptId, ruleSystem, maxPlayers, scheduledAt ?? null, isPublic ?? false, JSON.stringify(flags), DEFAULT_GUIDE]);
         if (!inserted.rowCount) return false;
         await client.roomMember.create({ data: { roomId: id, userId: actor } });
         return true;
@@ -204,7 +205,7 @@ export function roomRouter(db: PrismaClient): Router {
   }));
   router.patch('/:roomCode/character', wrap(async (req, res) => {
     const actor = getActor(req); const { characterId } = req.body ?? {}; if (typeof characterId !== 'string' || !uuidPattern.test(characterId)) throw new ApiError(400, '角色 ID 不正確');
-    await locked(normalized(req), async (c, room) => { waiting(room); if (room.gm_id === actor) throw new ApiError(403, 'GM 不需選擇玩家角色'); const membership = await member(c, room, actor); const character = await findOwnedCharacter(c, characterId, actor); if (!character) throw new ApiError(404, '找不到角色'); if (character.ruleSystem !== room.rule_system) throw new ApiError(400, '角色規則與房間不一致'); if (room.settings.disallowExistingCharacters && character.createdAt < membership.joinedAt) throw new ApiError(409, '此房間禁止使用加入前建立的角色'); const inUseRoomCode = await findInUseRoomCode(c, characterId, room.id); if (inUseRoomCode) throw new SharedApiError(409, 'character-in-use', `這個角色正在其他房間使用（房號 ${inUseRoomCode}）`); await c.roomMember.update({ where: { roomId_userId: { roomId: room.id, userId: actor } }, data: { characterId, isReady: false } }); await bump(c, room); }); await notify(req); res.json({ ok: true });
+    await locked(normalized(req), async (c, room) => { waiting(room); if (room.gm_id === actor) throw new ApiError(403, 'GM 不需選擇玩家角色'); const membership = await member(c, room, actor); if (membership.isReady && membership.characterId !== characterId) throw new SharedApiError(409, 'ready-locked', '已準備，請先取消準備再更換角色'); const character = await findOwnedCharacter(c, characterId, actor); if (!character) throw new ApiError(404, '找不到角色'); if (character.ruleSystem !== room.rule_system) throw new ApiError(400, '角色規則與房間不一致'); if (room.settings.disallowExistingCharacters && character.createdAt < membership.joinedAt) throw new ApiError(409, '此房間禁止使用加入前建立的角色'); const inUseRoomCode = await findInUseRoomCode(c, characterId, room.id); if (inUseRoomCode) throw new SharedApiError(409, 'character-in-use', `這個角色正在其他房間使用（房號 ${inUseRoomCode}）`); await c.roomMember.update({ where: { roomId_userId: { roomId: room.id, userId: actor } }, data: { characterId, isReady: false } }); await bump(c, room); }); await notify(req); res.json({ ok: true });
   }));
   router.get('/:roomCode/members/:userId/character/summary', wrap(async (req, res) => {
     const actor = getActor(req); const target = String(req.params.userId);

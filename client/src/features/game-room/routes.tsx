@@ -3,16 +3,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataSource, getGameRoomPreview } from '../../data';
 import { leaveRoom, subscribeRoomState, updateRoomSettings, type RoomStateSnapshot } from '../../data/roomState';
 import {
-  changeRoomScene, listRoomAssets, loadRoomScene, removeRoomAsset, roomAssetUrl,
+  changeRoomScene, changeSceneAccess, goToScene, listRoomAssets, loadRoomScene, removeRoomAsset, roomAssetUrl,
   type RoomAsset, type RoomScene,
 } from '../../data/roomScenes';
-import ConfirmDialog from '../../components/ConfirmDialog';
 import SanStatic from './SanStatic';
 import LeaveGameDialog from './LeaveGameDialog';
 import { useRoomEffects } from './useRoomEffects';
 import GameRoomLayout from './GameRoomLayout';
 import { listRoomScriptNpcs } from '../../data/scripts';
 import GameRoomPage from './GameRoomPage';
+import SceneSwitchGrid from './SceneSwitchGrid';
+import SceneMap from './SceneMap';
+import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import LiveRoomDice from './LiveRoomDice';
 import LiveRoomMemo from './LiveRoomMemo';
@@ -62,7 +64,6 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const [scene, setScene] = useState<RoomScene | null>(null);
   const [assets, setAssets] = useState<RoomAsset[]>([]);
   const [assetError, setAssetError] = useState('');
-  const [pendingBackground, setPendingBackground] = useState<RoomAsset | null>(null);
   const [isChangingAssets, setIsChangingAssets] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const roomVersion = state?.version;
@@ -83,6 +84,27 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     }
     return () => controller.abort();
   }, [roomCode, roomVersion, canManageAssets]);
+
+  /** 勾選後先更新畫面，不等伺服器通知；失敗時還原 */
+  function changeAccess(sceneId: string, playerIds: string[], isOpen: boolean) {
+    const before = scene;
+    setScene((current) => current && {
+      ...current,
+      memberScenes: current.memberScenes?.map((member) => {
+        if (!playerIds.includes(member.userId)) return member;
+        const others = member.openSceneIds.filter((id) => id !== sceneId);
+        return { ...member, openSceneIds: isOpen ? [...others, sceneId] : others };
+      }),
+    });
+    void updateAssets(async () => {
+      try {
+        await changeSceneAccess(roomCode, sceneId, playerIds, isOpen);
+      } catch (error) {
+        setScene(before);
+        throw error;
+      }
+    });
+  }
 
   async function updateAssets(action: () => Promise<void>) {
     setIsChangingAssets(true);
@@ -119,6 +141,10 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     hasCharacter: Boolean(member.characterId),
   })), [state]);
   const isGm = Boolean(state && state.currentUserId === state.room.gmId);
+  // 背景場景依順序取色；玩家列表和背景縮圖用同一組顏色
+  const backgroundScenes = useMemo(() => assets.filter((asset) => asset.category === 'background')
+    .map((asset) => ({ id: asset.id, name: asset.name, imageUrl: roomAssetUrl(roomCode, asset.id) })), [assets, roomCode]);
+  const sceneColors = useSceneColors(isGm ? backgroundScenes : []);
   // GM 的房間特效管全部人；玩家另有自己的開關，只影響自己的畫面
   const [isPersonalEffects, setPersonalEffects] = usePersonalEffects();
   const isRoomEffects = state?.room.settings.enableEffects ?? false;
@@ -168,6 +194,11 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       closeTimer.current = window.setTimeout(() => setSelectedMember(null), 250);
     } : undefined}
     activePlayer={players.find((player) => player.id === selectedMember)?.name}
+    sceneOf={isGm ? (player) => {
+      const place = scene?.memberScenes?.find((item) => item.userId === player.id);
+      if (!place?.backgroundAssetId) return undefined;
+      return { name: place.caption, color: sceneColors[place.backgroundAssetId]?.color ?? 'transparent' };
+    } : undefined}
   />;
   return (
     <GameRoomLayout
@@ -223,14 +254,13 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       </>}
       tools={<>
         <LiveRoomDice code={roomCode} state={viewState} />
-        {!isGm && <section className="game-room__panel game-room__map" aria-labelledby="map-title">
-          <h2 id="map-title">場景地圖</h2>
-          <div className="game-room__map-content">
-            {scene?.backgroundAssetId
-              ? <img src={roomAssetUrl(roomCode, scene.backgroundAssetId)} alt={scene.caption} style={{ maxWidth: '100%', height: 'auto' }} />
-              : '目前沒有場景地圖'}
-          </div>
-        </section>}
+        {!isGm && <SceneMap
+          roomCode={roomCode}
+          scenes={scene?.openScenes ?? []}
+          currentSceneId={scene?.backgroundAssetId ?? null}
+          isDisabled={status !== 'connected'}
+          onGo={(sceneId) => goToScene(roomCode, sceneId)}
+        />}
         {isGm && <section className="game-room__panel game-room__assets" aria-label="素材庫">
           <div className="game-room__asset-controls" role="group" aria-label="素材類別">
             {(['背景', 'NPC'] as const).map((category) => (
@@ -238,7 +268,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
                 onClick={() => setAssetCategory(category)}>{category}</button>
             ))}
           </div>
-          {!pendingBackground && assetError && <p role="alert">{assetError}</p>}
+          {assetError && <p role="alert">{assetError}</p>}
           {assetCategory === 'NPC' && isGm && <>
           {!gmScriptId && <p className="game-room__panel-body">尚未選擇劇本。</p>}
           {currentNpcList?.error && <p role="alert">{currentNpcList.error}</p>}
@@ -251,15 +281,17 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
             </button>)}
           </div>
           </>}
-          {assetCategory === '背景' && isGm && <div className="game-room__asset-grid">
-            {assets.filter((asset) => asset.category === 'background').map((asset) => (
-              <button key={asset.id} type="button" aria-label={`切換場景至${asset.name}`} title={asset.name}
-                aria-pressed={scene?.backgroundAssetId === asset.id} disabled={isChangingAssets}
-                onClick={() => { setAssetError(''); setPendingBackground(asset); }}>
-                <img src={roomAssetUrl(roomCode, asset.id)} alt={asset.name} />
-              </button>
-            ))}
-          </div>}
+          {assetCategory === '背景' && isGm && <SceneSwitchGrid
+            scenes={backgroundScenes}
+            colors={sceneColors}
+            players={players}
+            playerScenes={Object.fromEntries((scene?.memberScenes ?? []).map((item) => [item.userId, item.backgroundAssetId]))}
+            openScenes={Object.fromEntries((scene?.memberScenes ?? []).map((item) => [item.userId, item.openSceneIds]))}
+            currentSceneId={scene?.backgroundAssetId ?? null}
+            isDisabled={isChangingAssets || status !== 'connected'}
+            onView={(sceneId) => void updateAssets(() => changeRoomScene(roomCode, 'background', sceneId))}
+            onChangeAccess={changeAccess}
+          />}
           {manageableAssets.length > 0 && <ul className="game-room__asset-grid">
             {manageableAssets.map((asset) => {
               const shown = scene?.shownPortraitIds.includes(asset.id) || scene?.shownPropId === asset.id;
@@ -279,17 +311,6 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
         <LiveRoomMemo code={roomCode} />
       </>}
       dialogs={<>
-        {isGm && status !== 'ended' && pendingBackground && <ConfirmDialog
-      title={`切換場景至「${pendingBackground.name}」？`}
-      confirmLabel="確認切換"
-      busy={isChangingAssets}
-      error={assetError}
-      onCancel={() => { setPendingBackground(null); setAssetError(''); }}
-      onConfirm={() => void updateAssets(async () => {
-        await changeRoomScene(roomCode, 'background', pendingBackground.id);
-        setPendingBackground(null);
-      })}
-    />}
     {isLeaving && status !== 'ended' && <LeaveGameDialog
       isGm={state.currentUserId === state.room.gmId}
       onCancel={() => setIsLeaving(false)}

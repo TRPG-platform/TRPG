@@ -168,6 +168,9 @@ function ScriptEditorForm({ scriptId, remote, returnPath }: {
   const text = useRef<HTMLTextAreaElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const chapter = draft.chapters.find((item) => item.id === chapterId) ?? draft.chapters[0];
+  // 開場場景：依章節順序第一個有圖片的頂層場景，略過無圖場景與調查處（同開始遊戲時的預設背景）
+  const openingSceneId = draft.chapters.flatMap((item) => draft.scenes.filter((scene) =>
+    scene.chapterId === item.id && !scene.parentId && scene.image?.trim()))[0]?.id;
 
   function setDraft(update: SetStateAction<Draft>) {
     const updatedAt = new Date().toISOString();
@@ -563,6 +566,7 @@ function ScriptEditorForm({ scriptId, remote, returnPath }: {
               ) : tab === '場景設定' ? (
                 <ScriptSceneManager
                   key={chapter.id}
+                  openingSceneId={openingSceneId}
                   invalid={Boolean(requiredErrors.scenes)}
                   scenes={draft.scenes.filter(scene => scene.chapterId === chapter.id)}
                   onChange={(update) => setDraft((current) => ({
