@@ -65,7 +65,11 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
         setLobby(lobbyFromSnapshot(state));
         setNewCharacterIds(state.eligibleCharacterIds);
         if (state.room.status === 'playing') navigate(`/rooms/${encodeURIComponent(roomCode)}/game`, { replace: true });
-      }, setConnectionStatus);
+      }, (status) => {
+        setConnectionStatus(status);
+        // 被 GM 踢除：回首頁並說明原因（room-lobby「Remove a player」）
+        if (status === 'kicked') navigate('/', { replace: true, state: { notice: 'GM 已將你踢出房間' } });
+      });
       return () => { controller.abort(); stop(); };
     }
     Promise.all([
