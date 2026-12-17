@@ -14,7 +14,6 @@ import './GmToolsPanel.css';
 
 interface GmToolsPanelProps {
   announcement: LobbyAnnouncement | null;
-  gmName: string;
   onEditAnnouncement: () => void;
   onOpenGuide: () => void;
   /** 房間已經選了劇本；還沒選時「編輯劇本」「場景管理」停用。 */
@@ -25,7 +24,6 @@ interface GmToolsPanelProps {
 
 export default function GmToolsPanel({
   announcement,
-  gmName,
   onEditAnnouncement,
   onOpenGuide,
   hasScript,
@@ -38,7 +36,6 @@ export default function GmToolsPanel({
         isEmbedded
         title="佈告欄"
         announcement={announcement}
-        gmName={gmName}
         hasGuide
         isGuideEditable
         onOpenGuide={onOpenGuide}

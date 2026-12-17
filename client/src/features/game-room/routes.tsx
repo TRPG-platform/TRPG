@@ -23,6 +23,7 @@ import LiveCharacterSummary from './LiveCharacterSummary';
 import { PlayerList, RoomSettings } from './GameRoomPanels';
 import SettingSwitch from '../room-lobby/gm/SettingSwitch';
 import { resolveEffects, usePersonalEffects } from './effectsPreference';
+import LoadingPage from '../loading/LoadingPage';
 
 function PreviewGameRoom({ role, playerId }: { role: 'gm' | 'pl'; playerId?: string }) {
   const [params] = useSearchParams();
@@ -154,7 +155,11 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const { damage, ownDamage, sanShock } = useRoomEffects(players, state?.currentUserId ?? '', isGm, isEffectsOn);
   const [params] = useSearchParams();
   const isSceneStatic = params.get('sanEffect') !== 'full';
-  if (!state || !viewState) return <p role="status">{status === 'error' ? '無法讀取房間，請確認登入與房間權限。' : '讀取房間中…'}</p>;
+  if (!state || !viewState) {
+    return status === 'error'
+      ? <p role="status">無法讀取房間，請確認登入與房間權限。</p>
+      : <LoadingPage />;
+  }
   const manageableAssets = assets.filter((asset) => assetCategory === '背景'
     ? asset.category === 'background' && asset.uploaderId
     : asset.category !== 'background');
@@ -234,7 +239,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
             </div>
             {ownDamage && <span key={damage?.id} className="game-room__hit-overlay" aria-hidden="true" />}
           </section>
-          {isGm && selectedMember && <aside className="game-room__player-flyout" aria-label="玩家能力值" onPointerEnter={() => window.clearTimeout(closeTimer.current)} onPointerLeave={() => {
+          {isGm && selectedMember && players.some((player) => player.id === selectedMember) && <aside className="game-room__player-flyout" aria-label="玩家能力值" onPointerEnter={() => window.clearTimeout(closeTimer.current)} onPointerLeave={() => {
             if (!pinnedMember) closeTimer.current = window.setTimeout(() => setSelectedMember(null), 250);
           }}>
             <div className="game-room__player-flyout-bar"><strong>能力值</strong><button type="button" aria-label="關閉能力值" onClick={() => { setSelectedMember(null); setPinnedMember(null); }}>×</button></div>
@@ -310,7 +315,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       isGm={state.currentUserId === state.room.gmId}
       onCancel={() => setIsLeaving(false)}
       onLeave={() => navigate('/')}
-      onEnd={async () => { await leaveRoom(roomCode, true); navigate('/'); }}
+      onEnd={async () => { await leaveRoom(roomCode, isGm); navigate('/'); }}
     />}
     {summaryMember && <LiveCharacterSummary key={summaryMember} code={roomCode} userId={summaryMember} onClose={() => setSummaryMember(null)} />}
       </>}

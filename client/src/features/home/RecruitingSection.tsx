@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
-  getMyPlayingRooms,
-  type MyPlayingRoom,
+  getMyRooms,
+  type MyRoom,
   type RecruitingSort,
 } from '../../data/recruiting';
 
-// 近期開團（home-page「Upcoming recruiting games」）：跑團中、我是 GM 或玩家的房間，不限張數，橫向捲動。
-// 離開遊戲房後從這裡回去；標題旁的選單切換排序（建立時間／開團時間），篩選與排序由伺服器端做，這裡照回傳順序顯示。
+// 近期開團（home-page「Upcoming recruiting games」）：等待中或跑團中、我是 GM 或玩家的房間，不限張數，橫向捲動。
+// 關掉頁面或離開遊戲房後從這裡回去；標題旁的選單切換排序（建立時間／開團時間），篩選與排序由伺服器端做，這裡照回傳順序顯示。
 
 // 遊玩時間：開團時間最近的在前；房間建立時間：最新建立的在前。
 const SORT_OPTIONS: { value: RecruitingSort; label: string }[] = [
@@ -24,12 +24,13 @@ function formatSchedule(iso: string): string {
   return `${date.getMonth() + 1}/${date.getDate()}（${WEEKDAYS[date.getDay()]}）${time}`;
 }
 
-// 點卡片直接回遊戲房（我已經是成員，不用再走加入流程）。
-const gameHref = (roomCode: string) => `/rooms/${encodeURIComponent(roomCode)}/game`;
+// 點卡片直接回大廳或遊戲房（我已經是成員，不用再走加入流程）。
+const roomHref = (room: MyRoom) =>
+  `/rooms/${encodeURIComponent(room.roomCode)}${room.status === 'playing' ? '/game' : ''}`;
 
-const ROLE_LABELS: Record<MyPlayingRoom['role'], string> = { gm: 'GM', pl: 'PL' };
+const ROLE_LABELS: Record<MyRoom['role'], string> = { gm: 'GM', pl: 'PL' };
 
-function RecruitingCard({ room }: { room: MyPlayingRoom }) {
+function RecruitingCard({ room }: { room: MyRoom }) {
   const ruleFamily = room.ruleLabel.split(' ')[0];
   const players =
     room.playerMin === null || room.playerMax === null
@@ -41,7 +42,7 @@ function RecruitingCard({ room }: { room: MyPlayingRoom }) {
   return (
     <Link
       className="recruiting-card"
-      to={gameHref(room.roomCode)}
+      to={roomHref(room)}
       aria-label={`回到 ${room.title}（${ROLE_LABELS[room.role]}）`}
     >
       <span className="recruiting-card__cover" aria-hidden="true">
@@ -67,7 +68,7 @@ function RecruitingCard({ room }: { room: MyPlayingRoom }) {
               <circle cx="12.5" cy="6.5" r="1.7" />
               <path d="M4 14c0-2.6 1.8-4.6 4-4.6s4 2 4 4.6zM.5 13.5c0-2 1.3-3.5 3-3.5.4 0 .8.1 1.1.3-.8.9-1.3 2-1.4 3.2zM15.5 13.5c0-2-1.3-3.5-3-3.5-.4 0-.8.1-1.1.3.8.9 1.3 2 1.4 3.2z" />
             </svg>
-            跑團中（{room.joinedCount}/{room.maxPlayers}）
+            {room.status === 'playing' ? '跑團中' : '等待中'}（{room.joinedCount}/{room.maxPlayers}）
           </span>
           <span className="recruiting-card__tag">{ROLE_LABELS[room.role]}</span>
         </span>
@@ -78,12 +79,12 @@ function RecruitingCard({ room }: { room: MyPlayingRoom }) {
 
 export default function RecruitingSection() {
   const [sort, setSort] = useState<RecruitingSort>('scheduled');
-  const [rooms, setRooms] = useState<MyPlayingRoom[] | null>(null);
+  const [rooms, setRooms] = useState<MyRoom[] | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
-    getMyPlayingRooms(sort, controller.signal)
+    getMyRooms(sort, controller.signal)
       .then((list) => {
         setError('');
         setRooms(list);

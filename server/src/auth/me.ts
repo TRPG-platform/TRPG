@@ -189,6 +189,10 @@ meRouter.put('/password', async (req, res) => {
     select: { email: true, passwordHash: true },
   });
   if (!user) throw unauthorized();
+  // 只用 Google 登入的人沒有密碼（#207）：先請他用「忘記密碼」設一組（自己設密碼另開票）
+  if (!user.passwordHash) {
+    throw new ApiError(400, 'no-password', '此帳號沒有設定密碼，請用「忘記密碼」設定');
+  }
 
   // 次數限制跟登入共用：15 分鐘內已經猜錯 5 次 → 429，連密碼都不比對
   const wait = await loginWaitSeconds(user.email);
