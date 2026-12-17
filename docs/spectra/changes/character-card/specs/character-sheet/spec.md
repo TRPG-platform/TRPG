@@ -6,12 +6,12 @@ The character sheet lets a player create, view, edit, and delete their investiga
 
 ### Requirement: My characters list
 
-The 我的角色卡 page SHALL show the current user's characters as cards with portrait (or a placeholder silhouette), name, occupation, and up to three tags, 6 cards per notebook page (3 columns × 2 rows) with the name written on the page below each portrait. Cards SHALL fill the left page first, then the right page; on every page, including pages reached with the next-page control, cards SHALL be placed from top left to bottom right in the same grid positions as a full page, never centered; previous/next page controls SHALL appear only when both pages are full. A search box SHALL filter by name, occupation, or tag. The first card slot SHALL be 點此新增調查員檔案, which creates a new character and opens the editor.
+The 我的角色卡 page SHALL show the current user's characters as cards with portrait (or a placeholder silhouette), name, occupation, and up to three tags, 6 cards per notebook page (3 columns × 2 rows) with the name written on the page below each portrait. Cards SHALL fill the left page first, then the right page; on every page, including pages reached with the next-page control, cards SHALL be placed from top left to bottom right in the same grid positions as a full page, never centered; previous/next page controls SHALL appear only when both pages are full. A search box SHALL filter by name, occupation, or tag. The first card slot SHALL be 點此新增調查員檔案, which opens the editor with a blank new character. The new character SHALL be stored only when the user clicks 確定新增.
 
 #### Scenario: Create from the list
 
 - **WHEN** the user clicks 點此新增調查員檔案
-- **THEN** a new character named 未命名調查員 is created and the editor opens on the 身分 tab
+- **THEN** the editor opens on the 身分 tab with a blank character named 未命名調查員, and nothing is stored yet
 
 #### Scenario: A partly filled page keeps the grid
 
@@ -143,7 +143,7 @@ Edits SHALL NOT be saved automatically. While editing, the top-right button SHAL
 
 ### Requirement: Leave with unsaved edits
 
-When the user tries to leave the editor without saving — by the 調查員 tab, the navigation bar's back button, a navigation bar link, or the browser's back button — and the character is newly created or has unsaved edits, the page SHALL ask 確定離開？ in a confirmation dialog. 取消 SHALL keep the user on the editor with the edits intact. 確定離開 SHALL discard the edits; for a character created but not yet confirmed with 確定新增, it SHALL also delete that character.
+When the user tries to leave the editor without saving — by the 調查員 tab, the navigation bar's back button, a navigation bar link, or the browser's back button — and the character is newly created or has unsaved edits, the page SHALL ask 確定離開？ in a confirmation dialog. 取消 SHALL keep the user on the editor with the edits intact. 確定離開 SHALL discard the edits; a new character not yet confirmed with 確定新增 SHALL NOT be stored.
 
 Reloading the page or closing the browser tab in the same situation SHALL show the browser's built-in leave warning instead, because browsers do not let a page show its own dialog there; its wording is set by the browser. Cancelling SHALL keep the user on the editor with the edits intact. When there is nothing unsaved, no warning SHALL appear.
 
@@ -155,12 +155,17 @@ Reloading the page or closing the browser tab in the same situation SHALL show t
 #### Scenario: Leave a new character
 
 - **WHEN** the user creates a character, then clicks 首頁 in the navigation bar and chooses 確定離開
-- **THEN** the new character is deleted and the home page opens
+- **THEN** the home page opens and the new character is not in the character list
 
 #### Scenario: Reload with unsaved edits
 
 - **WHEN** the user edits an existing character, reloads the page, and cancels the browser's warning
 - **THEN** the page does not reload and the edits stay intact
+
+#### Scenario: Reload a new character
+
+- **WHEN** the user clicks 新增調查員, reloads the page before clicking 確定新增, and accepts the browser's warning
+- **THEN** the page reloads and the character list has no new character
 
 #### Scenario: Reload without edits
 
