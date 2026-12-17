@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import ImageViewer from './ImageViewer';
 import { io } from 'socket.io-client';
 import { senderDisplayName, type RoomStateSnapshot } from '../../data/roomState';
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, deleteRoomMessage, editRoomMessage, listRoomMessages, listWhisperPeers, roomMessageImageUrl, sendRoomMessage, type RoomApiMessage } from '../../data/roomMessages';
 import type { listRoomScriptNpcs } from '../../data/scripts';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import { CHAT_PAGE_SIZE, applyChange, loadLatest, mergeLatest, prependOlder, type ChatHistory } from './chatHistory';
+
+/** 捲到離最上面這麼近（px）時，載入更早的訊息 */
+const LOAD_OLDER_DISTANCE = 40;
 
 interface LiveRoomChatProps {
   code: string;
@@ -25,7 +29,17 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   const [channel, setChannel] = useState<'main' | 'ooc' | 'whisper' | 'clue'>('main');
   const [peer, setPeer] = useState('');
   const [peers, setPeers] = useState<string[]>([]);
-  const [history, setHistory] = useState<{ key: string; items: RoomApiMessage[] }>({ key: '', items: [] });
+  const [history, setHistory] = useState<ChatHistory<RoomApiMessage> & { key: string }>({ key: '', items: [], hasOlder: false });
+  const historyRef = useRef(history);
+  historyRef.current = history;
+  /** 載入更早的訊息：loading 載入中、error 失敗（顯示重試） */
+  const [olderStatus, setOlderStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  /** 正在載入的那一次；切換分頁後作廢，舊的結果不會放進新的分頁 */
+  const olderRequest = useRef<object | null>(null);
+  /** 斷線期間的編輯和刪除不會補送，重新連上後要連舊訊息一起重讀 */
+  const needsFullRefresh = useRef(false);
+  /** 舊訊息接在上面之前，原本第一則的位置；接上後捲回同一個位置 */
+  const scrollAnchor = useRef<{ id: string; top: number } | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   /** 每個分頁各自待傳送的圖片（preview 是本機預覽網址） */
   const [images, setImages] = useState<Record<string, { file: File; preview: string }>>({});
@@ -68,7 +82,20 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   const canSend = !!text.trim() || !!image;
   const messages = history.key === draftKey ? history.items : [];
   // 切換分頁時回到最底部
-  useEffect(() => { isAtBottom.current = true; }, [draftKey]);
+  useEffect(() => {
+    isAtBottom.current = true;
+    olderRequest.current = null;
+    scrollAnchor.current = null;
+    setOlderStatus('idle');
+  }, [draftKey]);
+  const findMessageRow = (id: string) => historyBox.current?.querySelector<HTMLElement>(`[data-message="${id}"]`);
+  useLayoutEffect(() => {
+    const anchor = scrollAnchor.current;
+    const box = historyBox.current;
+    scrollAnchor.current = null;
+    const row = anchor && findMessageRow(anchor.id);
+    if (box && row) box.scrollTop += row.getBoundingClientRect().top - anchor.top;
+  }, [history]);
   useEffect(() => { scrollToBottom(); }, [history, scrollToBottom]);
   const isGm = state.currentUserId === state.room.gmId;
   const speakerName = npcs.find((npc) => npc.id === speaker)?.name;
@@ -122,10 +149,17 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     const requestedKey = channel === 'whisper' ? `whisper:${peer}` : channel;
     if (currentKey.current !== requestedKey) return;
     const sequence = ++requestNumber.current;
-    if (channel === 'whisper' && !peer) { setHistory({ key: requestedKey, items: [] }); return; }
+    if (channel === 'whisper' && !peer) { setHistory({ key: requestedKey, items: [], hasOlder: false }); return; }
     try {
-      const result = await listRoomMessages(code, channel, state.currentUserId, peer || undefined);
-      if (requestNumber.current === sequence && currentKey.current === requestedKey) { setHistory({ key: requestedKey, items: result }); setError(''); }
+      const loaded = historyRef.current.key === requestedKey ? historyRef.current.items : [];
+      const isFull = needsFullRefresh.current;
+      const result = await loadLatest(
+        (before) => listRoomMessages(code, channel, state.currentUserId, peer || undefined, undefined, before), loaded, isFull);
+      if (requestNumber.current === sequence && currentKey.current === requestedKey) {
+        if (isFull) needsFullRefresh.current = false;
+        setHistory((current) => ({ key: requestedKey, ...(current.key === requestedKey ? mergeLatest(current, result) : result) }));
+        setError('');
+      }
     } catch (reason) {
       if (requestNumber.current === sequence && currentKey.current === requestedKey) setError(reason instanceof Error ? reason.message : '讀取訊息失敗。');
     }
@@ -158,8 +192,38 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       }
       if (event.type?.startsWith('message.')) void refreshCurrent.current();
     });
+    // 更早之前載入的訊息不在最新一頁裡，編輯和刪除直接改畫面上的那一則
+    socket.on('room.event', (event: { type?: string; payload?: Partial<RoomApiMessage> }) => {
+      setHistory((current) => {
+        const next = applyChange(current, event.type, event.payload);
+        return next === current ? current : { key: current.key, ...next };
+      });
+    });
     return () => { controller.abort(); requestNumber.current += 1; socket.disconnect(); };
   }, [code, refreshPeers, state.currentUserId]);
+
+  async function loadOlder() {
+    const oldest = messages[0];
+    if (!oldest || !history.hasOlder || olderRequest.current) return;
+    const request = {};
+    olderRequest.current = request;
+    setOlderStatus('loading');
+    try {
+      const page = await listRoomMessages(code, channel, state.currentUserId, peer || undefined, undefined, oldest.id);
+      if (olderRequest.current !== request) return;
+      const first = historyRef.current.items[0];
+      const row = first && findMessageRow(first.id);
+      if (row) scrollAnchor.current = { id: first.id, top: row.getBoundingClientRect().top };
+      setHistory((current) => (current.key === draftKey ? { key: current.key, ...prependOlder(current, page) } : current));
+      setOlderStatus('idle');
+    } catch {
+      if (olderRequest.current === request) setOlderStatus('error');
+    } finally {
+      if (olderRequest.current === request) olderRequest.current = null;
+    }
+  }
+
+  useEffect(() => { if (!connected) needsFullRefresh.current = true; }, [connected]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -251,12 +315,18 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       <div className="game-room__chat-history" role="log" aria-label="聊天紀錄" ref={historyBox} onScroll={(event) => {
         const box = event.currentTarget;
         isAtBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+        if (box.scrollTop < LOAD_OLDER_DISTANCE && olderStatus === 'idle') void loadOlder();
       }}>
+        {messages.length > 0 && (history.hasOlder
+          ? <button type="button" className="game-room__chat-older" disabled={olderStatus === 'loading'} onClick={() => void loadOlder()}>
+            {olderStatus === 'loading' ? '載入更早的訊息…' : olderStatus === 'error' ? '載入失敗，再試一次' : '載入更早的訊息'}
+          </button>
+          : messages.length >= CHAT_PAGE_SIZE && <p className="game-room__chat-older">已經是最早的訊息</p>)}
         <ol>
           {messages.map((message) => {
             const owner = message.senderId === state.currentUserId;
             const { portrait, dataRole, role, name } = describeSender(message);
-            return <li key={message.id}>
+            return <li key={message.id} data-message={message.id}>
               {portrait ? <img className="game-room__avatar" src={portrait} alt="" /> : <span className="game-room__avatar" aria-hidden="true" />}
               <div className="game-room__chat-message">
                 <strong><span className="game-room__role" data-role={dataRole}>{role}</span> {name}</strong>

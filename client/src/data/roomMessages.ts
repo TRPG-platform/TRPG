@@ -21,8 +21,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function listRoomMessages(code: string, channel: RoomApiMessage['channel'], userId: string, peerId?: string, signal?: AbortSignal) {
+/** 一次最多 50 則，由舊到新；有傳 before（訊息 id）時，讀比那一則更早的訊息。 */
+export function listRoomMessages(code: string, channel: RoomApiMessage['channel'], userId: string, peerId?: string, signal?: AbortSignal, before?: string) {
   const query = new URLSearchParams({ channel });
+  if (before) query.set('before', before);
   if (channel === 'whisper' && peerId) query.set('participants', `${userId},${peerId}`);
   return request<RoomApiMessage[]>(`${base(code)}/messages?${query}`, { signal });
 }
