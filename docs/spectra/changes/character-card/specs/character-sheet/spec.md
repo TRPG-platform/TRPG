@@ -134,12 +134,17 @@ Every switch between notebook tabs SHALL play a page turn over the notebook's sp
 
 ### Requirement: Book opening animation
 
-Every time the user enters 我的角色, the page SHALL first show the closed investigator handbook, then open its cover from right to left along the spine until it becomes the open notebook, with four blank pages turning in quick succession after the cover, ending on the 調查員 tab. The notebook tabs on the right SHALL slide out after the pages land. The whole animation SHALL take at most 2 seconds. Pressing any key or clicking anywhere SHALL skip to the open notebook at once. Characters SHALL start loading when the page opens, without waiting for the animation, and the animation SHALL NOT wait for them. The animation SHALL NOT be exposed to assistive technology. It SHALL NOT play when the user's system asks for reduced motion, when the site's 減少動畫 switch is on, or when the cover image fails to load or is not ready within 0.8 seconds; the open notebook SHALL then be shown directly. Leaving the page and the create-character notebook in the room lobby SHALL have no such animation.
+Every time the user enters 我的角色, including clicking 我的角色 in the navigation bar while already on the page, the page SHALL first show the closed investigator handbook, then open its cover from right to left along the spine until it becomes the open notebook, with four blank pages turning in quick succession after the cover, ending on the 調查員 tab. The notebook tabs on the right SHALL slide out after the pages land. The whole animation SHALL take at most 2 seconds. Clicking anywhere or pressing any key SHALL skip to the open notebook at once; Ctrl, Shift, Alt, and Meta pressed alone, and keys already held down when the page opened, SHALL NOT skip it. Characters SHALL start loading when the page opens, without waiting for the animation, and the animation SHALL NOT wait for them. The animation SHALL NOT be exposed to assistive technology. It SHALL NOT play when the user's system asks for reduced motion, when the site's 減少動畫 switch is on, or when the cover image fails to load or is not ready within 0.8 seconds; the open notebook SHALL then be shown directly. Leaving the page and the create-character notebook in the room lobby SHALL have no such animation.
 
 #### Scenario: Open the handbook
 
 - **WHEN** the user clicks 我的角色 in the navigation bar from another page
 - **THEN** the closed handbook opens, four blank pages turn, and the 調查員 tab is shown within 2 seconds
+
+#### Scenario: Enter again from the same page
+
+- **WHEN** the user is on 我的角色 and clicks 我的角色 in the navigation bar
+- **THEN** the page starts over on the 調查員 tab and the handbook opens again
 
 #### Scenario: Skip the opening
 
