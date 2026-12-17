@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import ImageViewer from './ImageViewer';
 import { io } from 'socket.io-client';
-import { DELETED_USER_NAME, type RoomStateSnapshot } from '../../data/roomState';
+import { senderDisplayName, type RoomStateSnapshot } from '../../data/roomState';
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, deleteRoomMessage, editRoomMessage, listRoomMessages, listWhisperPeers, roomMessageImageUrl, sendRoomMessage, type RoomApiMessage } from '../../data/roomMessages';
 import type { listRoomScriptNpcs } from '../../data/scripts';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -107,13 +107,12 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       setPeer(requestedPeer.id); setChannel('whisper'); setEditing(null); setError('');
     }
   }, [requestedPeer]);
-  useEffect(() => {
-    const controller = new AbortController();
-    listWhisperPeers(code, controller.signal).then((threads) => {
+  const refreshPeers = useCallback((signal: AbortSignal) => {
+    listWhisperPeers(code, signal).then((threads) => {
+      if (signal.aborted) return;
       const ids = threads.flatMap((thread) => thread.participantIds.filter((id) => id !== state.currentUserId));
       setPeers((items) => [...new Set([...items, ...ids])]);
-    }).catch(() => { if (!controller.signal.aborted) setError('無法讀取私訊列表。'); });
-    return () => controller.abort();
+    }).catch(() => { if (!signal.aborted) setError('無法讀取私訊列表。'); });
   }, [code, state.currentUserId]);
   const refresh = useCallback(async () => {
     const requestedKey = channel === 'whisper' ? `whisper:${peer}` : channel;
@@ -128,10 +127,16 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     }
   }, [code, channel, peer, state.currentUserId]);
 
+  const refreshCurrent = useRef(refresh);
   useEffect(() => {
+    refreshCurrent.current = refresh;
     void refresh();
+  }, [refresh]);
+
+  useEffect(() => {
     const socket = io({ auth: { roomCode: code } });
-    socket.on('connect', () => { setConnected(true); void refresh(); });
+    const controller = new AbortController();
+    socket.on('connect', () => { setConnected(true); refreshPeers(controller.signal); void refreshCurrent.current(); });
     socket.on('disconnect', () => setConnected(false));
     socket.on('connect_error', () => setConnected(false));
     socket.on('room.event', (event: { type?: string; payload?: Partial<RoomApiMessage> }) => {
@@ -139,10 +144,10 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
         const other = event.payload.senderId === state.currentUserId ? event.payload.recipientId : event.payload.senderId;
         if (other) setPeers((items) => items.includes(other) ? items : [...items, other]);
       }
-      if (event.type?.startsWith('message.')) void refresh();
+      if (event.type?.startsWith('message.')) void refreshCurrent.current();
     });
-    return () => { requestNumber.current += 1; socket.disconnect(); };
-  }, [code, refresh, state.currentUserId]);
+    return () => { controller.abort(); requestNumber.current += 1; socket.disconnect(); };
+  }, [code, refreshPeers, state.currentUserId]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -192,7 +197,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       portrait: message.speakerName ? undefined : sender?.characterPortraitUrl ?? sender?.avatarUrl ?? undefined,
       dataRole: gm ? 'GM' : 'PL',
       role: message.speakerName ? 'NPC' : gm ? 'GM' : 'PL',
-      name: message.speakerName ?? sender?.characterName ?? sender?.displayName ?? DELETED_USER_NAME,
+      name: message.speakerName ?? sender?.characterName ?? senderDisplayName(state, message.senderId),
     };
   }
 

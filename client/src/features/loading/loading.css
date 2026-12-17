@@ -1,0 +1,127 @@
+.takoyaki-loading {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+}
+
+.takoyaki-loading__stage {
+  position: relative;
+  width: min(778px, 140vw);
+  aspect-ratio: 778 / 540;
+  flex: none;
+}
+
+.takoyaki-loading__art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.takoyaki-loading__steam {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: takoyaki-steam-rise 4.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.takoyaki-loading__steam-ribbon {
+  fill: currentColor;
+  opacity: 0.95;
+}
+
+.takoyaki-loading__steam--2 {
+  animation-name: takoyaki-steam-rise-right;
+  animation-delay: -1.5s;
+  animation-duration: 5.1s;
+}
+
+.takoyaki-loading__steam--3 {
+  animation-delay: -3.1s;
+  animation-duration: 4.3s;
+}
+
+.takoyaki-loading__caption {
+  position: absolute;
+  top: 72%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(90vw, 680px);
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(14px, 1.5625vw, 20px);
+  font-weight: 700;
+  line-height: 1.55;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.takoyaki-loading__dots {
+  display: inline-flex;
+  width: 0.85em;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+
+.takoyaki-loading__dots > span {
+  animation: takoyaki-dot-one 1.5s steps(1, end) infinite;
+}
+
+.takoyaki-loading__dots > span:nth-child(2) {
+  animation-name: takoyaki-dot-two;
+}
+
+.takoyaki-loading__dots > span:nth-child(3) {
+  animation-name: takoyaki-dot-three;
+}
+
+.takoyaki-loading__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes takoyaki-steam-rise {
+  0% { opacity: 0; transform: translate(0, 6px) scale(0.75, 0.85) skewX(-5deg); }
+  18% { opacity: 1; transform: translate(-2px, -3px) scale(0.85, 0.95) skewX(2deg); }
+  55% { opacity: 0.8; transform: translate(5px, -24px) scale(1.05, 1.06) skewX(-3deg); }
+  100% { opacity: 0; transform: translate(-8px, -54px) scale(1.2, 1.12) skewX(6deg); }
+}
+
+@keyframes takoyaki-steam-rise-right {
+  0% { opacity: 0; transform: translate(0, 6px) scale(0.8, 0.85) skewX(4deg); }
+  18% { opacity: 1; transform: translate(3px, -3px) scale(0.9, 0.95) skewX(-2deg); }
+  55% { opacity: 0.8; transform: translate(-5px, -25px) scale(1.05, 1.06) skewX(4deg); }
+  100% { opacity: 0; transform: translate(9px, -57px) scale(1.22, 1.14) skewX(-5deg); }
+}
+
+@keyframes takoyaki-dot-one {
+  0%, 100% { opacity: 0; }
+  20% { opacity: 1; }
+}
+
+@keyframes takoyaki-dot-two {
+  0%, 100% { opacity: 0; }
+  40% { opacity: 1; }
+}
+
+@keyframes takoyaki-dot-three {
+  0%, 100% { opacity: 0; }
+  60% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .takoyaki-loading__steam,
+  .takoyaki-loading__dots > span {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

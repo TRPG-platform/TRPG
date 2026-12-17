@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { redirectAfterLogin, signIn } from '../../auth/session';
 import { getEmailError } from './email';
+import { focusFirstError } from './focusFirstError';
 import { getPasswordError } from './password';
 import PasswordInput from './PasswordInput';
 import { isEmailTaken } from './registerMock';
@@ -12,6 +13,9 @@ import discordLogo from './discord-logo.svg';
 
 type Field = 'email' | 'password';
 type Errors = Partial<Record<Field, string>>;
+
+/** 每個欄位的 id，照畫面由上到下排；送出有錯時游標跳到第一個有錯的欄位。 */
+const FIELD_IDS: Record<Field, string> = { email: 'login-email', password: 'login-password' };
 
 /** Google 登入失敗時，後端轉回 /login?google=…，這裡對應要顯示的話（#207）。 */
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -65,6 +69,7 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       setToastId(0);
+      focusFirstError(FIELD_IDS, nextErrors);
       return;
     }
 

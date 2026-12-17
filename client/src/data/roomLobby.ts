@@ -4,7 +4,7 @@ import { listMyCharacters } from './characters';
 import { mockCharacters } from './mockCharacters';
 import { DEFAULT_GUIDE } from './roomGuide';
 import { mockScripts } from './scripts';
-import { loadRoomState, updateRoomScript, updateRoomText, type RoomStateSnapshot } from './roomState';
+import { kickRoomMember, loadRoomState, updateRoomScript, updateRoomText, type RoomStateSnapshot } from './roomState';
 
 // 房間大廳（room-lobby，TV-5／TV-6）的資料。
 // api 模式由 GET /api/v1/rooms/:roomCode/state 回傳完整房間狀態（room-realtime「Server-authoritative state with versions」），
@@ -289,6 +289,16 @@ export async function setRoomGuide(roomCode: string, guide: LobbyGuide | null): 
     return;
   }
   mockRoomLobby.guide = structuredClone(guide);
+}
+
+/** GM 踢除玩家（room-lobby「Remove a player」）。mock 模式從記憶體裡的成員移除。 */
+export async function kickPlayer(roomCode: string, userId: string): Promise<void> {
+  if (dataSource !== 'mock') {
+    await kickRoomMember(roomCode, userId);
+    return;
+  }
+  const { room } = mockRoomLobby;
+  room.members = room.members.filter((member) => member.userId !== userId);
 }
 
 /** 假資料模式下，是否要模擬其他玩家陸續按下準備（只有 mock 模式會用到）。 */

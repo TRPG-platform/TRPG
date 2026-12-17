@@ -19,3 +19,7 @@
 
 - [x] 4.1 後端新增 `GET /api/v1/rooms/mine`：跑團中、我是 GM 或玩家，依 `sort` 排序，回傳卡片欄位與 `role`；驗證：單元測試未登入 401、查詢只帶目前使用者、`sort=created` 用建立時間排序
 - [x] 4.2 首頁近期開團改接 `GET /api/v1/rooms/mine`，卡片顯示 GM／PL 與「跑團中」，點卡片進遊戲房；驗證：假資料下排序符合規格兩個 Example、等待中與已結束房間不出現 [after: 4.1]
+
+## 5. 近期開團加入等待中的房間（2026-12-15）
+
+- [x] 5.1 `GET /api/v1/rooms/mine` 加入等待中的房間並回傳 `status`；首頁卡片顯示「等待中」或「跑團中」，等待中的卡片進大廳；驗證：`myPlayingRooms.test.mts`、`room-api.test.mjs`

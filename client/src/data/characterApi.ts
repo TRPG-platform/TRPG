@@ -43,7 +43,7 @@ export class PortraitUploadError extends Error {
 /** 上傳肖像（multipart，欄位名 portrait），回傳含新肖像網址的完整角色卡。 */
 async function uploadPortrait(id: string, dataUrl: string): Promise<MyCharacter> {
   const form = new FormData();
-  form.append('portrait', await (await fetch(dataUrl)).blob(), 'portrait.jpg');
+  form.append('portrait', await (await fetch(dataUrl)).blob(), 'portrait');
   // 不能用 request()：multipart 的 Content-Type 要由瀏覽器自己帶 boundary
   const response = await fetch(`/api/v1/characters/${encodeURIComponent(id)}/portrait`, {
     method: 'PUT',
