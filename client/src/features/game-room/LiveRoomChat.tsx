@@ -318,7 +318,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
             </details>
           )}
           <textarea ref={composer} aria-label="輸入訊息" placeholder={channel === 'clue' ? '輸入要發布的線索…' : channel === 'main' && speakerName ? `以${speakerName}的身分發言…` : '輸入訊息…'} rows={2} maxLength={1000} value={text} onChange={(event) => { const value = event.target.value; setDrafts((previous) => ({ ...previous, [draftKey]: value })); }} onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!event.repeat) event.currentTarget.form?.requestSubmit(); }
+          // Safari 選字的 Enter 不算 isComposing，要另外看 keyCode 229
+          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); if (!event.repeat) event.currentTarget.form?.requestSubmit(); }
         }} /></div>
         <button type="submit" disabled={!connected || pending || !canSend || !canWhisper}>{channel === 'clue' ? '發布線索' : '送出'}</button>
       </form>}
