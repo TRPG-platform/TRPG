@@ -243,7 +243,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
             </div>
             {ownDamage && <span key={damage?.id} className="game-room__hit-overlay" aria-hidden="true" />}
           </section>
-          {isGm && selectedMember && <aside className="game-room__player-flyout" aria-label="玩家能力值" onPointerEnter={() => window.clearTimeout(closeTimer.current)} onPointerLeave={() => {
+          {isGm && selectedMember && players.some((player) => player.id === selectedMember) && <aside className="game-room__player-flyout" aria-label="玩家能力值" onPointerEnter={() => window.clearTimeout(closeTimer.current)} onPointerLeave={() => {
             if (!pinnedMember) closeTimer.current = window.setTimeout(() => setSelectedMember(null), 250);
           }}>
             <div className="game-room__player-flyout-bar"><strong>能力值</strong><button type="button" aria-label="關閉能力值" onClick={() => { setSelectedMember(null); setPinnedMember(null); }}>×</button></div>
@@ -319,7 +319,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       isGm={state.currentUserId === state.room.gmId}
       onCancel={() => setIsLeaving(false)}
       onLeave={() => navigate('/')}
-      onEnd={async () => { await leaveRoom(roomCode, true); navigate('/game-end', { replace: true }); }}
+      onEnd={async () => { await leaveRoom(roomCode, isGm); navigate(isGm ? '/game-end' : '/', { replace: true }); }}
     />}
     {summaryMember && <LiveCharacterSummary key={summaryMember} code={roomCode} userId={summaryMember} onClose={() => setSummaryMember(null)} />}
       </>}
