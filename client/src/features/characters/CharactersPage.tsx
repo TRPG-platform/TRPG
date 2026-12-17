@@ -111,8 +111,10 @@ export default function CharactersPage() {
   const [loadError, setLoadError] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [tab, setTabNow] = useState<TabId>('roster');
-  // 換分頁一律翻頁：setTab 先翻紙，翻到一半才真的換（usePageFlip）。
-  const { flip, turnTo: setTab, endFlip } = usePageFlip(TAB_ORDER, 'roster', setTabNow);
+  // 換分頁一律翻頁：setTab 會先拍下舊頁再換，由 PageLeaf 播放翻頁（usePageFlip）。
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const turn = usePageFlip(TAB_ORDER, 'roster', setTabNow, sheetRef);
+  const { flip, turnTo: setTab, endFlip } = turn;
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<RosterSort>(readRosterSort);
   const [rosterPage, setRosterPage] = useState(0);
@@ -490,7 +492,12 @@ export default function CharactersPage() {
           >
             <div className="characters__stage" style={{ transform: `scale(${scale})` }}>
               <div className="notebook" style={{ backgroundImage: `url(${notebookImage})` }}>
-                <div className="sheet" role="tabpanel" id={`characters-panel-${tab}`}>
+                <div
+                  ref={sheetRef}
+                  className="sheet"
+                  role="tabpanel"
+                  id={`characters-panel-${tab}`}
+                >
                   {/* 使用中的角色：fieldset disabled 停用頁面上所有欄位與按鈕（分頁籤在外面，仍可切換） */}
                   <fieldset className="sheet__lock" disabled={isInUse}>
                     {renderTab()}
@@ -499,8 +506,9 @@ export default function CharactersPage() {
                 {flip && (
                   <PageLeaf
                     key={flip.id}
-                    direction={flip.direction}
+                    flip={flip}
                     image={notebookImage}
+                    sheetRef={sheetRef}
                     onDone={endFlip}
                   />
                 )}
