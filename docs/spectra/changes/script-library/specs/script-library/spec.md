@@ -1,17 +1,17 @@
 ## Purpose
 
-The script library is where a GM keeps the scenarios they run. It lists, filters, and searches the GM's scripts, shows details of the selected script, lets the GM create, edit, delete, favorite, import, and export scripts, and lets GMs share scripts with each other.
+The script library is where a GM keeps the scenarios they run. It lists, filters, and searches the GM's scripts, shows details of the selected script, lets the GM create, edit, delete, favorite, import, and export scripts, and lets a GM share a script with other users by link.
 
 ## ADDED Requirements
 
 ### Requirement: Script list with status filter
 
-The script library page SHALL list only the current user's scripts as cards showing cover image, status badge (草稿, 進行中, 已完成), title, favorite star, rule label, player range, scene count, up to three tags, and a more (⋯) menu. Status chips 全部, 進行中, 草稿, 已完成 SHALL each show the count of the user's scripts in that status, and selecting a chip SHALL show only scripts in that status. A 共用劇本 chip SHALL follow the status chips and open the shared scripts view. A grid/list toggle SHALL switch between cards and one-row-per-script list without losing the current filter.
+The script library page SHALL list only the current user's scripts as cards showing cover image, status badge, title, favorite star, rule label, player range, scene count, up to three tags, and a more (⋯) menu. The status badge SHALL read 草稿, 進行中, or 已完成; a published script (已發布, not yet played) SHALL show no badge. Chips 全部, 進行中, 草稿, 已完成, and 我的最愛 SHALL each show a count: 全部 counts every script of the user, including published ones; each status chip counts the user's scripts in that status; 我的最愛 counts the user's favorites. Selecting a chip SHALL show only the scripts it counts. A grid/list toggle SHALL switch between cards and one-row-per-script list without losing the current filter.
 
 #### Scenario: Status chip counts and filtering
 
-- **WHEN** the user owns 12 scripts: 2 in progress, 7 drafts, and 3 completed
-- **THEN** the chips read 全部 (12), 進行中 (2), 草稿 (7), 已完成 (3), and choosing 草稿 shows only the 7 drafts across the pages
+- **WHEN** the user owns 12 scripts: 2 in progress, 6 drafts, 3 completed, and 1 published, and has favorited 4 of them
+- **THEN** the chips read 全部 (12), 進行中 (2), 草稿 (6), 已完成 (3), 我的最愛 (4), and choosing 草稿 shows only the 6 drafts across the pages
 
 #### Scenario: Toggle list view keeps filter
 
@@ -20,7 +20,7 @@ The script library page SHALL list only the current user's scripts as cards show
 
 ### Requirement: Search and filter scripts
 
-A search box SHALL filter scripts whose title, tags, or rule label contain the typed text (case-insensitive). The 規則系統 dropdown SHALL filter by rule system and the 標籤 dropdown SHALL filter by one or more tags (a script matches when it has all selected tags). Search, status chip, rule system, and tags SHALL combine with AND. When nothing matches, the page SHALL show 找不到符合的劇本.
+A search box SHALL filter scripts whose title, tags, or rule label contain the typed text (case-insensitive). The 規則系統 dropdown SHALL filter by rule system and the 標籤 dropdown SHALL filter by one or more tags (a script matches when it has all selected tags). Search, status chip, rule system, and tags SHALL combine with AND. When nothing matches, the page SHALL show 找不到符合條件的劇本。
 
 #### Scenario: Combined filters
 
@@ -33,11 +33,11 @@ A search box SHALL filter scripts whose title, tags, or rule label contain the t
 |---|---|---|---|
 | 圖書 | 全部 | none | 夜行的圖書館 |
 | none | 草稿 | 現代 | 玻璃溫室的花, 終點站的來信 |
-| 雪 | 進行中 | none | 找不到符合的劇本 |
+| 雪 | 進行中 | none | 找不到符合條件的劇本。 |
 
 ### Requirement: Pagination
 
-The library SHALL show 4 scripts per page: one row of 4 cards in grid view, or 4 rows in list view. Scripts SHALL be sorted with favorites first and then by last edited time, newest first. Changing any filter SHALL return to page 1.
+The library SHALL show 4 scripts per page: one row of 4 cards in grid view, or 4 rows in list view. A 排序 dropdown SHALL offer 編輯時間 (the default) and 劇本建立時間. Scripts SHALL be sorted with favorites first and then by the chosen time, newest first. Changing any filter SHALL return to page 1.
 
 #### Scenario: Filter resets page
 
@@ -66,7 +66,7 @@ Clicking a script card SHALL open a dialog showing the larger cover, status, tit
 
 ### Requirement: Create and edit a script
 
-建立新劇本 and 編輯劇本 SHALL open a form with title (1–20 characters, required), cover image (JPG or PNG up to 5 MB, optional), rule system (required), minimum and maximum players (1–10, minimum not greater than maximum), scene count (0–50), estimated duration as minimum and maximum hours (optional, each 1–24, minimum not greater than maximum), tags (up to 5, each up to 8 characters), synopsis (up to 500 characters), status, and the 公開分享 switch. Saving SHALL update the last edited time. A new script SHALL default to status 草稿.
+建立新劇本 and 編輯劇本 SHALL open a form with title (1–20 characters, required), cover image (JPG or PNG up to 5 MB, optional), rule system (required), minimum and maximum players (1–10, minimum not greater than maximum), scene count (0–50), estimated duration as minimum and maximum hours (optional, each 1–24, minimum not greater than maximum), tags (up to 5, each up to 8 characters), synopsis (up to 500 characters), and status. Saving SHALL update the last edited time. A new script SHALL default to status 草稿.
 
 #### Scenario: Rejected form input
 
@@ -105,18 +105,18 @@ The more menu SHALL offer 匯出, which downloads the script's data and cover as
 - **WHEN** the user imports a PNG image
 - **THEN** 檔案格式不正確 is shown and the script count is unchanged
 
-### Requirement: Share and copy scripts
+### Requirement: Share a script by link
 
-The 公開分享 switch SHALL be off by default. The shared scripts view, opened from the 共用劇本 chip, SHALL list every shared script from any user, showing the owner's display name, and SHALL offer 複製到我的劇本庫, which creates a new draft owned by the current user. Later edits by the original owner SHALL NOT change copies, and turning sharing off SHALL hide the script from the shared view without deleting existing copies.
+Each of the user's scripts SHALL offer a 複製劇本連結 button, which copies a link to that script. Another logged-in user who opens the link SHALL be able to add the script to their own library, which creates a new draft owned by them with the same data and cover. The link SHALL NOT let anyone edit the original script. Later edits by the original owner SHALL NOT change copies.
 
-#### Scenario: Copy a shared script
+#### Scenario: Add a script from a link
 
-- **WHEN** GM 咲野 shares 夜行的圖書館 and GM 翎 clicks 複製到我的劇本庫
+- **WHEN** GM 咲野 copies the link of 夜行的圖書館 and GM 翎 opens it and adds the script
 - **THEN** 翎's library contains a new draft 夜行的圖書館 owned by 翎
 
-#### Scenario: Unshare keeps copies
+#### Scenario: Original edits do not change copies
 
-- **WHEN** 咲野 then turns 公開分享 off
-- **THEN** the script disappears from the shared view and 翎's copy remains
+- **WHEN** 咲野 then edits the synopsis of 夜行的圖書館
+- **THEN** 翎's copy keeps the old synopsis
 
 

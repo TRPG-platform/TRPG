@@ -31,7 +31,7 @@ The server SHALL refuse a join and the page SHALL show a specific message, keepi
 
 | Situation | Message |
 |---|---|
-| no room has this code | 找不到這個房號，請再確認一次 |
+| no room has this code | 找不到這個房號。 |
 | room has maxPlayers players already | 這個房間已經滿了 |
 | room status is playing | 跑團已經開始，無法加入 |
 | room status is ended | 這場跑團已經結束 |
