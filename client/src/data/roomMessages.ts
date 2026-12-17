@@ -21,8 +21,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function listRoomMessages(code: string, channel: RoomApiMessage['channel'], userId: string, peerId?: string, signal?: AbortSignal) {
+/** 一次最多 50 則，由舊到新；有傳 before（訊息 id）時，讀比那一則更早的訊息。 */
+export function listRoomMessages(code: string, channel: RoomApiMessage['channel'], userId: string, peerId?: string, signal?: AbortSignal, before?: string) {
   const query = new URLSearchParams({ channel });
+  if (before) query.set('before', before);
   if (channel === 'whisper' && peerId) query.set('participants', `${userId},${peerId}`);
   return request<RoomApiMessage[]>(`${base(code)}/messages?${query}`, { signal });
 }
@@ -48,6 +50,11 @@ export function sendRoomMessage(code: string, channel: RoomApiMessage['channel']
 /** 訊息附圖的網址（只有看得到這則訊息的人讀得到） */
 export function roomMessageImageUrl(code: string, id: string) {
   return `${base(code)}/messages/${encodeURIComponent(id)}/image`;
+}
+
+/** 發言 NPC 的圖片網址（只有看得到這則訊息的人讀得到；沒有圖片時是 404） */
+export function speakerImageUrl(code: string, messageId: string) {
+  return `${base(code)}/messages/${encodeURIComponent(messageId)}/speaker-image`;
 }
 
 /** 編輯訊息文字；removeImage 為 true 時同時移除附圖（文字不能是空的） */

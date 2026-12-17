@@ -20,6 +20,8 @@ interface PlayerListProps {
   /** PL 大廳的單排列表：玩家列顯示選的角色名字，還沒選顯示「未選擇角色」；GM 那列照樣顯示暱稱和大頭貼。
    *  GM 大廳的兩排列表一律顯示角色名字。 */
   isShowingCharacterNames?: boolean;
+  /** 有傳時，GM 大廳每位玩家右上角顯示踢除的 ✕。 */
+  onKick?: (member: LobbyMember) => void;
 }
 
 export default function PlayerList({
@@ -30,6 +32,7 @@ export default function PlayerList({
   isTwoColumns = false,
   currentUserId,
   isShowingCharacterNames = false,
+  onKick,
 }: PlayerListProps) {
   if (isTwoColumns) {
     const gm = members.find((member) => member.userId === gmId);
@@ -47,7 +50,13 @@ export default function PlayerList({
           )}
           <ul className="player-list__grid" aria-label="玩家">
             {others.map((member) => (
-              <PlayerRow key={member.userId} member={member} isGm={false} isShowingCharacterName />
+              <PlayerRow
+                key={member.userId}
+                member={member}
+                isGm={false}
+                isShowingCharacterName
+                onKick={onKick && (() => onKick(member))}
+              />
             ))}
           </ul>
         </div>

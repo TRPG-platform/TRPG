@@ -6,6 +6,7 @@ import { startPlaySettings } from '../../data/roomWhispers';
 import {
   getRoomLobby,
   isMockData,
+  kickPlayer,
   lobbyFromSnapshot,
   mockReadyNextPlayer,
   setRoomAnnouncement,
@@ -29,6 +30,7 @@ import GameSettingsPanel from './gm/GameSettingsPanel';
 import AnnouncementEditDialog from './gm/AnnouncementEditDialog';
 import GmToolsPanel from './gm/GmToolsPanel';
 import StartGameButton from './gm/StartGameButton';
+import KickPlayerDialog from './gm/KickPlayerDialog';
 import ScriptPickerDialog from './gm/ScriptPickerDialog';
 import { getLobbyStats } from './lobbyStats';
 import './GmRoomLobbyPage.css';
@@ -68,6 +70,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   const [isPreviewingScript, setIsPreviewingScript] = useState(false);
   const [isEditingAnnouncement, setIsEditingAnnouncement] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [kickTarget, setKickTarget] = useState<{ userId: string; name: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [connectionStatus, setConnectionStatus] = useState('connecting');
   const navigate = useNavigate();
@@ -91,6 +94,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   }, [isDraft, roomCode, navigate]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
+  const closeKickDialog = useCallback(() => setKickTarget(null), []);
 
   // 只有 mock 模式：選好劇本後，模擬其他玩家每 1 秒有一位按下準備（正式版由即時事件更新）。
   const hasScript = lobby?.script != null;
@@ -136,7 +140,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   }
 
   /** 選擇或更換劇本。已經有劇本、而且有玩家按了準備時不能更換。 */
-  async function chooseScript(chosen: Script | ScriptApiSummary) {
+  async function chooseScript(chosen: Script | ScriptApiSummary, maxPlayers: number) {
     if (isDraft) {
       if (creating.current) return;
       const time = scheduledAt ? Date.parse(scheduledAt) : Number.NaN;
@@ -149,7 +153,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
       try {
         const created = await createRoom({
           scriptId: chosen.id, ruleSystem: chosen.ruleSystem, settings: room.settings,
-          maxPlayers: room.maxPlayers, isPublic: isPublicDraft,
+          maxPlayers, isPublic: isPublicDraft,
           ...(isPublicDraft ? { scheduledAt: new Date(time).toISOString() } : {}),
         });
         navigate(`/rooms/${encodeURIComponent(created.roomCode)}`, { replace: true });
@@ -204,6 +208,17 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
     setNotice(next ? '已更新團務須知' : '已清空團務須知');
   }
 
+  /** 踢除玩家（room-lobby「Remove a player」）；失敗時由確認視窗顯示錯誤。 */
+  async function kick(target: { userId: string; name: string }) {
+    await kickPlayer(room.roomCode, target.userId);
+    setLobby((current) => current && {
+      ...current,
+      room: { ...current.room, members: current.room.members.filter((member) => member.userId !== target.userId) },
+    });
+    setKickTarget(null);
+    setNotice(`已踢除「${target.name}」`);
+  }
+
   // api 模式送出開始跑團；全員由即時狀態（status 變成 playing）進入遊戲房。
   async function startGame() {
     if (isMockData) {
@@ -249,6 +264,9 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
             playerCount={players.length}
             maxPlayers={room.maxPlayers}
             isTwoColumns
+            onKick={!isStarted && (isMockData || connectionStatus === 'connected')
+              ? (member) => setKickTarget({ userId: member.userId, name: member.characterName ?? member.displayName })
+              : undefined}
           />
         }
         main={
@@ -264,7 +282,6 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
         aside={
           <GmToolsPanel
             announcement={lobby.announcement}
-            gmName={gm?.displayName ?? '—'}
             onEditAnnouncement={() => isDraft ? setNotice('請先選擇劇本以建立房間。') : setIsEditingAnnouncement(true)}
             onOpenGuide={() => isDraft ? setNotice('請先選擇劇本以建立房間。') : setIsGuideOpen(true)}
             hasScript={script !== null}
@@ -293,8 +310,9 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
         <ScriptPickerDialog
           currentScriptId={script?.id ?? null}
           isSubmitting={isCreating}
+          hasMaxPlayers={isDraft}
           extraOptions={isPublicDraft && <label>預定遊玩時間 <input type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} /></label>}
-          onSelect={(chosen) => void chooseScript(chosen)}
+          onSelect={(chosen, maxPlayers) => void chooseScript(chosen, maxPlayers)}
           onClose={() => setIsPickingScript(false)}
         />
       )}
@@ -311,6 +329,9 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
           onSave={(next) => void saveGuide(next)}
           onClose={() => setIsGuideOpen(false)}
         />
+      )}
+      {kickTarget && (
+        <KickPlayerDialog playerName={kickTarget.name} onKick={() => kick(kickTarget)} onCancel={closeKickDialog} />
       )}
       {isPreviewingScript && script && (
         <ScriptPreviewDialog script={script} onClose={() => setIsPreviewingScript(false)} />

@@ -12,6 +12,7 @@ import { scriptBackgrounds } from '../../scripts/script-backgrounds.js';
 import { scriptImageType } from '../../scripts/script-image-api.js';
 import { isUuid, requireGm, roomContext } from '../http.js';
 import { canGo, changeAccess, goToScene, memberScenes, openScenesOf } from '../scene-access.js';
+import { recentSpeakers } from '../scene-speakers.js';
 import { changeOverlay, forgetAsset, moveMember, sceneFor } from '../scene-state.js';
 
 const STORAGE = join(UPLOADS_DIR, '.room-assets');
@@ -155,7 +156,9 @@ export function roomSceneRouter(prisma: PrismaClient) {
   router.get('/', async (_req, res) => {
     const ctx = roomContext(res);
     // 玩家只拿到自己所在和可以去的場景；GM 拿到自己正在看的場景，另外加上每位玩家在哪、可以去哪
-    const scene = await sceneFor(prisma, ctx.roomId, ctx.userId);
+    const view = await sceneFor(prisma, ctx.roomId, ctx.userId);
+    // speakers：這個場景最後發言的一位 NPC 和兩位玩家，進房間時補上立繪（#213）
+    const scene = { ...view, speakers: recentSpeakers(ctx.roomId, view.backgroundAssetId) };
     res.json(ctx.isGm
       ? { ...scene, memberScenes: await memberScenes(prisma, ctx.roomId, ctx.userId) }
       : { ...scene, openScenes: await openScenesOf(prisma, ctx.roomId, ctx.userId) });

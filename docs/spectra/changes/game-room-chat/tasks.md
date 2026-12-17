@@ -21,4 +21,9 @@
 
 - [ ] 4.1 依「＋按鈕傳圖片、密語對象用下拉選單」做 Image messages（前後端）：＋按鈕選圖、上傳、訊息內顯示縮圖、點擊放大、密語可帶圖；驗證：手動走過 Send an image 與 Rejected image 情境 [after: 3.1]
 
+## 5. 發言時在場景上顯示立繪（#213）
 
+- [x] 5.1 後端：依「發言立繪由伺服器判斷同場景」在 `message.created` 帶上 `isSameScene`，並新增 `GET /messages/:messageId/speaker-image`（Portraits only in the same scene、NPC portrait access）；驗證：`node --import tsx --test server/tests/speaker-portrait.test.mjs`
+- [x] 5.2 前端：在場景圖上顯示最後發言者的立繪（NPC 一位、玩家兩位，分開計算）、換場景時不留下上一個場景的人、沒有立繪時顯示剪影和名字（Speaker portraits on the scene）；驗證：三個瀏覽器（GM、兩位玩家）走過 #213 的驗收項目 [after: 5.1]
+- [x] 5.3 進房間或重新整理時補上同場景最後的發言者（Speaker portraits on the scene 的 Entering late）；驗證：`node --import tsx --test server/tests/scene-speakers.test.mjs`，並用兩個瀏覽器先後進房 [after: 5.2]
+- [x] 5.4 換場景時顯示新場景最後的發言者，重新連線時補上斷線期間的發言者（Speaker portraits on the scene 的 Moving between scenes、Reconnecting）；驗證：`npx tsx --test client/tests/speakers.test.mts`，並用兩個瀏覽器換場景、斷線重連 [after: 5.3]

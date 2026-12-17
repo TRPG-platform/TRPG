@@ -57,10 +57,10 @@ const wrap = (fn: (req: Request, res: Response) => Promise<void>) => (req: Reque
 
 export function roomRouter(db: PrismaClient): Router {
   const router = Router();
-  async function notify(req: Request) {
+  async function notify(req: Request, kickedUserId?: string) {
     const io = req.app.locals.realtime as Server | undefined;
     if (!io) return;
-    try { await publishRoomChange(io, db, String(req.params.roomCode).toUpperCase()); }
+    try { await publishRoomChange(io, db, String(req.params.roomCode).toUpperCase(), kickedUserId); }
     catch { console.error('房間通知未能送出，資料已儲存'); }
   }
   async function locked<T>(code: string, fn: (client: Tx, room: Room) => Promise<T>): Promise<T> {
@@ -100,11 +100,11 @@ export function roomRouter(db: PrismaClient): Router {
       ...row, playStyle: row.playStyle || '—', coverUrl: roomCoverUrl(row.roomCode, scriptCoverUrl),
     })));
   }));
-  // 首頁近期開團：跑團中、我是 GM 或玩家的房間，離開遊戲房後可以從首頁回去（home-page「Upcoming recruiting games」）
+  // 首頁近期開團：等待中或跑團中、我是 GM 或玩家的房間，關掉頁面後可以從首頁回去（home-page「Upcoming recruiting games」）
   router.get('/mine', wrap(async (req, res) => {
     const actor = getActor(req);
     const order = req.query.sort === 'created' ? 'r.created_at DESC' : 'r.scheduled_at NULLS LAST, r.created_at DESC';
-    const sql = `SELECT r.id AS "roomId", r.room_code AS "roomCode", s.title, r.rule_system AS "ruleLabel", s.player_min AS "playerMin", s.player_max AS "playerMax", r.max_players AS "maxPlayers", r.scheduled_at AS "scheduledAt", r.created_at AS "createdAt", s.category AS "playStyle", s.cover_url AS "scriptCoverUrl", CASE WHEN r.gm_id = $1::uuid THEN 'gm' ELSE 'pl' END AS role, (SELECT count(*)::int FROM room_members m WHERE m.room_id=r.id AND m.user_id<>r.gm_id) AS "joinedCount" FROM rooms r JOIN scripts s ON s.id::text=r.script_id AND s.deleted_at IS NULL WHERE r.deleted_at IS NULL AND r.status='playing' AND (r.gm_id = $2::uuid OR EXISTS (SELECT 1 FROM room_members m WHERE m.room_id=r.id AND m.user_id = $3::uuid)) ORDER BY ${order}`;
+    const sql = `SELECT r.id AS "roomId", r.room_code AS "roomCode", s.title, r.rule_system AS "ruleLabel", s.player_min AS "playerMin", s.player_max AS "playerMax", r.max_players AS "maxPlayers", r.scheduled_at AS "scheduledAt", r.created_at AS "createdAt", s.category AS "playStyle", s.cover_url AS "scriptCoverUrl", r.status, CASE WHEN r.gm_id = $1::uuid THEN 'gm' ELSE 'pl' END AS role, (SELECT count(*)::int FROM room_members m WHERE m.room_id=r.id AND m.user_id<>r.gm_id) AS "joinedCount" FROM rooms r JOIN scripts s ON s.id::text=r.script_id AND s.deleted_at IS NULL WHERE r.deleted_at IS NULL AND r.status IN ('waiting', 'playing') AND (r.gm_id = $2::uuid OR EXISTS (SELECT 1 FROM room_members m WHERE m.room_id=r.id AND m.user_id = $3::uuid)) ORDER BY ${order}`;
     const result = await query<{ roomCode: string; playStyle: string; scriptCoverUrl: string | null }>(db, sql, [actor, actor, actor]);
     res.json(result.rows.map(({ scriptCoverUrl, ...row }) => ({
       ...row, playStyle: row.playStyle || '—', coverUrl: roomCoverUrl(row.roomCode, scriptCoverUrl),
@@ -135,7 +135,7 @@ export function roomRouter(db: PrismaClient): Router {
   }));
   router.post('/', wrap(async (req, res) => {
     const actor = getActor(req); const { scriptId, ruleSystem, maxPlayers, scheduledAt, isPublic, settings } = req.body ?? {};
-    if (typeof scriptId !== 'string' || !uuidPattern.test(scriptId) || !validText(ruleSystem, 50) || !Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > 8 || (isPublic !== undefined && typeof isPublic !== 'boolean') || (scheduledAt != null && (typeof scheduledAt !== 'string' || Number.isNaN(Date.parse(scheduledAt))))) throw new ApiError(400, '劇本、規則、人數或時間格式不正確');
+    if (typeof scriptId !== 'string' || !uuidPattern.test(scriptId) || !validText(ruleSystem, 50) || !Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > 10 || (isPublic !== undefined && typeof isPublic !== 'boolean') || (scheduledAt != null && (typeof scheduledAt !== 'string' || Number.isNaN(Date.parse(scheduledAt))))) throw new ApiError(400, '劇本、規則、人數或時間格式不正確');
     const flags = { ...defaults, ...(settings === undefined ? {} : checkSettings(settings)) };
     for (let attempt = 0; attempt < 10; attempt++) {
       const id = randomUUID(); const code = makeCode();
@@ -159,6 +159,15 @@ export function roomRouter(db: PrismaClient): Router {
       const members = await query<{ userId: string; characterId: string | null; isReady: boolean; joinedAt: Date }>(client, `SELECT user_id AS "userId", character_id AS "characterId", is_ready AS "isReady", joined_at AS "joinedAt" FROM room_members WHERE room_id=$1::uuid ORDER BY joined_at`, [room.id]);
       const memberIds = members.rows.map((item) => item.userId);
       const characterIds = members.rows.flatMap((item) => item.characterId ? [item.characterId] : []);
+      // 中途退出的玩家：訊息和擲骰紀錄還在，畫面要用原本的名稱顯示。刪除帳號的人不列，維持「已刪除的使用者」
+      const [senders, rollers] = room.status === 'waiting' ? [[], []] : await Promise.all([
+        client.message.findMany({ where: { roomId: room.id, senderId: { notIn: memberIds } }, distinct: ['senderId'], select: { senderId: true } }),
+        client.diceRoll.findMany({ where: { roomId: room.id, rollerId: { notIn: memberIds } }, distinct: ['rollerId'], select: { rollerId: true } }),
+      ]);
+      const departedIds = [...new Set([...senders.map((item) => item.senderId), ...rollers.map((item) => item.rollerId)])];
+      const departedMembers = departedIds.length ? (await client.user.findMany({
+        where: { id: { in: departedIds }, deletedAt: null }, select: { id: true, displayName: true },
+      })).map((user) => ({ userId: user.id, displayName: user.displayName })) : [];
       const [users, characters, script, eligibleCharacters] = await Promise.all([
         client.user.findMany({ where: { id: { in: memberIds }, deletedAt: null }, select: { id: true, displayName: true, avatarUrl: true } }),
         client.character.findMany({ where: { id: { in: characterIds }, deletedAt: null }, select: { id: true, ownerId: true, name: true, occupation: true, ruleData: true, portraitUrl: true } }),
@@ -178,7 +187,7 @@ export function roomRouter(db: PrismaClient): Router {
           avatarUrl: user?.avatarUrl ?? null, characterName: character?.name ?? null,
           characterPortraitUrl: character?.portraitUrl ?? null };
       });
-      return { room: r.rows[0], members: decorated, currentUserId: actor,
+      return { room: r.rows[0], members: decorated, departedMembers, currentUserId: actor,
         script: script ? { ...scriptSummary(script), coverUrl: roomCoverUrl(room.room_code, script.coverUrl) } : null,
         eligibleCharacterIds: eligibleCharacters.map((character) => character.id), version: r.rows[0].version };
     }); res.json(result);
@@ -195,7 +204,21 @@ export function roomRouter(db: PrismaClient): Router {
     }); if (!result.alreadyMember) await notify(req); res.json(result);
   }));
   router.post('/:roomCode/leave', wrap(async (req, res) => {
-    const actor = getActor(req); await locked(normalized(req), async (c, room) => { waiting(room); await member(c, room, actor); if (room.gm_id === actor) throw new ApiError(403, 'GM 請使用解散房間'); await c.roomMember.delete({ where: { roomId_userId: { roomId: room.id, userId: actor } } }); await bump(c, room); }); await notify(req); res.json({ ok: true });
+    // 等待中、跑團中的玩家都能離開；跑團中離開後不能再加入（room-lobby「Leave the game room」）
+    const actor = getActor(req); await locked(normalized(req), async (c, room) => { if (room.status === 'ended') throw new ApiError(409, '房間已結束'); await member(c, room, actor); if (room.gm_id === actor) throw new ApiError(403, 'GM 請使用解散房間'); await c.roomMember.delete({ where: { roomId_userId: { roomId: room.id, userId: actor } } }); await bump(c, room); }); await notify(req); res.json({ ok: true });
+  }));
+  // GM 踢除等待中房間的玩家（room-lobby「Remove a player」）；之後可以用房號再加入
+  router.delete('/:roomCode/members/:userId', wrap(async (req, res) => {
+    const actor = getActor(req); const target = String(req.params.userId).toLowerCase();
+    if (!uuidPattern.test(target)) throw new ApiError(404, '這位玩家已經不在房間');
+    await locked(normalized(req), async (c, room) => {
+      gm(room, actor); waiting(room);
+      if (target === room.gm_id) throw new ApiError(400, '不能踢除 GM');
+      const removed = await c.roomMember.deleteMany({ where: { roomId: room.id, userId: target } });
+      if (!removed.count) throw new ApiError(404, '這位玩家已經不在房間');
+      await bump(c, room);
+    });
+    await notify(req, target); res.json({ ok: true });
   }));
   router.post('/:roomCode/disband', wrap(async (req, res) => {
     const actor = getActor(req); await locked(normalized(req), async (c, room) => { gm(room, actor); if (room.status === 'ended') throw new ApiError(409, '房間已結束'); await c.room.update({ where: { id: room.id }, data: { status: 'ended', version: { increment: 1 } } }); if (room.status === 'playing') await markScriptCompleted(c, room); }); await notify(req); res.json({ ok: true });

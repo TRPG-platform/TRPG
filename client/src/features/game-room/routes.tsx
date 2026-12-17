@@ -14,6 +14,8 @@ import { listRoomScriptNpcs } from '../../data/scripts';
 import GameRoomPage from './GameRoomPage';
 import SceneSwitchGrid from './SceneSwitchGrid';
 import SceneMap from './SceneMap';
+import SpeakerPortraits from './SpeakerPortraits';
+import { addSpeaker, speakerOf, syncSpeakers, type Speaker } from './speakers';
 import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import LiveRoomDice from './LiveRoomDice';
@@ -23,6 +25,7 @@ import LiveCharacterSummary from './LiveCharacterSummary';
 import { PlayerList, RoomSettings } from './GameRoomPanels';
 import SettingSwitch from '../room-lobby/gm/SettingSwitch';
 import { resolveEffects, usePersonalEffects } from './effectsPreference';
+import LoadingPage from '../loading/LoadingPage';
 
 function PreviewGameRoom({ role, playerId }: { role: 'gm' | 'pl'; playerId?: string }) {
   const [params] = useSearchParams();
@@ -65,16 +68,31 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const [assetError, setAssetError] = useState('');
   const [isChangingAssets, setIsChangingAssets] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  const [speakers, setSpeakers] = useState<readonly Speaker[]>([]);
+  /** 開始讀取場景之後才收到的發言；伺服器回傳的名單可能還沒有這些人 */
+  const newerSpeakers = useRef<Speaker[]>([]);
+  /** 畫面上的立繪屬於哪個場景；undefined = 還沒讀到場景 */
+  const speakersSceneId = useRef<string | null | undefined>(undefined);
+  /** 聊天每次連上就加一，重新讀取場景，補上斷線期間的發言者 */
+  const [connectionCount, setConnectionCount] = useState(0);
   const roomVersion = state?.version;
+  const gmId = state?.room.gmId;
   const canManageAssets = Boolean(state && (state.currentUserId === state.room.gmId || !state.room.settings.disallowPlayerUploads));
   useEffect(() => {
-    if (roomVersion === undefined) return;
+    if (roomVersion === undefined || gmId === undefined) return;
     const controller = new AbortController();
     const updateError = (error: unknown) => {
       if (!controller.signal.aborted) setAssetError(error instanceof Error ? error.message : '無法讀取場景素材。');
     };
+    newerSpeakers.current = [];
     loadRoomScene(roomCode, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setScene(result);
+      if (controller.signal.aborted) return;
+      setScene(result);
+      // 換了場景就改成新場景的發言者；同一個場景只補上漏掉的人，原本的人位置不變
+      const hasMoved = speakersSceneId.current !== result.backgroundAssetId;
+      speakersSceneId.current = result.backgroundAssetId;
+      const newer = newerSpeakers.current;
+      setSpeakers((current) => syncSpeakers(result.speakers, hasMoved ? [] : current, newer, gmId));
     }).catch(updateError);
     if (canManageAssets) {
       listRoomAssets(roomCode, controller.signal).then((result) => {
@@ -82,7 +100,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       }).catch(updateError);
     }
     return () => controller.abort();
-  }, [roomCode, roomVersion, canManageAssets]);
+  }, [roomCode, roomVersion, canManageAssets, gmId, connectionCount]);
 
   /** 勾選後先更新畫面，不等伺服器通知；失敗時還原 */
   function changeAccess(sceneId: string, playerIds: string[], isOpen: boolean) {
@@ -154,7 +172,15 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const { damage, ownDamage, sanShock } = useRoomEffects(players, state?.currentUserId ?? '', isGm, isEffectsOn);
   const [params] = useSearchParams();
   const isSceneStatic = params.get('sanEffect') !== 'full';
-  if (!state || !viewState) return <p role="status">{status === 'error' ? '無法讀取房間，請確認登入與房間權限。' : '讀取房間中…'}</p>;
+  // ended 通知可能早於初次快照；已結束的房間不再停留於載入或遊戲畫面。
+  if (status === 'ended' || state?.room.status === 'ended') {
+    return <Navigate to="/game-end" replace />;
+  }
+  if (!state || !viewState) {
+    return status === 'error'
+      ? <p role="status">無法讀取房間，請確認登入與房間權限。</p>
+      : <LoadingPage />;
+  }
   const manageableAssets = assets.filter((asset) => assetCategory === '背景'
     ? asset.category === 'background' && asset.uploaderId
     : asset.category !== 'background');
@@ -225,6 +251,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
               {scene?.backgroundAssetId
                 ? <img src={roomAssetUrl(roomCode, scene.backgroundAssetId)} alt={scene.caption} />
                 : <p className="game-room__panel-body">尚未設定場景</p>}
+              {scene?.backgroundAssetId && <SpeakerPortraits roomCode={roomCode} speakers={speakers} members={state.members} />}
               {sanShock && isSceneStatic && <SanStatic key={sanShock} />}
               {scene && (scene.shownPortraitIds.length > 0 || scene.shownPropId) && <div className="game-room__asset-grid" aria-label="場景展示素材">
                 {[...scene.shownPortraitIds, ...(scene.shownPropId ? [scene.shownPropId] : [])].map((id) => (
@@ -234,7 +261,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
             </div>
             {ownDamage && <span key={damage?.id} className="game-room__hit-overlay" aria-hidden="true" />}
           </section>
-          {isGm && selectedMember && <aside className="game-room__player-flyout" aria-label="玩家能力值" onPointerEnter={() => window.clearTimeout(closeTimer.current)} onPointerLeave={() => {
+          {isGm && selectedMember && players.some((player) => player.id === selectedMember) && <aside className="game-room__player-flyout" aria-label="玩家能力值" onPointerEnter={() => window.clearTimeout(closeTimer.current)} onPointerLeave={() => {
             if (!pinnedMember) closeTimer.current = window.setTimeout(() => setSelectedMember(null), 250);
           }}>
             <div className="game-room__player-flyout-bar"><strong>能力值</strong><button type="button" aria-label="關閉能力值" onClick={() => { setSelectedMember(null); setPinnedMember(null); }}>×</button></div>
@@ -242,7 +269,14 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
           </aside>}
       </>}
       chat={<>
-        <LiveRoomChat code={roomCode} state={state} npcs={npcs} speaker={speaker} setSpeaker={setSelectedNpc} speakerRequest={speakerRequest} requestedPeer={requestedPeer} />
+        <LiveRoomChat code={roomCode} state={state} npcs={npcs} speaker={speaker} setSpeaker={setSelectedNpc} speakerRequest={speakerRequest} requestedPeer={requestedPeer}
+          onConnect={() => setConnectionCount((count) => count + 1)}
+          onSceneSpeech={(message) => {
+            const next = speakerOf(message, state.room.gmId);
+            if (!next) return;
+            newerSpeakers.current = [...newerSpeakers.current, next];
+            setSpeakers((current) => addSpeaker(current, next));
+          }} />
       </>}
       players={<>
         {roster}
@@ -311,7 +345,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       isGm={state.currentUserId === state.room.gmId}
       onCancel={() => setIsLeaving(false)}
       onLeave={() => navigate('/')}
-      onEnd={async () => { await leaveRoom(roomCode, true); navigate('/'); }}
+      onEnd={async () => { await leaveRoom(roomCode, isGm); navigate(isGm ? '/game-end' : '/', { replace: true }); }}
     />}
     {summaryMember && <LiveCharacterSummary key={summaryMember} code={roomCode} userId={summaryMember} onClose={() => setSummaryMember(null)} />}
       </>}
