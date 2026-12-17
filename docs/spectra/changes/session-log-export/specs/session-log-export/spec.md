@@ -6,7 +6,7 @@ Room members can keep a readable record of a game session. This capability cover
 
 ### Requirement: Export the session log
 
-Every member of a room, GM or player, SHALL be able to export the room's session log while the room is playing and after it has ended. 匯出團錄 SHALL open a dialog with three checkboxes, 場外, 我的私訊 and 我的備忘錄, all unchecked when the dialog opens, and the buttons 下載 and 取消. For the GM the dialog SHALL also show 這份團錄包含暗骰結果，分享給玩家前請留意。 While the log is being prepared, 下載 SHALL be disabled and show 匯出中…. If it fails, the dialog SHALL stay open with 匯出失敗，請再試一次。 and SHALL NOT download a file. Exporting SHALL NOT change any room data. Users who are not members SHALL NOT be able to export.
+Every member of a room, GM or player, SHALL be able to export the room's session log while the room is playing and after it has ended. 匯出團錄 SHALL open a dialog with three checkboxes, 場外, 我的私訊 and 我的備忘錄, all unchecked when the dialog opens, and the buttons 下載 and 取消. For the GM the dialog SHALL also show 這份團錄包含暗骰結果，分享給玩家前請留意。 While the log is being prepared, 下載 SHALL be disabled and show 匯出中…. If it fails, the dialog SHALL stay open with 匯出失敗，請再試一次。 and SHALL NOT download a file. The game room and the end page (/game-end) SHALL both offer 匯出團錄. The end page SHALL have no navigation bar and SHALL offer 返回首頁 and 匯出團錄; when the end page is opened without coming from a room, it SHALL offer only 返回首頁. Exporting SHALL NOT change any room data. Users who are not members SHALL NOT be able to export.
 
 #### Scenario: Player exports during play
 
@@ -15,8 +15,13 @@ Every member of a room, GM or player, SHALL be able to export the room's session
 
 #### Scenario: Export after the room ended
 
-- **WHEN** the GM has ended the script and a player clicks 匯出團錄 on the 房間已結束。 page
+- **WHEN** the GM has ended the script and a player clicks 匯出團錄 on the end page
 - **THEN** the player can download the same log as before the room ended
+
+#### Scenario: End page opened directly
+
+- **WHEN** a signed-in user types the /game-end address instead of coming from a room
+- **THEN** the page offers 返回首頁 and does not offer 匯出團錄
 
 #### Scenario: Not a member
 
