@@ -26,6 +26,23 @@ const GOOGLE_ERRORS: Record<string, string> = {
   unavailable: 'Google 登入尚未開放',
 };
 
+/** Discord 登入失敗時，後端轉回 /login?discord=…（#214）。 */
+const DISCORD_ERRORS: Record<string, string> = {
+  failed: 'Discord 登入失敗，請再試一次',
+  cancelled: '已取消 Discord 登入',
+  deleted: '此帳號已刪除',
+  unverified: '這個 Discord 帳號沒有驗證過的信箱，請先到 Discord 驗證',
+  unavailable: 'Discord 登入尚未開放',
+};
+
+/** 從網址 ?google= 或 ?discord= 找出第三方登入失敗要顯示的話。 */
+function socialLoginError(search: string): string {
+  const params = new URLSearchParams(search);
+  return (
+    GOOGLE_ERRORS[params.get('google') ?? ''] ?? DISCORD_ERRORS[params.get('discord') ?? ''] ?? ''
+  );
+}
+
 /** 「此帳號未註冊」浮動提示顯示多久（毫秒）。 */
 const TOAST_DURATION = 3000;
 
@@ -41,9 +58,7 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [errors, setErrors] = useState<Errors>({});
-  const [serverError, setServerError] = useState(
-    () => GOOGLE_ERRORS[new URLSearchParams(location.search).get('google') ?? ''] ?? '',
-  );
+  const [serverError, setServerError] = useState(() => socialLoginError(location.search));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSocialNoticeShown, setIsSocialNoticeShown] = useState(false);
   // 0 是不顯示；每次要顯示就換一個新的數字，連按兩次才會重新計時
@@ -157,7 +172,7 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
         {isSubmitting ? '登入中…' : '立即登入'}
       </button>
 
-      {/* Google 登入（#207）：api 模式整頁跳到後端，再轉去 Google；mock 模式沒有後端，照舊顯示尚未開放。Discord 之後另開票 */}
+      {/* Google（#207）、Discord（#214）登入：api 模式整頁跳到後端，再轉去那一家；mock 模式沒有後端，照舊顯示尚未開放 */}
       <div className="login-form__social">
         <button
           type="button"
@@ -173,7 +188,10 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
         <button
           type="button"
           className="login-form__social-button"
-          onClick={() => setIsSocialNoticeShown(true)}
+          onClick={() => {
+            if (dataSource === 'api') window.location.assign('/api/v1/auth/discord');
+            else setIsSocialNoticeShown(true);
+          }}
         >
           <img className="login-form__social-logo" src={discordLogo} alt="" />
           使用 Discord 帳號
