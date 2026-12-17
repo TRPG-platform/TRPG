@@ -145,6 +145,8 @@ Edits SHALL NOT be saved automatically. While editing, the top-right button SHAL
 
 When the user tries to leave the editor without saving — by the 調查員 tab, the navigation bar's back button, a navigation bar link, or the browser's back button — and the character is newly created or has unsaved edits, the page SHALL ask 確定離開？ in a confirmation dialog. 取消 SHALL keep the user on the editor with the edits intact. 確定離開 SHALL discard the edits; for a character created but not yet confirmed with 確定新增, it SHALL also delete that character.
 
+Reloading the page or closing the browser tab in the same situation SHALL show the browser's built-in leave warning instead, because browsers do not let a page show its own dialog there; its wording is set by the browser. Cancelling SHALL keep the user on the editor with the edits intact. When there is nothing unsaved, no warning SHALL appear.
+
 #### Scenario: Cancel leaving
 
 - **WHEN** the user edits an existing character, clicks the 調查員 tab, and chooses 取消
@@ -154,6 +156,16 @@ When the user tries to leave the editor without saving — by the 調查員 tab,
 
 - **WHEN** the user creates a character, then clicks 首頁 in the navigation bar and chooses 確定離開
 - **THEN** the new character is deleted and the home page opens
+
+#### Scenario: Reload with unsaved edits
+
+- **WHEN** the user edits an existing character, reloads the page, and cancels the browser's warning
+- **THEN** the page does not reload and the edits stay intact
+
+#### Scenario: Reload without edits
+
+- **WHEN** the user opens an existing character, changes nothing, and reloads the page
+- **THEN** the page reloads without a warning
 
 ### Requirement: Export a character
 
