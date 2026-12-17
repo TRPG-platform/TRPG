@@ -1378,3 +1378,12 @@ html:has(.script-editor-page) #root {
 .script-editor__title option:disabled {
   color: color-mix(in srgb, var(--color-text-secondary) 50%, var(--color-bg-deepest));
 }
+
+.script-editor__npc-image-hint {
+  text-align: center;
+  display: block;
+  margin-top: 8px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
