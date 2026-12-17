@@ -5,6 +5,7 @@ import type { RealtimePreviewEvent } from '@takoyaki/shared';
 import { identifyUser } from '../currentUser.js';
 import type { Message } from '../game-interaction/types.js';
 import type { DiceRoll } from '../game-interaction/types.js';
+import { locate } from '../game-interaction/scene-state.js';
 
 const ROOM_CODE = /^[A-Z0-9]{6}$/;
 
@@ -21,13 +22,25 @@ async function activeMember(db: PrismaClient, code: string, userId: string) {
   return member ? room.id : null;
 }
 
-/** 已儲存的聊天通知，私訊只送發送者與收件者。 */
+/** 成員所在場景的背景（還沒有場景是 null）；讀不到時回傳 undefined，不影響聊天通知 */
+async function backgroundOf(db: PrismaClient, roomId: string, userId: string) {
+  try { return (await locate(db, roomId, userId)).backgroundAssetId; }
+  catch { return undefined; }
+}
+
+/**
+ * 已儲存的聊天通知，私訊只送發送者與收件者。
+ * 主要頻道的新訊息另外帶 isSameScene：接收者和發言者是不是在同一個場景，前端用來決定要不要顯示立繪（#213）。
+ * NPC 由 GM 發言，以 GM 正在看的場景為準。只回答是或不是，不透露發言者在哪裡。
+ */
 export async function publishMessage(
   io: Server,
   db: PrismaClient,
   type: 'message.created' | 'message.updated' | 'message.deleted',
   message: Message,
 ) {
+  const hasPortrait = type === 'message.created' && message.channel === 'main';
+  const speakerScene = hasPortrait ? await backgroundOf(db, message.roomId, message.senderId) : undefined;
   const listeners = await io.in(`room:${message.roomId}`).fetchSockets();
   for (const listener of listeners) {
     try {
@@ -38,7 +51,10 @@ export async function publishMessage(
         continue;
       }
       if (message.channel === 'whisper' && userId !== message.senderId && userId !== message.recipientId) continue;
-      listener.emit('room.event', { type, version: 0, payload: message });
+      const scene = hasPortrait
+        ? { isSameScene: speakerScene !== undefined && speakerScene === await backgroundOf(db, message.roomId, userId) }
+        : {};
+      listener.emit('room.event', { type, version: 0, payload: message, ...scene });
     } catch { listener.disconnect(); }
   }
 }
