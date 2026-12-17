@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, RefObject } from 'react';
+import PageFace from './PageFace';
+import { createAnimationGroup, RING_CENTERS, turnPaper } from './paperTurn';
 import { snapshotPage } from './usePageFlip';
 import type { PageFlip, PageSide, PageSnapshot } from './usePageFlip';
 
@@ -9,25 +11,12 @@ const MULTI_MS = 650;
 const STAGGER_MS = 140;
 const EASING = 'cubic-bezier(0.45, 0.05, 0.3, 1)';
 
-/** 底圖上五個金屬環的中心高度（px）。 */
-const RING_CENTERS = [158, 322, 510, 690, 861];
-
 interface PageLeafProps {
   flip: PageFlip;
   image: string;
   /** 真正的頁面，這時已經換成新分頁。 */
   sheetRef: RefObject<HTMLElement | null>;
   onDone: () => void;
-}
-
-/** 一面紙：底圖的左頁或右頁，內容（頁面快照）由 PageLeaf 放進 .page-face__notebook。 */
-function PageFace({ side, className = '' }: { side: PageSide; className?: string }) {
-  return (
-    <div className={`page-face page-face--${side} ${className}`}>
-      <div className="page-face__notebook" />
-      <div className="page-face__shade" />
-    </div>
-  );
 }
 
 /**
@@ -61,43 +50,16 @@ export default function PageLeaf({ flip, image, sheetRef, onDone }: PageLeafProp
 
     const duration = leaves.length > 1 ? MULTI_MS : SINGLE_MS;
     const total = duration + (leaves.length - 1) * STAGGER_MS;
-    const animations: Animation[] = [];
-    const animate = (
-      element: Element | null,
-      keyframes: Keyframe[],
-      options: KeyframeAnimationOptions,
-    ) => {
-      if (element) animations.push(element.animate(keyframes, { fill: 'both', ...options }));
-    };
+    const { animate, whenDone, cancel } = createAnimationGroup();
 
     leaves.forEach((leaf, index) => {
-      // easing 套在整段動畫上，所以 offset 0.5 一定是紙側立（90 度）的那一刻
-      const options = { duration, delay: index * STAGGER_MS, easing: EASING };
-      // 掀起時先翻的在上面，過了書脊換後翻的在上面
-      const before = leaves.length - index;
-      const after = leaves.length + index + 1;
-      animate(
-        leaf,
-        [
-          { transform: 'rotateY(0deg)', zIndex: before },
-          { zIndex: before, offset: 0.5 },
-          { zIndex: after, offset: 0.5 },
-          { transform: `rotateY(${isForward ? -180 : 180}deg)`, zIndex: after },
-        ],
-        options,
-      );
-      // 側立時換面：backface-visibility 之外再保險一次，避免 Safari 露出背面
-      const front = leaf.querySelector('.page-leaf__front');
-      const back = leaf.querySelector('.page-leaf__back');
-      const shown = { visibility: 'visible' };
-      const hidden = { visibility: 'hidden' };
-      const half = { offset: 0.5 };
-      animate(front, [shown, { ...shown, ...half }, { ...hidden, ...half }, hidden], options);
-      animate(back, [hidden, { ...hidden, ...half }, { ...shown, ...half }, shown], options);
-      // 紙面越立起來越暗，落下時變回原本的亮度
-      const shade = (face: Element | null) => face?.querySelector('.page-face__shade') ?? null;
-      animate(shade(front), [{ opacity: 0 }, { opacity: 1, ...half }, { opacity: 1 }], options);
-      animate(shade(back), [{ opacity: 1 }, { opacity: 1, ...half }, { opacity: 0 }], options);
+      turnPaper(animate, leaf, {
+        direction: flip.direction,
+        // 掀起時先翻的在上面，過了書脊換後翻的在上面
+        before: leaves.length - index,
+        after: leaves.length + index + 1,
+        options: { duration, delay: index * STAGGER_MS, easing: EASING },
+      });
     });
 
     const castOptions = { duration: total, easing: 'ease-in-out' };
@@ -112,14 +74,12 @@ export default function PageLeaf({ flip, image, sheetRef, onDone }: PageLeafProp
       castOptions,
     );
 
-    Promise.all(animations.map((animation) => animation.finished)).then(onDone, () => {
-      // 翻到一半被取消（又換了分頁或離開頁面），由下面的清理處理
-    });
+    whenDone(onDone);
     return () => {
-      animations.forEach((animation) => animation.cancel());
+      cancel();
       placed.forEach((snapshot) => snapshot.node.remove());
     };
-  }, [flip, isForward, landSide, liftSide, onDone, sheetRef]);
+  }, [flip, landSide, liftSide, onDone, sheetRef]);
 
   return (
     <div
