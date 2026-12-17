@@ -59,7 +59,7 @@ export default function LeaveGameDialog({ isGm, onLeave, onEnd, onCancel }: Leav
         </h2>
         <p className="confirm-dialog__message">
           {isConfirmingEnd
-            ? '房間會關閉，所有玩家都會回到首頁，之後無法再回到這場跑團。'
+            ? '房間會關閉，所有玩家都會前往遊玩結束頁，之後無法再回到這場跑團。'
             : isGm
               ? '暫時離開：房間保持跑團中，之後可以從首頁「近期開團」回來。結束劇本：房間關閉，這場跑團結束。'
               : '暫時離開後房間仍在跑團中，之後可以從首頁「近期開團」或用房號回來。'}
