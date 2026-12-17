@@ -35,7 +35,7 @@ async function setup(t: { after: (fn: () => Promise<void>) => void }) {
   });
   /** 切斷底層連線（不是伺服器主動請客戶端離開），客戶端會自動重連 */
   const dropConnections = () => { for (const socket of io.sockets.sockets.values()) socket.conn.close(); };
-  return { server, states, statuses, dropConnections };
+  return { server, states, statuses, dropConnections, io };
 }
 
 async function waitFor(check: () => boolean, what: string) {
@@ -77,4 +77,34 @@ test('重連被拒但房間還沒結束時，維持連線錯誤且不更新狀�
   await new Promise((resolve) => { setTimeout(resolve, 200); });
   assert.equal(statuses.at(-1), 'error');
   assert.equal(states.length, count);
+});
+
+
+test('GM 結束通知會同步送達兩個 PL，且停止房間連線', async (t) => {
+  const { io, statuses } = await setup(t);
+  const plStatuses: string[][] = [[], []];
+  const unsubscribe = plStatuses.map((statuses) => subscribeRoomState(CODE, () => {}, (status) => statuses.push(status)));
+  t.after(() => { unsubscribe.forEach((stop) => stop()); });
+  await waitFor(() => [statuses, ...plStatuses].every((list) => list.at(-1) === 'connected'), '三個身分連線');
+  io.emit('room.event', { type: 'room.updated', payload: { status: 'ended' } });
+  await waitFor(() => [statuses, ...plStatuses].every((list) => list.at(-1) === 'ended'), 'GM 與兩個 PL 收到結束通知');
+  await waitFor(() => io.sockets.sockets.size === 0, '結束後停止房間訂閱');
+});
+
+test('收到結束通知後，先前尚未完成的讀取錯誤不能覆蓋結束狀態', async (t) => {
+  const { io, statuses } = await setup(t);
+  await waitFor(() => statuses.at(-1) === 'connected', '第一次連線');
+  let rejectPending: (error: Error) => void = () => {};
+  let requested = false;
+  globalThis.fetch = () => new Promise<Response>((_resolve, reject) => {
+    requested = true;
+    rejectPending = reject;
+  });
+  io.emit('room.event', { type: 'room.updated' });
+  await waitFor(() => requested, '狀態讀取開始');
+  io.emit('room.event', { type: 'room.updated', payload: { status: 'ended' } });
+  await waitFor(() => statuses.at(-1) === 'ended', '已結束通知');
+  rejectPending(new Error('讀取失敗'));
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  assert.equal(statuses.at(-1), 'ended');
 });
