@@ -132,6 +132,30 @@ Every switch between notebook tabs SHALL play a page turn over the notebook's sp
 - **WHEN** the user's system has reduced motion turned on and the user clicks 數值
 - **THEN** the 數值 tab is shown at once with no page turn
 
+### Requirement: Book opening animation
+
+Every time the user enters 我的角色, the page SHALL first show the closed investigator handbook, then open its cover from right to left along the spine until it becomes the open notebook, with four blank pages turning in quick succession after the cover, ending on the 調查員 tab. The notebook tabs on the right SHALL slide out after the pages land. The whole animation SHALL take at most 2 seconds. Pressing any key or clicking anywhere SHALL skip to the open notebook at once. Characters SHALL start loading when the page opens, without waiting for the animation, and the animation SHALL NOT wait for them. The animation SHALL NOT be exposed to assistive technology. It SHALL NOT play when the user's system asks for reduced motion, when the site's 減少動畫 switch is on, or when the cover image fails to load or is not ready within 0.8 seconds; the open notebook SHALL then be shown directly. Leaving the page and the create-character notebook in the room lobby SHALL have no such animation.
+
+#### Scenario: Open the handbook
+
+- **WHEN** the user clicks 我的角色 in the navigation bar from another page
+- **THEN** the closed handbook opens, four blank pages turn, and the 調查員 tab is shown within 2 seconds
+
+#### Scenario: Skip the opening
+
+- **WHEN** the user clicks the handbook while it is opening
+- **THEN** the open notebook on the 調查員 tab is shown at once, and no character is opened by that click
+
+#### Scenario: Reduced motion on entry
+
+- **WHEN** 減少動畫 is on and the user enters 我的角色
+- **THEN** the open notebook is shown at once
+
+#### Scenario: Cover image unavailable
+
+- **WHEN** the cover image cannot be loaded
+- **THEN** the open notebook is shown without the animation
+
 ### Requirement: Save with server-computed values
 
 Edits SHALL NOT be saved automatically. While editing, the top-right button SHALL read 確定新增 for a character just created from the list, and 確定修改 for an existing character; the page SHALL show 尚未儲存 while there are unsaved edits. 確定新增 SHALL save and return to the 調查員 overview. 確定修改 SHALL first ask 確定修改？ in a confirmation dialog, then save and return to the overview; with no edits it SHALL return to the overview without asking. Every save SHALL send only raw inputs; the server SHALL compute and return all derived values defined in percentile-rules, and the editor SHALL display the returned values. A rejected save SHALL keep the user's inputs and show the server's message next to the field.
