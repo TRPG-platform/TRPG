@@ -1306,6 +1306,118 @@
   background: var(--notebook-image) -903px calc(22px - var(--ring-center)) / 1873px 1054px no-repeat;
 }
 
+/*
+ * ===== 進場翻開封面（useBookOpening.ts、BookOpening.tsx，#237）=====
+ * 闔上的書疊在筆記本右半邊，封面沿書脊往左翻，背面就是底圖的左半邊。
+ * .handbook 用封面圖的像素（1280×960）當座標，再放大到和筆記本單邊一樣大：
+ * 圖上的前封面左緣 x=290 對到書脊，上緣 y=32 對到筆記本皮面上緣。
+ */
+/* 封面側立時會放大到超出視窗，不要因此出現捲軸 */
+.characters-layout--opening {
+  overflow: clip;
+}
+
+/* 等封面圖的短暫時間先不顯示筆記本，免得攤開的書閃一下又闔上 */
+.characters__stage--waiting {
+  visibility: hidden;
+}
+
+.handbook {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 960px;
+  transform: translate(588px, -10px) scale(1.27, 1.25);
+  transform-origin: 0 0;
+}
+
+.handbook img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 書背、紙張厚度和封底：墊在筆記本後面，只露出邊緣 */
+.handbook--base {
+  z-index: 0;
+  filter: drop-shadow(0 12px 18px var(--paper-shadow));
+  pointer-events: none;
+}
+
+/* 前封面和扣帶會翻走，這裡要挖掉；扣帶原處拿上方同一段書口補起來 */
+.handbook__body {
+  clip-path: path(
+    evenodd,
+    'M0 0 H1280 V960 H0 Z M302 32 H975 Q1006 32 1006 60 V368 H1053 V520 H1006 V810 Q1006 838 975 838 H302 Z'
+  );
+}
+
+.handbook__strap-patch {
+  position: absolute;
+  top: 368px;
+  left: 1006px;
+  width: 47px;
+  height: 152px;
+  background: var(--handbook-image) -1006px -208px / 1280px 960px no-repeat;
+}
+
+/* 同一疊紙往內再墊一層，補滿書口和筆記本之間的空隙 */
+.handbook__inner-pages {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: path('M1003 75 H1030 V868 H330 V838 H1003 Z');
+  transform: translate(-16px, -16px);
+}
+
+.book-opening {
+  z-index: 2;
+  width: 1873px;
+  perspective: 6000px; /* 封面比紙大，立體感收斂一點才不會放大太多 */
+  pointer-events: auto;
+}
+
+.book-opening > .page-flip__cast {
+  z-index: 9;
+}
+
+.book-cover__front,
+.book-cover__back {
+  position: absolute;
+  top: -68px; /* .page-leaf 從 68px 開始，換回筆記本的座標 */
+  left: calc(-1 * var(--spine));
+  height: 1054px;
+  backface-visibility: hidden;
+}
+
+.book-cover__front {
+  width: 1873px;
+}
+
+/* 前封面加上右側凸出的扣帶 */
+.book-cover__front > .handbook {
+  clip-path: path(
+    'M287 32 H975 Q1006 32 1006 60 V379 H1022 Q1044 380 1044 396 V498 Q1044 513 1034 513 L1006 492 V810 Q1006 838 975 838 H310 Q287 838 287 815 Z'
+  );
+}
+
+.book-cover__front .page-face__shade {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-bg-deepest) 10%, transparent),
+    color-mix(in srgb, var(--color-bg-deepest) 50%, transparent)
+  );
+}
+
+/* 封面背面：筆記本左半邊，先沿書脊翻到右側，轉 180 度後正好落在自己的位置 */
+.page-leaf > .book-cover__back {
+  width: var(--spine);
+  background: var(--notebook-image) 0 0 / 1873px 1054px no-repeat;
+  transform: rotateY(180deg);
+  transform-origin: 100% 50%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .polaroid,
   .gauge__bar i {

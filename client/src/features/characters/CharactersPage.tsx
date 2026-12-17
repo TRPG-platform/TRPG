@@ -17,6 +17,7 @@ import {
   saveCharacter,
   type MyCharacter,
 } from '../../data/characters';
+import handbookImage from '../../assets/investigator-handbook.webp';
 import notebookImage from '../../assets/notebook.webp';
 import { toChanges, toDraft, type Draft, type UpdateDraft } from './draft';
 import IdentityTab from './IdentityTab';
@@ -36,7 +37,9 @@ import { BackgroundTab, EquipmentTab, RecordTab } from './StoryTabs';
 import CharacterPrintSheet from './CharacterPrintSheet';
 import ExportMenu, { type ExportFormat } from './ExportMenu';
 import { downloadCharacterXlsx } from './characterWorkbook';
+import BookOpening from './BookOpening';
 import PageLeaf from './PageLeaf';
+import { useBookOpening } from './useBookOpening';
 import { usePageFlip } from './usePageFlip';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import TopNav from '../../components/TopNav';
@@ -49,6 +52,9 @@ import './CharactersPage.css';
 
 const STAGE_WIDTH = 1929;
 const STAGE_HEIGHT = 1054;
+
+/** 進場翻開封面要用到的圖，都準備好才播（useBookOpening）。 */
+const OPENING_IMAGES = [handbookImage, notebookImage];
 
 const TABS = [
   { id: 'roster', label: '調查員' },
@@ -115,6 +121,9 @@ export default function CharactersPage() {
   const sheetRef = useRef<HTMLDivElement>(null);
   const turn = usePageFlip(TAB_ORDER, 'roster', setTabNow, sheetRef);
   const { flip, turnTo: setTab, endFlip } = turn;
+  // 進入頁面時，從闔上的手冊翻開成筆記本（#237）。
+  const stageRef = useRef<HTMLDivElement>(null);
+  const { phase: opening, endOpening } = useBookOpening(OPENING_IMAGES);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<RosterSort>(readRosterSort);
   const [rosterPage, setRosterPage] = useState(0);
@@ -165,7 +174,9 @@ export default function CharactersPage() {
 
   /** 存檔後更新草稿的版本和角色列表。 */
   const applySaved = (saved: MyCharacter) => {
-    setDraft((draft) => (draft?.id === saved.id ? { ...draft, updatedAt: saved.updatedAt } : draft));
+    setDraft((draft) =>
+      draft?.id === saved.id ? { ...draft, updatedAt: saved.updatedAt } : draft,
+    );
     setCharacters((list) => list?.map((item) => (item.id === saved.id ? saved : item)) ?? list);
   };
 
@@ -392,7 +403,9 @@ export default function CharactersPage() {
       : `— ${draft.name || '未命名調查員'}${draft.occupation ? `（${draft.occupation}）` : ''}`;
 
   return (
-    <div className="characters-layout">
+    <div
+      className={`characters-layout${opening === 'playing' ? ' characters-layout--opening' : ''}`}
+    >
       <TopNav current="characters" onBack={isEditing ? backToRoster : undefined} />
       <main className="characters">
         <header className="characters__top">
@@ -490,7 +503,11 @@ export default function CharactersPage() {
               } as CSSProperties
             }
           >
-            <div className="characters__stage" style={{ transform: `scale(${scale})` }}>
+            <div
+              ref={stageRef}
+              className={`characters__stage${opening === 'waiting' ? ' characters__stage--waiting' : ''}`}
+              style={{ transform: `scale(${scale})` }}
+            >
               <div className="notebook" style={{ backgroundImage: `url(${notebookImage})` }}>
                 <div
                   ref={sheetRef}
@@ -529,6 +546,14 @@ export default function CharactersPage() {
                   </button>
                 ))}
               </nav>
+              {opening === 'playing' && (
+                <BookOpening
+                  cover={handbookImage}
+                  image={notebookImage}
+                  stageRef={stageRef}
+                  onDone={endOpening}
+                />
+              )}
             </div>
             {hasDice && <NotebookDice derived={derived} />}
           </div>
