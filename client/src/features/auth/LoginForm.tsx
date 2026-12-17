@@ -16,6 +16,7 @@ type Errors = Partial<Record<Field, string>>;
 
 /** 每個欄位的 id，照畫面由上到下排；送出有錯時游標跳到第一個有錯的欄位。 */
 const FIELD_IDS: Record<Field, string> = { email: 'login-email', password: 'login-password' };
+
 /** Google 登入失敗時，後端轉回 /login?google=…，這裡對應要顯示的話（#207）。 */
 const GOOGLE_ERRORS: Record<string, string> = {
   failed: 'Google 登入失敗，請再試一次',
