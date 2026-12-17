@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAKOYAKI · 準備冒險中</title>
+<style>/*
+ * 全站設計變數（design tokens）
+ *
+ * - 這是整個前端「唯一」可以寫色碼的檔案；其他檔案一律用 var(--變數名稱) 引用。
+ * - 數值來源：docs/design/figma/README.md 與
+ *   docs/spectra/changes/project-foundation/design.md 的 Design Source 表。
+ * - 標 TODO 的項目還沒和 Figma 確認，確認後再更新。
+ */
+:root {
+  /* ===== 顏色：背景 ===== */
+  --color-bg-page: #211b23; /* 頁面背景 */
+  --color-bg-deepest: #17131d; /* 最深背景  TODO: 確認用在哪些地方 */
+  --color-bg-panel: #2b2232; /* 面板背景 */
+  --color-bg-panel-raised: #40313b; /* 次要面板 TODO: 確認是浮起面板還是 hover */
+
+  /* ===== 顏色：邊框 ===== */
+  --color-border: #51405c;
+
+  /* ===== 顏色：文字 ===== */
+  --color-text-primary: #f5edf6; /* 主要文字 TODO: 確認 #EEE8F3、#FFFFFF 是否要統一 */
+  --color-text-secondary: #b7aabb; /* 次要文字 */
+
+  /* ===== 顏色：品牌 ===== */
+  /* 注意：主色紫在深色底上對比不足 4.5，不要拿來當小字文字色 */
+  --color-primary: #9972ad; /* 主色紫 */
+  --color-primary-button: #9566c2; /* 按鈕紫 */
+  --color-primary-light: #c4a0d3; /* 淺紫 */
+  --color-accent-gold: #e8d1a5; /* 強調金（GM、標題、選取狀態） */
+  --color-accent-orange: #ffad66; /* GM 聊天名稱 */
+
+  /* ===== 顏色：狀態 ===== */
+  /* 狀態不能只靠顏色區分，要搭配圖示或文字（開發注意事項第 11 節） */
+  --color-success: #18da11; /* 成功綠 TODO: 確認和 #43866B 的分工 */
+  --color-danger: #ff6b6b; /* 錯誤紅（表單錯誤提示） TODO: 和 Figma 確認色碼 */
+
+  /* ===== 字型 ===== */
+  --font-body: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; /* 內文 400 */
+  --font-heading: 'Noto Serif TC', 'PMingLiU', serif; /* 標題 700 */
+
+  /* ===== 圓角 ===== */
+  --radius-card: 12px; /* 卡片、面板 */
+  --radius-button: 8px; /* 按鈕、輸入框 */
+}
+
+.takoyaki-loading {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+}
+
+.takoyaki-loading__stage {
+  position: relative;
+  width: min(778px, 140vw);
+  aspect-ratio: 778 / 540;
+  flex: none;
+}
+
+.takoyaki-loading__art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.takoyaki-loading__steam {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: takoyaki-steam-rise 4.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.takoyaki-loading__steam-ribbon {
+  fill: currentColor;
+  opacity: 0.95;
+}
+
+.takoyaki-loading__steam--2 {
+  animation-name: takoyaki-steam-rise-right;
+  animation-delay: -1.5s;
+  animation-duration: 5.1s;
+}
+
+.takoyaki-loading__steam--3 {
+  animation-delay: -3.1s;
+  animation-duration: 4.3s;
+}
+
+.takoyaki-loading__caption {
+  position: absolute;
+  top: 72%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(90vw, 680px);
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(14px, 1.5625vw, 20px);
+  font-weight: 700;
+  line-height: 1.55;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.takoyaki-loading__dots {
+  display: inline-flex;
+  width: 0.85em;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+
+.takoyaki-loading__dots > span {
+  animation: takoyaki-dot-one 1.5s steps(1, end) infinite;
+}
+
+.takoyaki-loading__dots > span:nth-child(2) {
+  animation-name: takoyaki-dot-two;
+}
+
+.takoyaki-loading__dots > span:nth-child(3) {
+  animation-name: takoyaki-dot-three;
+}
+
+.takoyaki-loading__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes takoyaki-steam-rise {
+  0% { opacity: 0; transform: translate(0, 6px) scale(0.75, 0.85) skewX(-5deg); }
+  18% { opacity: 1; transform: translate(-2px, -3px) scale(0.85, 0.95) skewX(2deg); }
+  55% { opacity: 0.8; transform: translate(5px, -24px) scale(1.05, 1.06) skewX(-3deg); }
+  100% { opacity: 0; transform: translate(-8px, -54px) scale(1.2, 1.12) skewX(6deg); }
+}
+
+@keyframes takoyaki-steam-rise-right {
+  0% { opacity: 0; transform: translate(0, 6px) scale(0.8, 0.85) skewX(4deg); }
+  18% { opacity: 1; transform: translate(3px, -3px) scale(0.9, 0.95) skewX(-2deg); }
+  55% { opacity: 0.8; transform: translate(-5px, -25px) scale(1.05, 1.06) skewX(4deg); }
+  100% { opacity: 0; transform: translate(9px, -57px) scale(1.22, 1.14) skewX(-5deg); }
+}
+
+@keyframes takoyaki-dot-one {
+  0%, 100% { opacity: 0; }
+  20% { opacity: 1; }
+}
+
+@keyframes takoyaki-dot-two {
+  0%, 100% { opacity: 0; }
+  40% { opacity: 1; }
+}
+
+@keyframes takoyaki-dot-three {
+  0%, 100% { opacity: 0; }
+  60% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .takoyaki-loading__steam,
+  .takoyaki-loading__dots > span {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+body { margin: 0; font-family: var(--font-body); background: var(--color-bg-page); }</style>
+</head><body><main class="takoyaki-loading" aria-busy="true" aria-label="正在準備冒險"><div class="takoyaki-loading__stage"><svg class="takoyaki-loading__art" viewBox="0 0 778 540" width="778" height="540" aria-hidden="true" focusable="false"><defs><mask id="takoyaki-body-_R_0_" maskUnits="userSpaceOnUse" x="0" y="0" width="778" height="540"><rect width="778" height="540" fill="white"></rect><rect x="233" y="86" width="102" height="98" fill="black"></rect><rect x="466" y="81" width="97" height="92" fill="black"></rect><rect x="529" y="140" width="47" height="49" fill="black"></rect></mask></defs><image href="./loading/takoyaki.png" width="778" height="540" mask="url(#takoyaki-body-_R_0_)"></image><g class="takoyaki-loading__steam takoyaki-loading__steam--1"><path d="M 292 90 C 274 106 276 123 289 138 C 303 155 297 170 285 181 C 309 168 312 151 299 134 C 287 117 279 104 292 90 Z" class="takoyaki-loading__steam-ribbon"></path></g><g class="takoyaki-loading__steam takoyaki-loading__steam--2"><path d="M 392 80 C 411 98 410 115 397 132 C 384 149 384 162 391 172 C 369 158 374 140 386 123 C 398 106 404 94 392 80 Z" class="takoyaki-loading__steam-ribbon"></path></g><g class="takoyaki-loading__steam takoyaki-loading__steam--3"><path d="M 501 97 C 484 111 485 127 497 142 C 509 158 504 172 493 182 C 515 169 518 154 507 138 C 495 122 489 109 501 97 Z" class="takoyaki-loading__steam-ribbon"></path></g></svg><p class="takoyaki-loading__caption" role="status" aria-live="polite" aria-atomic="true"><span>正在預熱章魚燒烤盤</span><span class="takoyaki-loading__dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span><span class="takoyaki-loading__sr-only">…</span></p></div></main>
+<script>
+const messages = ["正在預熱章魚燒烤盤","正在進行章魚燒熟度判定","正在倒入麵糊","正在擲出美味檢定","正在放入章魚塊","正在確認章魚燒沒有大失敗","正在翻滾章魚燒","正在進行章魚的 SAN 值檢定","正在刷上特製醬汁","正在召喚柴魚片","正在擠美乃滋","正在加入不可名狀的配料","正在撒上海苔粉","正在說服章魚進入烤盤","正在準備柴魚片","正在確認 GM 的料理技能","正在偷偷多放一塊章魚","正在裝入冒險的紙盒","章魚燒即將出爐","正在為冒險增添風味"];
+const intervalMs = 3000;
+const startedAt = Date.now();
+const caption = document.querySelector('.takoyaki-loading__caption > span');
+function tick() { caption.textContent = messages[Math.floor(Math.max(0, Date.now() - startedAt) / intervalMs) % messages.length]; }
+setInterval(tick, intervalMs);
+document.addEventListener('visibilitychange', tick);
+</script></body></html>

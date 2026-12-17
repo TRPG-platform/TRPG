@@ -27,3 +27,19 @@
 ## 6. 測試站回饋：準備後鎖定角色（2026-12-14）
 
 - [x] 6.1 依 Ready state「已準備時不能換角色」：前端停用角色庫與建立新角色並提示，後端回 409 `ready-locked`；驗證：`room-api-live.test.mjs` 準備後換角色被拒、取消準備後可換
+
+## 7. 測試站回饋：斷線重連（2026-12-15）
+
+- [x] 7.1 依 Online presence and reconnection：重連後重新載入目前聊天頻道與私訊對象；斷線期間房間已結束時顯示結束狀態；驗證：`client/tests/roomReconnect.test.mts` 模擬斷線後重連與重連被拒
+
+## 8. 玩家中途退出跑團（2026-12-15）
+
+- [x] 8.1 依 Leave the game room：玩家離開視窗加入「退出跑團」並再確認一次，後端允許跑團中的玩家離開；退出者的訊息與擲骰保留原本名稱；驗證：`room-api.test.mjs`、`departedMembers.test.mts`
+
+## 9. GM 踢除玩家（2026-12-15）
+
+- [x] 9.1 依 Remove a player：大廳玩家列右上角的 ✕、確認視窗、`DELETE /api/v1/rooms/:roomCode/members/:userId`，被踢的人回首頁並看到提示；驗證：`room-api.test.mjs`、`realtime.test.mjs`
+
+## 10. 等待大廳暫時離開（2026-12-15）
+
+- [x] 10.1 依 Leave the lobby：「離開房間」加入「暫時離開」，玩家的「退出房間」和 GM 的「解散房間」要再確認一次；驗證：臨時資料庫加兩個帳號，暫時離開後從首頁卡片回到大廳

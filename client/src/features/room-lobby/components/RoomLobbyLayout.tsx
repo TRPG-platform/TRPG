@@ -4,6 +4,7 @@ import ConfirmDialog from '../../../components/ConfirmDialog';
 import RoomTopNav from '../../../components/RoomTopNav';
 import { isMockData } from '../../../data/roomLobby';
 import { leaveRoom } from '../../../data/roomState';
+import LeaveLobbyDialog from './LeaveLobbyDialog';
 import './RoomLobbyLayout.css';
 
 // 房間大廳的版面外框，GM（TV-6）和 PL（TV-5）共用。
@@ -41,15 +42,12 @@ export default function RoomLobbyLayout({
 }: RoomLobbyLayoutProps) {
   const navigate = useNavigate();
   const [isLeaving, setIsLeaving] = useState(false);
-  const [leaveError, setLeaveError] = useState('');
+  const goHome = () => { void navigate('/'); };
 
-  async function confirmLeave() {
-    try {
-      if (!isMockData && roomCode) await leaveRoom(roomCode, isGm);
-      navigate('/');
-    } catch (error) {
-      setLeaveError(error instanceof Error ? error.message : '離開房間失敗');
-    }
+  /** GM 解散房間、玩家退出房間；失敗時由視窗顯示錯誤。 */
+  async function endRoom(code: string) {
+    if (!isMockData) await leaveRoom(code, isGm);
+    goHome();
   }
 
   return (
@@ -65,16 +63,24 @@ export default function RoomLobbyLayout({
       </main>
       <div className="room-lobby__footer">{footer}</div>
 
-      {isLeaving && (
+      {isLeaving && roomCode && (
+        <LeaveLobbyDialog
+          isGm={isGm}
+          onLeave={goHome}
+          onEnd={() => endRoom(roomCode)}
+          onCancel={() => setIsLeaving(false)}
+        />
+      )}
+      {/* 房間還沒建立（GM 還沒選劇本）：沒有房間可以保留或解散，只確認離開 */}
+      {isLeaving && !roomCode && (
         <ConfirmDialog
-          title={isGm && !isMockData ? '確定解散房間？' : '確定離開房間？'}
-          confirmLabel={isGm && !isMockData ? '確定解散' : '確定離開'}
+          title="確定離開房間？"
+          confirmLabel="確定離開"
           cancelLabel="留在房間"
-          onConfirm={() => { void confirmLeave(); }}
-          onCancel={() => { setIsLeaving(false); setLeaveError(''); }}
+          onConfirm={goHome}
+          onCancel={() => setIsLeaving(false)}
         >
-          {isGm && !isMockData ? '解散後所有成員的房間都會結束。' : '離開後會回到首頁。'}
-          {leaveError && <p role="alert">{leaveError}</p>}
+          離開後會回到首頁。
         </ConfirmDialog>
       )}
     </div>

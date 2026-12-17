@@ -1362,3 +1362,15 @@ html:has(.script-editor-page) #root {
 .script-editor__actions [data-error="true"] {
   color: var(--color-danger);
 }
+
+/* 開場場景標籤：場景目錄中第一個有圖片的場景 */
+.script-editor__entry-select .script-editor__opening-badge {
+  flex: none;
+  overflow: visible;
+  border-radius: 999px;
+  padding: 0.05rem 0.45rem;
+  background: var(--color-accent-gold);
+  color: var(--color-bg-deepest);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
