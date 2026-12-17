@@ -56,6 +56,17 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const [requestedPeer, setRequestedPeer] = useState<{ id: string; sequence: number } | null>(null);
   const [selectedMember, setSelectedMember] = useState<string | null>(null);
   const [pinnedMember, setPinnedMember] = useState<string | null>(null);
+  // 能力值視窗釘住後，點視窗以外的地方就關閉；點玩家名字由 onSelectPlayer 處理（同一位關閉、別人切換）
+  useEffect(() => {
+    if (!pinnedMember) return;
+    const closeOutside = ({ target }: PointerEvent) => {
+      if (!(target instanceof Element) || target.closest('.game-room__player-flyout, .game-room__player-preview')) return;
+      setSelectedMember(null);
+      setPinnedMember(null);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [pinnedMember]);
   const [summaryMember, setSummaryMember] = useState<string | null>(null);
   const closeTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
@@ -206,6 +217,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     previewLabel={isGm ? '能力值' : '角色簡介'}
     onSelectPlayer={(player) => {
       if (!isGm) { setSummaryMember(player.id); return; }
+      if (pinnedMember === player.id) { setSelectedMember(null); setPinnedMember(null); return; }
       previewPlayer(player.id);
       setPinnedMember(player.id);
     }}
