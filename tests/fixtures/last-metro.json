@@ -14,7 +14,7 @@
   "playerMax": 10,
   "estimatedHoursMin": 4,
   "estimatedHoursMax": 6,
-  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/covers/cover.jpg",
+  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/covers/cover.jpg",
   "content": {
     "chapters": [
       {
@@ -45,7 +45,7 @@
         "name": "末班車廂",
         "notes": "日光燈閃爍，廣告上的日期每一張都不一樣。探索位置：①路線圖、②跑馬燈、③緊急對講機、④遺落的背包、⑤博愛座。NPC：許曼、老姜、安安。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-1.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/backgrounds/scene-1.jpg",
         "actions": []
       },
       {
@@ -124,7 +124,7 @@
         "name": "零號月台",
         "notes": "沒有出口標示，隧道兩端都看不到底。探索位置：①站名牌、②月台時鐘、③時刻表、④長椅上的人、⑤月台邊緣。NPC：站長、洪阿姨。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-2.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/backgrounds/scene-2.jpg",
         "actions": []
       },
       {
@@ -203,7 +203,7 @@
         "name": "剪票大廳",
         "notes": "很大的圓形大廳，所有出口都被鐵捲門關上。探索位置：①剪票口、②售票機、③鐵捲門、④尋人啟事牆、⑤站長的影子。NPC：站長、許曼、陳先生。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-3.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/backgrounds/scene-3.jpg",
         "actions": []
       },
       {
@@ -282,7 +282,7 @@
         "name": "失物招領處",
         "notes": "架子高到看不見頂，每一件東西都貼著標籤。探索位置：①物品架、②登記簿、③壞掉的雨傘、④舊皮箱、⑤領取櫃台。NPC：洪阿姨、安安。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-4.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/backgrounds/scene-4.jpg",
         "actions": []
       },
       {
@@ -361,7 +361,7 @@
         "name": "地下商店街",
         "notes": "霓虹燈招牌，客人都穿著不同年代的衣服。探索位置：①麵店、②理髮店鏡子、③電器行、④公共電話、⑤自動販賣機。NPC：麵店老闆娘、陳先生、老姜。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-5.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/backgrounds/scene-5.jpg",
         "actions": []
       },
       {
@@ -440,7 +440,7 @@
         "name": "員工休息室",
         "notes": "很久沒人用，桌上的茶卻是熱的。探索位置：①排班表、②置物櫃、③工具牆、④熱茶、⑤監視畫面。NPC：洪阿姨、站長。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-6.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/backgrounds/scene-6.jpg",
         "actions": []
       },
       {
@@ -519,7 +519,7 @@
         "name": "廢棄隧道",
         "notes": "只有手電筒的光，偵察沒有光時加 1 顆懲罰骰。探索位置：①隧道壁畫、②通風口、③緊急電箱、④斷掉的鐵軌、⑤影子。NPC：隧道影子。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-7.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/backgrounds/scene-7.jpg",
         "actions": []
       },
       {
@@ -598,7 +598,7 @@
         "name": "信號控制室",
         "notes": "整面牆的燈號，只有一盞紅燈亮著。探索位置：①信號面板、②保險絲盒、③廣播麥克風、④站長、⑤手動轉轍器。NPC：站長、洪阿姨。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/backgrounds/scene-8.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/backgrounds/scene-8.jpg",
         "actions": []
       },
       {
@@ -677,61 +677,61 @@
         "id": "last-metro-npc-1",
         "name": "站長",
         "notes": "本名葉守信，零號站的第一位乘客。有禮貌，從來不休息，忘了自己在等誰。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-1.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/npc/npc-1.png"
       },
       {
         "id": "last-metro-npc-2",
         "name": "洪阿姨",
         "notes": "清潔人員，63 歲。知道所有規則，每天替站長泡茶。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-2.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/npc/npc-2.png"
       },
       {
         "id": "last-metro-npc-3",
         "name": "安安",
         "notes": "穿制服的小女孩，9 歲，等姊姊等了十年，沒有長大。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-3.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/npc/npc-3.png"
       },
       {
         "id": "last-metro-npc-4",
         "name": "許曼",
         "notes": "同車的律師，36 歲。很急著離開，可能會第一個付票。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-4.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/npc/npc-4.png"
       },
       {
         "id": "last-metro-npc-5",
         "name": "老姜",
         "notes": "同車的計程車司機，58 歲。健談，記得每一條路。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-5.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/npc/npc-5.png"
       },
       {
         "id": "last-metro-npc-6",
         "name": "陳先生",
         "notes": "坐在長椅上的男人，45 歲，等了五年，忘了自己的名字。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-6.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/npc/npc-6.png"
       },
       {
         "id": "last-metro-npc-7",
         "name": "陳太太",
         "notes": "同車的乘客，43 歲。一直在找失蹤的丈夫，認出長椅上的人就是他。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-7.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/npc/npc-7.png"
       },
       {
         "id": "last-metro-npc-8",
         "name": "麵店老闆娘",
         "notes": "地下商店街的人，看起來 50 歲。很照顧人，不希望任何人離開。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-8.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/npc/npc-8.png"
       },
       {
         "id": "last-metro-npc-9",
         "name": "阿哲",
         "notes": "電器行老闆，30 歲。收集笑話當貨款，想回去看海。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-9.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/npc/npc-9.png"
       },
       {
         "id": "last-metro-npc-10",
         "name": "隧道影子",
         "notes": "沒有等到車的乘客，只剩下影子，想要有人帶它們離開。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-last-metro/npc/npc-10.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-last-metro/npc/npc-10.png"
       }
     ]
   }

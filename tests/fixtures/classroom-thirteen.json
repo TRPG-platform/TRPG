@@ -14,7 +14,7 @@
   "playerMax": 6,
   "estimatedHoursMin": 3,
   "estimatedHoursMax": 4,
-  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/covers/cover.jpg",
+  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/covers/cover.jpg",
   "content": {
     "chapters": [
       {
@@ -45,7 +45,7 @@
         "name": "校門警衛室",
         "notes": "小小的房間，收音機放著三十年前的歌。探索位置：①監視器、②校舍平面圖、③鑰匙箱、④警衛的外套、⑤收音機。NPC：周慕青、沈會長。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-1.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/backgrounds/scene-1.jpg",
         "actions": []
       },
       {
@@ -124,7 +124,7 @@
         "name": "舊校舍玄關",
         "notes": "一整排鞋櫃，地上鋪滿灰塵，只有七格是乾淨的。探索位置：①公布欄、②榮譽牆、③壞掉的大門、④乾淨的鞋櫃、⑤灰塵上的腳印。NPC：林可晴、阿凱。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-2.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/backgrounds/scene-2.jpg",
         "actions": []
       },
       {
@@ -203,7 +203,7 @@
         "name": "音樂教室",
         "notes": "牆上的音樂家畫像都用布蓋著，鋼琴蓋是打開的。探索位置：①蓋布的畫像、②五線黑板、③唱片櫃、④鋼琴、⑤譜架。NPC：江小樂、余老師。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-3.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/backgrounds/scene-3.jpg",
         "actions": []
       },
       {
@@ -282,7 +282,7 @@
         "name": "理科教室",
         "notes": "玻璃瓶整齊排列，標籤上的日期都是同一天。探索位置：①藥品櫃、②元素表、③停住的掛鐘、④人體模型、⑤實驗桌。NPC：高子軒。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-4.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/backgrounds/scene-4.jpg",
         "actions": []
       },
       {
@@ -361,7 +361,7 @@
         "name": "圖書室",
         "notes": "高高的書架圍成迷宮，有人在最裡面翻書。探索位置：①校史書架、②借閱卡、③舊報紙架、④自動翻頁的書、⑤還書箱。NPC：溫書涵、沈會長。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-5.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/backgrounds/scene-5.jpg",
         "actions": []
       },
       {
@@ -440,7 +440,7 @@
         "name": "保健室",
         "notes": "白色的簾子輕輕飄動，消毒水味道很重。探索位置：①病歷櫃、②視力表、③窗外、④拉起的簾子、⑤藥箱。NPC：余老師、林可晴。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-6.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/backgrounds/scene-6.jpg",
         "actions": []
       },
       {
@@ -519,7 +519,7 @@
         "name": "第十三號教室",
         "notes": "夕陽從窗外照進來，外面明明是半夜。探索位置：①倒數黑板、②夕陽的窗、③班級公約、④空的座位、⑤講桌。NPC：江小樂、高子軒、溫書涵。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-7.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/backgrounds/scene-7.jpg",
         "actions": []
       },
       {
@@ -598,7 +598,7 @@
         "name": "舊禮堂",
         "notes": "紅色布幕、整齊的椅子，舞台上掛著褪色的「畢業快樂」。探索位置：①布幕、②校旗、③音響、④舞台中央、⑤周慕青。NPC：周慕青、江小樂、沈會長。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/backgrounds/scene-8.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/backgrounds/scene-8.jpg",
         "actions": []
       },
       {
@@ -677,49 +677,49 @@
         "id": "classroom-thirteen-npc-1",
         "name": "周慕青",
         "notes": "夜班警衛，58 歲，三十年前的十三班班導。嚴肅，提到學生時會避開眼神。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-1.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/npc/npc-1.png"
       },
       {
         "id": "classroom-thirteen-npc-2",
         "name": "江小樂",
         "notes": "十三班學生，鋼琴伴奏。開朗、愛道歉，最後一句總是彈錯。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-2.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/npc/npc-2.png"
       },
       {
         "id": "classroom-thirteen-npc-3",
         "name": "高子軒",
         "notes": "十三班學生，愛惡作劇，會躲在人體模型裡嚇人。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-3.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/npc/npc-3.png"
       },
       {
         "id": "classroom-thirteen-npc-4",
         "name": "溫書涵",
         "notes": "十三班班長，安靜可靠。寫好了致詞，一直沒有機會唸。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-4.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/npc/npc-4.png"
       },
       {
         "id": "classroom-thirteen-npc-5",
         "name": "沈會長",
         "notes": "校友會會長，55 歲，當年校長的兒子。很急著拆掉校舍。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-5.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/npc/npc-5.png"
       },
       {
         "id": "classroom-thirteen-npc-6",
         "name": "林可晴",
         "notes": "紀錄片導演，29 歲。膽子很大，什麼都想拍。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-6.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/npc/npc-6.png"
       },
       {
         "id": "classroom-thirteen-npc-7",
         "name": "阿凱",
         "notes": "攝影助理，22 歲。膽小，第二章時走失，躺在保健室。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-7.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/npc/npc-7.png"
       },
       {
         "id": "classroom-thirteen-npc-8",
         "name": "余老師",
         "notes": "退休的保健老師，70 歲。替學校改過病歷，想在死前說出來。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-classroom-thirteen/npc/npc-8.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-classroom-thirteen/npc/npc-8.png"
       }
     ]
   }

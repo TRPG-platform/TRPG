@@ -14,7 +14,7 @@
   "playerMax": 8,
   "estimatedHoursMin": 4,
   "estimatedHoursMax": 6,
-  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/covers/cover.jpg",
+  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/covers/cover.jpg",
   "content": {
     "chapters": [
       {
@@ -45,7 +45,7 @@
         "name": "停機坪",
         "notes": "強風，能見度不到二十公尺，標示燈一閃一閃。探索位置：①標示燈塔、②風向袋、③觀測站外牆、④雪地腳印、⑤雪上摩托車。NPC：魏國華、杜小隊長。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-1.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/backgrounds/scene-1.jpg",
         "actions": []
       },
       {
@@ -124,7 +124,7 @@
         "name": "生活艙",
         "notes": "溫暖、擁擠，餐桌上多擺了一副碗筷。探索位置：①輪值表、②合照、③保溫窗、④方哲的床位、⑤暖爐。NPC：秦若嵐、賀永安、莉莉亞。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-2.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/backgrounds/scene-2.jpg",
         "actions": []
       },
       {
@@ -203,7 +203,7 @@
         "name": "通訊室",
         "notes": "滿牆的儀器，有一支天線被拔掉了。探索位置：①主控螢幕、②頻率表、③求救紀錄、④無線電、⑤拔掉的天線。NPC：石頭、秦若嵐。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-3.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/backgrounds/scene-3.jpg",
         "actions": []
       },
       {
@@ -282,7 +282,7 @@
         "name": "冰芯實驗室",
         "notes": "零下二十度，架上排滿一根一根的冰芯。探索位置：①冰芯架、②顯微鏡照片、③溫度記錄、④解剖桌、⑤冷凍箱。NPC：莉莉亞、賀永安。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-4.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/backgrounds/scene-4.jpg",
         "actions": []
       },
       {
@@ -361,7 +361,7 @@
         "name": "發電機房",
         "notes": "很吵，是整座站裡唯一聽不到回聲的地方。探索位置：①配電箱、②排氣管、③警告標示、④發電機、⑤油桶。NPC：魏國華、石頭。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-5.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/backgrounds/scene-5.jpg",
         "actions": []
       },
       {
@@ -440,7 +440,7 @@
         "name": "冰原營地",
         "notes": "鑽井隊的臨時營地，帳篷還立著，裡面沒有人。探索位置：①信號旗、②遠方的人影、③冰裂縫、④帳篷、⑤雪橇。NPC：回聲、莉莉亞。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-6.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/backgrounds/scene-6.jpg",
         "actions": []
       },
       {
@@ -519,7 +519,7 @@
         "name": "回聲冰穴",
         "notes": "藍色的冰壁會發光，走路要很輕。探索位置：①冰壁裡的人影、②發光的紋路、③冰柱、④方哲、⑤地上的螢光棒。NPC：方哲、回聲。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-7.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/backgrounds/scene-7.jpg",
         "actions": []
       },
       {
@@ -598,7 +598,7 @@
         "name": "鑽井塔",
         "notes": "鐵塔在風裡搖晃，井口冒著白色的霧。探索位置：①警笛、②控制台、③塔頂平台、④井口、⑤秦若嵐。NPC：秦若嵐、回聲、杜小隊長。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/backgrounds/scene-8.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/backgrounds/scene-8.jpg",
         "actions": []
       },
       {
@@ -677,55 +677,55 @@
         "id": "snow-station-npc-1",
         "name": "秦若嵐",
         "notes": "觀測站站長，48 歲。冷靜、固執，為了研究隱瞞鑽井事故。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-1.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/npc/npc-1.png"
       },
       {
         "id": "snow-station-npc-2",
         "name": "方哲",
         "notes": "失蹤的技師，33 歲。還活著，躲在冰穴，已經兩天沒說話。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-2.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/npc/npc-2.png"
       },
       {
         "id": "snow-station-npc-3",
         "name": "賀永安",
         "notes": "站上的醫師，56 歲。第一個發現聲音會學人，改用紙條溝通。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-3.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/npc/npc-3.png"
       },
       {
         "id": "snow-station-npc-4",
         "name": "莉莉亞",
         "notes": "外籍研究員，27 歲。很想家，第二章被母親的聲音引出去。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-4.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/npc/npc-4.png"
       },
       {
         "id": "snow-station-npc-5",
         "name": "魏國華",
         "notes": "機電組長，51 歲。聽力不好，反而最不受影響。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-5.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/npc/npc-5.png"
       },
       {
         "id": "snow-station-npc-6",
         "name": "石頭",
         "notes": "通訊員，24 歲。本名石宇航，三天沒睡，會跟無線電聊天。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-6.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/npc/npc-6.png"
       },
       {
         "id": "snow-station-npc-7",
         "name": "杜小隊長",
         "notes": "救援隊隊長，40 歲。經驗豐富，會依玩家決定行動。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-7.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/npc/npc-7.png"
       },
       {
         "id": "snow-station-npc-8",
         "name": "假方哲",
         "notes": "回聲的分身，笑容停在同一個角度，沒有影子，也不會呼出白氣。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-8.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/npc/npc-8.png"
       },
       {
         "id": "snow-station-npc-9",
         "name": "回聲",
         "notes": "冰層底下會模仿聲音的東西，形狀像很多張疊在一起的嘴。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-snow-station/npc/npc-9.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-snow-station/npc/npc-9.png"
       }
     ]
   }

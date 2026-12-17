@@ -14,7 +14,7 @@
   "playerMax": 5,
   "estimatedHoursMin": 3,
   "estimatedHoursMax": 5,
-  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/covers/cover.jpg",
+  "coverUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/covers/cover.jpg",
   "content": {
     "chapters": [
       {
@@ -45,7 +45,7 @@
         "name": "旅館大廳",
         "notes": "木造大廳，壁爐快熄了，牆上掛滿停住的時鐘。探索位置：①牆上的時鐘、②房客登記簿、③鑰匙架、④壁爐、⑤濕行李箱。NPC：何守時、沈玉蘭、杜先生。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-1.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-1.jpg",
         "actions": []
       },
       {
@@ -124,7 +124,7 @@
         "name": "二樓走廊",
         "notes": "長走廊，地毯很厚，走路沒有聲音。盡頭的燈會自己亮。探索位置：①褪色的全家福、②206 號房門、③走廊盡頭的窗、④地毯上的刻度、⑤落地大鐘。NPC：小滿、杜先生。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-2.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-2.jpg",
         "actions": []
       },
       {
@@ -203,7 +203,7 @@
         "name": "206 號房",
         "notes": "整齊得不像有人住過，空氣裡有顯影液的味道。探索位置：①鏡子、②窗簾後的底片、③床頭燈、④床底下、⑤溫的茶杯。NPC：無。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-3.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-3.jpg",
         "actions": []
       },
       {
@@ -282,7 +282,7 @@
         "name": "旅館餐廳",
         "notes": "長桌上永遠多擺一張小椅子，沒有人坐。探索位置：①菜單黑板、②送餐口、③藥草櫃、④空的小椅子、⑤地窖門。NPC：沈玉蘭、阿冬、杜先生。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-4.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-4.jpg",
         "actions": []
       },
       {
@@ -361,7 +361,7 @@
         "name": "鐘錶工作室",
         "notes": "狹長的房間，整面牆都是懷錶，工作檯上的燈一直亮著。探索位置：①懷錶牆、②設計圖、③工具牆、④工作檯、⑤上鎖的木盒。NPC：何守時。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-5.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-5.jpg",
         "actions": []
       },
       {
@@ -440,7 +440,7 @@
         "name": "地下鍋爐房",
         "notes": "又熱又暗，水管震動的節奏和心跳一樣。探索位置：①壓力錶、②水管、③牆上的裂縫、④煤堆、⑤鍋爐。NPC：阿冬、小滿。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-6.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-6.jpg",
         "actions": []
       },
       {
@@ -519,7 +519,7 @@
         "name": "後山墓園",
         "notes": "小小的家族墓園，草割得很整齊，只有一座墓沒有寫日期。探索位置：①沒有日期的墓碑、②老樹、③鐵柵門、④供品、⑤泥地腳印。NPC：沈玉蘭。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-7.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-7.jpg",
         "actions": []
       },
       {
@@ -598,7 +598,7 @@
         "name": "停擺的鐘塔",
         "notes": "塔頂的機房，齒輪比人還高，被遺忘的房客閉著眼睛懸在半空。探索位置：①主鐘、②何晴、③懸空的房客、④鐘擺下方、⑤何守時。NPC：何晴、何守時、羅恩。",
         "parentId": null,
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-8.jpg",
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/backgrounds/scene-8.jpg",
         "actions": []
       },
       {
@@ -677,49 +677,49 @@
         "id": "stopped-clock-inn-npc-1",
         "name": "何守時",
         "notes": "旅館老闆、鐘錶匠，看起來 60 歲，四十年沒有變老。說話很慢，非常在意準時。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-1.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/npc/npc-1.png"
       },
       {
         "id": "stopped-clock-inn-npc-2",
         "name": "沈玉蘭",
         "notes": "老闆娘，62 歲。溫和、疲倦，知道全部的真相，希望有人結束這一切。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-2.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/npc/npc-2.png"
       },
       {
         "id": "stopped-clock-inn-npc-3",
         "name": "何晴",
         "notes": "老闆的女兒，永遠十歲。好奇、有禮貌，想知道長大是什麼感覺。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-3.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/npc/npc-3.png"
       },
       {
         "id": "stopped-clock-inn-npc-4",
         "name": "羅恩",
         "notes": "206 號房的攝影師，34 歲。第一晚被遺忘，靠鏡子向外求救。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-4.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/npc/npc-4.png"
       },
       {
         "id": "stopped-clock-inn-npc-5",
         "name": "小滿",
         "notes": "打工的櫃台，19 歲。每天都忘記前一天的事，口袋裡寫滿提醒自己的紙條。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-5.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/npc/npc-5.png"
       },
       {
         "id": "stopped-clock-inn-npc-6",
         "name": "阿冬",
         "notes": "廚師，45 歲。話少，每天多做一份兒童餐，從來不問原因。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-6.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/npc/npc-6.png"
       },
       {
         "id": "stopped-clock-inn-npc-7",
         "name": "杜先生",
         "notes": "常客，50 歲，自稱業務員。已經住了七年，自己沒有發現。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-7.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/npc/npc-7.png"
       },
       {
         "id": "stopped-clock-inn-npc-8",
         "name": "停住的影子",
         "notes": "時間停住後留下的影子，動作一格一格的，會把人推向鐘塔。",
-        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/0b6305d1b0fce49a4f8a1c2723c990645dc772ed/docs/testing/test-script-stopped-clock-inn/npc/npc-8.png"
+        "imageUrl": "https://raw.githubusercontent.com/TRPG-platform/TRPG/5383d5c787792fff27c0372cc55c3b5a0244da19/docs/testing/test-script-stopped-clock-inn/npc/npc-8.png"
       }
     ]
   }
