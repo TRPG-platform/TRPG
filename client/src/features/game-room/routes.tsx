@@ -183,6 +183,10 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const { damage, ownDamage, sanShock } = useRoomEffects(players, state?.currentUserId ?? '', isGm, isEffectsOn);
   const [params] = useSearchParams();
   const isSceneStatic = params.get('sanEffect') !== 'full';
+  // ended 通知可能早於初次快照；已結束的房間不再停留於載入或遊戲畫面。
+  if (status === 'ended' || state?.room.status === 'ended') {
+    return <Navigate to="/game-end" replace />;
+  }
   if (!state || !viewState) {
     return status === 'error'
       ? <p role="status">無法讀取房間，請確認登入與房間權限。</p>
@@ -353,7 +357,11 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       isGm={state.currentUserId === state.room.gmId}
       onCancel={() => setIsLeaving(false)}
       onLeave={() => navigate('/')}
-      onEnd={async () => { await leaveRoom(roomCode, isGm); navigate('/'); }}
+      onEnd={async () => {
+        await leaveRoom(roomCode, isGm);
+        if (isGm) navigate('/game-end', { replace: true });
+        else navigate('/');
+      }}
     />}
     {summaryMember && <LiveCharacterSummary key={summaryMember} code={roomCode} userId={summaryMember} onClose={() => setSummaryMember(null)} />}
       </>}

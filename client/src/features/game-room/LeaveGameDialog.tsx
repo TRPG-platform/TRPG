@@ -22,7 +22,7 @@ interface LeaveGameDialogProps {
 const END_TEXT = {
   gm: {
     label: '結束劇本', title: '確定結束劇本？', confirm: '確定結束', busy: '結束中…',
-    message: '房間會關閉，之後無法再從首頁打開這場跑團。想留下紀錄，可以先匯出團錄。', failed: '結束劇本失敗，請稍後再試',
+    message: '房間會關閉，所有玩家都會前往遊玩結束頁，之後無法再回到這場跑團。想留下紀錄，可以先匯出團錄。', failed: '結束劇本失敗，請稍後再試',
   },
   pl: {
     label: '退出跑團', title: '確定退出跑團？', confirm: '確定退出', busy: '退出中…',
