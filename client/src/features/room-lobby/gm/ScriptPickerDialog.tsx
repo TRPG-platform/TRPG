@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { listMyScripts } from '../../../data/scripts';
 import InfoDialog from '../../../components/InfoDialog';
+import { defaultMaxPlayers, MAX_ROOM_PLAYERS, maxPlayersHint } from '../maxPlayers';
 import './ScriptPickerDialog.css';
 
 // GM 選劇本（試做）：列出自己的劇本，點一本選取，按「選擇」套用到房間。
@@ -11,8 +12,11 @@ import './ScriptPickerDialog.css';
 interface ScriptPickerDialogProps {
   /** 房間目前的劇本 id，打開時預先選取。 */
   currentScriptId: string | null;
-  onSelect: (script: Script | ScriptApiSummary) => void;
+  /** maxPlayers 是 GM 選的玩家人數上限（不含 GM），只有建立房間時會用到。 */
+  onSelect: (script: Script | ScriptApiSummary, maxPlayers: number) => void;
   onClose: () => void;
+  /** 建立房間時顯示「玩家人數上限」；房間建立後不能改，所以更換劇本時不顯示。 */
+  hasMaxPlayers?: boolean;
   extraOptions?: ReactNode;
   isSubmitting?: boolean;
 }
@@ -21,12 +25,15 @@ export default function ScriptPickerDialog({
   currentScriptId,
   onSelect,
   onClose,
+  hasMaxPlayers = false,
   extraOptions,
   isSubmitting = false,
 }: ScriptPickerDialogProps) {
   const [scripts, setScripts] = useState<(Script | ScriptApiSummary)[] | null>(null);
   const [hasError, setHasError] = useState(false);
   const [selectedId, setSelectedId] = useState(currentScriptId);
+  /** GM 自己改過的人數；null 表示照劇本帶入。換選另一本劇本時重新帶入。 */
+  const [customMaxPlayers, setCustomMaxPlayers] = useState<number | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,7 +46,14 @@ export default function ScriptPickerDialog({
   }, []);
 
   const selected = scripts?.find((script) => script.id === selectedId) ?? null;
+  const maxPlayers = customMaxPlayers ?? defaultMaxPlayers(selected?.playerMax ?? null);
   const isChanging = selected !== null && selected.id !== currentScriptId;
+
+  function pick(scriptId: string) {
+    if (scriptId === selectedId) return;
+    setSelectedId(scriptId);
+    setCustomMaxPlayers(null);
+  }
 
   let content;
   if (hasError)
@@ -64,8 +78,8 @@ export default function ScriptPickerDialog({
               role="option"
               aria-selected={script.id === selectedId}
               className="script-picker__card"
-              onClick={() => setSelectedId(script.id)}
-              onDoubleClick={() => { if (!isSubmitting) onSelect(script); }}
+              onClick={() => pick(script.id)}
+              onDoubleClick={() => { if (!isSubmitting) onSelect(script, maxPlayers); }}
             >
               {script.coverUrl ? (
                 <img className="script-picker__cover" src={script.coverUrl} alt="" />
@@ -100,7 +114,7 @@ export default function ScriptPickerDialog({
             type="button"
             className="info-dialog__button info-dialog__button--primary"
             disabled={!isChanging || isSubmitting}
-            onClick={() => selected && onSelect(selected)}
+            onClick={() => selected && onSelect(selected, maxPlayers)}
           >
             選擇
           </button>
@@ -108,6 +122,27 @@ export default function ScriptPickerDialog({
       }
     >
       {content}
+      {hasMaxPlayers && scripts !== null && scripts.length > 0 && (
+        <div className="script-picker__max-players">
+          <label htmlFor="script-picker-max-players">玩家人數上限</label>
+          <select
+            id="script-picker-max-players"
+            aria-describedby="script-picker-max-players-hint"
+            value={maxPlayers}
+            disabled={!selected || isSubmitting}
+            onChange={(event) => setCustomMaxPlayers(Number(event.target.value))}
+          >
+            {Array.from({ length: MAX_ROOM_PLAYERS }, (_, index) => (
+              <option key={index + 1} value={index + 1}>
+                {index + 1} 人
+              </option>
+            ))}
+          </select>
+          <span id="script-picker-max-players-hint" className="script-picker__max-players-hint">
+            {selected ? maxPlayersHint(maxPlayers, selected) : '選擇劇本後會帶入劇本的人數'}
+          </span>
+        </div>
+      )}
       {extraOptions}
     </InfoDialog>
   );
