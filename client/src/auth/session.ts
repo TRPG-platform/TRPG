@@ -42,6 +42,8 @@ if (!isApi) applyUrlSwitch();
 function setSignedIn(value: boolean): void {
   sessionVersion += 1;
   signedIn = value;
+  sessionLapsed = false;
+  expiredNoticeOpen = false;
   if (!isApi) {
     try { localStorage.setItem(STORAGE_KEY, String(value)); }
     catch { /* 本次分頁仍可使用 */ }
@@ -55,6 +57,56 @@ function setSignedIn(value: boolean): void {
 // 導覽列頭像要用的帳號資料；讀不到就先顯示預設圖示，不影響登入
 function loadAccountForNav(): void {
   if (isApi) void loadMyAccount().catch(() => {});
+}
+
+// 登入過期：操作到一半 session 失效時，任何 /api/ 請求都會回 401。
+// 這裡在全站的 fetch 統一攔截，記下「登入已失效」並打開提示框（RequireAuth 顯示）；
+// 使用者按「重新登入」才帶去登入頁，途中會經過各頁的未儲存提醒，不會直接丟掉編輯內容。
+// 各頁面和資料存取層不用另外處理。
+// 登入 API 的 401 是「帳號或密碼錯誤」，不算登入過期。
+const LOGIN_API_PATH = '/api/v1/auth/login';
+let sessionLapsed = false;
+let expiredNoticeOpen = false;
+
+function markSessionLapsed(): void {
+  if (sessionLapsed && expiredNoticeOpen) return;
+  sessionLapsed = true;
+  expiredNoticeOpen = true;
+  listeners.forEach((listener) => listener());
+}
+
+/** 登入過期提示框是否要顯示。 */
+export function useExpiredNoticeOpen(): boolean {
+  return useSyncExternalStore(subscribe, () => expiredNoticeOpen);
+}
+
+/** 關掉提示框（選擇留在這頁）；之後再收到 401 會重新打開。 */
+export function closeExpiredNotice(): void {
+  expiredNoticeOpen = false;
+  listeners.forEach((listener) => listener());
+}
+
+/** 已到登入頁：登入已失效的話，這時才改成未登入。 */
+export function finishLapsedSession(): void {
+  if (sessionLapsed) setSignedIn(false);
+}
+
+function isSessionRejected(input: RequestInfo | URL, response: Response): boolean {
+  if (response.status !== 401) return false;
+  const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const url = new URL(href, window.location.origin);
+  return url.origin === window.location.origin && url.pathname.startsWith('/api/')
+    && url.pathname !== LOGIN_API_PATH;
+}
+
+if (isApi) {
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const response = await nativeFetch(input, init);
+    // 只在目前是登入狀態時處理，啟動時確認登入（/auth/me）回 401 不會重複觸發
+    if (signedIn && isSessionRejected(input, response)) markSessionLapsed();
+    return response;
+  };
 }
 
 if (isApi) {
