@@ -14,3 +14,14 @@ test('草稿仍驗證欄位長度與非法圖片網址', () => {
   assert.throws(() => validateScriptFields({ ...draft, title: '字'.repeat(21) }, false));
   assert.throws(() => validateScriptFields({ ...draft, coverUrl: 'javascript:alert(1)' }, false));
 });
+
+
+test('後端草稿與發布皆只接受 CoC 7e', () => {
+  const complete = { ...draft, title: '測試', synopsis: '簡介', coverUrl: 'https://example.com/cover.png', content: { scenes: [{ imageUrl: 'https://example.com/scene.png' }] } };
+  for (const required of [false, true]) {
+    assert.doesNotThrow(() => validateScriptFields(complete, required));
+    for (const ruleSystem of ['CoC 6e', 'CoC 5e', 'unknown']) {
+      assert.throws(() => validateScriptFields({ ...complete, ruleSystem }, required), /目前僅支援 CoC 7e/);
+    }
+  }
+});

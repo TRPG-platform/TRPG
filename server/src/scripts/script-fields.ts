@@ -12,7 +12,7 @@ export function validateScriptFields(value: Record<string, unknown>, requireComp
   const title = value.title;
   if (typeof title !== 'string' || (requireComplete && !title.trim()) || title.length > 20) throw new Error('劇本標題須為 1–20 字。');
   if (typeof value.synopsis !== 'string' || value.synopsis.length > 500) throw new Error('劇本簡介最多 500 字。');
-  if (!['CoC 7e', 'CoC 6e', 'CoC 5e'].includes(String(value.ruleSystem))) throw new Error('規則系統不正確。');
+  if (value.ruleSystem !== 'CoC 7e') throw new Error('目前僅支援 CoC 7e；CoC 6e 與 CoC 5e 尚未開放。');
   // Empty category is retained for earlier API-created drafts.
   if (!['', '調查劇本', '冒險劇本', '其他'].includes(String(value.category))) throw new Error('劇本類型不正確。');
   if (!Array.isArray(value.tags) || value.tags.length > 5 || value.tags.some(tag =>
