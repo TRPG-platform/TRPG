@@ -22,6 +22,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
   failed: 'Google 登入失敗，請再試一次',
   cancelled: '已取消 Google 登入',
   deleted: '此帳號已刪除',
+  suspended: '此帳號已被停權', // 管理員停權（#256）
   unverified: '這個 Google 帳號的信箱還沒驗證，無法登入',
   unavailable: 'Google 登入尚未開放',
 };
@@ -31,6 +32,7 @@ const DISCORD_ERRORS: Record<string, string> = {
   failed: 'Discord 登入失敗，請再試一次',
   cancelled: '已取消 Discord 登入',
   deleted: '此帳號已刪除',
+  suspended: '此帳號已被停權', // 管理員停權（#256）
   unverified: '這個 Discord 帳號沒有驗證過的信箱，請先到 Discord 驗證',
   unavailable: 'Discord 登入尚未開放',
 };

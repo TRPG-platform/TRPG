@@ -10,7 +10,7 @@ export function isUuid(value: string): boolean { return UUID_PATTERN.test(value)
 
 interface CookieSession { id: string; userId: string; token: string; expiresAt: Date }
 
-/** 用 sid cookie 找有效的登入狀態（沒過期、帳號沒刪除）。 */
+/** 用 sid cookie 找有效的登入狀態（沒過期、帳號沒刪除、沒停權）。 */
 async function findCookieSession(db: PrismaClient, headers: IncomingHttpHeaders): Promise<CookieSession | null> {
   const part = (headers.cookie ?? '').split(';').map((value) => value.trim())
     .find((value) => value.startsWith('sid='));
@@ -20,7 +20,7 @@ async function findCookieSession(db: PrismaClient, headers: IncomingHttpHeaders)
   if (!token) return null;
   const tokenHash = createHash('sha256').update(token).digest('hex');
   const session = await db.session.findFirst({
-    where: { tokenHash, expiresAt: { gt: new Date() }, user: { deletedAt: null } },
+    where: { tokenHash, expiresAt: { gt: new Date() }, user: { deletedAt: null, suspendedAt: null } }, // 停權的帳號一律當成沒登入（#256）
     select: { id: true, userId: true, expiresAt: true },
   });
   return session ? { ...session, token } : null;

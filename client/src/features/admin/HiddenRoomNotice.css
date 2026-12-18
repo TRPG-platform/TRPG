@@ -1,0 +1,40 @@
+/* 已下架房間的提示頁（#256）。只用 tokens.css 的設計變數。 */
+
+.hidden-room__main {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 120px);
+  padding: 24px 20px;
+}
+
+.hidden-room__card {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  width: min(100%, 520px);
+  padding: 32px 28px;
+  border-radius: var(--radius-card);
+  background: var(--color-bg-panel-raised);
+  text-align: center;
+}
+
+.hidden-room__message {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.hidden-room__home {
+  padding: 10px 22px;
+  border-radius: var(--radius-button);
+  background: var(--color-primary-button);
+  color: var(--color-text-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hidden-room__home:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}

@@ -19,7 +19,7 @@ test('有效的登入 cookie 使用資料庫確認身分', async () => {
   await call(resolveCurrentUser(db), req);
   assert.equal(getCurrentUserId(req), id);
   assert.equal(query.where.tokenHash, createHash('sha256').update('test-token').digest('hex'));
-  assert.deepEqual(query.where.user, { deletedAt: null });
+  assert.deepEqual(query.where.user, { deletedAt: null, suspendedAt: null });
 });
 
 test('正式環境不接受測試標頭或無效的登入狀態', async () => {

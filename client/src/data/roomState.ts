@@ -23,6 +23,10 @@ export interface RoomStateSnapshot {
     announcement: string | null;
     announcementUpdatedAt: string | null;
     guide: string | null;
+    /** 管理員下架的時間（#256）；沒有下架時沒有這個欄位。 */
+    hiddenAt?: string;
+    /** 下架原因，只有 GM 拿得到。 */
+    hiddenReason?: string;
   };
   members: Omit<RoomStateMember, 'isOnline'>[];
   /** 中途退出、但留下訊息或擲骰紀錄的玩家。 */

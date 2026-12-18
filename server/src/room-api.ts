@@ -36,7 +36,7 @@ class ApiError extends SharedApiError {
     super(status, codes[status] ?? 'internal', message);
   }
 }
-type Room = { id: string; room_code: string; gm_id: string; script_id: string; rule_system: string; status: string; max_players: number; settings: Record<string, boolean> };
+type Room = { id: string; room_code: string; gm_id: string; script_id: string; rule_system: string; status: string; max_players: number; settings: Record<string, boolean>; hidden_at: Date | null; hidden_reason: string | null };
 const defaults = { disallowExistingCharacters: false, disallowPlayerUploads: true, allowGmToPlayerWhispers: true, allowPlayerToPlayerWhispers: true, enableEffects: true };
 const codePattern = /^[A-Z0-9]{6}$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,6 +52,29 @@ const checkSettings = (value: unknown): Record<string, boolean> => {
   if (entries.some(([key, val]) => !Object.hasOwn(defaults, key) || typeof val !== 'boolean')) throw new ApiError(400, '房間設定包含不支援的項目');
   return Object.fromEntries(entries) as Record<string, boolean>;
 };
+/** 跑團中的房間結束時，沒有其他跑團中的房間用這本劇本，劇本就標成已完成（script-status-semantics）。 */
+async function markScriptCompleted(client: Tx, room: { id: string; scriptId: string }) {
+  if (!uuidPattern.test(room.scriptId)) return;
+  const stillPlaying = await client.room.count({ where: { scriptId: room.scriptId, status: 'playing', deletedAt: null, id: { not: room.id } } });
+  if (stillPlaying) return;
+  await client.script.updateMany({ where: { id: room.scriptId, deletedAt: null, status: 'in_progress' }, data: { status: 'completed' } });
+}
+
+/**
+ * 結束房間：GM 解散和管理員下架（#256）共用。房間改成 ended、version 加一，跑團中的房間把劇本標成已完成。
+ * 呼叫的人要先鎖住房間、確認還沒結束；通知房間裡的人（publishRoomChange）在 transaction 外面做。
+ */
+export async function endRoom(client: Tx, room: { id: string; status: string; scriptId: string }) {
+  await client.room.update({ where: { id: room.id }, data: { status: 'ended', version: { increment: 1 } } });
+  if (room.status === 'playing') await markScriptCompleted(client, room);
+}
+
+/** 已下架的房間（#256）：GM 看得到原因，其他人看不到。加入房間時比其他檢查先擋。 */
+function hiddenRoomError(room: Room, actor: string) {
+  const message = room.gm_id === actor ? `這個房間已被管理員下架：${room.hidden_reason ?? ''}` : '這個房間已被管理員下架';
+  return new SharedApiError(409, 'room-hidden', message);
+}
+
 function makeCode(): string { const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'; return Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join(''); }
 const wrap = (fn: (req: Request, res: Response) => Promise<void>) => (req: Request, res: Response, next: NextFunction) => { void fn(req, res).catch(next); };
 
@@ -82,12 +105,6 @@ export function roomRouter(db: PrismaClient): Router {
   const markScriptPlaying = async (client: Tx, room: Room) => {
     if (!uuidPattern.test(room.script_id)) return;
     await client.script.updateMany({ where: { id: room.script_id, deletedAt: null }, data: { status: 'in_progress' } });
-  };
-  const markScriptCompleted = async (client: Tx, room: Room) => {
-    if (!uuidPattern.test(room.script_id)) return;
-    const stillPlaying = await client.room.count({ where: { scriptId: room.script_id, status: 'playing', deletedAt: null, id: { not: room.id } } });
-    if (stillPlaying) return;
-    await client.script.updateMany({ where: { id: room.script_id, deletedAt: null, status: 'in_progress' }, data: { status: 'completed' } });
   };
 
   router.get('/recruiting', wrap(async (req, res) => {
@@ -156,6 +173,12 @@ export function roomRouter(db: PrismaClient): Router {
     const actor = getActor(req); const result = await locked(normalized(req), async (client, room) => {
       const currentMember = await member(client, room, actor);
       const r = await query(client, `SELECT id, room_code AS "roomCode", gm_id AS "gmId", script_id AS "scriptId", rule_system AS "ruleSystem", max_players AS "maxPlayers", scheduled_at AS "scheduledAt", is_public AS "isPublic", status, settings, announcement, announcement_updated_at AS "announcementUpdatedAt", guide, version, created_at AS "createdAt" FROM rooms WHERE id=$1::uuid`, [room.id]);
+      // 已下架（#256）：多帶 hiddenAt；GM 再帶 hiddenReason，其他人看不到原因
+      // 時間用 Prisma 讀，原始 SQL 讀 Prisma 寫入的時間會差 8 小時
+      if (room.hidden_at) {
+        const hidden = await client.room.findUniqueOrThrow({ where: { id: room.id }, select: { hiddenAt: true, hiddenReason: true } });
+        Object.assign(r.rows[0], { hiddenAt: hidden.hiddenAt?.toISOString(), ...(room.gm_id === actor ? { hiddenReason: hidden.hiddenReason } : {}) });
+      }
       const members = await query<{ userId: string; characterId: string | null; isReady: boolean; joinedAt: Date }>(client, `SELECT user_id AS "userId", character_id AS "characterId", is_ready AS "isReady", joined_at AS "joinedAt" FROM room_members WHERE room_id=$1::uuid ORDER BY joined_at`, [room.id]);
       const memberIds = members.rows.map((item) => item.userId);
       const characterIds = members.rows.flatMap((item) => item.characterId ? [item.characterId] : []);
@@ -194,6 +217,7 @@ export function roomRouter(db: PrismaClient): Router {
   }));
   router.post('/:roomCode/join', wrap(async (req, res) => {
     const actor = getActor(req); const result = await locked(normalized(req), async (c, room) => {
+      if (room.hidden_at) throw hiddenRoomError(room, actor);
       const existing = await query<{ count: number; total: number; ready: number }>(c, 'SELECT 1 FROM room_members WHERE room_id=$1::uuid AND user_id=$2', [room.id, actor]);
       if (existing.rowCount) { if (room.status === 'ended') throw new ApiError(409, '這場跑團已經結束'); return { status: room.status, alreadyMember: true }; }
       if (room.status === 'playing') throw new ApiError(409, '跑團已經開始，無法加入');
@@ -221,7 +245,7 @@ export function roomRouter(db: PrismaClient): Router {
     await notify(req, target); res.json({ ok: true });
   }));
   router.post('/:roomCode/disband', wrap(async (req, res) => {
-    const actor = getActor(req); await locked(normalized(req), async (c, room) => { gm(room, actor); if (room.status === 'ended') throw new ApiError(409, '房間已結束'); await c.room.update({ where: { id: room.id }, data: { status: 'ended', version: { increment: 1 } } }); if (room.status === 'playing') await markScriptCompleted(c, room); }); await notify(req); res.json({ ok: true });
+    const actor = getActor(req); await locked(normalized(req), async (c, room) => { gm(room, actor); if (room.status === 'ended') throw new ApiError(409, '房間已結束'); await endRoom(c, { id: room.id, status: room.status, scriptId: room.script_id }); }); await notify(req); res.json({ ok: true });
   }));
   router.patch('/:roomCode/settings', wrap(async (req, res) => {
     const actor = getActor(req); const changes = checkSettings(req.body?.settings); await locked(normalized(req), async (c, room) => { gm(room, actor); if (room.status === 'ended') throw new ApiError(409, '房間已結束'); if (room.status !== 'waiting' && 'disallowExistingCharacters' in changes) throw new ApiError(409, '開始後不能變更角色限制'); await c.room.update({ where: { id: room.id }, data: { settings: { ...room.settings, ...changes }, version: { increment: 1 } } }); }); await notify(req); res.json({ ok: true });
