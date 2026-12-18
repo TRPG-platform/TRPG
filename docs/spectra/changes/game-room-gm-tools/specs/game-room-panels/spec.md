@@ -22,6 +22,23 @@ The game room SHALL use the compact room header and place the scene area top-cen
 
 A player's character panel SHALL show the character summary (portrait, name, occupation, HP current/max, SAN current/max) and collapsible sections 屬性, 技能（N）, 持有物, 背景, 備註. 技能（N） SHALL list only skills with occupation, interest, or growth points, where N is their count. 持有物 SHALL show the character's 裝備 tab as bulleted lists in up to three groups: 武器 (one bullet per weapon with name, damage, and skill name with its normal / hard / extreme values), 物品 (攜帶物品), and 特殊物品 (特殊／魔法物品). The 攜帶物品 and 特殊／魔法物品 text SHALL be split into one bullet per line, with spaces around each line removed and empty lines skipped. A group with no entries SHALL be hidden; when every group is empty, 持有物 SHALL show 目前沒有資料. HP and SAN SHALL update on screen within 2 seconds of any change by the GM or by a sanity check.
 
+技能（N）, 持有物, 背景 and 備註 SHALL each be at most 5.25rem tall when open, the same height as the 備忘錄 preview. Each of these sections SHALL scroll inside itself when its content is longer, so long content never lengthens the page. Long text without spaces, such as a URL, SHALL wrap instead of being cut off. The headers of 技能（N）, 持有物, 背景 and 備註 SHALL each have an eye button on the right, shown whether the section is open or folded; it SHALL open a dialog titled with the section name that shows the section's full content without a height limit, and the dialog SHALL close with its close button or Esc. At most one of these four sections SHALL be open at a time: opening one SHALL fold the other three, and 技能（N） SHALL be the one open when the panel first appears. Opening and folding SHALL animate briefly where the browser supports it, so the headers below do not jump at once; users who ask for reduced motion SHALL get no animation. 屬性 is not part of this group.
+
+#### Scenario: Long backstory
+
+- **WHEN** a character's 背景 is 3,000 characters long and the player opens it
+- **THEN** the section content is 5.25rem tall, the same as the 備忘錄 preview, and the backstory scrolls inside it
+
+#### Scenario: One section open at a time
+
+- **WHEN** 技能（94） is open and the player opens 持有物
+- **THEN** 持有物 opens and 技能（94）, 背景 and 備註 are folded; 屬性 stays as it was
+
+#### Scenario: View a whole section
+
+- **WHEN** a character has 107 belongings and the player clicks the eye button on 持有物
+- **THEN** a dialog titled 持有物 lists all 107 entries; closing it returns focus to the eye button
+
 #### Scenario: Belongings listed one per line
 
 - **WHEN** the character's 攜帶物品 reads 懷錶, 樂譜夾、鋼筆、手帕, an empty line, and 旅館鑰匙 302 號房 on separate lines, and the character has the weapon 自動手槍 (damage 1D8, skill 手槍 40)
@@ -56,6 +73,13 @@ The GM SHALL open any player's full character sheet from the player list and adj
 ### Requirement: Personal room memo
 
 Each participant has an editable 備忘錄 for the room. Shared clues are published separately in the 線索 chat tab.
+
+The 備忘錄 panel SHALL show a preview of the note and a pencil button on its header. The pencil SHALL open a dialog that starts in editing, with the note in a text box and 取消 and 儲存 below it; the dialog header SHALL have only a close button. 儲存 SHALL save the note and close the dialog; 取消, the close button and Esc SHALL close it without saving. When the dialog closes, focus SHALL return to the pencil button.
+
+#### Scenario: Edit the memo from the panel
+
+- **WHEN** a player clicks the pencil on 備忘錄, types a note and clicks 儲存
+- **THEN** the dialog closes and the panel preview shows the new note
 
 #### Scenario: Players take separate notes
 

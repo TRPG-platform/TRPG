@@ -39,6 +39,7 @@
 }
 
 .game-room__panel h2,
+.game-room__view-dialog h2,
 .game-room__panel summary {
   padding: 0.45rem 0.75rem;
   background: var(--color-bg-panel-raised);
@@ -445,6 +446,21 @@
   object-fit: cover;
 }
 
+/* GM 的 NPC 分頁比照背景清單：最多直接顯示 3 排，再多就在框內捲動 */
+.game-room__assets {
+  container-type: inline-size;
+}
+
+.game-room__npc-grid[data-scroll='true'] {
+  /* 一欄的寬度：扣掉左右留白、欄距和捲軸；一排的高度：16:9 頭像 */
+  --npc-column: calc((100cqw - 1.5rem - 0.4rem - 13px) / 2);
+  --npc-row: calc(var(--npc-column) * 9 / 16);
+
+  max-height: calc(var(--npc-row) * 3 + 0.8rem + 1rem);
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+}
+
 .game-room .game-room__npc {
   position: relative;
   overflow: hidden;
@@ -583,7 +599,7 @@
 
 /* 技能很多（約 90 項），固定高度、用滾輪在框內捲動，不把整欄撐長 */
 .game-room__skills {
-  max-height: 16rem;
+  max-height: 5.25rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -603,6 +619,65 @@
   display: grid;
   gap: 0.6rem;
   font-size: 0.8rem;
+}
+
+/* 持有物、背景、備註：和備忘錄預覽一樣高（含留白 5.25rem），內容很長時在區塊內捲動，不把整欄撐長 */
+.game-room__belongings,
+.game-room__long-text {
+  max-height: 5.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 技能、持有物、背景、備註：標題右邊的眼睛按鈕，不論收合與否都看得到 */
+.game-room__viewable {
+  position: relative;
+}
+
+.game-room__viewable > .game-room__panel summary {
+  padding-inline-end: 2.6rem;
+}
+
+/* 一次只展開一個時，展開和收起都用短動畫，不讓下面的標題一下子跳走；
+   不支援的瀏覽器（例如 Safari、Firefox 舊版）照舊直接開關 */
+.game-room__viewable > .game-room__panel {
+  interpolate-size: allow-keywords;
+}
+
+.game-room__viewable > .game-room__panel::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 0.22s ease,
+    content-visibility 0.22s allow-discrete;
+}
+
+.game-room__viewable > .game-room__panel[open]::details-content {
+  block-size: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-room__viewable > .game-room__panel::details-content {
+    transition: none;
+  }
+}
+
+.game-room .game-room__view-button {
+  position: absolute;
+  inset-block-start: 0.1rem;
+  inset-inline-end: 0.4rem;
+}
+
+/* 彈出視窗裡看完整內容：拿掉欄裡的高度上限 */
+.game-room__full-view :is(.game-room__skills, .game-room__belongings, .game-room__long-text) {
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+}
+
+/* 沒有空格的長字串（例如網址）也要換行，不被外框切掉 */
+.game-room__long-text {
+  overflow-wrap: anywhere;
 }
 
 .game-room__belongings h3 {
