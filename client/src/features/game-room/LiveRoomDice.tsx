@@ -55,7 +55,7 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     latestRolls.current = visible;
     setRolls(visible);
   }, [currentUserId]);
-  /** 整份重新讀取：只在進房、連上或重新連上時（斷線期間的擲骰不會補送） */
+  /** 整份重新讀取：只在進房、連上、重新連上，或網路恢復／切回分頁時（斷線期間的擲骰不會補送） */
   const refresh = useCallback(async () => {
     const sequence = ++requestNumber.current;
     receivedWhileLoading.current = [];
@@ -89,6 +89,8 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     let refreshTimer: number | undefined;
     room.on('connect', () => { setConnected(true); void refresh(); });
     room.on('disconnect', () => setConnected(false));
+    // 網路恢復或切回分頁：補抓這段時間可能漏掉的擲骰
+    room.on('resync', () => { void refresh(); });
     room.on('connect_error', () => setConnected(false));
     room.on('room.event', (event: { type?: string; payload?: SharedDicePayload }) => {
       if (event.type !== 'dice.rolled') return;

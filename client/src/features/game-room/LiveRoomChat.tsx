@@ -211,6 +211,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     const controller = new AbortController();
     room.on('connect', () => { setConnected(true); notifyConnect.current(); refreshPeers(controller.signal); void refreshCurrent.current(); });
     room.on('disconnect', () => setConnected(false));
+    // 網路恢復或切回分頁：補抓這段時間可能漏掉的訊息
+    room.on('resync', () => { void refreshCurrent.current(); });
     room.on('connect_error', () => setConnected(false));
     room.on('room.event', (event: { type?: string; payload?: Partial<RoomApiMessage>; isSameScene?: boolean }) => {
       if (event.type === 'message.created' && event.payload?.channel === 'whisper') {

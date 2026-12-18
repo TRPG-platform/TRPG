@@ -195,6 +195,8 @@ export function subscribeRoomState(
     onlineUserIds = new Set(ids);
     publish();
   });
+  // 網路恢復或切回分頁：推送可能漏了，確認一次最新狀態
+  room.on('resync', () => { void refresh(); });
   room.on('disconnect', () => {
     onlineUserIds = undefined;
     if (!ended) publish();
