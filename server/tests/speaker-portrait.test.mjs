@@ -32,10 +32,16 @@ async function withRoom(work) {
   const db = fakeSceneDb();
   const people = { gm: IDS.gm, cheli: IDS.cheli, strawberry: IDS.strawberry };
   const identities = new Map(Object.entries(people).map(([token, userId]) => [hash(token), userId]));
-  db.session = { findFirst: async ({ where }) => {
-    const userId = identities.get(where.tokenHash);
-    return userId ? { userId } : null;
-  } };
+  db.session = {
+    findFirst: async ({ where }) => {
+      const userId = identities.get(where.tokenHash);
+      return userId ? { userId } : null;
+    },
+    // 推送時一次查完所有連線（#259）
+    findMany: async ({ where }) => where.tokenHash.in
+      .filter((tokenHash) => identities.has(tokenHash))
+      .map((tokenHash) => ({ tokenHash, userId: identities.get(tokenHash) })),
+  };
   const server = createServer();
   const io = attachRealtime(server, db);
   server.listen(0, '127.0.0.1');
@@ -103,6 +109,7 @@ test('場外、編輯、刪除的通知不帶場景資訊', () => withRoom(async
 
 test('讀不到場景時不顯示立繪，訊息照常送達', () => withRoom(async ({ db, publish }) => {
   db.roomMemberScene.findUnique = async () => { throw new Error('資料庫暫時無法使用'); };
+  db.roomMemberScene.findMany = async () => { throw new Error('資料庫暫時無法使用'); };
   const events = await publish('message.created', message());
   assert.deepEqual(seen(events), { gm: false, cheli: false, strawberry: false });
   assert.equal(events.strawberry.payload.body, '我推開門');

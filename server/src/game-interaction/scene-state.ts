@@ -31,6 +31,19 @@ export async function locate(db: Db, roomId: string, userId: string) {
 }
 
 /**
+ * 一次查多位成員所在場景的背景（即時推送用，#259）：不管幾個人，固定查兩次。
+ * 規則和 locate 一樣：有自己的場景就用自己的，沒有就用房間場景。
+ */
+export async function locateBackgrounds(db: Db, roomId: string, userIds: readonly string[]) {
+  const [own, room] = await Promise.all([
+    db.roomMemberScene.findMany({ where: { roomId, userId: { in: [...new Set(userIds)] } }, select: { userId: true, backgroundAssetId: true } }),
+    db.roomScene.findUnique({ where: { roomId }, select: { backgroundAssetId: true } }),
+  ]);
+  const byUser = new Map(own.map((row) => [row.userId, row.backgroundAssetId]));
+  return (userId: string): string | null => (byUser.has(userId) ? byUser.get(userId) ?? null : room?.backgroundAssetId ?? null);
+}
+
+/**
  * 某個場景上展示中的立繪與道具。
  * 舊資料只存在 RoomScene：還沒有 overlay 列、而且是房間場景時，沿用 RoomScene 的立繪與道具。
  */

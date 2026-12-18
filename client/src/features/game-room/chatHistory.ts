@@ -66,6 +66,21 @@ export function prependOlder<T extends ChatItem>(current: ChatHistory<T>, page: 
   return { items: [...older, ...current.items], hasOlder: page.length === CHAT_PAGE_SIZE };
 }
 
+/**
+ * 收到新訊息（推送或自己剛送出），直接放進紀錄（#259），不用重新讀取整頁。
+ * 已經有同一則就用新的取代；按時間插到正確位置，比畫面上最舊的還舊就不放（那是還沒載入的範圍）。
+ */
+export function insertMessage<T extends ChatItem>(current: ChatHistory<T>, message: T): ChatHistory<T> {
+  if (current.items.some((item) => item.id === message.id)) {
+    return { ...current, items: current.items.map((item) => (item.id === message.id ? message : item)) };
+  }
+  const first = current.items[0];
+  if (first && current.hasOlder && isOlder(message, first)) return current;
+  const index = current.items.findIndex((item) => isOlder(message, item));
+  const items = index < 0 ? [...current.items, message] : [...current.items.slice(0, index), message, ...current.items.slice(index)];
+  return { ...current, items };
+}
+
 /** 已經載入的訊息被編輯或刪除；不在畫面上的訊息不用處理。 */
 export function applyChange<T extends ChatItem>(
   current: ChatHistory<T>,

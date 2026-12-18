@@ -1,5 +1,5 @@
 import type { Character, CharacterSummary, Room, ScriptApiSummary } from '@takoyaki/shared';
-import { io, type Socket } from 'socket.io-client';
+import { joinRoomSocket } from './roomSocket';
 
 export type RoomStateMember = Room['members'][number] & {
   displayName: string;
@@ -161,7 +161,9 @@ export function subscribeRoomState(
     if (!closed && !ended && latest) onState({ ...latest, onlineUserIds });
   };
   const controllers = new Set<AbortController>();
-  const socket: Socket = io({ auth: { roomCode: code }, autoConnect: false });
+  // 和聊天、擲骰共用同一條連線（#259）
+  const room = joinRoomSocket(code);
+  const { socket } = room;
   const refresh = async (checkEnded = false) => {
     const request = ++sequence;
     const controller = new AbortController();
@@ -187,25 +189,25 @@ export function subscribeRoomState(
       if (!closed && !controller.signal.aborted) onStatus('error');
     } finally { controllers.delete(controller); }
   };
-  socket.on('connect', () => { onStatus('connecting'); void refresh(); });
-  socket.on('room.presence', (ids: string[]) => {
+  room.on('connect', () => { onStatus('connecting'); void refresh(); });
+  room.on<string[]>('room.presence', (ids) => {
     if (!socket.connected) return;
     onlineUserIds = new Set(ids);
     publish();
   });
-  socket.on('disconnect', () => {
+  room.on('disconnect', () => {
     onlineUserIds = undefined;
     if (!ended) publish();
     latest = undefined;
     for (const controller of controllers) controller.abort();
     if (!closed && !ended) onStatus('disconnected');
   });
-  socket.on('connect_error', (error: Error) => {
+  room.on('connect_error', (error: Error) => {
     if (closed || ended) return;
     onStatus('error');
     if (error.message === 'forbidden') void refresh(true);
   });
-  socket.on('room.event', (event: { type?: unknown; payload?: { status?: unknown } }) => {
+  room.on('room.event', (event: { type?: unknown; payload?: { status?: unknown } }) => {
     if (event?.type === 'room.kicked') {
       ended = true;
       onStatus('kicked');
@@ -222,10 +224,9 @@ export function subscribeRoomState(
     void refresh();
   });
   onStatus('connecting');
-  socket.connect();
   return () => {
     closed = true;
     for (const controller of controllers) controller.abort();
-    socket.disconnect();
+    room.release();
   };
 }

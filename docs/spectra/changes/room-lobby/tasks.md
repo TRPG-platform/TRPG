@@ -52,3 +52,9 @@
 
 - [x] 12.1 依 Leave the game room 的 Portrait of a player who quit：場景立繪找不到成員時，也查中途退出的玩家，顯示剪影和玩家暱稱，不再顯示「已刪除的使用者」；驗證：`client/tests/departedMembers.test.mts`，並在本機讓玩家發言後退出跑團，看 GM 畫面
 - [x] 12.2 遊戲房角色卡的技能清單改用「順序＋名稱」當 key，同名技能（其他、美術工藝等）不再出現重複 key 警告，畫面不變；驗證：本機開角色卡，console 沒有 key 警告
+
+## 13. 遊戲房即時連線效能（#259，2026-12-18）
+
+- [x] 13.1 依 Room-scoped live connection：同一頁的房間狀態、聊天、擲骰共用一條連線（`client/src/data/roomSocket.ts`）；驗證：`client/tests/roomSocket.test.mts` 三處只開一條、最後一個離開才斷線
+- [x] 13.2 依 Room-scoped live connection：推送前一次查完全部連線的登入、房間、成員（`currentUser.ts` 的 `identifyUsers`、`scene-state.ts` 的 `locateBackgrounds`），不再每條連線各查；驗證：`realtime.test.mjs` 擲骰推送固定 3 次查詢、主要頻道訊息固定 5 次，暗骰、私訊、同場景、被移出、登出照樣過濾；本機 5 人房擲 50 次從 2,255 次查詢降到 156 次
+- [x] 13.3 依 Online presence and reconnection：聊天和擲骰收到推送直接顯示，只在進房與重新連上時整批讀取；驗證：`roomSocket.test.mts` 的 insertMessage、mergeRoomDice，本機多人手動測試

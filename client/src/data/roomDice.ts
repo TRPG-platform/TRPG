@@ -13,6 +13,29 @@ export interface RoomDiceDisplay {
   createdAt: string;
 }
 
+/** 排序和後端一樣：新的在前；時間相同再比 id。 */
+function isNewer(a: RoomDiceDisplay, b: RoomDiceDisplay): boolean {
+  const difference = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  return difference > 0 || (difference === 0 && a.id > b.id);
+}
+
+/**
+ * 把即時推送的擲骰直接放進紀錄（#259），不用每次都重新讀取整份清單。
+ * 同一筆再收到一次就用新的取代；順序維持新的在前。
+ */
+export function mergeRoomDice(rows: readonly RoomDiceDisplay[], incoming: readonly RoomDiceDisplay[]): RoomDiceDisplay[] {
+  if (!incoming.length) return [...rows];
+  const byId = new Map(rows.map((roll) => [roll.id, roll]));
+  for (const roll of incoming) byId.set(roll.id, roll);
+  return [...byId.values()].sort((a, b) => (isNewer(a, b) ? -1 : isNewer(b, a) ? 1 : 0));
+}
+
+/** 推送內容看起來是一筆擲骰紀錄（至少要有 id、擲骰者、時間）。 */
+export function isRoomDice(value: unknown): value is RoomDiceDisplay {
+  const roll = value as Partial<RoomDiceDisplay> | null;
+  return !!roll && typeof roll.id === 'string' && typeof roll.rollerId === 'string' && typeof roll.createdAt === 'string';
+}
+
 function path(code: string) {
   return `/api/v1/rooms/${encodeURIComponent(code)}/dice-rolls`;
 }
