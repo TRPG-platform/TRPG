@@ -153,3 +153,20 @@ test('訪客只能預覽分享名稱，導入仍須登入且撤銷後無法預�
   await call('/shares/'+share.token, 'DELETE');
   assert.equal((await call('/preview/'+share.token, 'GET', undefined, null)).status, 404);
 });
+
+
+test('導入與建立分享也拒絕尚未開放的 CoC 6e、CoC 5e', async t => {
+  const { call, pack, source, records } = await setup(t);
+  for (const ruleSystem of ['CoC 6e', 'CoC 5e']) {
+    const value = await pack();
+    value.scripts[0].ruleSystem = ruleSystem;
+    const count = records.size;
+    const response = await call('/import', 'POST', value, A, true);
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error.message, /目前僅支援 CoC 7e/);
+    assert.equal(records.size, count);
+    source.ruleSystem = ruleSystem;
+    assert.equal((await call('/shares', 'POST', { ids: [source.id] })).status, 400);
+    source.ruleSystem = 'CoC 7e';
+  }
+});
