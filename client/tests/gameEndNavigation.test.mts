@@ -12,16 +12,16 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 
 // 淺層執行真實路由元件與事件處理器，替換子元件及 React hooks，避免測試依賴 DOM／資料庫。
-function renderRoom(status: string, roomStatus = 'playing', hasState = true, endFails = false) {
+function renderRoom(status: string, roomStatus = 'playing', hasState = true, endFails = false, currentUserId = 'gm') {
   const navigation: unknown[][] = [];
   const requests: unknown[][] = [];
   const navigate = (...args: unknown[]) => { navigation.push(args); };
   const Navigate = () => null;
-  const snapshot = { currentUserId: 'gm', room: { status: roomStatus, gmId: 'gm', scriptId: null, settings: {} }, members: [], version: 1 };
+  const snapshot = { currentUserId, room: { status: roomStatus, gmId: 'gm', scriptId: null, settings: {} }, members: [], version: 1 };
   let stateIndex = 0;
   const noComponent = () => null;
   const fallback = new Proxy({}, { get: () => noComponent });
-  const module = { exports: {} as { default: { path: string; element: { type: () => { type: (props: unknown) => { type: unknown; props: { to?: string; replace?: boolean; dialogs: { props: { children: { props: { onEnd: () => Promise<void>; onLeave: () => void } }[] } } } }; props: unknown } } }[] } };
+  const module = { exports: {} as { default: { path: string; element: { type: () => { type: (props: unknown) => { type: unknown; props: { to?: string; replace?: boolean; state?: unknown; dialogs: { props: { children: { props: { onEnd: () => Promise<void>; onLeave: () => void } }[] } } } }; props: unknown } } }[] } };
   runInNewContext(compiled, {
     exports: module.exports,
     require: (name: string) => {
@@ -73,7 +73,7 @@ test('GM 確認結束：等 API 成功才前往結束頁，失敗則保留錯誤
   const dialog = success.element.props.dialogs.props.children[0];
   await dialog.props.onEnd();
   assert.deepEqual(success.requests, [['ABC234', true]]);
-  assert.deepEqual(JSON.parse(JSON.stringify(success.navigation)), [['/game-end', { replace: true }]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(success.navigation)), [['/game-end', { replace: true, state: { roomCode: 'ABC234', isGm: true } }]]);
   const failure = renderRoom('connected', 'playing', true, true);
   await assert.rejects(failure.element.props.dialogs.props.children[0].props.onEnd(), /結束失敗/);
   assert.deepEqual(failure.navigation, []);
@@ -84,4 +84,21 @@ test('暫時離開只回首頁，不呼叫結束 API', () => {
   result.element.props.dialogs.props.children[0].props.onLeave();
   assert.deepEqual(result.navigation, [['/']]);
   assert.deepEqual(result.requests, []);
+});
+
+
+test('PL 自行退出只呼叫離房 API，回首頁且不結束房間', async () => {
+  const result = renderRoom('connected', 'playing', true, false, 'pl');
+  await result.element.props.dialogs.props.children[0].props.onEnd();
+  assert.deepEqual(result.requests, [['ABC234', false]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.navigation)), [['/', { replace: true }]]);
+});
+
+test('跳到結束頁時帶房號和是否為 GM，結束頁才能匯出團錄', () => {
+  const stateOf = (userId: string, hasState = true) =>
+    JSON.parse(JSON.stringify(renderRoom('ended', 'playing', hasState, false, userId).element.props.state));
+  assert.deepEqual(stateOf('gm'), { roomCode: 'ABC234', isGm: true });
+  assert.deepEqual(stateOf('pl'), { roomCode: 'ABC234', isGm: false });
+  // 還沒讀到房間快照時不知道身分，仍要有房號
+  assert.deepEqual(stateOf('pl', false), { roomCode: 'ABC234', isGm: false });
 });

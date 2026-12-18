@@ -185,7 +185,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const isSceneStatic = params.get('sanEffect') !== 'full';
   // ended 通知可能早於初次快照；已結束的房間不再停留於載入或遊戲畫面。
   if (status === 'ended' || state?.room.status === 'ended') {
-    return <Navigate to="/game-end" replace />;
+    return <Navigate to="/game-end" replace state={{ roomCode, isGm }} />;
   }
   if (!state || !viewState) {
     return status === 'error'
@@ -353,15 +353,10 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       </>}
       dialogs={<>
     {isLeaving && status !== 'ended' && <LeaveGameDialog
-      roomCode={roomCode}
       isGm={state.currentUserId === state.room.gmId}
       onCancel={() => setIsLeaving(false)}
       onLeave={() => navigate('/')}
-      onEnd={async () => {
-        await leaveRoom(roomCode, isGm);
-        if (isGm) navigate('/game-end', { replace: true });
-        else navigate('/');
-      }}
+      onEnd={async () => { await leaveRoom(roomCode, isGm); if (isGm) navigate('/game-end', { replace: true, state: { roomCode, isGm } }); else navigate('/', { replace: true }); }}
     />}
     {summaryMember && <LiveCharacterSummary key={summaryMember} code={roomCode} userId={summaryMember} onClose={() => setSummaryMember(null)} />}
       </>}

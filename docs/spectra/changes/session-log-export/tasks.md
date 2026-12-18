@@ -14,3 +14,7 @@
 - [x] 3.1 用 `VITE_DATA_SOURCE=api` 和三個帳號（GM、玩家 A、玩家 B）走一次：互相私訊、各擲一次暗骰，再各自匯出；驗證：三份團錄符合 spec 的 Session log privacy；匯出失敗時視窗顯示錯誤且沒有下載檔案；1280×720 與窄螢幕沒有橫向捲動；Chrome 測過、Safari 待驗證 [after: 1.2, 2.3]
 - [x] 3.2 修改 `docs/guidelines/trpg-web-development.md` 第 8 節，把「GM 匯出可以包含全部內容」改成「GM 也不能匯出別人之間的私訊」；驗證：和 session-log-export 的 Session log privacy 一致
 - [x] 3.3 `npm run build` 和 `npm run lint` 都通過 [after: 3.1, 3.2]
+
+## 4. 入口調整（2026-12-17，取代 2.3 的結束視窗和「房間已結束。」入口）
+
+- [x] 4.1 「確定結束劇本？」視窗拿掉匯出；結束頁拿掉導覽列，加上「返回首頁」「匯出團錄」；驗證：GM 和玩家結束後都能在結束頁下載，重新整理後仍可下載；直接輸入 `/game-end` 只有「返回首頁」；1316×730 與 375×667 沒有橫向捲動；Chrome 測過、Safari 待驗證

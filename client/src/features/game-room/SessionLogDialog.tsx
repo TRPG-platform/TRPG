@@ -6,7 +6,7 @@ import '../../components/ConfirmDialog.css';
 import './SessionLog.css';
 
 // 匯出團錄的視窗（session-log-export「Export the session log」）。
-// 三個入口共用：遊戲房右欄、「確定結束劇本？」視窗、「房間已結束。」畫面。
+// 兩個入口共用：遊戲房右欄、遊玩結束頁（/game-end）。
 
 const OPTIONS: { id: SessionLogInclude; label: string }[] = [
   { id: 'ooc', label: '場外' },
