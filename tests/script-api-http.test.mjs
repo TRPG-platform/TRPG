@@ -25,7 +25,7 @@ test('HTTP CRUD validates bodies, preserves publication and isolates owners', as
     },
     delete: async () => { throw new Error('Hard deletion is forbidden'); },
   };
-  const prisma = { script, $transaction: async fn => fn(prisma) };
+  const prisma = { script, room: { count: async () => 0 }, $transaction: async fn => fn(prisma) };
   const app = express();
   app.use(express.json(), scriptRouter(prisma, 'local-a'));
   app.use(scriptBodyError, errorHandler);

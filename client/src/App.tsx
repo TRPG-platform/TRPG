@@ -3,6 +3,8 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import RequireAuth from './auth/RequireAuth';
 import NotFoundPage from './features/not-found/NotFoundPage';
+import ErrorPage from './features/error/ErrorPage';
+import BackgroundMusicBoundary from './features/error/BackgroundMusicBoundary';
 import BackgroundMusic from './features/background-music/BackgroundMusic';
 
 // 全站路由（app-shell，票 #5）。
@@ -40,9 +42,11 @@ if (import.meta.env.DEV) {
 }
 
 // 所有頁面都包在路由守衛裡（票 #10）：首頁與 /login 以外，未登入會被導向登入頁。
+// 任何頁面（包括路由守衛本身）在顯示時出錯，都換成錯誤頁「大失敗」（features/error）。
 const router = createBrowserRouter([
   {
     element: <RequireAuth />,
+    errorElement: <ErrorPage />,
     children: [...featureRoutes, { path: '*', element: <NotFoundPage /> }],
   },
 ]);
@@ -57,8 +61,10 @@ export default function App() {
   return (
     <>
       <RouterProvider router={router} />
-      {/* 遊戲外頁面的背景音樂（#105） */}
-      <BackgroundMusic pathname={pathname} />
+      {/* 遊戲外頁面的背景音樂（#105）；出錯時只讓音樂消失，網站照常使用 */}
+      <BackgroundMusicBoundary>
+        <BackgroundMusic pathname={pathname} />
+      </BackgroundMusicBoundary>
     </>
   );
 }

@@ -1,0 +1,173 @@
+/*
+ * 全站錯誤頁「大失敗」：置中的百分骰判定卡。
+ * 按鈕照首頁和 404 頁的樣式。只用 tokens.css 的設計變數，不寫色碼。
+ */
+
+.error-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 48px 24px;
+  background:
+    radial-gradient(
+      ellipse at 50% 35%,
+      color-mix(in srgb, var(--color-primary) 22%, transparent),
+      transparent 60%
+    ),
+    var(--color-bg-deepest);
+}
+
+.error-page__card {
+  width: min(520px, 100%);
+  padding: 36px 32px 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-panel);
+  box-shadow: 0 20px 60px color-mix(in srgb, black 45%, transparent);
+  text-align: center;
+}
+
+.error-page__label {
+  margin: 0 0 24px;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: var(--color-text-secondary);
+}
+
+.error-page__dice {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.error-page__die {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border: 2px solid var(--color-accent-gold);
+  border-radius: 16px;
+  background: var(--color-bg-deepest);
+  font-family: var(--font-heading);
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--color-accent-gold);
+}
+
+.error-page__die.is-rolling {
+  animation: error-page-shake 0.12s linear infinite;
+}
+
+@keyframes error-page-shake {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+/* 百分骰的大失敗，用錯誤紅 */
+.error-page__total {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  color: var(--color-danger);
+}
+
+/* 狀態不能只靠顏色：紅色之外再加 ✕ 和文字 */
+.error-page__badge {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin: 10px 0 18px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-danger);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+.error-page__title {
+  margin: 0 0 10px;
+  font-size: 24px;
+}
+
+.error-page__text {
+  margin: 0 0 26px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--color-text-secondary);
+}
+
+/* 開發模式才有的錯誤訊息 */
+.error-page__detail {
+  max-height: 8rem;
+  margin: -10px 0 26px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-deepest);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+  white-space: pre-wrap;
+  color: var(--color-danger);
+}
+
+.error-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: center;
+}
+
+/* 按鈕照首頁和 404 頁 */
+.error-page__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 9.375rem;
+  padding: 9px 24px;
+  border: 1px solid var(--color-accent-gold);
+  border-radius: var(--radius-button);
+  background: transparent;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-accent-gold);
+  cursor: pointer;
+}
+
+.error-page__button:hover {
+  background: color-mix(in srgb, var(--color-accent-gold) 12%, transparent);
+}
+
+.error-page__button--primary {
+  background: var(--color-accent-gold);
+  color: var(--color-bg-deepest);
+}
+
+.error-page__button--primary:hover {
+  background: color-mix(in srgb, var(--color-accent-gold) 85%, white);
+}
+
+@media (max-width: 420px) {
+  .error-page__card {
+    padding: 28px 20px 24px;
+  }
+
+  .error-page__die {
+    width: 76px;
+    height: 76px;
+    font-size: 34px;
+  }
+}
