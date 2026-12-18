@@ -38,6 +38,22 @@ export function senderDisplayName(state: Pick<RoomStateSnapshot, 'members' | 'de
   return [...state.members, ...state.departedMembers].find((member) => member.userId === userId)?.displayName ?? DELETED_USER_NAME;
 }
 
+/**
+ * 場景立繪下的名字：成員先用角色名，沒有角色時用暱稱；中途退出的玩家用暱稱；都找不到就是刪除帳號的人。
+ * （room-lobby「Leave the game room」的 Portrait of a player who quit）
+ */
+export function speakerDisplayName(
+  state: {
+    members: readonly Pick<RoomStateMember, 'userId' | 'displayName' | 'characterName'>[];
+    departedMembers: RoomStateSnapshot['departedMembers'];
+  },
+  userId: string,
+): string {
+  const member = state.members.find((item) => item.userId === userId);
+  if (member) return member.characterName ?? member.displayName;
+  return state.departedMembers.find((item) => item.userId === userId)?.displayName ?? DELETED_USER_NAME;
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options);
   if (!response.ok) {
