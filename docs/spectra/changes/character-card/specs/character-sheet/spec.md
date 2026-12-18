@@ -105,7 +105,7 @@ While a character is open on any tab other than 調查員, the editor SHALL show
 
 ### Requirement: Page turn animation
 
-Every switch between notebook tabs SHALL play a page turn: a blank paper page turns over the notebook's spine, and the tab content changes while the page is edge-on, so only one copy of the tab's fields is ever on screen. Switching to a later tab in the tab order SHALL turn the page from right to left; switching to an earlier tab SHALL turn it from left to right. The turn SHALL take at most 0.7 seconds and SHALL NOT block clicks on the tabs; a new switch during a turn SHALL start a new turn toward the newly chosen tab. When the user's system asks for reduced motion, the tab SHALL change at once without a page turn.
+Every switch between notebook tabs SHALL play a page turn over the notebook's spine. The front of the turning page SHALL show the old tab's page and its back SHALL show the new tab's page; the new tab's other page SHALL already be visible underneath as the page lifts. Pages shown on the turning paper are pictures only: they SHALL NOT accept input or be exposed to assistive technology, so only one working copy of the tab's fields ever exists. Switching to a later tab in the tab order SHALL turn the page from right to left; switching to an earlier tab SHALL turn it from left to right. Skipping over tabs SHALL turn one page per tab, up to 4 pages in quick succession. The turn SHALL take at most 1.1 seconds and SHALL NOT block clicks on the tabs; a new switch during a turn SHALL start a new turn toward the newly chosen tab. When the user's system asks for reduced motion, or the site's 減少動畫 switch is on, the tab SHALL change at once without a page turn.
 
 #### Scenario: Turn forward
 
@@ -117,10 +117,49 @@ Every switch between notebook tabs SHALL play a page turn: a blank paper page tu
 - **WHEN** the user is on 數值 and clicks 身分
 - **THEN** a page turns from left to right and the 身分 tab is shown when it lands
 
+#### Scenario: Skip several tabs
+
+- **WHEN** the user is on 身分 and clicks 技能一
+- **THEN** two pages turn from right to left one after the other and the 技能一 tab is shown when they land
+
+#### Scenario: Typed values stay on the turning page
+
+- **WHEN** the user changes a field on 身分 and clicks 數值
+- **THEN** the turning page shows 身分 with the changed value, and returning to 身分 shows the same value
+
 #### Scenario: Reduced motion
 
 - **WHEN** the user's system has reduced motion turned on and the user clicks 數值
 - **THEN** the 數值 tab is shown at once with no page turn
+
+### Requirement: Book opening animation
+
+Every time the user enters 我的角色, including clicking 我的角色 in the navigation bar while already on the page, the page SHALL first show the closed investigator handbook, then open its cover from right to left along the spine until it becomes the open notebook, with four blank pages turning in quick succession after the cover, ending on the 調查員 tab. The notebook tabs on the right SHALL slide out after the pages land. The whole animation SHALL take at most 2 seconds. Clicking anywhere or pressing any key SHALL skip to the open notebook at once; Ctrl, Shift, Alt, and Meta pressed alone, and keys already held down when the page opened, SHALL NOT skip it. Characters SHALL start loading when the page opens, without waiting for the animation, and the animation SHALL NOT wait for them. The animation SHALL NOT be exposed to assistive technology. It SHALL NOT play when the user's system asks for reduced motion, when the site's 減少動畫 switch is on, or when the cover image fails to load or is not ready within 0.8 seconds; the open notebook SHALL then be shown directly. Leaving the page and the create-character notebook in the room lobby SHALL have no such animation.
+
+#### Scenario: Open the handbook
+
+- **WHEN** the user clicks 我的角色 in the navigation bar from another page
+- **THEN** the closed handbook opens, four blank pages turn, and the 調查員 tab is shown within 2 seconds
+
+#### Scenario: Enter again from the same page
+
+- **WHEN** the user is on 我的角色 and clicks 我的角色 in the navigation bar
+- **THEN** the page starts over on the 調查員 tab and the handbook opens again
+
+#### Scenario: Skip the opening
+
+- **WHEN** the user clicks the handbook while it is opening
+- **THEN** the open notebook on the 調查員 tab is shown at once, and no character is opened by that click
+
+#### Scenario: Reduced motion on entry
+
+- **WHEN** 減少動畫 is on and the user enters 我的角色
+- **THEN** the open notebook is shown at once
+
+#### Scenario: Cover image unavailable
+
+- **WHEN** the cover image cannot be loaded
+- **THEN** the open notebook is shown without the animation
 
 ### Requirement: Save with server-computed values
 

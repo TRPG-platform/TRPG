@@ -17,6 +17,7 @@ import { messagesRouter, whisperThreadsRouter } from './routes/messages.js';
 import { diceRouter, skillChecksRouter } from './routes/dice.js';
 import { roomAssetsRouter, roomSceneRouter } from './routes/scene.js';
 import { notesRouter } from './routes/notes.js';
+import { sessionLogRouter } from './routes/session-log.js';
 
 export function gameInteractionRouter(prisma: PrismaClient, random: RandomSource = secureRandom) {
   const room = Router({ mergeParams: true });
@@ -31,5 +32,6 @@ export function gameInteractionRouter(prisma: PrismaClient, random: RandomSource
   room.use('/scene', member, roomSceneRouter(prisma));
   room.use('/assets', member, roomAssetsRouter(prisma));
   room.use('/notes', member, notesRouter(prisma));
+  room.use('/session-log', member, sessionLogRouter(prisma));
   return room;
 }

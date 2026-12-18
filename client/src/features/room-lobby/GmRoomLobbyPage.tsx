@@ -139,7 +139,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
   }
 
   /** 選擇或更換劇本。已經有劇本、而且有玩家按了準備時不能更換。 */
-  async function chooseScript(chosen: Script | ScriptApiSummary) {
+  async function chooseScript(chosen: Script | ScriptApiSummary, maxPlayers: number) {
     if (isDraft) {
       if (creating.current) return;
       creating.current = true;
@@ -147,7 +147,7 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
       try {
         const created = await createRoom({
           scriptId: chosen.id, ruleSystem: chosen.ruleSystem, settings: room.settings,
-          maxPlayers: room.maxPlayers, isPublic: isPublicDraft,
+          maxPlayers, isPublic: isPublicDraft,
         });
         navigate(`/rooms/${encodeURIComponent(created.roomCode)}`, { replace: true });
       } catch (error) {
@@ -302,7 +302,8 @@ export default function GmRoomLobbyPage({ roomCode }: GmRoomLobbyPageProps) {
         <ScriptPickerDialog
           currentScriptId={script?.id ?? null}
           isSubmitting={isCreating}
-          onSelect={(chosen) => void chooseScript(chosen)}
+          hasMaxPlayers={isDraft}
+          onSelect={(chosen, maxPlayers) => void chooseScript(chosen, maxPlayers)}
           onClose={() => setIsPickingScript(false)}
         />
       )}

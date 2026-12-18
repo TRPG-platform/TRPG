@@ -7,6 +7,7 @@
 //   POST   /api/v1/rooms/:roomCode/messages              { channel, body, recipientId? }
 //          附圖片時改用 multipart/form-data：同樣的欄位 + file（一張 JPG／PNG／WebP／GIF，≤5 MB），有圖時 body 可以空白
 //   GET    /api/v1/rooms/:roomCode/messages/:messageId/image   附圖（只有看得到這則訊息的人讀得到）
+//   GET    /api/v1/rooms/:roomCode/messages/:messageId/speaker-image   發言的 NPC 的圖片（權限和附圖一樣；#213）
 //   PATCH  /api/v1/rooms/:roomCode/messages/:messageId   { body, removeImage? }（removeImage: true = 只移除附圖）
 //   DELETE /api/v1/rooms/:roomCode/messages/:messageId
 //   GET    /api/v1/rooms/:roomCode/whisper-threads       私訊分頁的對話列表（依對象分開）
@@ -16,7 +17,7 @@
 import { Router, type Request } from 'express';
 import type { Server } from 'socket.io';
 import multer from 'multer';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PrismaClient, Message as MessageRow, Prisma } from '../../generated/prisma/client.js';
@@ -29,6 +30,8 @@ import { versionedImageUrl } from '../../scripts/script-image-url.js';
 import { scriptImageType } from '../../scripts/script-image-api.js';
 import { UPLOADS_DIR } from '../../uploads.js';
 import { publishMessage } from '../../realtime/socket.js';
+import { forgetSpeech, rememberSpeaker } from '../scene-speakers.js';
+import { locate } from '../scene-state.js';
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MESSAGES_PER_SECOND = 3;
@@ -41,6 +44,8 @@ const uploadImage = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 4 },
 }).single('file');
+/** 劇本圖片的網址；只接受這個格式，不能用 ../ 讀到別的檔案 */
+const SCRIPT_IMAGE = /^\/api\/v1\/scripts\/images\/([0-9a-f-]{36}\.(?:png|jpg|webp))$/;
 const CHANNELS = ['main', 'ooc', 'whisper', 'clue'] as const;
 /** 由新到舊：先比時間，時間一樣再比 id */
 const NEWEST_FIRST = [
@@ -216,6 +221,31 @@ export function messagesRouter(prisma: PrismaClient) {
     res.type(row.imageMimeType).send(bytes);
   });
 
+  // ---------- 讀發言 NPC 的圖片：劇本圖片平常只有上傳的 GM 讀得到，這裡只開放已經發言過的 NPC ----------
+  router.get('/:messageId/speaker-image', async (req, res) => {
+    const ctx = roomContext(res);
+    const notFound = () => new ApiError(404, 'not-found', '找不到這張圖片');
+    const message = await findVisibleMessage(ctx, req.params.messageId).catch(() => null);
+    const imageUrl = message?.speakerNpcId
+      ? (await listNpcSpeakers(ctx.roomId)).find((npc) => npc.id === message.speakerNpcId)?.imageUrl
+      : null;
+    if (!imageUrl) throw notFound();
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+    if (/^https?:\/\//i.test(imageUrl)) {
+      res.redirect(imageUrl);
+      return;
+    }
+    const filename = SCRIPT_IMAGE.exec(imageUrl)?.[1];
+    if (!filename) throw notFound();
+    // 劇本圖片依上傳者分資料夾；房間的劇本一定是 GM 的
+    const owner = createHash('sha256').update(ctx.rules.gmId).digest('hex');
+    const bytes = await readFile(join(UPLOADS_DIR, 'script-images', owner, filename)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') throw notFound();
+      throw error;
+    });
+    res.type(filename).send(bytes);
+  });
+
   // ---------- 送出訊息（可以附一張圖） ----------
   router.post('/', (req, res, next) => {
     // 不是 multipart（只有文字）時 multer 會直接跳過
@@ -290,6 +320,12 @@ export function messagesRouter(prisma: PrismaClient) {
       throw error;
     }
     const message = toMessage(row);
+    // 記下場景的發言者，晚進房間的人才看得到立繪；GM 用自己的身分發言沒有立繪
+    if (channel === 'main' && (speakerNpcId || !ctx.isGm)) {
+      await locate(prisma, ctx.roomId, ctx.userId)
+        .then((place) => rememberSpeaker(place.backgroundAssetId, message))
+        .catch(() => console.error('場景發言者未能記錄，訊息已儲存'));
+    }
     await notify(req, 'message.created', message);
     res.status(201).json(message);
   });
@@ -331,6 +367,7 @@ export function messagesRouter(prisma: PrismaClient) {
     });
     // 軟刪除保留資料列，但附圖檔案直接刪掉（刪除後本來就讀不到）
     if (row.imageId) await unlink(join(IMAGE_STORAGE, row.imageId)).catch(() => undefined);
+    forgetSpeech(ctx.roomId, message.id);
     const deleted = toMessage(row);
     await notify(req, 'message.deleted', deleted);
     res.json(deleted);

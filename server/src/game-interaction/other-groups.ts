@@ -15,7 +15,8 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RoomRules } from './permissions.js';
 import { isUuid } from './http.js';
-import { ALL_SKILLS, deriveSheet, normalizeRuleData, type AttributeKey } from '@takoyaki/shared';
+import { ALL_SKILLS, deriveSheet, normalizeRuleData, type AttributeKey, type CharacterSummary } from '@takoyaki/shared';
+import { toCharacterSummary } from '../characters/characterSummary.js';
 
 /** 房間的權限資訊：第五組需要知道房間的 UUID、誰是 GM、私訊開關、目前使用者是不是成員 */
 export interface RoomAccess {
@@ -143,6 +144,56 @@ export async function getCharacterSkill(
   if (!definition || !derived) return notFound;
   const customName = data.skills.find((item) => item.id === skillId)?.customName?.trim();
   return { characterId: character.id, name: customName ? `${definition.name}：${customName}` : definition.name, value: derived.final };
+}
+
+/** 匯出團錄要用的房間資料 */
+export interface SessionLogRoom {
+  roomCode: string;
+  ruleSystem: string;
+  /** 劇本已刪除或沒有名稱時是 null */
+  scriptTitle: string | null;
+  /** 依加入時間排；沒有選角色、角色已刪除時 character 是 null */
+  members: { userId: string; character: CharacterSummary | null }[];
+}
+
+/** 讀匯出團錄要用的房號、劇本名稱、成員和角色；房間不存在或已刪除回 null。（④ 房間、③ 劇本、② 角色） */
+export async function getSessionLogRoom(
+  prisma: PrismaClient,
+  roomId: string,
+): Promise<SessionLogRoom | null> {
+  const room = await prisma.room.findFirst({ where: { id: roomId, deletedAt: null } });
+  if (!room) return null;
+  const members = await prisma.roomMember.findMany({ where: { roomId }, orderBy: { joinedAt: 'asc' } });
+  const [script, characters] = await Promise.all([
+    isUuid(room.scriptId)
+      ? prisma.script.findFirst({ where: { id: room.scriptId, deletedAt: null }, select: { title: true } })
+      : null,
+    prisma.character.findMany({
+      where: { id: { in: members.flatMap((member) => member.characterId ?? []) }, deletedAt: null },
+      select: { id: true, ownerId: true, name: true, occupation: true, portraitUrl: true, ruleData: true },
+    }),
+  ]);
+  return {
+    roomCode: room.roomCode,
+    ruleSystem: room.ruleSystem,
+    scriptTitle: script?.title.trim() || null,
+    members: members.map(({ userId, characterId }) => {
+      const character = characters.find((item) => item.id === characterId && item.ownerId === userId);
+      return { userId, character: character ? toCharacterSummary(character) : null };
+    }),
+  };
+}
+
+/** 使用者的顯示名稱；已刪除的帳號不在結果裡。（① 帳號） */
+export async function getDisplayNames(
+  prisma: PrismaClient,
+  userIds: string[],
+): Promise<Map<string, string>> {
+  const users = await prisma.user.findMany({
+    where: { id: { in: [...new Set(userIds)] }, deletedAt: null },
+    select: { id: true, displayName: true },
+  });
+  return new Map(users.map((user) => [user.id, user.displayName]));
 }
 
 export interface RoomAsset {
