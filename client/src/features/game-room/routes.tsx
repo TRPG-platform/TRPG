@@ -20,6 +20,7 @@ import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import LiveRoomDice from './LiveRoomDice';
 import LiveRoomMemo from './LiveRoomMemo';
+import { MAX_VISIBLE_SCENES } from './sceneScroll';
 import LiveCharacterPanel from './LiveCharacterPanel';
 import LiveCharacterSummary from './LiveCharacterSummary';
 import { PlayerList, RoomSettings } from './GameRoomPanels';
@@ -319,7 +320,8 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
           {!gmScriptId && <p className="game-room__panel-body">尚未選擇劇本。</p>}
           {currentNpcList?.error && <p role="alert">{currentNpcList.error}</p>}
           {gmScriptId && !currentNpcList && <p role="status">讀取 NPC 中…</p>}
-          <div className="game-room__asset-grid">
+          {/* 和背景清單一樣：第 7 個 NPC 開始在框內捲動，不把整欄撐長 */}
+          <div className="game-room__asset-grid game-room__npc-grid" data-scroll={npcs.length > MAX_VISIBLE_SCENES}>
             {npcs.map((npc) => <button key={npc.id} type="button" className="game-room__npc"
               aria-pressed={speaker === npc.id} onClick={() => chooseSidebarSpeaker(npc.id)}>
               {npc.imageUrl && <img src={npc.imageUrl} alt="" />}
