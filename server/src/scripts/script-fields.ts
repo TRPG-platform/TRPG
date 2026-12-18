@@ -17,14 +17,14 @@ export function validateScriptFields(value: Record<string, unknown>): void {
   if (!['', '調查劇本', '冒險劇本', '其他'].includes(String(value.category))) throw new Error('劇本類型不正確。');
   if (!Array.isArray(value.tags) || value.tags.length > 5 || value.tags.some(tag =>
     typeof tag !== 'string' || !tag.trim() || tag.length > 8)) throw new Error('最多 5 個標籤，每個須為 1–8 字。');
-  for (const [min, max, limit] of [
-    ['playerMin', 'playerMax', 10], ['estimatedHoursMin', 'estimatedHoursMax', 24],
+  for (const [min, max, limit, label] of [
+    ['playerMin', 'playerMax', 10, '遊玩人數'], ['estimatedHoursMin', 'estimatedHoursMax', 24, '預估時數'],
   ] as const) {
     const first = value[min]; const last = value[max];
     if (first === null && last === null) continue;
     if (typeof first !== 'number' || typeof last !== 'number' || !Number.isInteger(first) ||
       !Number.isInteger(last) || first < 1 || last > limit || first > last) {
-      throw new Error(`${min}/${max} 須一起填寫，介於 1–${limit}，最小值不得大於最大值。`);
+      throw new Error(`${label}的最小值與最大值須一起填寫，介於 1–${limit}，最小值不得大於最大值。`);
     }
   }
   const image = (url: unknown) => {
