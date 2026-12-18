@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import TopNav from '../../../components/TopNav';
 import { getRoomLobby, isMockData, type RoomLobbyState } from '../../../data/roomLobby';
 import { getScriptDraft } from '../../../data/scriptLibrary';
@@ -7,6 +7,7 @@ import { ScriptEditorPage } from '../../scripts/ScriptEditorPage';
 
 // GM 大廳「編輯劇本」打開的頁面（/rooms/:roomCode/script），和劇本與素材管理的編輯頁分開：
 // 直接打開這個房間的劇本，右下角只有「取消」「儲存」，儲存或取消後回到房間大廳。
+// 大廳「場景管理」也打開這一頁，網址多帶 ?tab=scenes，直接顯示「場景設定」分頁。
 // 編輯畫面沿用劇本編輯頁（ScriptEditorPage 傳 returnPath），存的是同一份劇本：
 // api 模式用房間狀態（GET /api/v1/rooms/:roomCode/state）的劇本 id 讀寫 /api/v1/scripts/:id。
 
@@ -44,6 +45,7 @@ const MESSAGES: Record<Exclude<LoadState['kind'], 'ready'>, string> = {
 
 export default function RoomScriptEditPage() {
   const { roomCode = '' } = useParams();
+  const [searchParams] = useSearchParams();
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const lobbyPath = `/rooms/${encodeURIComponent(roomCode)}`;
 
@@ -63,7 +65,13 @@ export default function RoomScriptEditPage() {
   }, [roomCode]);
 
   if (state.kind === 'ready') {
-    return <ScriptEditorPage scriptId={editorScriptId(state.script)} returnPath={lobbyPath} />;
+    return (
+      <ScriptEditorPage
+        scriptId={editorScriptId(state.script)}
+        returnPath={lobbyPath}
+        initialTab={searchParams.get('tab') === 'scenes' ? '場景設定' : undefined}
+      />
+    );
   }
 
   return (

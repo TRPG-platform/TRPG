@@ -94,3 +94,40 @@
   color: var(--color-accent-gold);
   font-size: 14px;
 }
+
+/* 建立房間時的玩家人數上限 */
+.script-picker__max-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.script-picker__max-players select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.script-picker__max-players select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.script-picker__max-players select:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+.script-picker__max-players-hint {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}

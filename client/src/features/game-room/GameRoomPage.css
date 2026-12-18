@@ -87,6 +87,12 @@
   overflow-y: auto;
 }
 
+/* GM 左欄的玩家列表：維持 4 位玩家的長度，更多人時在列表裡捲動，不把遊戲設定往下推 */
+.game-room__sidebar .game-room__players {
+  max-height: 19rem;
+  overflow-y: auto;
+}
+
 .game-room__map-content {
   display: grid;
   min-height: 12rem;
@@ -483,12 +489,26 @@
   bottom: calc(100% + 0.25rem);
   left: 0;
   display: grid;
+  width: max-content;
   min-width: 7rem;
+  max-width: 7.7rem;
+  max-height: 13rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   gap: 0.2rem;
   padding: 0.3rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-button);
   background: var(--color-bg-deepest);
+}
+/* 6 個選項以上會出現捲軸，先留位置，名字才不會被擠成兩行 */
+.game-room__speaker > div:has(> :nth-child(6)) {
+  padding-right: 0.1rem;
+  scrollbar-gutter: stable;
+}
+.game-room .game-room__speaker > div button {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
 }
 .game-room__chat .game-room__avatar {
   object-fit: cover;
@@ -868,6 +888,20 @@
 .game-room__chat-history {
   block-size: 14rem;
   border-bottom: 1px solid var(--color-border);
+}
+
+/* 聊天紀錄最上面：載入更早的訊息／已經是最早的訊息 */
+.game-room .game-room__chat-older {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
 }
 
 .game-room__chat-tabs {

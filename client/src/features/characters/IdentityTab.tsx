@@ -2,42 +2,13 @@ import { OCCUPATIONS } from '@takoyaki/shared';
 import { useRef, useState } from 'react';
 import type { Draft, UpdateDraft } from './draft';
 import { NumberInput, PageHeading, TextArea, TextField } from './fields';
-import { findOpaqueBounds, type Bounds } from './portraitBounds';
+import { drawScaled, trimTransparent } from './portraitBounds';
 
 // 身分分頁：立繪、姓名、玩家、檔案編號、建檔日期，以及基本資料。
 
-const MAX_PORTRAIT_SIDE = 480;
 const MAX_PORTRAIT_BYTES = 3 * 1024 * 1024;
 const PORTRAIT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const PORTRAIT_TYPE_ERROR = '肖像只接受 JPG、PNG、WebP';
-
-/** 把圖片的指定範圍畫到新的 canvas，最長邊超過 480px 就等比縮小。 */
-function drawScaled(image: HTMLImageElement, area: Bounds) {
-  const scale = Math.min(1, MAX_PORTRAIT_SIDE / Math.max(area.width, area.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(area.width * scale));
-  canvas.height = Math.max(1, Math.round(area.height * scale));
-  const context = canvas.getContext('2d');
-  context?.drawImage(
-    image, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height,
-  );
-  return { canvas, context, scale };
-}
-
-/** 切掉四周的透明空白。先在縮小的圖上找範圍，再換算回原圖，大圖才不會太慢。 */
-function trimTransparent(image: HTMLImageElement, whole: Bounds): Bounds {
-  const { canvas, context, scale } = drawScaled(image, whole);
-  if (!context) return whole;
-  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-  const found = findOpaqueBounds(data, canvas.width, canvas.height);
-  if (!found) return whole;
-  // 往外取整，人物邊緣才不會被切到
-  const x = Math.floor(found.x / scale);
-  const y = Math.floor(found.y / scale);
-  const right = Math.min(whole.width, Math.ceil((found.x + found.width) / scale));
-  const bottom = Math.min(whole.height, Math.ceil((found.y + found.height) / scale));
-  return { x, y, width: right - x, height: bottom - y };
-}
 
 /**
  * 把圖片縮到最長邊 480px 再轉成 data URL 當預覽；存檔時才由 saveCharacter 上傳。

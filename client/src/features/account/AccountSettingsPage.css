@@ -34,6 +34,8 @@
 
 .account__card {
   display: grid;
+  /* 欄寬不能被內容撐開，否則 Safari 的輸入框會把「儲存」擠出卡片 */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 16px;
   padding: 24px 28px;
@@ -92,11 +94,13 @@
 
 .account__form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
 .account__field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { RoomLobbyState } from '../../../data/roomLobby';
 import LobbyIcon from './LobbyIcon';
-import { formatDuration, formatSchedule } from '../lobbyFormat';
+import { formatDuration } from '../lobbyFormat';
 import './ScriptInfoPanel.css';
 
 // 房間大廳左欄的劇本資訊（room-lobby「Lobby overview」），GM 和 PL 共用。
@@ -16,7 +16,6 @@ interface ScriptInfoPanelProps {
   gmName: string;
   playerCount: number;
   maxPlayers: number;
-  scheduledAt: string | null;
   /** 打開劇本預覽。 */
   onPreview: () => void;
   /** 只有 GM 傳：打開選劇本視窗。PL 不傳，就只能看。 */
@@ -33,7 +32,6 @@ export default function ScriptInfoPanel({
   gmName,
   playerCount,
   maxPlayers,
-  scheduledAt,
   onPreview,
   onChooseScript,
   isScriptLocked = false,
@@ -60,12 +58,6 @@ export default function ScriptInfoPanel({
         <div>
           <dt>時長</dt>
           <dd>{formatDuration(script.estimatedHoursMin, script.estimatedHoursMax)}</dd>
-        </div>
-      )}
-      {scheduledAt && (
-        <div className="script-info__meta-wide">
-          <dt>開團</dt>
-          <dd>{formatSchedule(scheduledAt)}</dd>
         </div>
       )}
     </dl>
