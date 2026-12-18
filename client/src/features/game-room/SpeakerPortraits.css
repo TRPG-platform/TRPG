@@ -26,15 +26,18 @@
   margin-inline-start: auto;
 }
 
-.speaker-portraits__image {
-  display: block;
-  object-fit: contain;
-  object-position: bottom;
-}
-
+.speaker-portraits__figure,
 .speaker-portraits__silhouette {
   position: relative;
   margin: 0;
+}
+
+.speaker-portraits__image {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: bottom;
 }
 
 .speaker-portraits__silhouette svg {
@@ -44,7 +47,7 @@
   stroke: var(--color-text-secondary);
 }
 
-.speaker-portraits__silhouette figcaption {
+.speaker-portraits figcaption {
   position: absolute;
   bottom: 0;
   left: 50%;

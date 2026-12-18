@@ -263,7 +263,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
               {scene?.backgroundAssetId
                 ? <img src={roomAssetUrl(roomCode, scene.backgroundAssetId)} alt={scene.caption} />
                 : <p className="game-room__panel-body">尚未設定場景</p>}
-              {scene?.backgroundAssetId && <SpeakerPortraits roomCode={roomCode} speakers={speakers} members={state.members} />}
+              {scene?.backgroundAssetId && <SpeakerPortraits roomCode={roomCode} speakers={speakers} members={state.members} departedMembers={state.departedMembers} />}
               {sanShock && isSceneStatic && <SanStatic key={sanShock} />}
               {scene && (scene.shownPortraitIds.length > 0 || scene.shownPropId) && <div className="game-room__asset-grid" aria-label="場景展示素材">
                 {[...scene.shownPortraitIds, ...(scene.shownPropId ? [scene.shownPropId] : [])].map((id) => (
