@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Server } from 'socket.io';
-import { joinRoomSocket } from '../src/data/roomSocket';
+import { joinRoomSocket, RESYNC_HIDDEN_MS } from '../src/data/roomSocket';
 import { subscribeRoomState } from '../src/data/roomState';
 import { insertMessage, type ChatHistory } from '../src/features/game-room/chatHistory';
 import { mergeRoomDice, type RoomDiceDisplay } from '../src/data/roomDice';
@@ -78,6 +78,66 @@ test('不同房號各自一條連線', async (t) => {
   a.release();
   b.release();
   await waitFor(() => io.sockets.sockets.size === 0, '都離開');
+});
+
+/** 假的瀏覽器：可以發出 online、切換分頁是否可見 */
+function fakeBrowser(t: { after: (fn: () => void) => void }) {
+  const win = new EventTarget();
+  const page = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
+  const g = globalThis as Record<string, unknown>;
+  const saved = { add: g.addEventListener, remove: g.removeEventListener, document: g.document };
+  g.addEventListener = win.addEventListener.bind(win);
+  g.removeEventListener = win.removeEventListener.bind(win);
+  g.document = page;
+  t.after(() => { g.addEventListener = saved.add; g.removeEventListener = saved.remove; g.document = saved.document; });
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  return {
+    online: () => win.dispatchEvent(new Event('online')),
+    hide: () => { page.visibilityState = 'hidden'; page.dispatchEvent(new Event('visibilitychange')); },
+    show: () => { page.visibilityState = 'visible'; page.dispatchEvent(new Event('visibilitychange')); },
+    wait: (ms: number) => { now += ms; },
+    listeners: win,
+  };
+}
+
+test('網路恢復、分頁隱藏一陣子再切回時補抓；快速切換、沒連上、離開後都不補抓', async (t) => {
+  const io = await setup(t);
+  const browser = fakeBrowser(t);
+  const chat = joinRoomSocket('RSY234');
+  const dice = joinRoomSocket('RSY234');
+  let chatResyncs = 0;
+  let diceResyncs = 0;
+  let connected = false;
+  chat.on('resync', () => { chatResyncs += 1; });
+  dice.on('resync', () => { diceResyncs += 1; });
+  chat.on('connect', () => { connected = true; });
+
+  browser.online();
+  assert.equal(chatResyncs, 0, '還沒連上：等 connect 讀取就好');
+  await waitFor(() => connected, '連上');
+
+  browser.online();
+  assert.deepEqual([chatResyncs, diceResyncs], [1, 1], '網路恢復：聊天和擲骰各補抓一次');
+
+  browser.hide();
+  browser.wait(RESYNC_HIDDEN_MS - 1);
+  browser.show();
+  assert.equal(chatResyncs, 1, '只是快速切換分頁：不補抓');
+
+  browser.hide();
+  browser.wait(RESYNC_HIDDEN_MS);
+  browser.show();
+  assert.deepEqual([chatResyncs, diceResyncs], [2, 2], '隱藏 5 秒以上再切回：補抓');
+
+  dice.release();
+  browser.online();
+  assert.deepEqual([chatResyncs, diceResyncs], [3, 2], '離開的訂閱者不再收到');
+
+  chat.release();
+  await waitFor(() => io.sockets.sockets.size === 0, '最後一個離開後斷線');
+  browser.online();
+  assert.equal(chatResyncs, 3, '全部離開後不再監聽');
 });
 
 interface Item { id: string; createdAt: string; body: string }

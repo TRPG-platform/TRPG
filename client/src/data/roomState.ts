@@ -168,6 +168,8 @@ export function subscribeRoomState(
     } finally { controllers.delete(controller); }
   };
   room.on('connect', () => { onStatus('connecting'); void refresh(); });
+  // 網路恢復或切回分頁：推送可能漏了，確認一次最新狀態
+  room.on('resync', () => { void refresh(); });
   room.on('disconnect', () => {
     for (const controller of controllers) controller.abort();
     if (!closed && !ended) onStatus('disconnected');

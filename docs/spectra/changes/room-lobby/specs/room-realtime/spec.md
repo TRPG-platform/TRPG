@@ -49,7 +49,7 @@ Every change to room state SHALL be sent as a request to the server, checked for
 
 ### Requirement: Online presence and reconnection
 
-The server SHALL mark a member online while their connection is open and offline 10 seconds after it closes. During a disconnection the page SHALL show 重新連線中… and block actions; after reconnecting it SHALL load the full current room state before unblocking. In the game room it SHALL also reload the open chat channel, the dice history and the list of whisper conversations. While connected, new chat messages and dice rolls SHALL be shown from the event itself, which the server has already filtered for that member, without reloading the chat page or the dice history. If the room ended during the disconnection, the page SHALL show the ended state instead of a connection error.
+The server SHALL mark a member online while their connection is open and offline 10 seconds after it closes. During a disconnection the page SHALL show 重新連線中… and block actions; after reconnecting it SHALL load the full current room state before unblocking. In the game room it SHALL also reload the open chat channel, the dice history and the list of whisper conversations. While connected, new chat messages and dice rolls SHALL be shown from the event itself, which the server has already filtered for that member, without reloading the chat page or the dice history. Because an event can be lost without the connection noticing a drop, the game room SHALL also reload the room state, the open chat channel and the dice history when the browser reports that the network is back, or when the page becomes visible again after being hidden for at least 5 seconds. If the room ended during the disconnection, the page SHALL show the ended state instead of a connection error.
 
 #### Scenario: Short disconnect
 
@@ -65,6 +65,16 @@ The server SHALL mark a member online while their connection is open and offline
 
 - **WHEN** a player's connection drops, another member starts a whisper with them, and the connection returns
 - **THEN** the new whisper conversation appears in the player's list without reloading the page
+
+#### Scenario: Events lost without a reconnect
+
+- **WHEN** a player's network stops delivering events for a few seconds but the connection is not closed, another member speaks during that time, and the browser then reports the network is back
+- **THEN** the missed message appears on the player's page without reloading the page
+
+#### Scenario: Returning to the tab
+
+- **WHEN** a player switches to another app for 30 seconds and comes back to the game room tab
+- **THEN** the page reloads the room state, the open chat channel and the dice history once, and shows anything it missed
 
 #### Scenario: Room ended while disconnected
 

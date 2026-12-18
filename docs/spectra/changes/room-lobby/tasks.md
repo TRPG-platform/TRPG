@@ -53,3 +53,4 @@
 - [x] 12.1 依 Room-scoped live connection：同一頁的房間狀態、聊天、擲骰共用一條連線（`client/src/data/roomSocket.ts`）；驗證：`client/tests/roomSocket.test.mts` 三處只開一條、最後一個離開才斷線
 - [x] 12.2 依 Room-scoped live connection：推送前一次查完全部連線的登入、房間、成員（`currentUser.ts` 的 `identifyUsers`、`scene-state.ts` 的 `locateBackgrounds`），不再每條連線各查；驗證：`realtime.test.mjs` 擲骰推送固定 3 次查詢、主要頻道訊息固定 5 次，暗骰、私訊、同場景、被移出、登出照樣過濾；本機 5 人房擲 50 次從 2,255 次查詢降到 156 次
 - [x] 12.3 依 Online presence and reconnection：聊天和擲骰收到推送直接顯示，只在進房與重新連上時整批讀取；驗證：`roomSocket.test.mts` 的 insertMessage、mergeRoomDice，本機多人手動測試
+- [x] 12.4 依 Online presence and reconnection：瀏覽器回報網路恢復，或分頁隱藏 5 秒以上再切回時，補抓房間狀態、目前聊天分頁與擲骰紀錄，避免推送遺失卻沒有斷線時一直缺訊息；驗證：`roomSocket.test.mts` 網路恢復、切回分頁才補抓，短暫切換與沒連上時不補抓
