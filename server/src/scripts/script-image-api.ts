@@ -21,7 +21,7 @@ export function scriptImageRouter(root: string, ownerId: string, readOnly = fals
   const router = Router();
   if (readOnly) router.use((req, _res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
-      next(new ApiError(404, 'not-found', 'Image not found')); return;
+      next(new ApiError(404, 'not-found', '找不到這張圖片。')); return;
     }
     next();
   });
@@ -29,17 +29,17 @@ export function scriptImageRouter(root: string, ownerId: string, readOnly = fals
   router.post('/:kind', raw({ type: 'application/octet-stream', limit: '5mb', inflate: false }), async (req, res) => {
     const kind = req.params.kind;
     if (kind !== 'cover' && kind !== 'entry') {
-      throw new ApiError(400, 'validation', 'Unknown image category');
+      throw new ApiError(400, 'validation', '圖片類別不正確。');
     }
     if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
-      throw new ApiError(400, 'validation', 'Expected image bytes');
+      throw new ApiError(400, 'validation', '請選擇要上傳的圖片。');
     }
     if (req.body.length > (kind === 'cover' ? 5 : 2) * 1024 * 1024) {
-      throw new ApiError(413, 'image-too-large', 'Image exceeds size limit');
+      throw new ApiError(413, 'image-too-large', kind === 'cover' ? '封面圖片不能超過 5 MB。' : '圖片不能超過 2 MB。');
     }
     const extension = scriptImageType(req.body);
     if (!extension || (kind === 'cover' && extension === 'webp')) {
-      throw new ApiError(415, 'unsupported-image', 'Unsupported or invalid image');
+      throw new ApiError(415, 'unsupported-image', kind === 'cover' ? '封面只支援 PNG 或 JPG 圖片。' : '只支援 PNG、JPG 或 WebP 圖片。');
     }
     await mkdir(directory, { recursive: true });
     const filename = `${randomUUID()}.${extension}`;
@@ -49,7 +49,7 @@ export function scriptImageRouter(root: string, ownerId: string, readOnly = fals
   router.get('/:filename', async (req, res) => {
     const filename = String(req.params.filename);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/.test(filename)) {
-      throw new ApiError(404, 'not-found', 'Image not found');
+      throw new ApiError(404, 'not-found', '找不到這張圖片。');
     }
     try {
       const bytes = await readFile(join(directory, filename));
@@ -58,7 +58,7 @@ export function scriptImageRouter(root: string, ownerId: string, readOnly = fals
       res.type(filename.endsWith('.png') ? 'image/png' : filename.endsWith('.jpg') ? 'image/jpeg' : 'image/webp').send(bytes);
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') {
-        throw new ApiError(404, 'not-found', 'Image not found');
+        throw new ApiError(404, 'not-found', '找不到這張圖片。');
       }
       throw error;
     }
