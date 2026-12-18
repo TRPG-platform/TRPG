@@ -443,7 +443,8 @@ export default function RoomChat({
                 <summary aria-label={`切換發言身分，目前是${npc?.name ?? 'GM'}`}>
                   {npc?.name ?? 'GM'} ▴
                 </summary>
-                <div>
+                {/* Safari 點按鈕不會給焦點，選單會先被 onBlur 關掉，所以按下時保留原本的焦點 */}
+                <div onMouseDown={(event) => event.preventDefault()}>
                   {[{ id: 'gm', name: 'GM' }, ...roomNpcs].map((speaker) => (
                     <button
                       type="button"

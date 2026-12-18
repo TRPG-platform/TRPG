@@ -388,7 +388,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
                 }
               }}>
               <summary aria-label={`切換發言身分，目前是${speakerName ?? 'GM'}`}>{speakerName ?? 'GM'} ▴</summary>
-              <div>
+              {/* Safari 點按鈕不會給焦點，選單會先被 onBlur 關掉，所以按下時保留原本的焦點 */}
+              <div onMouseDown={(event) => event.preventDefault()}>
                 {[{ id: '', name: 'GM' }, ...npcs].map((option) => (
                   <button key={option.id} type="button" aria-pressed={option.id === speaker} onClick={(event) => {
                     event.currentTarget.closest('details')?.removeAttribute('open');
