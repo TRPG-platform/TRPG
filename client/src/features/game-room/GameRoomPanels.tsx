@@ -306,8 +306,9 @@ export function CharacterPanel({ character, stats, onEdit, damage }: CharacterPa
       <details className="game-room__panel" open>
         <summary>技能（{stats.skills.length}）</summary>
         <dl className="game-room__skills" tabIndex={0} aria-label="技能列表">
-          {stats.skills.map(([label, value]) => (
-            <div key={label}>
+          {/* 同名技能（其他、美術工藝等）會重複，key 加上順序 */}
+          {stats.skills.map(([label, value], index) => (
+            <div key={`${index}-${label}`}>
               <dt>{label}</dt>
               <dd>{value}</dd>
             </div>
