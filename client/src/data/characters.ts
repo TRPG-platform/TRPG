@@ -1,5 +1,6 @@
 import { createBlankRuleData, type CharacterListItem } from '@takoyaki/shared';
 import {
+  createCharacterInApi,
   errorMessage,
   request,
   saveCharacterToApi,
@@ -38,8 +39,11 @@ export async function listMyCharacters(signal?: AbortSignal): Promise<MyCharacte
   );
 }
 
-/** 建立名為「未命名調查員」的新角色。 */
-export async function createCharacter(): Promise<MyCharacter> {
+/**
+ * 新增角色。有傳 changes 時用填好的內容建立（我的角色按「確定新增」）；
+ * 沒傳時建立名為「未命名調查員」的空白角色（房間大廳的建立新角色）。
+ */
+export async function createCharacter(changes?: CharacterChanges): Promise<MyCharacter> {
   if (dataSource === 'mock') {
     const created: MyCharacter = {
       id: `char-${crypto.randomUUID()}`,
@@ -50,12 +54,14 @@ export async function createCharacter(): Promise<MyCharacter> {
       ruleSystem: 'CoC 7e',
       ruleData: createBlankRuleData() as unknown as Record<string, unknown>,
       tags: [],
+      ...structuredClone(changes),
       updatedAt: now(),
       inUseRoomCode: null,
     };
     mockStore = [...mockStore, created];
     return structuredClone(created);
   }
+  if (changes) return createCharacterInApi(changes);
   return request('/api/v1/characters', {
     method: 'POST',
     body: JSON.stringify({ name: '未命名調查員' }),
