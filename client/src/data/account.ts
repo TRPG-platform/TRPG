@@ -11,6 +11,8 @@ export interface MyAccount {
   avatarUrl: string | null;
   /** 帳號建立時間（ISO 8601），顯示成「2026-11-21 加入」。 */
   createdAt: string;
+  /** 管理員才會在頭像選單看到「管理後台」（#256）。 */
+  isAdmin: boolean;
 }
 
 /** 登入中的一台裝置（帳號安全的「登入中的裝置」）。 */
@@ -48,6 +50,7 @@ const INITIAL_MOCK_ACCOUNT: MyAccount = {
   displayName: '翎',
   avatarUrl: null,
   createdAt: '2026-11-21T08:00:00Z',
+  isAdmin: true, // mock 模式可以直接看管理後台；要看一般帳號的選單改成 false
 };
 
 let mockAccount: MyAccount = { ...INITIAL_MOCK_ACCOUNT };

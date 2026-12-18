@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { signOut } from '../auth/session';
+import { useMyAccount } from '../data/account';
 import UserAvatar from './UserAvatar';
 import './TopNav.css';
 
@@ -13,11 +14,12 @@ export default function HeaderAccountActions() {
   );
 }
 
-/** 頭像選單：帳號設定、登出（account-auth「Log out」）。 */
+/** 頭像選單：帳號設定、管理後台（只有管理員，#256）、登出（account-auth「Log out」）。 */
 function AvatarMenu() {
   const [open, setOpen] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const navigate = useNavigate();
+  const isAdmin = useMyAccount()?.isAdmin ?? false;
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -56,6 +58,11 @@ function AvatarMenu() {
           <Link role="menuitem" className="top-nav__menu-item" to="/account">
             帳號設定
           </Link>
+          {isAdmin && (
+            <Link role="menuitem" className="top-nav__menu-item" to="/admin">
+              管理後台
+            </Link>
+          )}
           <button
             type="button"
             role="menuitem"

@@ -5,6 +5,8 @@ import { loadRoomState } from '../../data/roomState';
 import GmRoomLobbyPage from './GmRoomLobbyPage';
 import PlRoomLobbyPage from './PlRoomLobbyPage';
 import RoomScriptEditPage from './gm/RoomScriptEditPage';
+import HiddenRoomNotice from '../admin/HiddenRoomNotice';
+import { hiddenRoomMessage } from '../admin/hiddenRoom';
 
 // 房間大廳（room-lobby）。路由由 client/src/App.tsx 自動收集。
 // api 模式依房間狀態判斷目前使用者是不是 GM，自動顯示 GM 或 PL 大廳。
@@ -21,10 +23,12 @@ function RoomLobbyRoute() {
   const [searchParams] = useSearchParams();
   const [role, setRole] = useState<'gm' | 'pl' | null>(null);
   const [error, setError] = useState('');
+  const [hiddenMessage, setHiddenMessage] = useState<string | null>(null);
   useEffect(() => {
     if (isMockData) return;
     const controller = new AbortController();
     loadRoomState(roomCode, controller.signal).then((state) => {
+      setHiddenMessage(hiddenRoomMessage(state)); // 管理員下架的房間不進大廳（#256）
       setRole(state.currentUserId === state.room.gmId ? 'gm' : 'pl');
     }).catch((reason: unknown) => {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : '讀取房間失敗');
@@ -33,6 +37,7 @@ function RoomLobbyRoute() {
   }, [roomCode]);
 
   if (!isMockData && error) return <p role="alert">{error}</p>;
+  if (!isMockData && hiddenMessage) return <HiddenRoomNotice message={hiddenMessage} />;
   if (!isMockData && !role) return <p role="status">讀取房間中…</p>;
 
   return (isMockData ? searchParams.get('view') === 'pl' : role === 'pl') ? (
