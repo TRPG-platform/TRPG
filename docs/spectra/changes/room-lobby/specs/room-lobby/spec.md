@@ -168,7 +168,7 @@ In a waiting room, the GM's member list SHALL show a small ✕ at the top right 
 
 ### Requirement: Leave the game room
 
-Clicking 返回首頁 in a playing room's game room SHALL open a dialog instead of leaving at once. Every member SHALL be offered 暫時離開 and 取消; the GM SHALL also be offered 結束劇本, and a player SHALL also be offered 退出跑團. 暫時離開 SHALL return the member to the home page while the room stays playing and the member stays a member, so the room keeps appearing in the member's 近期開團 and the original room code still opens the game room. 結束劇本 SHALL ask for a second confirmation (確定結束劇本？), then end the room for everyone exactly like 解散房間. 退出跑團 SHALL ask for a second confirmation (確定退出跑團？) that says the player cannot rejoin, then remove the player from the members while the room stays playing for everyone else. The character the player used SHALL no longer be in use by the room. Messages and dice rolls of a player who left SHALL stay and SHALL keep showing the player's display name. Starting the game SHALL mark the room's script as in progress (進行中); ending a playing room SHALL mark the script as completed (已完成) unless another room using the same script is still playing.
+Clicking 返回首頁 in a playing room's game room SHALL open a dialog instead of leaving at once. Every member SHALL be offered 暫時離開 and 取消; the GM SHALL also be offered 結束劇本, and a player SHALL also be offered 退出跑團. 暫時離開 SHALL return the member to the home page while the room stays playing and the member stays a member, so the room keeps appearing in the member's 近期開團 and the original room code still opens the game room. 結束劇本 SHALL ask for a second confirmation (確定結束劇本？), then end the room for everyone exactly like 解散房間. 退出跑團 SHALL ask for a second confirmation (確定退出跑團？) that says the player cannot rejoin, then remove the player from the members while the room stays playing for everyone else. The character the player used SHALL no longer be in use by the room. Messages and dice rolls of a player who left SHALL stay and SHALL keep showing the player's display name. A speaker portrait of a player who left that is still on the scene SHALL show a silhouette with the player's display name, not 已刪除的使用者. Starting the game SHALL mark the room's script as in progress (進行中); ending a playing room SHALL mark the script as completed (已完成) unless another room using the same script is still playing.
 
 #### Scenario: Player leaves temporarily
 
@@ -179,6 +179,11 @@ Clicking 返回首頁 in a playing room's game room SHALL open a dialog instead 
 
 - **WHEN** a player in a playing room clicks 返回首頁, chooses 退出跑團 and confirms
 - **THEN** the player is on the home page, the room no longer appears in their 近期開團, their character can be edited or chosen in another room, and the other members see the player gone from the list while their earlier messages keep their name
+
+#### Scenario: Portrait of a player who quit
+
+- **WHEN** 波太透 speaks in 主要頻道, then chooses 退出跑團 and confirms, and nobody else has spoken in that scene since
+- **THEN** the other members still see a portrait on the right, shown as a silhouette named 波太透
 
 #### Scenario: A player who quit cannot rejoin
 

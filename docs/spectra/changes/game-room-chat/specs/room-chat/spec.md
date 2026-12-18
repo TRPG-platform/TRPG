@@ -104,7 +104,7 @@ The ＋ button at the left of the chat input SHALL let a member attach one image
 
 ### Requirement: Speaker portraits on the scene
 
-When a member speaks in 主要頻道, the speaker's half-body portrait SHALL appear at the bottom of the scene image, only after the message is sent. A player's portrait SHALL be on the right and an NPC's on the left. NPCs and players SHALL be counted separately: only the last NPC and the last two different players SHALL be shown, so at most three portraits. A new NPC SHALL replace the NPC shown, a third player SHALL replace the older player, and neither kind SHALL replace the other. A speaker who speaks again SHALL be counted once. Two players SHALL stand side by side on the right. Portraits SHALL stay until replaced. The server SHALL keep the last speakers of each scene separately. When the viewer moves to another scene, the portraits SHALL be replaced by the last speakers of that scene, or by none when nobody has spoken there. A member who enters or reloads the game room, or whose connection is restored, SHALL see the last speakers of the scene they are in, and SHALL NOT be told who spoke in other scenes. Each portrait SHALL be 45% of the scene height, bottom-aligned and not cropped. A speaker without a portrait SHALL be shown as a silhouette with their name. Messages in other channels, and messages the GM sends as GM, SHALL NOT change the portraits.
+When a member speaks in 主要頻道, the speaker's half-body portrait SHALL appear at the bottom of the scene image, only after the message is sent. A player's portrait SHALL be on the right and an NPC's on the left. NPCs and players SHALL be counted separately: only the last NPC and the last two different players SHALL be shown, so at most three portraits. A new NPC SHALL replace the NPC shown, a third player SHALL replace the older player, and neither kind SHALL replace the other. A speaker who speaks again SHALL be counted once. Two players SHALL stand side by side on the right. Portraits SHALL stay until replaced. The server SHALL keep the last speakers of each scene separately. When the viewer moves to another scene, the portraits SHALL be replaced by the last speakers of that scene, or by none when nobody has spoken there. A member who enters or reloads the game room, or whose connection is restored, SHALL see the last speakers of the scene they are in, and SHALL NOT be told who spoke in other scenes. Each portrait SHALL be 45% of the scene height, bottom-aligned and not cropped. Every portrait SHALL show the speaker's name at its bottom: the NPC's name, or the player's character name. A speaker without a portrait SHALL be shown as a silhouette with their name. Messages in other channels, and messages the GM sends as GM, SHALL NOT change the portraits.
 
 #### Scenario: Third player
 
@@ -120,6 +120,11 @@ When a member speaks in 主要頻道, the speaker's half-body portrait SHALL app
 
 - **WHEN** 切裡 sends a message in 主要頻道
 - **THEN** 切裡 also sees their own portrait on the right, and it stays there
+
+#### Scenario: Names under portraits
+
+- **WHEN** the GM speaks as 圖書館員, who has an image, and 切裡, who has no portrait, speaks in the same scene
+- **THEN** 圖書館員's image on the left shows 圖書館員 at its bottom, and the silhouette on the right shows 切裡
 
 #### Scenario: Entering late
 
