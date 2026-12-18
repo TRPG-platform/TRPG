@@ -38,13 +38,23 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3) // NULL＝沒刪除
+  role         UserRole  @default(user) // 管理後台（#256）：admin 可以進 /admin；第一版只能用 seed 或 SQL 設定
+  suspendedAt  DateTime? @map("suspended_at") @db.Timestamptz(3) // 管理後台（#256）：停權時間，NULL＝正常
 
   sessions       Session[]
   passwordResets PasswordReset[]
   donations      Donation[] // 贊助段落（#186）加的反向欄位
   socialAccounts SocialAccount[]
+  adminLogs      AdminLog[] // 管理後台段落（#256）加的反向欄位：這個管理員做過的動作
 
   @@map("users")
+}
+
+enum UserRole {
+  user
+  admin
+
+  @@map("user_role")
 }
 
 // 登入狀態：cookie 放 token 原文，資料庫只放 SHA-256 雜湊
@@ -233,6 +243,8 @@ model Room {
   version               Int          @default(1)
   createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   deletedAt             DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  hiddenAt              DateTime?    @map("hidden_at") @db.Timestamptz(3) // 管理後台（#256）：管理員下架的時間，下架時房間也會改成 ended
+  hiddenReason          String?      @map("hidden_reason") // 管理後台（#256）：下架原因，只給 GM 看
   members               RoomMember[]
 
   @@map("rooms")
@@ -498,4 +510,31 @@ model SocialAccount {
   @@unique([provider, providerUserId])
   @@index([userId])
   @@map("social_accounts")
+}
+
+// ===== 管理後台 =====
+// 規格：docs/spectra/changes/admin-console/（#256），由 Ling 負責。
+
+enum AdminAction {
+  suspend_user
+  unsuspend_user
+  hide_room
+
+  @@map("admin_action")
+}
+
+/// 管理員操作紀錄：停權、解除停權、下架各一筆，和動作在同一個 transaction 寫入；網站上不能改也不能刪
+model AdminLog {
+  id          BigInt      @id @default(autoincrement())
+  adminId     String      @map("admin_id") @db.Uuid
+  action      AdminAction
+  targetId    String      @map("target_id") @db.Uuid // 使用者或房間的 UUID；可能指向兩張表，所以不加外鍵
+  targetLabel String      @map("target_label") // 當下的 Email 或房號，對方之後改名或刪除帳號仍看得懂
+  reason      String // 1–200 字（後端檢查）
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@map("admin_logs")
 }

@@ -1,0 +1,305 @@
+/*
+ * 管理後台（#256）。沒有設計稿，沿用帳號設定頁（AccountSettingsPage.css）的卡片樣式：
+ * 卡片底色 --color-bg-panel-raised、輸入框底色 --color-bg-page、按鈕 --color-primary-button。
+ * 只用 tokens.css 的設計變數。
+ */
+
+.admin button,
+.admin input {
+  color: inherit;
+  font: inherit;
+}
+
+.admin__layout {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  width: min(100% - 40px, 1200px);
+  margin: 0 auto;
+  padding: 32px 0;
+}
+
+.admin__layout h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(24px, 2.5vw, 30px);
+}
+
+/* ===== 分頁 ===== */
+
+.admin__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin__tab {
+  padding: 8px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+  cursor: pointer;
+}
+
+.admin__tab:hover {
+  border-color: var(--color-primary);
+}
+
+.admin__tab[aria-selected='true'] {
+  border-color: var(--color-accent-gold);
+  color: var(--color-accent-gold);
+  font-weight: 700;
+}
+
+.admin__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  padding: 24px 28px;
+  border-radius: var(--radius-card);
+  background: var(--color-bg-panel-raised);
+}
+
+/* ===== 搜尋列、篩選 ===== */
+
+.admin__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin__input {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 420px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-page);
+}
+
+.admin__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.admin__checkbox input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-primary-button);
+}
+
+.admin__button {
+  flex: none;
+  padding: 6px 14px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-page);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.admin__button:hover:not(:disabled) {
+  background: var(--color-bg-panel);
+}
+
+.admin__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin__button--danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.admin__button--danger:hover:not(:disabled) {
+  background: var(--color-danger);
+  color: var(--color-bg-deepest);
+}
+
+.admin__tab:focus-visible,
+.admin__input:focus-visible,
+.admin__checkbox input:focus-visible,
+.admin__button:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+.admin__status {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.admin__status[role='alert'] {
+  color: var(--color-danger);
+}
+
+/* 只給螢幕閱讀器的文字 */
+.admin__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ===== 表格 ===== */
+
+.admin__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.admin__table th,
+.admin__table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.admin__table th {
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.admin__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Email、原因可能很長，要能換行，不撐出橫向捲動 */
+.admin__break {
+  overflow-wrap: anywhere;
+}
+
+.admin__code {
+  font-family: monospace;
+  letter-spacing: 0.05em;
+}
+
+.admin__badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.admin__badge--admin {
+  border-color: var(--color-accent-gold);
+  color: var(--color-accent-gold);
+}
+
+.admin__badge--danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.admin__pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+/* ===== 原因確認視窗（ReasonDialog），外框沿用 ConfirmDialog.css ===== */
+
+.admin-reason__field {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.admin-reason__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.admin-reason__count {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.admin-reason__count--over {
+  color: var(--color-danger);
+}
+
+.admin-reason__field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-page);
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+}
+
+.admin-reason__field textarea:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+/* ===== 窄螢幕：表格每一列變成一張小卡，欄位名稱放在左邊 ===== */
+@media (max-width: 900px) {
+  .admin__card {
+    padding: 18px;
+  }
+
+  .admin__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .admin__table,
+  .admin__table tbody,
+  .admin__table tr,
+  .admin__table td {
+    display: block;
+  }
+
+  .admin__table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .admin__table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .admin__table td {
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr);
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+
+  .admin__table td::before {
+    content: attr(data-label);
+    color: var(--color-text-secondary);
+  }
+
+  .admin__table td > .admin__button,
+  .admin__table td > .admin__badge {
+    justify-self: start;
+  }
+}

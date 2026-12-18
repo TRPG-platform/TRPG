@@ -1,8 +1,10 @@
 import type { User } from './models.js';
 
-/** `GET /api/v1/auth/me`、登入、註冊成功時回傳的「自己」：比公開的 User 多一個 Email。 */
+/** `GET /api/v1/auth/me`、登入、註冊成功時回傳的「自己」：比公開的 User 多一個 Email 和是不是管理員。 */
 export interface Me extends User {
   email: string;
+  /** 管理員才會在頭像選單看到「管理後台」；真正的權限由後端檢查（#256）。 */
+  isAdmin: boolean;
 }
 
 /** `GET /api/v1/auth/me/sessions` 的一筆：登入中的一台裝置。 */
