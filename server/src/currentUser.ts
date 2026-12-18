@@ -20,10 +20,13 @@ function sidToken(headers: IncomingHttpHeaders): string | null {
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
-/** 有效的登入狀態：沒過期、帳號沒刪除。 */
-const validSession = () => ({ expiresAt: { gt: new Date() }, user: { deletedAt: null } });
+/** 有效的登入狀態：沒過期、帳號沒刪除、沒停權。 */
+const validSession = () => ({
+  expiresAt: { gt: new Date() },
+  user: { deletedAt: null, suspendedAt: null }, // 停權的帳號一律當成沒登入（#256）
+});
 
-/** 用 sid cookie 找有效的登入狀態（沒過期、帳號沒刪除）。 */
+/** 用 sid cookie 找有效的登入狀態（沒過期、帳號沒刪除、沒停權）。 */
 async function findCookieSession(db: PrismaClient, headers: IncomingHttpHeaders): Promise<CookieSession | null> {
   const token = sidToken(headers);
   if (!token) return null;

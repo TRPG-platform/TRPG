@@ -122,7 +122,7 @@ authRouter.post('/login', async (req, res) => {
   const lowerEmail = email.trim().toLowerCase();
   const user = await db.user.findUnique({
     where: { email: lowerEmail },
-    select: { ...meSelect, passwordHash: true, deletedAt: true },
+    select: { ...meSelect, passwordHash: true, deletedAt: true, suspendedAt: true },
   });
   if (!user) throw new ApiError(401, 'account-not-registered', '此帳號未註冊');
   if (user.deletedAt) throw new ApiError(401, 'account-deleted', '此帳號已刪除');
@@ -144,6 +144,9 @@ authRouter.post('/login', async (req, res) => {
   // 登入成功：這個 Email 的猜錯紀錄清掉
   await db.loginAttempt.deleteMany({ where: { email: lowerEmail } });
 
+  // 停權（#256）：密碼對了才說，避免別人用這句話試出某個 Email 被停權
+  if (user.suspendedAt) throw new ApiError(403, 'account-suspended', '此帳號已被停權');
+
   const token = await createSession(db, user.id, req);
   setSidCookie(res, token);
   res.json(toMe(user));
@@ -154,14 +157,14 @@ authRouter.get('/me', async (req, res) => {
   const token = readSid(req);
   if (!token) throw new ApiError(401, 'unauthorized', '請先登入');
 
-  // 同一句 UPDATE：找有效的登入狀態（沒過期、帳號沒刪除）→ 延 7 天、更新最後使用時間 → 順便拿使用者資料。
+  // 同一句 UPDATE：找有效的登入狀態（沒過期、帳號沒刪除、沒停權）→ 延 7 天、更新最後使用時間 → 順便拿使用者資料。
   // 條件不符就沒有那一筆，Prisma 丟 P2025
   try {
     const session = await db.session.update({
       where: {
         tokenHash: hashToken(token),
         expiresAt: { gt: new Date() },
-        user: { deletedAt: null },
+        user: { deletedAt: null, suspendedAt: null },
       },
       data: { expiresAt: fromNow(SEVEN_DAYS_MS), lastSeenAt: new Date() },
       select: { user: { select: meSelect } },
@@ -451,6 +454,13 @@ authRouter.get('/google', (_req, res) => {
   res.redirect(googleAuthUrl(config, startState(res)));
 });
 
+// 找到的帳號能不能登入：已刪除、已停權（#256）都不建 session
+function loginResult(user: { id: string; deletedAt: Date | null; suspendedAt: Date | null }): SocialLoginResult {
+  if (user.deletedAt) return { error: 'deleted' };
+  if (user.suspendedAt) return { error: 'suspended' };
+  return { userId: user.id };
+}
+
 // 用第三方登入的資料找人（Google #207、Discord #214 共用）：回傳帳號 id，或找不到能登入的原因
 async function findOrCreateSocialUser(
   provider: 'google' | 'discord',
@@ -461,9 +471,9 @@ async function findOrCreateSocialUser(
   const { providerUserId } = profile;
   const linked = await db.socialAccount.findUnique({
     where: { provider_providerUserId: { provider, providerUserId } },
-    select: { user: { select: { id: true, deletedAt: true } } },
+    select: { user: { select: { id: true, deletedAt: true, suspendedAt: true } } },
   });
-  if (linked) return linked.user.deletedAt ? { error: 'deleted' } : { userId: linked.user.id };
+  if (linked) return loginResult(linked.user);
 
   // 沒綁過：沒有信箱、或那一家沒驗證過的信箱，不能拿來建帳號或合併（不然別人能冒用信箱）
   if (!profile.email || !profile.emailVerified) return { error: 'unverified' };
@@ -473,12 +483,12 @@ async function findOrCreateSocialUser(
     // 2. 信箱跟已註冊的一樣 → 綁到原本的帳號（已刪除的信箱也算，顯示已刪除）
     const user = await db.user.findUnique({
       where: { email: profile.email },
-      select: { id: true, deletedAt: true },
+      select: { id: true, deletedAt: true, suspendedAt: true },
     });
     if (user) {
       if (user.deletedAt) return { error: 'deleted' };
       await db.socialAccount.create({ data: { ...link, userId: user.id } });
-      return { userId: user.id };
+      return loginResult(user); // 停權的人一樣綁上，但不能登入
     }
 
     // 3. 都沒有 → 建新帳號（沒有密碼）＋綁定
@@ -504,7 +514,7 @@ async function findOrCreateSocialUser(
 // ---- ⑨ GET /api/v1/auth/google/callback Google 登完轉回來（#207）----
 authRouter.get('/google/callback', async (req, res) => {
   // 失敗：轉回登入頁，?google= 告訴前端顯示哪句話；成功：回首頁
-  const back = (error?: 'failed' | 'cancelled' | 'deleted' | 'unverified') =>
+  const back = (error?: 'failed' | 'cancelled' | 'deleted' | 'unverified' | 'suspended') =>
     res.redirect(error ? `${appUrl()}/login?google=${error}` : `${appUrl()}/`);
 
   const config = readGoogleConfig();

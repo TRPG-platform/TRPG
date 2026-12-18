@@ -25,12 +25,12 @@ npm.cmd run dev -w server
 | --- | --- | --- |
 | POST /api/v1/rooms | 建立房間 | `scriptId`, `ruleSystem`, `maxPlayers`, 可選 `scheduledAt`, `isPublic`, `settings` |
 | GET /api/v1/rooms/recruiting | 可公開的等待中房間 | 無 |
-| GET /api/v1/rooms/:roomCode/state | 成員查看房間狀態 | 無 |
-| POST /api/v1/rooms/:roomCode/join | 玩家加入／成員重入 | 無 |
+| GET /api/v1/rooms/:roomCode/state | 成員查看房間狀態；被管理員下架的房間 `room` 多帶 `hiddenAt`，GM 再帶 `hiddenReason`（#256） | 無 |
+| POST /api/v1/rooms/:roomCode/join | 玩家加入／成員重入；被管理員下架的房間一律回 409 `room-hidden`，GM 的訊息帶下架原因（#256） | 無 |
 | GET /api/v1/rooms/mine | 我還在裡面的房間（等待中、跑團中），回傳 `status` 與 `role` | 無 |
 | DELETE /api/v1/rooms/:roomCode/members/:userId | GM 踢除等待中房間的玩家，之後可以用房號再加入 | 無 |
 | POST /api/v1/rooms/:roomCode/leave | 玩家離開等待中或跑團中的房間；跑團中離開後不能再加入 | 無 |
-| POST /api/v1/rooms/:roomCode/disband | GM 結束房間 | 無 |
+| POST /api/v1/rooms/:roomCode/disband | GM 結束房間；和管理員下架共用 `endRoom` | 無 |
 | PATCH /api/v1/rooms/:roomCode/settings | GM 更改房間設定 | `settings` 物件，只送要更改的開關 |
 | PATCH /api/v1/rooms/:roomCode/character | 玩家選角；尚未驗證角色所有權 | `characterId` |
 | PATCH /api/v1/rooms/:roomCode/ready | 玩家準備／取消 | `isReady` 布林值 |

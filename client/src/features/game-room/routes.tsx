@@ -26,6 +26,8 @@ import { PlayerList, RoomSettings } from './GameRoomPanels';
 import SettingSwitch from '../room-lobby/gm/SettingSwitch';
 import { resolveEffects, usePersonalEffects } from './effectsPreference';
 import LoadingPage from '../loading/LoadingPage';
+import HiddenRoomNotice from '../admin/HiddenRoomNotice';
+import { hiddenRoomMessage } from '../admin/hiddenRoom';
 
 function PreviewGameRoom({ role, playerId }: { role: 'gm' | 'pl'; playerId?: string }) {
   const [params] = useSearchParams();
@@ -183,6 +185,9 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const { damage, ownDamage, sanShock } = useRoomEffects(players, state?.currentUserId ?? '', isGm, isEffectsOn);
   const [params] = useSearchParams();
   const isSceneStatic = params.get('sanEffect') !== 'full';
+  // 管理員下架的房間（#256）：用網址打開時顯示下架訊息，不進遊戲畫面
+  const hiddenMessage = state ? hiddenRoomMessage(state) : null;
+  if (hiddenMessage) return <HiddenRoomNotice message={hiddenMessage} />;
   // ended 通知可能早於初次快照；已結束的房間不再停留於載入或遊戲畫面。
   if (status === 'ended' || state?.room.status === 'ended') {
     return <Navigate to="/game-end" replace state={{ roomCode, isGm }} />;

@@ -79,6 +79,7 @@ export const meSelect = {
   displayName: true,
   avatarUrl: true,
   createdAt: true,
+  role: true,
 } as const;
 
 export type MeRow = {
@@ -87,6 +88,7 @@ export type MeRow = {
   displayName: string;
   avatarUrl: string | null;
   createdAt: Date;
+  role: 'user' | 'admin';
 };
 
 export const toMe = (u: MeRow): Me => ({
@@ -95,6 +97,7 @@ export const toMe = (u: MeRow): Me => ({
   displayName: u.displayName,
   avatarUrl: u.avatarUrl,
   createdAt: u.createdAt.toISOString(),
+  isAdmin: u.role === 'admin', // 只回是不是管理員，不回身分字串（#256）
 });
 
 // ---- 登入中的裝置：把 User-Agent 轉成「Chrome · Windows」 ----

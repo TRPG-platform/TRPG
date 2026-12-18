@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { getCurrentUserId, resolveCurrentUser } from '../dist/currentUser.js';
+import { getCurrentUserId, identifyUsers, resolveCurrentUser } from '../dist/currentUser.js';
 
 const makeRequest = (cookie, header) => ({
   headers: { cookie },
@@ -19,7 +19,18 @@ test('有效的登入 cookie 使用資料庫確認身分', async () => {
   await call(resolveCurrentUser(db), req);
   assert.equal(getCurrentUserId(req), id);
   assert.equal(query.where.tokenHash, createHash('sha256').update('test-token').digest('hex'));
-  assert.deepEqual(query.where.user, { deletedAt: null });
+  assert.deepEqual(query.where.user, { deletedAt: null, suspendedAt: null });
+});
+
+test('即時推送一次查多人時，停權和刪除的帳號一樣當成沒登入（#256、#259）', async () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  let query;
+  const valid = createHash('sha256').update('ok-token').digest('hex');
+  const db = { session: { findMany: async (input) => { query = input; return [{ tokenHash: valid, userId: id }]; } } };
+  const users = await identifyUsers(db, [{ cookie: 'sid=ok-token' }, { cookie: 'sid=suspended-token' }, {}]);
+  assert.deepEqual(users, [id, null, null], '查不到的（停權、過期、沒登入）都是 null');
+  assert.deepEqual(query.where.user, { deletedAt: null, suspendedAt: null });
+  assert.equal(query.where.tokenHash.in.length, 2, '兩條有 cookie 的連線一次查完');
 });
 
 test('正式環境不接受測試標頭或無效的登入狀態', async () => {
