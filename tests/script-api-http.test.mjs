@@ -25,7 +25,7 @@ test('HTTP CRUD validates bodies, preserves publication and isolates owners', as
     },
     delete: async () => { throw new Error('Hard deletion is forbidden'); },
   };
-  const prisma = { script, $transaction: async fn => fn(prisma) };
+  const prisma = { script, room: { count: async () => 0 }, $transaction: async fn => fn(prisma) };
   const app = express();
   app.use(express.json(), scriptRouter(prisma, 'local-a'));
   app.use(scriptBodyError, errorHandler);
@@ -41,7 +41,7 @@ test('HTTP CRUD validates bodies, preserves publication and isolates owners', as
     for (const method of ['GET', 'PATCH', 'DELETE']) {
       const invalid = await send('/invalid-uuid', method, method === 'PATCH' ? {} : undefined);
       assert.equal(invalid.status, 404);
-      assert.deepEqual(await invalid.json(), { error: { code: 'not-found', message: 'Script not found' } });
+      assert.deepEqual(await invalid.json(), { error: { code: 'not-found', message: '找不到這個劇本。' } });
     }
     const malformed = await globalThis.fetch(url + '/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{' });
     assert.equal(malformed.status, 400);
