@@ -163,8 +163,9 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
       const item = await tx.script.findUnique({ where: { id: String(req.params.id), ownerId, deletedAt: null } });
       if (!item) throw new ApiError(404, 'not-found', 'Script not found');
       if (item.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
-      // Room relations are not integrated yet; block known active scripts locally.
-      if (item.status === 'in_progress') throw new ApiError(409, 'conflict', 'Script is in progress');
+      // 等待中或跑團中的房間在用這本劇本時不能刪除（script-library 規格 Delete and favorite）。
+      const activeRooms = await tx.room.count({ where: { scriptId: item.id, status: { in: ['waiting', 'playing'] }, deletedAt: null } });
+      if (activeRooms || item.status === 'in_progress') throw new ApiError(409, 'conflict', '這個劇本正在房間中使用，無法刪除');
       await tx.script.update({ where: { id: item.id, ownerId, deletedAt: null }, data: { deletedAt: new Date() } });
     });
     res.status(204).end();
