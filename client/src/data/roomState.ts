@@ -1,5 +1,5 @@
 import type { Character, CharacterSummary, Room, ScriptApiSummary } from '@takoyaki/shared';
-import { io, type Socket } from 'socket.io-client';
+import { joinRoomSocket } from './roomSocket';
 
 export type RoomStateMember = Room['members'][number] & {
   displayName: string;
@@ -139,7 +139,9 @@ export function subscribeRoomState(
   let sequence = 0;
   let appliedSequence = 0;
   const controllers = new Set<AbortController>();
-  const socket: Socket = io({ auth: { roomCode: code }, autoConnect: false });
+  // 和聊天、擲骰共用同一條連線（#259）
+  const room = joinRoomSocket(code);
+  const { socket } = room;
   /** checkEnded：連線被拒時只確認房間是不是已經結束，不更新畫面上的狀態 */
   const refresh = async (checkEnded = false) => {
     const request = ++sequence;
@@ -165,18 +167,18 @@ export function subscribeRoomState(
       if (!closed && !controller.signal.aborted) onStatus('error');
     } finally { controllers.delete(controller); }
   };
-  socket.on('connect', () => { onStatus('connecting'); void refresh(); });
-  socket.on('disconnect', () => {
+  room.on('connect', () => { onStatus('connecting'); void refresh(); });
+  room.on('disconnect', () => {
     for (const controller of controllers) controller.abort();
     if (!closed && !ended) onStatus('disconnected');
   });
-  socket.on('connect_error', (error: Error) => {
+  room.on('connect_error', (error: Error) => {
     if (closed || ended) return;
     onStatus('error');
     // 斷線期間房間結束時，伺服器會拒絕重連；重新讀取狀態才能顯示「已結束」
     if (error.message === 'forbidden') void refresh(true);
   });
-  socket.on('room.event', (event: { type?: unknown; payload?: { status?: unknown } }) => {
+  room.on('room.event', (event: { type?: unknown; payload?: { status?: unknown } }) => {
     if (event?.type === 'room.kicked') {
       ended = true;
       onStatus('kicked');
@@ -193,10 +195,9 @@ export function subscribeRoomState(
     void refresh();
   });
   onStatus('connecting');
-  socket.connect();
   return () => {
     closed = true;
     for (const controller of controllers) controller.abort();
-    socket.disconnect();
+    room.release();
   };
 }
