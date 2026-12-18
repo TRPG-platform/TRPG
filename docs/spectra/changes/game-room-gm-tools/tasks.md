@@ -43,3 +43,11 @@
 - [x] 7.4 依「GM 開放場景，玩家自己決定去不去」新增資料表與 migration（先問 Ling）；驗證：舊房間沒有資料時，玩家仍在原本的場景（Ling 已同意；migration：`20261215075526_room_scene_access`）
 - [x] 7.5 實作開放、前往、查看、讀取的 API 與圖片權限；驗證：測試 Open a scene to some players、Close a scene、Scene that is not open、Reconnect after moving、Hidden scene is not sent [after: 7.4]
 - [ ] 7.6 接上真的後端後，用 Chrome 和 Safari 以 GM 和兩位玩家走過全部 Scenario，並移除不用的 `SceneSwitchCard.tsx` 與 `playerIds` 的舊程式和測試（2026-12-15：Chrome 158 主要流程已走過；`SceneSwitchCard.tsx` 已移除；Safari 待驗證） [after: 7.5]
+
+## 8. 長內容不撐長頁面（2026-12-18）
+
+- [x] 8.1 依 Own character panel：技能、持有物、背景、備註和備忘錄預覽一樣高（5.25rem），超過在區塊內捲動，背景與備註的長字串自動換行；驗證：本機放 60 項持有物、3,000 字背景、5,000 字無空格備註，頁面高度不變、文字不被切掉
+- [x] 8.2 依 Scroll long scene lists：GM 的 NPC 分頁比照背景清單，第 7 個 NPC 開始在框內捲動；驗證：本機 6 個與 40 個 NPC 各看一次，6 個不捲動、40 個只顯示 3 排
+- [x] 8.3 依 Own character panel：技能、持有物、背景、備註的標題右邊加眼睛按鈕，點了用彈出視窗看完整內容（比照備忘錄），可用關閉按鈕或 Esc 關閉；驗證：`client/tests/characterSections.test.mts` 四個區塊都有按鈕、其他區塊沒有，本機放 107 項持有物打開看得到全部
+- [x] 8.4 依 Own character panel：技能、持有物、背景、備註一次只展開一個，打開一個時另外三個自動收起，一開始展開技能，屬性不受影響；驗證：`client/tests/characterSections.test.mts` 一開始只有技能展開，本機玩家頁面依序點開四個區塊
+- [x] 8.5 依 Personal room memo：備忘錄標題的眼睛換成筆，點了直接打開編輯視窗；視窗標題列只留關閉，儲存、取消、Esc 都會關閉；驗證：本機玩家頁面點筆、輸入、儲存後預覽更新，再點筆按 Esc 不儲存
