@@ -1,3 +1,4 @@
+import { scriptTransferRouter } from './script-transfer.js';
 import { ApiError } from '../errors.js';
 import { scriptSummary, scriptDetail } from './script-serializer.js';
 import type { ScriptApiList, ScriptApiFavorites } from '@takoyaki/shared';
@@ -51,14 +52,15 @@ function bodyData(body: unknown, create: boolean) {
 
 const defaults = { title: '', synopsis: '', ruleSystem: 'CoC 7e', category: '', tags: [],
   playerMin: null, playerMax: null, estimatedHoursMin: null, estimatedHoursMax: null };
-function validateFields(value: Record<string, unknown>) {
-  try { validateScriptFields(value); }
+function validateFields(value: Record<string, unknown>, requireComplete: boolean) {
+  try { validateScriptFields(value, requireComplete); }
   catch (reason) { throw new ApiError(400, 'validation', reason instanceof Error ? reason.message : 'Invalid script fields'); }
 }
 
 
 export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   const router = Router();
+  router.use('/transfer', scriptTransferRouter(prisma, ownerId));
   router.param('id', (req, _res, next, value: string) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
       next(new ApiError(404, 'not-found', 'Script not found')); return;
@@ -142,7 +144,7 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
   router.post('/', async (req, res) => {
     const { input, data } = bodyData(req.body, true);
     const create = { ...data, ownerId, status: resolveScriptStatus(undefined, input.publish) } as Prisma.ScriptCreateInput;
-    validateFields({ ...defaults, ...input });
+    validateFields({ ...defaults, ...input }, input.publish === true);
     const item = await prisma.script.create({ data: create });
     res.status(201).location(`/api/v1/scripts/${item.id}`).json(scriptDetail(item));
   });
@@ -152,7 +154,7 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
       const current = await tx.script.findUnique({ where: { id: String(req.params.id), ownerId, deletedAt: null } });
       if (!current) throw new ApiError(404, 'not-found', 'Script not found');
       if (current.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
-      validateFields({ ...defaults, ...current, ...input });
+      validateFields({ ...defaults, ...current, ...input }, input.publish === true || current.status !== 'draft');
       const status = resolveScriptStatus(current.status === 'in_progress' ? 'in-progress' : current.status, input.publish);
       return tx.script.update({ where: { id: current.id, ownerId, deletedAt: null }, data: { ...data, status: status === 'in-progress' ? 'in_progress' : status as 'draft' | 'published' | 'completed' } });
     });
@@ -163,8 +165,9 @@ export function scriptRouter(prisma: PrismaClient, ownerId: string) {
       const item = await tx.script.findUnique({ where: { id: String(req.params.id), ownerId, deletedAt: null } });
       if (!item) throw new ApiError(404, 'not-found', 'Script not found');
       if (item.ownerId !== ownerId) throw new ApiError(404, 'not-found', 'Script not found');
-      // Room relations are not integrated yet; block known active scripts locally.
-      if (item.status === 'in_progress') throw new ApiError(409, 'conflict', 'Script is in progress');
+      // 等待中或跑團中的房間在用這本劇本時不能刪除（script-library 規格 Delete and favorite）。
+      const activeRooms = await tx.room.count({ where: { scriptId: item.id, status: { in: ['waiting', 'playing'] }, deletedAt: null } });
+      if (activeRooms || item.status === 'in_progress') throw new ApiError(409, 'conflict', '這個劇本正在房間中使用，無法刪除');
       await tx.script.update({ where: { id: item.id, ownerId, deletedAt: null }, data: { deletedAt: new Date() } });
     });
     res.status(204).end();

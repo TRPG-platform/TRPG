@@ -1,4 +1,5 @@
 import {
+  createBlankRuleData,
   normalizeRuleData,
   type Character,
   type PercentileRuleData,
@@ -29,6 +30,22 @@ export function toDraft(character: Character): Draft {
     portraitUrl: character.portraitUrl,
     tags: character.tags,
     data: normalizeRuleData(character.ruleData),
+  };
+}
+
+/** 還沒按「確定新增」的角色用的 id；這時資料庫裡還沒有這個角色。 */
+export const NEW_DRAFT_ID = 'new';
+
+/** 新增調查員的空白草稿，只放在畫面上，按「確定新增」才存進資料庫。 */
+export function createBlankDraft(): Draft {
+  return {
+    id: NEW_DRAFT_ID,
+    updatedAt: '',
+    name: '未命名調查員',
+    occupation: '',
+    portraitUrl: null,
+    tags: [],
+    data: createBlankRuleData(),
   };
 }
 

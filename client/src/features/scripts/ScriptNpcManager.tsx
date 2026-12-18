@@ -34,6 +34,7 @@ export default function ScriptNpcManager({ npcs, onChange, onBusyChange }: Scrip
           return (
             <li key={npc.id} className="script-editor__npc-card-row">
               <article className="script-editor__npc-card" aria-label={name}>
+                <div className="script-editor__npc-portrait">
                 <ScriptEntryImage
                   compact
                   portrait
@@ -42,6 +43,8 @@ export default function ScriptNpcManager({ npcs, onChange, onBusyChange }: Scrip
                   onChange={(image) => updateNpc(npc.id, { image })}
                   onBusyChange={onBusyChange}
                 />
+                  <small className="script-editor__npc-image-hint">建議使用去背的半身圖（PNG 或 WebP）</small>
+                </div>
                 <div className="script-editor__npc-copy">
                   {isEditing ? (
                     <>

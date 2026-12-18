@@ -419,3 +419,115 @@
   height: 18px;
   accent-color: var(--color-primary);
 }
+
+.script-library-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.script-library-actions button {
+  min-width: 80px;
+  min-height: 48px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.script-library-actions .script-library-actions__primary {
+  min-width: 112px;
+  background: var(--color-primary);
+}
+
+.script-library-actions__count {
+  margin-inline-end: auto;
+  color: var(--color-text-secondary);
+}
+
+.script-card--selecting {
+  position: relative;
+}
+
+.script-card--selected {
+  outline: 3px solid var(--color-primary-light);
+  outline-offset: -3px;
+}
+
+.script-card__selection {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+}
+
+.script-card__selection input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.script-library-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-block: 32px 36px;
+}
+
+.script-library-controls > .script-filters,
+.script-library-controls > .script-library-actions {
+  margin: 0;
+}
+
+.script-library-controls > .script-library-actions {
+  margin-inline-start: auto;
+}
+
+.script-sort-row--status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  height: 40px;
+}
+
+.script-library-notice {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 40px;
+  overflow: hidden;
+}
+
+.script-library-notice p {
+  margin: 0;
+  max-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.script-library-notice [role='alert'] {
+  color: var(--color-danger);
+}
+
+.script-sort-row--status .script-sort {
+  white-space: nowrap;
+}

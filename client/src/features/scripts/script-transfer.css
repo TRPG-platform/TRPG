@@ -1,0 +1,41 @@
+.script-share {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+
+.script-share p,
+.script-shared-page p {
+  line-height: 1.7;
+}
+
+.script-share input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  margin-top: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.script-share .confirm-dialog__actions {
+  flex-wrap: wrap;
+}
+
+.script-shared-page {
+  box-sizing: border-box;
+  width: min(720px, calc(100% - 40px));
+  margin: 48px auto;
+  color: var(--color-text-primary);
+}
+
+.script-shared-page h1 {
+  font-family: var(--font-heading);
+  color: var(--color-accent-gold);
+}
+
+.script-shared-page a {
+  color: var(--color-text-primary);
+}

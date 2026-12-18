@@ -1,6 +1,10 @@
-import { useScriptApi, loadApiCards, loadApiFavorites, saveApiFavorite } from '../data/scriptApi';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { createScriptShare } from '../data/scriptTransfer';
+import ScriptImportLinkDialog from '../features/scripts/ScriptImportLinkDialog';
+import ScriptShareDialog from '../features/scripts/ScriptShareDialog';
+import { useScriptApi, loadApiCards, loadApiFavorites, saveApiFavorite, deleteApiScript } from '../data/scriptApi';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import TopNav from '../components/TopNav';
 import { getScriptCards, sortScriptCards, type ScriptLibrarySort, type ScriptLibraryStatus } from '../data/scriptLibrary';
 
@@ -25,6 +29,7 @@ function loadFavorites(): string[] {
 }
 
 export function ScriptLibraryPage() {
+  const location = useLocation();
   const [loading, setLoading] = useState(useScriptApi);
   const [library, setLibrary] = useState<{ cards: ReturnType<typeof getScriptCards>; error: string }>(() => {
     if (useScriptApi) return { cards: [], error: "" };
@@ -60,6 +65,76 @@ export function ScriptLibraryPage() {
   const [pendingFavorites, setPendingFavorites] = useState<string[]>([]);
   const tagFilter = useRef<HTMLDetailsElement>(null);
   const [favoritesError, setFavoritesError] = useState('');
+  const [isSelecting, setIsSelecting] = useState(false);
+  const [share, setShare] = useState<{ token: string; titles: string[] } | null>(null);
+  const [isTransferring, setIsTransferring] = useState(false);
+  const transferPending = useRef(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const importButton = useRef<HTMLButtonElement>(null);
+  const [transferError, setTransferError] = useState('');
+  const [transferMessage, setTransferMessage] = useState(() => {
+    const count = (location.state as { scriptImportCount?: unknown } | null)?.scriptImportCount;
+    return typeof count === 'number' && Number.isInteger(count) && count > 0 ? `已加入 ${count} 份分享劇本，狀態為草稿。` : '';
+  });
+  async function runTransfer(action: () => Promise<void>) {
+    if (transferPending.current) return;
+    transferPending.current = true; setIsTransferring(true); setTransferError(''); setTransferMessage('');
+    try { await action(); }
+    catch (reason) { setTransferError(reason instanceof Error ? reason.message : '劇本操作失敗，請重試。'); }
+    finally { transferPending.current = false; setIsTransferring(false); }
+  }
+  async function receiveImport(count: number) {
+    setTransferError('');
+    setTransferMessage(`已導入 ${count} 份新草稿，原劇本未被覆寫。`);
+    try { const cards = await loadApiCards(); setLibrary({ cards, error: '' }); }
+    catch { setTransferMessage(`已導入 ${count} 份新草稿，請重新整理以更新清單。`); }
+  }
+  const selectionButton = useRef<HTMLButtonElement>(null);
+  const shareButton = useRef<HTMLButtonElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  async function deleteSelected() {
+    if (transferPending.current) return;
+    transferPending.current = true; setIsTransferring(true); setDeleteError('');
+    setTransferError(''); setTransferMessage('');
+    const removed: string[] = [];
+    const failed: string[] = [];
+    for (const id of selectedIds) {
+      try { await deleteApiScript(id); removed.push(id); }
+      catch (reason) { failed.push(reason instanceof Error ? reason.message : '刪除失敗'); }
+    }
+    setLibrary(current => ({ ...current, cards: current.cards.filter(card => !removed.includes(card.id)) }));
+    setSelectedIds(current => current.filter(id => !removed.includes(id)));
+    setFavorites(current => current.filter(id => !removed.includes(id)));
+    setSortFavorites(current => current.filter(id => !removed.includes(id)));
+    setTransferMessage(`已刪除 ${removed.length} 份劇本。`);
+    if (failed.length) setDeleteError(`已刪除 ${removed.length} 份，另有 ${failed.length} 份未刪除：${failed[0]}。可重試剩餘項目。`);
+    else { setConfirmDelete(false); window.requestAnimationFrame(() => deleteButton.current?.focus()); }
+    transferPending.current = false; setIsTransferring(false);
+  }
+  function toggleSelection(id: string) {
+    if (transferPending.current) return;
+    setSelectedIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
+  }
+  function finishSelection() {
+    setIsSelecting(false);
+    setSelectedIds([]);
+    window.requestAnimationFrame(() => selectionButton.current?.focus());
+  }
+
+  useEffect(() => {
+    if (!isSelecting) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (transferPending.current || event.key !== 'Escape' || document.querySelector('[aria-modal="true"]')) return;
+      setIsSelecting(false);
+      setSelectedIds([]);
+      window.requestAnimationFrame(() => selectionButton.current?.focus());
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [isSelecting]);
 
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
@@ -124,6 +199,12 @@ export function ScriptLibraryPage() {
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, lastPage);
 
+  const notice = transferError || library.error || favoritesError ||
+    (isTransferring ? '正在處理劇本與圖片，請稍候…' : loading ? '載入劇本中…' :
+      transferMessage || (isSelecting ? '可跨頁選取；每次最多分享 20 份，分享內容包含圖片。' :
+        !useScriptApi ? '導入與分享需使用 API 模式。' : filtered.length === 0 ? '找不到符合條件的劇本。' : ''));
+  const isNoticeError = Boolean(transferError || library.error || favoritesError);
+
   return (
     <div className="figma-layout">
       <TopNav current="scripts" />
@@ -163,6 +244,7 @@ export function ScriptLibraryPage() {
           </div>
         </div>
 
+        <div className="script-library-controls">
         <div className="script-filters">
           <button
             type="button"
@@ -245,14 +327,24 @@ export function ScriptLibraryPage() {
               </button>
             </div>
           </details>
-          <div className="script-create script-create--inline">
-            <button type="button" onClick={() => navigate('/scripts/new')}>
-              ＋ 建立新劇本
-            </button>
-          </div>
+
+        </div>
+        <div className="script-library-actions" role="group" aria-label="劇本操作">
+          {isSelecting ? <>
+            <span className="script-library-actions__count" role="status">已選取 {selectedIds.length} 份</span>
+            <button ref={shareButton} type="button" disabled={!useScriptApi || isTransferring || selectedIds.length === 0 || selectedIds.length > 20} onClick={() => void runTransfer(async () => setShare(await createScriptShare(selectedIds)))}>分享連結</button>
+            <button ref={deleteButton} type="button" disabled={!useScriptApi || isTransferring || selectedIds.length === 0} onClick={() => { setDeleteError(''); setConfirmDelete(true); }}>刪除</button>
+            <button type="button" className="script-library-actions__primary" disabled={isTransferring} onClick={finishSelection}>完成</button>
+          </> : <>
+            <button ref={selectionButton} type="button" disabled={loading || scripts.length === 0} onClick={() => { setTransferMessage(''); setTransferError(''); setIsSelecting(true); }}>選取</button>
+            <button ref={importButton} type="button" disabled={!useScriptApi || isTransferring} onClick={() => setIsImporting(true)}>導入</button>
+            <button type="button" className="script-library-actions__primary" onClick={() => navigate('/scripts/new')}>新增</button>
+          </>}
+        </div>
         </div>
 
-        <div className="script-sort-row">
+        <div className="script-sort-row script-sort-row--status">
+          <div className="script-library-notice"><p role={isNoticeError ? 'alert' : 'status'} aria-atomic="true" title={notice}>{notice}</p></div>
           <label className="script-sort">
             排序
             <select
@@ -268,21 +360,25 @@ export function ScriptLibraryPage() {
           </label>
         </div>
 
-        {loading && <p role="status">載入劇本中…</p>}
-        {library.error && <p role="alert">{library.error}</p>}
-        {favoritesError && <p role="status">{favoritesError}</p>}
-        {!loading && !library.error && filtered.length === 0 && <p role="status">找不到符合條件的劇本。</p>}
         <div className={list ? 'script-grid script-list' : 'script-grid'}>
           {filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((script) => (
             <article
-              className="script-card"
+              className={`script-card${isSelecting ? ' script-card--selecting' : ''}${selectedIds.includes(script.id) ? ' script-card--selected' : ''}`}
               key={script.id}
               onClick={(event) => {
+                if (isSelecting) {
+                  if (event.target instanceof Element && event.target.closest('input')) return;
+                  toggleSelection(script.id);
+                  return;
+                }
                 if (event.target instanceof Element &&
                   event.target.closest('a, button, input, select, textarea')) return;
                 void navigate(`/scripts/${encodeURIComponent(script.id)}/edit`);
               }}
             >
+              {isSelecting && <label className="script-card__selection" onClick={event => event.stopPropagation()}>
+                <input type="checkbox" disabled={isTransferring} checked={selectedIds.includes(script.id)} onChange={() => toggleSelection(script.id)} aria-label={`選取「${script.title}」`} />
+              </label>}
               <div className="script-cover">
                 {script.coverUrl ? (
                   <img src={script.coverUrl} alt="" />
@@ -296,15 +392,15 @@ export function ScriptLibraryPage() {
               <div className="script-card-body">
                 <div className="script-card-heading">
                   <h2>
-                    <Link to={`/scripts/${encodeURIComponent(script.id)}/edit`}>
+                    {isSelecting ? <span>{script.title}</span> : <Link to={`/scripts/${encodeURIComponent(script.id)}/edit`}>
                       {script.title}
-                    </Link>
+                    </Link>}
                   </h2>
                   <button
                     type="button"
                     aria-label={`收藏「${script.title}」`}
                     aria-pressed={favorites.includes(script.id)}
-                    disabled={pendingFavorites.includes(script.id)}
+                    disabled={isSelecting || pendingFavorites.includes(script.id)}
                     onClick={(event) => {
                       event.stopPropagation();
                       void toggleFavorite(script.id);
@@ -357,6 +453,9 @@ export function ScriptLibraryPage() {
           </nav>
         )}
       </main>
+      {confirmDelete && <ConfirmDialog title={`確定刪除選取的 ${selectedIds.length} 份劇本？`} confirmLabel="確定刪除" busy={isTransferring} busyLabel="刪除中…" error={deleteError} onConfirm={() => void deleteSelected()} onCancel={() => { if (transferPending.current) return; setConfirmDelete(false); window.requestAnimationFrame(() => deleteButton.current?.focus()); }}>刪除後將無法從劇本庫復原，請確認選取的劇本。</ConfirmDialog>}
+      {isImporting && <ScriptImportLinkDialog onImported={receiveImport} onClose={() => { setIsImporting(false); window.requestAnimationFrame(() => importButton.current?.focus()); }} />}
+      {share && <ScriptShareDialog share={share} onClose={() => { setShare(null); window.requestAnimationFrame(() => shareButton.current?.focus()); }} />}
     </div>
   );
 }

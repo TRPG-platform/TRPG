@@ -14,7 +14,7 @@ export default function RequireAuth() {
   const { pathname, search, hash } = useLocation();
 
   if (!ready) return <LoadingPage />;
-  if (!signedIn && !PUBLIC_PATHS.has(pathname)) {
+  if (!signedIn && !PUBLIC_PATHS.has(pathname) && !/^\/scripts\/shared\/[a-f0-9]{64}\/?$/.test(pathname)) {
     return <Navigate to={loginPath(pathname + search + hash)} replace />;
   }
   return <Outlet />;
