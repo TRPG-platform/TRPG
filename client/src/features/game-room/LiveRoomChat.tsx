@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import ImageViewer from './ImageViewer';
-import { io } from 'socket.io-client';
 import { senderDisplayName, type RoomStateSnapshot } from '../../data/roomState';
+import { joinRoomSocket } from '../../data/roomSocket';
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, deleteRoomMessage, editRoomMessage, listRoomMessages, listWhisperPeers, roomMessageImageUrl, sendRoomMessage, type RoomApiMessage } from '../../data/roomMessages';
 import type { listRoomScriptNpcs } from '../../data/scripts';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import { CHAT_PAGE_SIZE, applyChange, loadLatest, mergeLatest, prependOlder, type ChatHistory } from './chatHistory';
+import { CHAT_PAGE_SIZE, applyChange, insertMessage, loadLatest, mergeLatest, prependOlder, type ChatHistory } from './chatHistory';
 
 /** 捲到離最上面這麼近（px）時，載入更早的訊息 */
 const LOAD_OLDER_DISTANCE = 40;
@@ -58,6 +58,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   /** 點縮圖後放大顯示的圖片網址 */
   const [viewingImage, setViewingImage] = useState<string | null>(null);
   const requestNumber = useRef(0);
+  /** 讀取途中收到的新訊息；讀到的結果可能還沒有它們，回來後要補上 */
+  const receivedWhileLoading = useRef<RoomApiMessage[]>([]);
   const composer = useRef<HTMLTextAreaElement>(null);
   /** 聊天紀錄：舊的在上、新的在下；使用者停在最底部時，新訊息進來就自動捲到底 */
   const historyBox = useRef<HTMLDivElement>(null);
@@ -149,6 +151,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     const requestedKey = channel === 'whisper' ? `whisper:${peer}` : channel;
     if (currentKey.current !== requestedKey) return;
     const sequence = ++requestNumber.current;
+    receivedWhileLoading.current = [];
     if (channel === 'whisper' && !peer) { setHistory({ key: requestedKey, items: [], hasOlder: false }); return; }
     try {
       const loaded = historyRef.current.key === requestedKey ? historyRef.current.items : [];
@@ -157,13 +160,40 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
         (before) => listRoomMessages(code, channel, state.currentUserId, peer || undefined, undefined, before), loaded, isFull);
       if (requestNumber.current === sequence && currentKey.current === requestedKey) {
         if (isFull) needsFullRefresh.current = false;
-        setHistory((current) => ({ key: requestedKey, ...(current.key === requestedKey ? mergeLatest(current, result) : result) }));
+        // 讀取途中推送來的新訊息，讀到的結果可能還沒有，補回去
+        const latest = receivedWhileLoading.current.reduce(insertMessage, result);
+        setHistory((current) => ({ key: requestedKey, ...(current.key === requestedKey ? mergeLatest(current, latest) : latest) }));
         setError('');
       }
     } catch (reason) {
       if (requestNumber.current === sequence && currentKey.current === requestedKey) setError(reason instanceof Error ? reason.message : '讀取訊息失敗。');
     }
   }, [code, channel, peer, state.currentUserId]);
+
+  /** 這則訊息屬於哪個分頁（和 draftKey 同格式） */
+  const keyOf = useCallback((message: RoomApiMessage) => (message.channel === 'whisper'
+    ? `whisper:${message.senderId === state.currentUserId ? message.recipientId : message.senderId}`
+    : message.channel), [state.currentUserId]);
+  /**
+   * 新訊息直接放進目前分頁（#259），不用每次都重新讀取整頁。
+   * 別的分頁不用處理：切換過去時會重新讀取。這個分頁還在讀取中，就先記下來，讀完再補上。
+   */
+  const addMessage = useCallback((message: RoomApiMessage) => {
+    const key = keyOf(message);
+    if (key !== currentKey.current) return;
+    receivedWhileLoading.current.push(message);
+    setHistory((current) => (current.key === key ? { key, ...insertMessage(current, message) } : current));
+  }, [keyOf]);
+  /** 已經在畫面上的訊息被編輯或刪除（自己剛改的，或推送來的） */
+  const changeMessage = useCallback((type: string | undefined, message: Partial<RoomApiMessage> | undefined) => {
+    if (type === 'message.deleted' && message?.id) {
+      receivedWhileLoading.current = receivedWhileLoading.current.filter((item) => item.id !== message.id);
+    }
+    setHistory((current) => {
+      const next = applyChange(current, type, message);
+      return next === current ? current : { key: current.key, ...next };
+    });
+  }, []);
 
   const notifySpeech = useRef(onSceneSpeech);
   notifySpeech.current = onSceneSpeech;
@@ -176,12 +206,15 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   }, [refresh]);
 
   useEffect(() => {
-    const socket = io({ auth: { roomCode: code } });
+    // 和房間狀態、擲骰共用同一條連線（#259）
+    const room = joinRoomSocket(code);
     const controller = new AbortController();
-    socket.on('connect', () => { setConnected(true); notifyConnect.current(); refreshPeers(controller.signal); void refreshCurrent.current(); });
-    socket.on('disconnect', () => setConnected(false));
-    socket.on('connect_error', () => setConnected(false));
-    socket.on('room.event', (event: { type?: string; payload?: Partial<RoomApiMessage>; isSameScene?: boolean }) => {
+    room.on('connect', () => { setConnected(true); notifyConnect.current(); refreshPeers(controller.signal); void refreshCurrent.current(); });
+    room.on('disconnect', () => setConnected(false));
+    // 網路恢復或切回分頁：補抓這段時間可能漏掉的訊息
+    room.on('resync', () => { void refreshCurrent.current(); });
+    room.on('connect_error', () => setConnected(false));
+    room.on('room.event', (event: { type?: string; payload?: Partial<RoomApiMessage>; isSameScene?: boolean }) => {
       if (event.type === 'message.created' && event.payload?.channel === 'whisper') {
         const other = event.payload.senderId === state.currentUserId ? event.payload.recipientId : event.payload.senderId;
         if (other) setPeers((items) => items.includes(other) ? items : [...items, other]);
@@ -190,17 +223,13 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       if (event.type === 'message.created' && event.isSameScene && event.payload) {
         notifySpeech.current(event.payload as RoomApiMessage);
       }
-      if (event.type?.startsWith('message.')) void refreshCurrent.current();
+      // 推送的內容伺服器已經過濾過（私訊只送當事人），直接更新畫面，不用重新讀取
+      if (event.type === 'message.created' && event.payload?.id) addMessage(event.payload as RoomApiMessage);
+      // 編輯和刪除直接改畫面上的那一則（包括更早之前載入、不在最新一頁的）
+      else changeMessage(event.type, event.payload);
     });
-    // 更早之前載入的訊息不在最新一頁裡，編輯和刪除直接改畫面上的那一則
-    socket.on('room.event', (event: { type?: string; payload?: Partial<RoomApiMessage> }) => {
-      setHistory((current) => {
-        const next = applyChange(current, event.type, event.payload);
-        return next === current ? current : { key: current.key, ...next };
-      });
-    });
-    return () => { controller.abort(); requestNumber.current += 1; socket.disconnect(); };
-  }, [code, refreshPeers, state.currentUserId]);
+    return () => { controller.abort(); requestNumber.current += 1; room.release(); };
+  }, [code, refreshPeers, state.currentUserId, addMessage, changeMessage]);
 
   async function loadOlder() {
     const oldest = messages[0];
@@ -232,10 +261,10 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     const sentKey = draftKey;
     const sentImage = image;
     try {
-      await sendRoomMessage(code, channel, text.trim(), channel === 'whisper' ? peer : undefined, isGm && channel === 'main' ? speaker || undefined : undefined, sentImage?.file);
+      const sent = await sendRoomMessage(code, channel, text.trim(), channel === 'whisper' ? peer : undefined, isGm && channel === 'main' ? speaker || undefined : undefined, sentImage?.file);
       setDrafts((previous) => previous[sentKey] === text ? { ...previous, [sentKey]: '' } : previous);
       if (sentImage && imagesRef.current[sentKey] === sentImage) setImage(sentKey, null);
-      await refresh();
+      addMessage(sent);
     } catch (reason) { setError(reason instanceof Error ? reason.message : '傳送失敗。'); }
     finally { setPending(false); }
   }
@@ -243,9 +272,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   async function saveEdit(message: RoomApiMessage) {
     if (!editText.trim() && !message.hasImage) return;
     try {
-      await editRoomMessage(code, message.id, editText.trim());
+      changeMessage('message.updated', await editRoomMessage(code, message.id, editText.trim()));
       setEditing(null);
-      await refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : '更新失敗。'); }
   }
 
@@ -256,11 +284,10 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     setConfirmError('');
     try {
       // 刪除附件時，如果訊息只有這張圖片、沒有文字，就整則刪除
-      if (action === 'delete' || !message.body.trim()) await deleteRoomMessage(code, message.id);
-      else await editRoomMessage(code, message.id, message.body, true);
+      if (action === 'delete' || !message.body.trim()) changeMessage('message.deleted', await deleteRoomMessage(code, message.id));
+      else changeMessage('message.updated', await editRoomMessage(code, message.id, message.body, true));
       if (editing === message.id) setEditing(null);
       setConfirming(null);
-      await refresh();
     } catch (reason) { setConfirmError(reason instanceof Error ? reason.message : '更新失敗。'); }
     finally { setConfirmBusy(false); }
   }
@@ -279,9 +306,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
 
   async function deleteNow(message: RoomApiMessage) {
     try {
-      await deleteRoomMessage(code, message.id);
+      changeMessage('message.deleted', await deleteRoomMessage(code, message.id));
       if (editing === message.id) setEditing(null);
-      await refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : '刪除失敗。'); }
   }
 

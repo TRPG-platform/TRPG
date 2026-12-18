@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_SKILLS, deriveSheet, normalizeRuleData, type Character } from '@takoyaki/shared';
-import { io } from 'socket.io-client';
-import { listRoomDice, rollRoomDiceBatch, rollRoomSkill, type RoomDiceDisplay } from '../../data/roomDice';
+import { isRoomDice, listRoomDice, mergeRoomDice, rollRoomDiceBatch, rollRoomSkill, type RoomDiceDisplay } from '../../data/roomDice';
+import { joinRoomSocket } from '../../data/roomSocket';
 import { loadRoomCharacter, senderDisplayName, type RoomStateSnapshot } from '../../data/roomState';
 import DiceTool, { type DiceRoll, type DiceToolProps } from '../dice/DiceTool';
 import {
@@ -38,33 +38,44 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
   const pendingAnimation = useRef(false);
   const visibleOwnIds = useRef(new Set<string>());
   const latestRolls = useRef<RoomDiceDisplay[]>([]);
+  /** 目前知道的全部擲骰（讀取的加上推送來的）；畫面上的 rolls 是從這裡過濾出來的 */
+  const allRolls = useRef<RoomDiceDisplay[]>([]);
+  /** 讀取途中推送來的擲骰；讀取結果可能還沒有它們，回來後要補上 */
+  const receivedWhileLoading = useRef<RoomDiceDisplay[]>([]);
   // 別人的公開擲骰：同步播放動畫，播完前不能擲（dice-roller「Shared roll animation」）
   const sharedQueue = useRef<SharedDicePayload[]>([]);
   const [shared, setShared] = useState<{ key: string; roll: DiceRoll; rollerId: string } | null>(null);
   /** 動畫播完前，先不把這次的結果放進擲骰紀錄，免得點數比骰子先出現。 */
   const sharedIds = useRef(new Set<string>());
   const { enableEffects } = state.room.settings;
+  /** 用目前知道的擲骰更新畫面：自己的動畫和別人的同步動畫播完前，先不顯示那幾筆結果 */
+  const show = useCallback(() => {
+    const visible = visibleRollsDuringAnimation(allRolls.current, currentUserId, pendingAnimation.current, visibleOwnIds.current)
+      .filter((roll) => !sharedIds.current.has(roll.id));
+    latestRolls.current = visible;
+    setRolls(visible);
+  }, [currentUserId]);
+  /** 整份重新讀取：只在進房、連上、重新連上，或網路恢復／切回分頁時（斷線期間的擲骰不會補送） */
   const refresh = useCallback(async () => {
     const sequence = ++requestNumber.current;
+    receivedWhileLoading.current = [];
     try {
       const result = await listRoomDice(code);
       if (requestNumber.current === sequence) {
-        const visible = visibleRollsDuringAnimation(result, state.currentUserId, pendingAnimation.current, visibleOwnIds.current)
-          .filter((roll) => !sharedIds.current.has(roll.id));
-        latestRolls.current = visible;
-        setRolls(visible);
+        allRolls.current = mergeRoomDice(result, receivedWhileLoading.current);
+        show();
         setError('');
       }
     } catch (reason) {
       if (requestNumber.current === sequence) setError(reason instanceof Error ? reason.message : '讀取擲骰紀錄失敗。');
     }
-  }, [code, state.currentUserId]);
+  }, [code, show]);
 
   const endShared = useCallback(() => {
     setShared(null);
     sharedIds.current = new Set();
-    void refresh();
-  }, [refresh]);
+    show();
+  }, [show]);
   useEffect(() => {
     if (!shared || enableEffects) return;
     const timer = window.setTimeout(endShared, SHARED_LOCK_WITHOUT_EFFECTS_MS);
@@ -73,14 +84,22 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
 
   useEffect(() => {
     void refresh();
-    const socket = io({ auth: { roomCode: code } });
+    // 和房間狀態、聊天共用同一條連線（#259）
+    const room = joinRoomSocket(code);
     let refreshTimer: number | undefined;
-    socket.on('connect', () => { setConnected(true); void refresh(); });
-    socket.on('disconnect', () => setConnected(false));
-    socket.on('connect_error', () => setConnected(false));
-    socket.on('room.event', (event: { type?: string; payload?: SharedDicePayload }) => {
+    room.on('connect', () => { setConnected(true); void refresh(); });
+    room.on('disconnect', () => setConnected(false));
+    // 網路恢復或切回分頁：補抓這段時間可能漏掉的擲骰
+    room.on('resync', () => { void refresh(); });
+    room.on('connect_error', () => setConnected(false));
+    room.on('room.event', (event: { type?: string; payload?: SharedDicePayload }) => {
       if (event.type !== 'dice.rolled') return;
       const payload = event.payload;
+      // 推送的內容伺服器已經依每個人過濾過（暗骰），直接放進紀錄，不用重新讀取
+      if (isRoomDice(payload)) {
+        allRolls.current = mergeRoomDice(allRolls.current, [payload]);
+        receivedWhileLoading.current.push(payload);
+      }
       // 暗骰不給別人看，也不鎖別人；GM 收到的暗骰也一樣不播
       if (payload && payload.rollerId !== currentUserId && !payload.isHidden) sharedQueue.current.push(payload);
       window.clearTimeout(refreshTimer);
@@ -92,11 +111,11 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
           sharedIds.current = new Set(rows.map((row) => row.id));
           setShared({ key: roll.id, roll, rollerId: rows[0].rollerId });
         }
-        void refresh();
+        show();
       }, 75);
     });
-    return () => { window.clearTimeout(refreshTimer); requestNumber.current += 1; socket.disconnect(); };
-  }, [code, refresh, currentUserId]);
+    return () => { window.clearTimeout(refreshTimer); requestNumber.current += 1; room.release(); };
+  }, [code, refresh, show, currentUserId]);
 
   const submit: NonNullable<DiceToolProps['onRemoteRoll']> = async (expression, hidden, skill) => {
     if (!connected) throw new Error('連線中斷，請稍後再試。');
@@ -111,7 +130,7 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
       return toRemoteDiceRoll(result, parsed.expression, hidden);
     } catch (reason) {
       pendingAnimation.current = false;
-      void refresh();
+      show();
       throw reason;
     }
   };
@@ -151,7 +170,7 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     <div className="game-room__panel-body">
       <DiceTool skills={skills} enableEffects={enableEffects} onRemoteRoll={submit} remoteHistory={history}
         sharedRoll={sharedRoll} onSharedRollEnd={endShared} lockedMessage={lockedMessage}
-        onRoll={() => { pendingAnimation.current = false; void refresh(); }} />
+        onRoll={() => { pendingAnimation.current = false; show(); }} />
       {!connected && <p role="status">重新連線中，暫停擲骰。</p>}
       {lockedMessage && <p role="status">{lockedMessage}</p>}
       {error && <p role="alert">{error}</p>}

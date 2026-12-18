@@ -10,17 +10,28 @@ export function isUuid(value: string): boolean { return UUID_PATTERN.test(value)
 
 interface CookieSession { id: string; userId: string; token: string; expiresAt: Date }
 
-/** 用 sid cookie 找有效的登入狀態（沒過期、帳號沒刪除、沒停權）。 */
-async function findCookieSession(db: PrismaClient, headers: IncomingHttpHeaders): Promise<CookieSession | null> {
+/** 從 cookie 取出 sid 的原始 token；沒有或格式不對回 null。 */
+function sidToken(headers: IncomingHttpHeaders): string | null {
   const part = (headers.cookie ?? '').split(';').map((value) => value.trim())
     .find((value) => value.startsWith('sid='));
   if (!part) return null;
-  let token: string | undefined;
-  try { token = decodeURIComponent(part.slice(4)); } catch { token = undefined; }
+  try { return decodeURIComponent(part.slice(4)) || null; } catch { return null; }
+}
+
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+/** 有效的登入狀態：沒過期、帳號沒刪除、沒停權。 */
+const validSession = () => ({
+  expiresAt: { gt: new Date() },
+  user: { deletedAt: null, suspendedAt: null }, // 停權的帳號一律當成沒登入（#256）
+});
+
+/** 用 sid cookie 找有效的登入狀態（沒過期、帳號沒刪除、沒停權）。 */
+async function findCookieSession(db: PrismaClient, headers: IncomingHttpHeaders): Promise<CookieSession | null> {
+  const token = sidToken(headers);
   if (!token) return null;
-  const tokenHash = createHash('sha256').update(token).digest('hex');
   const session = await db.session.findFirst({
-    where: { tokenHash, expiresAt: { gt: new Date() }, user: { deletedAt: null, suspendedAt: null } }, // 停權的帳號一律當成沒登入（#256）
+    where: { tokenHash: hashToken(token), ...validSession() },
     select: { id: true, userId: true, expiresAt: true },
   });
   return session ? { ...session, token } : null;
@@ -36,6 +47,26 @@ function devHeaderUser(headers: IncomingHttpHeaders): string | null {
 export async function identifyUser(db: PrismaClient, headers: IncomingHttpHeaders): Promise<string | null> {
   const session = await findCookieSession(db, headers);
   return session ? session.userId : devHeaderUser(headers);
+}
+
+/**
+ * 一次辨識多條連線的使用者（即時推送用，#259）：不管幾條連線，只查一次資料庫。
+ * 回傳順序和 headersList 一樣；認不出來是 null。判斷規則和 identifyUser 相同。
+ */
+export async function identifyUsers(db: PrismaClient, headersList: readonly IncomingHttpHeaders[]): Promise<(string | null)[]> {
+  const hashes = headersList.map((headers) => {
+    const token = sidToken(headers);
+    return token ? hashToken(token) : null;
+  });
+  const unique = [...new Set(hashes.filter((hash): hash is string => hash !== null))];
+  const sessions = unique.length
+    ? await db.session.findMany({ where: { tokenHash: { in: unique }, ...validSession() }, select: { tokenHash: true, userId: true } })
+    : [];
+  const byHash = new Map(sessions.map((session) => [session.tokenHash, session.userId]));
+  return headersList.map((headers, index) => {
+    const hash = hashes[index];
+    return (hash && byHash.get(hash)) ?? devHeaderUser(headers);
+  });
 }
 
 // 登入期限：7 天沒有任何操作才過期。每次 HTTP 請求都把期限延長成「現在起 7 天」，cookie 也跟著延長。
