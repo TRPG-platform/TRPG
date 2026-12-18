@@ -36,7 +36,7 @@ export function discordRouter({ findUser, startSession }: Deps) {
   // ---- ⑪ GET /api/v1/auth/discord/callback Discord 授權完轉回來 ----
   router.get('/discord/callback', async (req, res) => {
     // 失敗：轉回登入頁，?discord= 告訴前端顯示哪句話；成功：回首頁
-    const back = (error?: 'failed' | 'cancelled' | 'deleted' | 'unverified') =>
+    const back = (error?: 'failed' | 'cancelled' | 'deleted' | 'unverified' | 'suspended') =>
       res.redirect(error ? `${appUrl()}/login?discord=${error}` : `${appUrl()}/`);
 
     const config = readDiscordConfig();

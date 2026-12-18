@@ -298,8 +298,8 @@ test('API：成功 → 把 Discord 資料交給找人函式、設登入 cookie�
   });
 });
 
-test('API：沒驗證信箱、已刪除 → 轉回登入頁對應的錯誤，不建 session', async () => {
-  for (const error of ['unverified', 'deleted']) {
+test('API：沒驗證信箱、已刪除、已停權 → 轉回登入頁對應的錯誤，不建 session', async () => {
+  for (const error of ['unverified', 'deleted', 'suspended']) {
     await withEnv(ENV, () =>
       withFetch([TOKEN_OK, USER_OK], () =>
         withServer({ error }, async (get, calls) => {

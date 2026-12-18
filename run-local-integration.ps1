@@ -37,6 +37,8 @@ try {
       if ($LASTEXITCODE -ne 0) { throw '刪除帳號或房間封面測試未通過。' }
       & $taskNode --test (Join-Path $taskServer 'tests\integration-auth-live.test.mjs')
       if ($LASTEXITCODE -ne 0) { throw '帳號與房間串接測試未通過。' }
+      & $taskNode --test (Join-Path $taskServer 'tests\admin-live.test.mjs')
+      if ($LASTEXITCODE -ne 0) { throw '管理後台測試未通過。' }
     } finally {
       if ($taskProcess -and -not $taskProcess.HasExited) { Stop-Process -Id $taskProcess.Id }
     }

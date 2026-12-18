@@ -21,7 +21,7 @@ export type SocialProfile = {
 };
 
 /** 找人的結果：帳號 id，或不能登入的原因 */
-export type SocialLoginResult = { userId: string } | { error: 'deleted' | 'unverified' };
+export type SocialLoginResult = { userId: string } | { error: 'deleted' | 'unverified' | 'suspended' };
 
 /** 前端網址：登入完、失敗時要轉回去的地方（跟重設密碼信用同一個設定） */
 export const appUrl = () => (process.env.APP_URL?.trim() || DEFAULT_APP_URL).replace(/\/+$/, '');

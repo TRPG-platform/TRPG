@@ -16,7 +16,7 @@ export async function identifyUser(db: PrismaClient, headers: IncomingHttpHeader
     if (token) {
       const tokenHash = createHash('sha256').update(token).digest('hex');
       const session = await db.session.findFirst({
-        where: { tokenHash, expiresAt: { gt: new Date() }, user: { deletedAt: null } },
+        where: { tokenHash, expiresAt: { gt: new Date() }, user: { deletedAt: null, suspendedAt: null } }, // 停權的帳號一律當成沒登入（#256）
         select: { userId: true },
       });
       if (session) return session.userId;

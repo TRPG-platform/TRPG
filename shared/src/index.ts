@@ -21,3 +21,12 @@ export type {
   SessionLogRoll,
   SessionLogRollResult,
 } from './sessionLog.js';
+export { ADMIN_INACTIVE_DAYS, ADMIN_PAGE_SIZE, ADMIN_REASON_MAX_LENGTH } from './admin.js';
+export type {
+  AdminAction,
+  AdminActionInput,
+  AdminLogEntry,
+  AdminPage,
+  AdminRoom,
+  AdminUser,
+} from './admin.js';
