@@ -4,7 +4,12 @@ import {
   setReduceMotionSetting,
   useReduceMotionSetting,
 } from '../../data/motionPreference';
-import { setBackgroundMusicSetting, useBackgroundMusicSetting } from '../../data/musicPreference';
+import {
+  setBackgroundMusicSetting,
+  setBackgroundMusicVolume,
+  useBackgroundMusicSetting,
+  useBackgroundMusicVolume,
+} from '../../data/musicPreference';
 
 const SYSTEM_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -20,7 +25,9 @@ export default function PreferencesSection() {
   const headingId = useId();
   const descriptionId = useId();
   const musicDescriptionId = useId();
+  const volumeId = useId();
   const isMusicOn = useBackgroundMusicSetting();
+  const volume = useBackgroundMusicVolume();
   const isOn = useReduceMotionSetting();
   const isSystemOn = useSyncExternalStore(subscribeSystem, isSystemMotionReduced);
 
@@ -44,6 +51,27 @@ export default function PreferencesSection() {
           onChange={(event) => setBackgroundMusicSetting(event.target.checked)}
         />
       </label>
+
+      <div className="account__volume-row">
+        <label htmlFor={volumeId} className="account__label">
+          音量
+        </label>
+        <input
+          id={volumeId}
+          type="range"
+          className="account__volume"
+          min={0}
+          max={100}
+          step={5}
+          value={volume}
+          disabled={!isMusicOn}
+          aria-valuetext={`${volume}%`}
+          onChange={(event) => setBackgroundMusicVolume(Number(event.target.value))}
+        />
+        <output htmlFor={volumeId} className="account__volume-value">
+          {volume}%
+        </output>
+      </div>
 
       <label className="account__switch-row">
         <span>
