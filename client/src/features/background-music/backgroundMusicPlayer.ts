@@ -8,11 +8,12 @@
 // 依 Pixabay Content License 使用（免費、不需署名）。
 
 const MUSIC_SRC = '/audio/background-music.mp3';
-const VOLUME = 0.3;
 const FADE_MS = 800;
 
 let audio: HTMLAudioElement | null = null;
 let shouldPlay = false;
+/** 播放時的音量（0–1），由帳號設定的音量滑桿決定。 */
+let targetVolume = 0.3;
 let isWaitingForGesture = false;
 let fadeTimer: number | undefined;
 
@@ -55,10 +56,14 @@ function retryOnGesture() {
 }
 
 function start() {
+  // 音量 0 時不播，調高音量時再開始
+  if (targetVolume === 0) return;
   const player = getAudio();
   player
     .play()
-    .then(() => fadeTo(VOLUME))
+    .then(() => {
+      if (shouldPlay) fadeTo(targetVolume);
+    })
     .catch((error: unknown) => {
       // NotAllowedError：還沒有互動，等第一次點擊或按鍵；其他錯誤（例如檔案不存在）就不播
       if (error instanceof DOMException && error.name === 'NotAllowedError') retryOnGesture();
@@ -71,4 +76,18 @@ export function setBackgroundMusicPlaying(value: boolean) {
   shouldPlay = value;
   if (value) start();
   else if (audio && !audio.paused) fadeTo(0);
+}
+
+/** 設定播放音量（0–1）。播放中直接套用、不淡入淡出，拖動滑桿時馬上聽得到差別。 */
+export function setPlayerVolume(value: number) {
+  targetVolume = value;
+  if (!shouldPlay) return;
+  if (!audio || audio.paused) {
+    start();
+  } else if (value === 0) {
+    fadeTo(0);
+  } else {
+    window.clearInterval(fadeTimer);
+    audio.volume = value;
+  }
 }
