@@ -1,5 +1,5 @@
 /* global process */
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { URL } from 'node:url';
 import { join } from 'node:path';
 import { UPLOADS_DIR } from '../../server/dist/uploads.js';
@@ -21,6 +21,13 @@ const extraScripts = await Promise.all([
 ].map(async ([id, name]) => ({
   id, data: JSON.parse(await readFile(new URL('../../tests/fixtures/' + name + '.json', import.meta.url), 'utf8')),
 })));
+// 每個測試帳號各有一份 5 本測試劇本（劇本只有擁有者看得到、能開團）。
+// testgm 沿用原本的固定編號；其他帳號的編號由「劇本編號 + 帳號」算出，每次部署都一樣，只補缺少的。
+const seedScripts = [{ id: '764ddbf5-068f-457e-a34d-42c7b2de9ab1', data: fixture }, ...extraScripts];
+function copyId(scriptId, accountId) {
+  const hex = createHash('sha256').update(scriptId + ':' + accountId).digest('hex');
+  return [hex.slice(0, 8), hex.slice(8, 12), '4' + hex.slice(13, 16), '8' + hex.slice(17, 20), hex.slice(20, 32)].join('-');
+}
 // Render 重建容器後只補回測試角色缺少的肖像，不改角色卡與現存檔案。
 const portraits = new Map([['林晏', 'lin-yan'], ['周大川', 'zhou-dachuan'], ['許心柔', 'xu-xinrou'], ['高立群', 'gao-liqun']]);
 async function restorePortraits(ownerId) {
@@ -74,14 +81,9 @@ try {
     for (const account of await prepareAccounts()) {
       const name = account.email.slice(4).split('@')[0];
       await restorePortraits(account.id);
-      if (name === 'gm') {
-        await db.script.upsert({
-          where: { id: '764ddbf5-068f-457e-a34d-42c7b2de9ab1' }, update: {},
-          create: { ...fixture, id: '764ddbf5-068f-457e-a34d-42c7b2de9ab1', ownerId: account.id },
-        });
-        for (const { id, data } of extraScripts) {
-          await db.script.upsert({ where: { id }, update: {}, create: { ...data, id, ownerId: account.id } });
-        }
+      for (const { id: scriptId, data } of seedScripts) {
+        const id = name === 'gm' ? scriptId : copyId(scriptId, account.id);
+        await db.script.upsert({ where: { id }, update: {}, create: { ...data, id, ownerId: account.id } });
       }
     }
 } finally {
