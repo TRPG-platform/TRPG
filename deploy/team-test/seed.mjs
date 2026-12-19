@@ -81,6 +81,10 @@ try {
     for (const account of await prepareAccounts()) {
       const name = account.email.slice(4).split('@')[0];
       await restorePortraits(account.id);
+      // 測試網站用 testgm 測管理後台（#256）；每次開站都確保是 admin，其他測試帳號維持一般使用者
+      if (name === 'gm' && account.role !== 'admin') {
+        await db.user.update({ where: { id: account.id }, data: { role: 'admin' } });
+      }
       for (const { id: scriptId, data } of seedScripts) {
         const id = name === 'gm' ? scriptId : copyId(scriptId, account.id);
         await db.script.upsert({ where: { id }, update: {}, create: { ...data, id, ownerId: account.id } });
