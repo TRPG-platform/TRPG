@@ -75,12 +75,14 @@ The account settings page, opened from 帳號設定 in the avatar menu at /accou
 
 1. 個人資料: the avatar, the display name, and the date the account was created (for example 2026-11-21 加入). The user SHALL be able to upload a new avatar (JPG, PNG, or WebP, at most 5 MB), remove it to go back to the default avatar, and change the display name (same 1–20 character rule) with a character count such as 2 / 20 beside it.
 2. 帳號安全: the login email, shown read-only, a 修改密碼 button, and the number of devices logged in with a 管理 button.
-3. 偏好設定: a 背景音樂 switch and a 減少動畫 switch.
+3. 偏好設定: a 背景音樂 switch with a 音量 slider below it, and a 減少動畫 switch.
 4. 刪除帳號: marked as dangerous, with a 刪除帳號 button.
 
 管理 SHALL open a dialog listing every device logged in to the account, each with its browser and system (for example Safari · iPhone) and its last use time; the current device SHALL be marked 這台裝置. The user SHALL be able to log out any other device, or all other devices at once, without logging out the current one.
 
-The 背景音樂 switch SHALL be on by default, SHALL apply to this browser only, and SHALL stay after a reload. While it is on, every page except the GM and PL game screens SHALL loop the background music Fabulous Slow Mysterious Piano (Pixabay, by Ashot_Danielyan) at a low volume. The music SHALL keep playing without restarting when the user moves between pages, SHALL fade out and pause on the game screens, which have their own music control, and SHALL resume where it stopped when the user leaves them. Because browsers block sound before the user interacts with the page, the music SHALL start on the first click or key press. While the switch is off, no page SHALL play background music. The music SHALL pause while the browser tab is in the background.
+The 背景音樂 switch SHALL be on by default, SHALL apply to this browser only, and SHALL stay after a reload. While it is on, every page except the GM and PL game screens SHALL loop the background music Fabulous Slow Mysterious Piano (Pixabay, by Ashot_Danielyan) at the volume set by the 音量 slider. The music SHALL keep playing without restarting when the user moves between pages, SHALL fade out and pause on the game screens, which have their own music control, and SHALL resume where it stopped when the user leaves them. Because browsers block sound before the user interacts with the page, the music SHALL start on the first click or key press. While the switch is off, no page SHALL play background music. The music SHALL pause while the browser tab is in the background.
+
+The 音量 slider SHALL set the background music volume from 0% to 100% in steps of 5%, SHALL default to 30%, SHALL apply to this browser only, and SHALL stay after a reload. It SHALL show the current percentage beside it. A change SHALL take effect at once on the music that is playing. At 0% no music SHALL play. While the 背景音樂 switch is off, the slider SHALL be disabled.
 
 The 減少動畫 switch SHALL apply to this browser only and SHALL stay after a reload. While it is on, pages outside the game room SHALL behave as when the user's system asks for reduced motion: page turns, coin bursts, and other animations SHALL be skipped or end at once. The switch SHALL NOT affect the game room, which has its own animation control. When the system already asks for reduced motion, the page SHALL say so beside the switch.
 
@@ -126,6 +128,11 @@ Deleting the account SHALL log the user out and return them to the home page. It
 
 - **WHEN** the user turns off 背景音樂 and reloads the page
 - **THEN** the switch is still off, and pages outside the game room play no background music
+
+#### Scenario: Change background music volume
+
+- **WHEN** the user drags 音量 to 60% while the music is playing and reloads the page
+- **THEN** the music gets louder at once, and after the reload the slider still shows 60%
 
 #### Scenario: Background music stops on the game screen
 
