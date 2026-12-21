@@ -81,7 +81,7 @@ export default function GameRoomLayout({
             </div>
           </div>
           {overlay}
-          <aside className="game-room__sidebar" aria-label="擲骰、房間資訊與備忘錄">
+          <aside className="game-room__sidebar" aria-label={isGm ? '擲骰、房間資訊與素材庫' : '擲骰、房間資訊與備忘錄'}>
             {tools}
             <button type="button" onClick={() => setIsExporting(true)}>
               匯出團錄

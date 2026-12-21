@@ -77,7 +77,8 @@ export default function SessionLogDialog({ roomCode, isGm, onClose }: SessionLog
         </p>
         <fieldset className="session-log__options" disabled={isExporting}>
           <legend>另外加入</legend>
-          {OPTIONS.map(({ id, label }) => (
+          {/* GM 沒有備忘錄，不顯示「我的備忘錄」 */}
+          {OPTIONS.filter(({ id }) => !isGm || id !== 'note').map(({ id, label }) => (
             <label key={id}>
               <input
                 type="checkbox"
