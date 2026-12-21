@@ -1,0 +1,105 @@
+/* 測試網站底部的預覽頁籤（只在測試網站分支） */
+:root {
+  --team-preview-bar-height: 1.75rem;
+}
+
+/* 頁面底部留出頁籤的高度，最下面的內容（例如遊戲房的聊天輸入框）才不會被擋住 */
+.has-team-preview-bar body {
+  padding-bottom: var(--team-preview-bar-height);
+}
+
+.has-team-preview-bar .characters-layout {
+  height: calc(100dvh - var(--team-preview-bar-height));
+}
+
+.team-preview {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 50;
+  display: flex;
+  align-items: stretch;
+  height: var(--team-preview-bar-height);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg-deepest);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+}
+
+.team-preview__label {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 0.6rem;
+  border-right: 1px solid var(--color-border);
+  color: var(--color-accent-gold);
+  white-space: nowrap;
+}
+
+.team-preview__tabs {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.team-preview button {
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.team-preview button:hover,
+.team-preview button:focus-visible {
+  color: var(--color-text-primary);
+}
+
+.team-preview__tab {
+  padding: 0 0.6rem;
+  border-top: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.team-preview__tab[aria-current='page'] {
+  border-top-color: var(--color-accent-gold);
+  color: var(--color-accent-gold);
+}
+
+.team-preview__group {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+
+.team-preview__group-name {
+  color: var(--color-text-secondary);
+}
+
+.team-preview .team-preview__view {
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+
+.team-preview .team-preview__view[aria-current='page'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-text-primary);
+}
+
+.team-preview .team-preview__leave {
+  flex-shrink: 0;
+  padding: 0 0.6rem;
+  border-left: 1px solid var(--color-border);
+  color: var(--color-primary-light);
+  white-space: nowrap;
+}

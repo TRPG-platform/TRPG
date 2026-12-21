@@ -2,15 +2,18 @@ import type { HealthResponse } from '@takoyaki/shared';
 import { resolveDataSource } from './config';
 import { createGameRoomPreview } from './gameRoomMock';
 import { sampleCharacter, sampleRoom, sampleScript } from './mock';
+import { isTeamPreview, previewBackend } from '../features/team-preview/previewMode';
 
-export const dataSource = resolveDataSource(import.meta.env.VITE_DATA_SOURCE);
+// 測試網站的預覽模式一律用假資料（只在測試網站分支）
+export const dataSource: 'mock' | 'api' = isTeamPreview ? 'mock' : resolveDataSource(import.meta.env.VITE_DATA_SOURCE);
 
 export async function readData<T>(
   path: `/api/${string}`,
   getMockData: () => T,
   signal?: AbortSignal,
 ): Promise<T> {
-  if (dataSource === 'mock') return getMockData();
+  // 預覽模式的假遊戲房由假後端回答，其他照 mock 模式
+  if (dataSource === 'mock' && !previewBackend.hooks?.handles(path)) return getMockData();
 
   const response = await fetch(path, { signal });
   if (!response.ok) {

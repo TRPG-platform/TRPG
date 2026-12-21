@@ -6,6 +6,7 @@ import NotFoundPage from './features/not-found/NotFoundPage';
 import ErrorPage from './features/error/ErrorPage';
 import BackgroundMusicBoundary from './features/error/BackgroundMusicBoundary';
 import BackgroundMusic from './features/background-music/BackgroundMusic';
+import TeamPreviewBar from './features/team-preview/TeamPreviewBar';
 
 // 全站路由（app-shell，票 #5）。
 //
@@ -56,8 +57,14 @@ function usePathname(): string {
   return useSyncExternalStore(router.subscribe, () => router.state.location.pathname);
 }
 
+/** 網址的查詢字串；測試網站的預覽頁籤用來分辨 GM／PL 視角。 */
+function useSearch(): string {
+  return useSyncExternalStore(router.subscribe, () => router.state.location.search);
+}
+
 export default function App() {
   const pathname = usePathname();
+  const search = useSearch();
   return (
     <>
       <RouterProvider router={router} />
@@ -65,6 +72,8 @@ export default function App() {
       <BackgroundMusicBoundary>
         <BackgroundMusic pathname={pathname} />
       </BackgroundMusicBoundary>
+      {/* 測試網站底部的預覽頁籤（只在測試網站分支） */}
+      <TeamPreviewBar pathname={pathname} search={search} />
     </>
   );
 }

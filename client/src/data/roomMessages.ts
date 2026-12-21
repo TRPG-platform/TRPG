@@ -1,4 +1,5 @@
 import type { Message } from '@takoyaki/shared';
+import { previewImageUrl } from '../features/team-preview/previewMode';
 
 /** 遊戲互動 API 的單一收件人格式，待團隊統一後與 shared 的訊息格式合併。 */
 export type RoomApiMessage = Omit<Message, 'channel' | 'recipientIds'> & {
@@ -49,12 +50,12 @@ export function sendRoomMessage(code: string, channel: RoomApiMessage['channel']
 
 /** 訊息附圖的網址（只有看得到這則訊息的人讀得到） */
 export function roomMessageImageUrl(code: string, id: string) {
-  return `${base(code)}/messages/${encodeURIComponent(id)}/image`;
+  return previewImageUrl(`${base(code)}/messages/${encodeURIComponent(id)}/image`);
 }
 
 /** 發言 NPC 的圖片網址（只有看得到這則訊息的人讀得到；沒有圖片時是 404） */
 export function speakerImageUrl(code: string, messageId: string) {
-  return `${base(code)}/messages/${encodeURIComponent(messageId)}/speaker-image`;
+  return previewImageUrl(`${base(code)}/messages/${encodeURIComponent(messageId)}/speaker-image`);
 }
 
 /** 編輯訊息文字；removeImage 為 true 時同時移除附圖（文字不能是空的） */

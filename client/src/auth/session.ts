@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { resolveDataSource } from '../data/config';
 import { clearMyAccount, loadMyAccount } from '../data/account';
 import { hasSession, logout } from '../data/auth';
+import { isTeamPreview } from '../features/team-preview/previewMode';
 
 // 登入狀態（app-shell「Login redirect for protected pages」，票 #10）。
 // api 模式用 GET /api/v1/auth/me 確認登入；mock 模式是假的登入狀態。
@@ -11,7 +12,8 @@ import { hasSession, logout } from '../data/auth';
 // 預設是已登入，免得大家開發各自頁面時一直被導去登入頁。
 
 const STORAGE_KEY = 'takoyaki.fakeSignedIn';
-const isApi = resolveDataSource(import.meta.env.VITE_DATA_SOURCE) === 'api';
+// 測試網站的預覽模式用假的登入狀態（只在測試網站分支）
+const isApi = !isTeamPreview && resolveDataSource(import.meta.env.VITE_DATA_SOURCE) === 'api';
 const listeners = new Set<() => void>();
 
 function readStored(): boolean {

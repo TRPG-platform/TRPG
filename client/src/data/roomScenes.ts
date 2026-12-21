@@ -1,4 +1,5 @@
 import type { RoomApiMessage } from './roomMessages';
+import { previewImageUrl } from '../features/team-preview/previewMode';
 
 type AssetCategory = 'background' | 'portrait' | 'prop';
 export interface RoomAsset { id: string; name: string; category: AssetCategory; uploaderId: string | null }
@@ -40,7 +41,7 @@ export async function listRoomAssets(code: string, signal?: AbortSignal): Promis
 }
 
 export function roomAssetUrl(code: string, id: string) {
-  return path(code, `assets/${encodeURIComponent(id)}/file`);
+  return previewImageUrl(path(code, `assets/${encodeURIComponent(id)}/file`));
 }
 
 export async function addRoomAsset(code: string, category: AssetCategory, file: File) {

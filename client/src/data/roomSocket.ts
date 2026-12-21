@@ -1,4 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
+import { previewBackend } from '../features/team-preview/previewMode';
 
 // 同一個房號共用一條 Socket.IO 連線（#259）。
 // 房間狀態、聊天、擲骰各自訂閱需要的事件，不再各開一條；最後一個離開時才中斷連線。
@@ -66,7 +67,9 @@ export interface RoomSocket {
 export function joinRoomSocket(code: string): RoomSocket {
   let shared = sockets.get(code);
   if (!shared) {
-    const socket = io({ auth: { roomCode: code }, autoConnect: false });
+    // 測試網站的預覽模式改用假後端的連線（只在測試網站分支）
+    const socket = (previewBackend.hooks?.socket(code) as Socket | undefined)
+      ?? io({ auth: { roomCode: code }, autoConnect: false });
     const resyncHandlers = new Set<() => void>();
     const stopWatching = watchForResync(() => {
       if (!socket.connected) return;
