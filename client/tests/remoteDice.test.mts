@@ -35,7 +35,7 @@ test('困難檢定顯示調整後的門檻並保留伺服器的通過結果', ()
     isHidden: true, createdAt: '2026-12-09T00:00:00Z', difficulty: 'hard',
     bonusDice: -1, isPassed: false,
   });
-  assert.deepEqual(result.result, { label: '成功', name: '偵查', target: 30, success: false });
+  assert.deepEqual(result.result, { label: '成功', name: '偵查', target: 30, success: false, kind: 'skill', adjustment: undefined });
   assert.deepEqual(result.dice, [{ faces: 100, value: 31 }]);
   assert.equal(result.hidden, true);
 });

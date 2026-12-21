@@ -5,7 +5,7 @@ import { joinRoomSocket } from '../../data/roomSocket';
 import { loadRoomCharacter, speakerDisplayName, type RoomStateSnapshot } from '../../data/roomState';
 import DiceTool, { type DiceRoll, type DiceToolProps } from '../dice/DiceTool';
 import {
-  parseRemoteCommand, toRemoteDiceRoll, toRemoteSkillRoll, toSharedRoll, visibleRollsDuringAnimation, type SharedDicePayload,
+  parseRemoteCommand, remoteAdjustmentText, toRemoteDiceRoll, toRemoteSkillRoll, toSharedRoll, visibleRollsDuringAnimation, type SharedDicePayload,
 } from '../dice/remoteDice';
 import { attributeOptions, skillOptions } from '../dice/skillOptions';
 
@@ -163,7 +163,7 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     const count = (roll.detail as { batchCount?: number } | null)?.batchCount ?? 1;
     const skill = roll.skillName ? `${roll.skillName} ≤ ${roll.target} ` : '';
     const result = roll.resultLabel ? ` ${roll.resultLabel}` : '';
-    return `${name}：${roll.isHidden ? '暗骰 · ' : ''}${count} 次 · ${skill}${roll.expression ?? '檢定'} → ${ordered.map((item) => item.total ?? '—').join('、')}${result}`;
+    return `${name}：${roll.isHidden ? '暗骰 · ' : ''}${count} 次 · ${skill}${roll.expression ?? '檢定'} → ${ordered.map((item) => item.total ?? '—').join('、')}${result}${remoteAdjustmentText(roll)}`;
   });
 
   return <section className="game-room__panel game-room__dice" aria-labelledby="dice-title">

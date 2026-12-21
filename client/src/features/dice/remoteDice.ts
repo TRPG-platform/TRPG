@@ -1,5 +1,6 @@
 import type { RoomDiceDisplay, RoomSkillCheckResult } from '../../data/roomDice';
 import type { DiceRoll } from './DiceTool';
+import { adjustmentText, readAdjustment, type CheckKind } from './checkAdjustment';
 
 /** 動畫尚未結束時，暫時不把本次擲骰加進自己的歷史紀錄。 */
 export function visibleRollsDuringAnimation(rolls: RoomDiceDisplay[], userId: string, pending: boolean, previousIds: ReadonlySet<string>) {
@@ -17,6 +18,21 @@ export function parseRemoteCommand(command: string) {
   return { rounds, expression };
 }
 
+/**
+ * 判定的種類：理智檢定是 skillId = SAN（後端存成 purpose skill）；
+ * 屬性代號是大寫英文（例如 INT、LUCK），技能 id 是小寫。
+ */
+export function checkKindOf(roll: Pick<RoomDiceDisplay, 'purpose' | 'skillId'>): CheckKind {
+  if (roll.purpose === 'sanity' || roll.skillId === 'SAN') return 'sanity';
+  return roll.skillId && /^[A-Z]+$/.test(roll.skillId) ? 'attribute' : 'skill';
+}
+
+/** 擲骰紀錄上的調整值文字，例如「 · SAN 損失 1D6 → 4」；沒有調整值是空字串。 */
+export function remoteAdjustmentText(roll: RoomDiceDisplay) {
+  const adjustment = readAdjustment(roll.detail);
+  return adjustment ? ` · ${adjustmentText(adjustment, checkKindOf(roll))}` : '';
+}
+
 export function toRemoteSkillRoll(roll: RoomSkillCheckResult): DiceRoll {
   const { id, total, skillName, target, resultLabel, isPassed, isHidden, difficulty } = roll;
   if (total === null || !skillName || target === null || !resultLabel || typeof isPassed !== 'boolean') {
@@ -24,11 +40,12 @@ export function toRemoteSkillRoll(roll: RoomSkillCheckResult): DiceRoll {
   }
   const divisor = difficulty === 'extreme' ? 5 : difficulty === 'hard' ? 2 : 1;
   const threshold = Math.floor(target / divisor);
+  const adjustment = readAdjustment(roll.detail) ?? undefined;
   return {
     id, value: total, label: 'D100', hidden: isHidden,
-    detail: `${skillName} · 1D100 ≤ ${threshold} → ${total}`,
+    detail: `${skillName} · 1D100 ≤ ${threshold} → ${total}${remoteAdjustmentText(roll)}`,
     dice: [{ faces: 100, value: total }],
-    result: { label: resultLabel, name: skillName, target: threshold, success: isPassed },
+    result: { label: resultLabel, name: skillName, target: threshold, success: isPassed, kind: checkKindOf(roll), adjustment },
   };
 }
 
@@ -56,7 +73,6 @@ export function toRemoteDiceRoll(results: RoomDiceDisplay[], expression: string,
 
 /** 即時通知收到的擲骰（伺服器的 DiceRoll 檢視）：比 RoomDiceDisplay 多了用途和難度。 */
 export interface SharedDicePayload extends RoomDiceDisplay {
-  purpose?: string | null;
   difficulty?: RoomSkillCheckResult['difficulty'] | null;
   isPassed?: boolean | null;
 }
@@ -71,7 +87,7 @@ export function toSharedRoll(rows: readonly SharedDicePayload[]): DiceRoll | nul
   const batchOf = (row: SharedDicePayload) => (row.detail as { batchId?: unknown } | null)?.batchId ?? null;
   const indexOf = (row: SharedDicePayload) => (row.detail as { batchIndex?: number } | null)?.batchIndex ?? 0;
   try {
-    if (first.purpose === 'skill') {
+    if (first.purpose === 'skill' || first.purpose === 'sanity') {
       if (!first.difficulty || typeof first.isPassed !== 'boolean') return null;
       return toRemoteSkillRoll({ ...first, difficulty: first.difficulty, bonusDice: 0, isPassed: first.isPassed });
     }

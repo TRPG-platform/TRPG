@@ -3,7 +3,8 @@
 //
 //   POST /api/v1/rooms/:roomCode/dice-rolls                 { expression, isHidden }                       一般擲骰
 //   GET  /api/v1/rooms/:roomCode/dice-rolls?before=<id>&limit=50                                            擲骰紀錄，新的在上面
-//   POST /api/v1/rooms/:roomCode/skill-checks               { skillId, difficulty?, bonusDice?, isHidden? } 技能檢定（技能或屬性）
+//   POST /api/v1/rooms/:roomCode/skill-checks               { skillId, difficulty?, bonusDice?, isHidden?, successAdjust?, failureAdjust? }
+//                                                           技能檢定（技能、屬性或理智 SAN）
 //
 // id 是 UUID，沒有先後順序，所以「新的在上面」用 createdAt 排，時間一樣再用 id 決定順序。
 //
@@ -11,7 +12,8 @@
 // 技能檢定的技能值一律讀伺服器上的角色卡（2026-12-07 決定），前端送來的技能值不理它。
 // 擲骰結果不進聊天，只在擲骰紀錄面板顯示。
 //
-// 還沒做（之後的 PR）：GM 要求玩家檢定、理智檢定（要 ② 的扣 SAN 函式）。
+// 理智檢定（skillId = SAN）只判定成敗並擲出調整值（損失），不扣 SAN：SAN 損失暫緩，由 GM 口頭告知（2026-12-10）。
+// 還沒做（之後的 PR）：GM 要求玩家檢定。
 // ============================================================
 import { Router, type Request } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -23,8 +25,10 @@ import { canSeeHiddenRoll } from '../permissions.js';
 import { DiceError, rollExpression, type RandomSource } from '../dice.js';
 import {
   DIFFICULTIES,
+  judgeSanity,
   judgeSkill,
   passesDifficulty,
+  rollAdjustment,
   rollPercentile,
   type Difficulty,
 } from '../percentile.js';
@@ -224,7 +228,7 @@ export function diceRouter(prisma: PrismaClient, random: RandomSource) {
   return router;
 }
 
-/** 技能 id（例如 spot-hidden、other-language-1）或屬性代號（例如 INT） */
+/** 技能 id（例如 spot-hidden、other-language-1）、屬性代號（例如 INT）或理智 SAN */
 const SKILL_ID_PATTERN = /^[A-Za-z0-9-]{1,50}$/;
 
 /**
@@ -236,7 +240,15 @@ export function skillChecksRouter(prisma: PrismaClient, random: RandomSource) {
 
   router.post('/', async (req, res) => {
     const ctx = roomContext(res);
-    const { skillId, difficulty = 'normal', bonusDice = 0, isHidden = false } = req.body ?? {};
+    const {
+      skillId,
+      difficulty = 'normal',
+      bonusDice = 0,
+      isHidden = false,
+      successAdjust = '0',
+      failureAdjust = '0',
+    } = req.body ?? {};
+    const isSanity = skillId === 'SAN';
 
     if (typeof skillId !== 'string' || !SKILL_ID_PATTERN.test(skillId)) {
       throw new ApiError(400, 'validation', '請選擇要檢定的技能', {
@@ -248,6 +260,10 @@ export function skillChecksRouter(prisma: PrismaClient, random: RandomSource) {
     }
     if (typeof isHidden !== 'boolean')
       throw new ApiError(400, 'validation', 'isHidden 要是 true 或 false');
+    if (typeof successAdjust !== 'string' || typeof failureAdjust !== 'string')
+      throw new ApiError(400, 'validation', '調整值要是數字或骰子算式，例如 1 或 1D6');
+    if (isSanity && (difficulty !== 'normal' || bonusDice !== 0))
+      throw new ApiError(400, 'validation', '理智檢定不能設定判定難度或獎懲骰');
 
     // 技能值讀伺服器上的角色卡（② 角色、④ 房間成員）；body 裡就算有 target 也不理它
     const skill = await getCharacterSkill(prisma, ctx.roomId, ctx.userId, skillId);
@@ -262,8 +278,19 @@ export function skillChecksRouter(prisma: PrismaClient, random: RandomSource) {
       if (err instanceof DiceError) throw new ApiError(400, 'validation', err.message);
       throw err;
     }
-    // 成功等級用「原本的技能值」判斷（大失敗也是），難度只決定有沒有過
-    const result = judgeSkill(skill.value, roll.used);
+    // 成功等級用「原本的技能值」判斷（大失敗也是），難度只決定有沒有過；理智檢定只分成功、失敗
+    const result = isSanity ? judgeSanity(skill.value, roll.used) : judgeSkill(skill.value, roll.used);
+    const isPassed = isSanity
+      ? result.level === 'positive'
+      : passesDifficulty(result.label, difficulty as Difficulty);
+    // 調整值：成功擲 successAdjust、失敗擲 failureAdjust；只記錄數值，不改角色卡
+    let adjustment;
+    try {
+      adjustment = rollAdjustment(successAdjust, failureAdjust, isPassed, random);
+    } catch (err) {
+      if (err instanceof DiceError) throw new ApiError(400, 'validation', `調整值：${err.message}`);
+      throw err;
+    }
 
     const row = await prisma.$transaction(async (tx) => {
       await claimDice(tx, ctx);
@@ -272,6 +299,8 @@ export function skillChecksRouter(prisma: PrismaClient, random: RandomSource) {
           roomId: ctx.roomId,
           rollerId: ctx.userId,
           characterId: skill.characterId,
+          // 理智檢定也存成 skill（skillId = SAN）：資料庫的 dice_rolls_skill_check 規定
+          // 只有 skill 可以帶技能 id、技能值、有沒有過，存成 sanity 會被擋
           purpose: 'skill',
           expression: '1d100',
           diceValues: roll.candidates,
@@ -284,9 +313,13 @@ export function skillChecksRouter(prisma: PrismaClient, random: RandomSource) {
           bonusDice,
           resultLevel: result.level,
           resultLabel: result.label,
-          isPassed: passesDifficulty(result.label, difficulty as Difficulty),
+          isPassed,
           // 只存十位數和個位數：候選點數就是 diceValues、採用的點數就是 total，不重複存
-          detail: { percentile: { tens: roll.tens, units: roll.units } },
+          // 有調整值時另外存 adjustment（成功、失敗的算式，這次擲哪個、總和、每一段的點數）
+          detail: {
+            percentile: { tens: roll.tens, units: roll.units },
+            ...(adjustment ? { adjustment } : {}),
+          },
           isHidden,
         },
       });

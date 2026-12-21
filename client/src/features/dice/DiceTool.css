@@ -165,7 +165,8 @@
 }
 
 .dice-figma__header small,
-.dice-figma__command small {
+.dice-figma__command small,
+.dice-figma__hint {
   color: var(--color-text-secondary);
   font-size: 0.67rem;
 }
@@ -221,6 +222,22 @@
 .dice-figma__form fieldset label {
   display: flex;
   align-items: center;
+}
+
+/* 屬性判定的調整值：「成功 — 失敗」兩格排一列 */
+.dice-figma__form .dice-figma__adjust {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.dice-figma__form .dice-figma__hint {
+  margin: -0.45rem 0 0;
+}
+
+.dice-figma__form .dice-figma__adjust input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
 }
 
 .dice-figma__form input[type='radio'] {
