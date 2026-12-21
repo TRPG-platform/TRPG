@@ -20,39 +20,48 @@ The game room SHALL use the compact room header and place the scene area top-cen
 
 ### Requirement: Own character panel
 
-A player's character panel SHALL show the character summary (portrait, name, occupation, HP current/max, SAN current/max) and collapsible sections 屬性, 技能（N）, 持有物, 背景, 備註. 技能（N） SHALL list only skills with occupation, interest, or growth points, where N is their count. 持有物 SHALL show the character's 裝備 tab as bulleted lists in up to three groups: 武器 (one bullet per weapon with name, damage, and skill name with its normal / hard / extreme values), 物品 (攜帶物品), and 特殊物品 (特殊／魔法物品). The 攜帶物品 and 特殊／魔法物品 text SHALL be split into one bullet per line, with spaces around each line removed and empty lines skipped. A group with no entries SHALL be hidden; when every group is empty, 持有物 SHALL show 目前沒有資料. HP and SAN SHALL update on screen within 2 seconds of any change by the GM or by a sanity check.
+A player's character panel SHALL show the character summary (portrait, name, occupation, HP current/max, MP current/max, SAN current/max) with HP, MP and SAN on one row, then 屬性 as a 3 × 3 grid that is always shown, then four tabs: 技能（N）, 持有物, 背景 and 經歷. 技能（N） SHALL be the selected tab when the panel first appears. The tab area SHALL fill the rest of the column and scroll inside itself, so long content never lengthens the page. The GM's view of a player's character SHALL use the same panel. HP and SAN SHALL update on screen within 2 seconds of any change by the GM or by a sanity check.
 
-技能（N）, 持有物, 背景 and 備註 SHALL each be at most 5.25rem tall when open, the same height as the 備忘錄 preview. Each of these sections SHALL scroll inside itself when its content is longer, so long content never lengthens the page. Long text without spaces, such as a URL, SHALL wrap instead of being cut off. The headers of 技能（N）, 持有物, 背景 and 備註 SHALL each have an eye button on the right, shown whether the section is open or folded; it SHALL open a dialog titled with the section name that shows the section's full content without a height limit, and the dialog SHALL close with its close button or Esc. At most one of these four sections SHALL be open at a time: opening one SHALL fold the other three, and 技能（N） SHALL be the one open when the panel first appears. Opening and folding SHALL animate briefly where the browser supports it, so the headers below do not jump at once; users who ask for reduced motion SHALL get no animation. 屬性 is not part of this group.
+技能（N） SHALL list every skill of the rule module in the module's order with its final value, where N is the number of skills listed. Skills SHALL be grouped under the module's skill groups (社交, 移動, 戰鬥, 槍枝, 語言, 學問, 職業興趣, 調查), matched by skill id; a skill that matches no group SHALL go under 其他. Each group SHALL fold and unfold from its title and SHALL start unfolded; the title SHALL stay at the top while its skills scroll. Skills SHALL be shown in two columns with the value in a box beside the name; a long name SHALL wrap after ／ or before （ instead of being cut off. A search box above the groups SHALL show only skills whose name contains the typed text, and only the groups that still have skills. A custom-row skill (one with an item name to fill in, such as 其他語言) SHALL be listed as 名稱（item） when its item name is filled, as 名稱（未填） when it has points but no item name, and SHALL NOT be listed when it has neither; 母語 SHALL always be listed.
+
+持有物 SHALL show the character's 裝備 tab in up to three foldable groups: 武器, 物品 (攜帶物品) and 特殊物品 (特殊／魔法物品). Each weapon SHALL show its name, its skill name and damage, and 命中 followed by the skill's normal value. When the damage contains +DB, the character's damage bonus from STR + SIZ SHALL be shown after it in parentheses, such as 1D3+DB(+1D4); damage without DB, or a damage bonus that cannot be looked up, SHALL be shown unchanged. The 攜帶物品 and 特殊／魔法物品 text SHALL be split into one entry per line, with spaces around each line removed and empty lines skipped. A group with no entries SHALL be hidden; when every group is empty, 持有物 SHALL show 目前沒有資料.
+
+背景 SHALL show the character's story introduction and backstory. 經歷 SHALL show, from the character card's 玩家間人際關係 and 創傷與禁忌 pages, only the fields that are filled, each as a foldable group: 人際關係 (one entry per relation with character, player and relation), 跑過劇本, 冒險故事特殊事件, 創傷或傷疤, 恐懼與狂熱, 第三類接觸, 閱讀的古籍 and 已知法術及其使用方法; when nothing is filled, 經歷 SHALL show 目前沒有資料. Long text without spaces, such as a URL, SHALL wrap instead of being cut off.
 
 #### Scenario: Long backstory
 
-- **WHEN** a character's 背景 is 3,000 characters long and the player opens it
-- **THEN** the section content is 5.25rem tall, the same as the 備忘錄 preview, and the backstory scrolls inside it
+- **WHEN** a character's 背景 is 3,000 characters long and the player opens the 背景 tab
+- **THEN** the backstory scrolls inside the tab area and the page does not get longer
 
-#### Scenario: One section open at a time
+#### Scenario: Skills grouped and searched
 
-- **WHEN** 技能（94） is open and the player opens 持有物
-- **THEN** 持有物 opens and 技能（94）, 背景 and 備註 are folded; 屬性 stays as it was
+- **WHEN** the player types 駕駛 in the skill search box
+- **THEN** only the 移動 group is shown, with 自動車駕駛 and any filled 特殊駕駛 rows
 
-#### Scenario: View a whole section
+#### Scenario: Custom skill rows
 
-- **WHEN** a character has 107 belongings and the player clicks the eye button on 持有物
-- **THEN** a dialog titled 持有物 lists all 107 entries; closing it returns focus to the eye button
+- **WHEN** the character filled 其他語言 with 英文, put 20 points in an unnamed ＊特殊學問, and left the other custom rows empty
+- **THEN** 技能 lists 其他語言（英文） and ＊特殊學問（未填）, lists 母語, and does not list the empty custom rows
 
 #### Scenario: Belongings listed one per line
 
 - **WHEN** the character's 攜帶物品 reads 懷錶, 樂譜夾、鋼筆、手帕, an empty line, and 旅館鑰匙 302 號房 on separate lines, and the character has the weapon 自動手槍 (damage 1D8, skill 手槍 40)
-- **THEN** 持有物 shows 武器 with one bullet 自動手槍 · 傷害 1D8 · 手槍 40 / 20 / 8, and 物品 with three bullets 懷錶 / 樂譜夾、鋼筆、手帕 / 旅館鑰匙 302 號房; 特殊物品 is not shown
+- **THEN** 持有物 shows 武器 with 自動手槍, 手槍 · 傷害 1D8 and 命中 40, and 物品 with three entries 懷錶 / 樂譜夾、鋼筆、手帕 / 旅館鑰匙 302 號房; 特殊物品 is not shown
+
+#### Scenario: Damage bonus filled in
+
+- **WHEN** a character with STR 70 and SIZ 65 has the weapon 鬥毆 with damage 1D3+DB
+- **THEN** 持有物 shows 傷害 1D3+DB(+1D4)
 
 #### Scenario: No belongings
 
 - **WHEN** the character has no weapons and both item fields are empty
 - **THEN** 持有物 shows 目前沒有資料
 
-#### Scenario: Skills section counts trained skills
+#### Scenario: Only filled history shown
 
-- **WHEN** the character has points in 圖書館使用, 聆聽, 心理學, 偵查, 歷史 only
-- **THEN** the section header reads 技能（5） and lists those five skills with their final values
+- **WHEN** the character filled 跑過劇本 and 恐懼與狂熱 only
+- **THEN** 經歷 shows the groups 跑過劇本 and 恐懼與狂熱 and nothing else
 
 #### Scenario: Live SAN update
 

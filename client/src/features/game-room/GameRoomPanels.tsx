@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { buildAndDamageBonus, SKILL_GROUPS, type RecordInput } from '@takoyaki/shared';
 import type { GameRoomPreview } from '../../data';
 import SettingSwitch from '../room-lobby/gm/SettingSwitch';
 import type { PlaySwitch } from '../../data/roomWhispers';
@@ -192,15 +193,23 @@ interface CharacterPanelProps {
     mp?: string;
     san: string;
     attributes: readonly (readonly [string, number])[];
-    skills: readonly (readonly [string, number])[];
+    /** [顯示名稱, 數值, 技能 id]；有 id 時用 id 分類，沒有時用名稱。 */
+    skills: readonly (readonly [string, number, string?])[];
     belongings?: Belongings;
     background?: string;
-    notes?: string;
+    /** 角色卡「玩家間人際關係」「創傷與禁忌」兩頁的內容，顯示在「經歷」分頁。 */
+    record?: RecordInput;
   };
 }
 
-
-
+/** 長技能名稱只在「／」和「（」前後斷行，例如「心理分析／」「心理治療」，不從詞中間切開。 */
+function withBreakHints(label: string): ReactNode {
+  return label.split(/(?<=／)|(?=（)/).map((part, index) => (
+    <span key={index} className="game-room__skill-name-part">
+      {part}
+    </span>
+  ));
+}
 
 type Belongings = GameRoomPreview['stats']['belongings'];
 
@@ -212,130 +221,273 @@ function splitLines(text: string) {
     .filter(Boolean);
 }
 
-/**
- * 可以收合的角色欄區塊，標題右邊有眼睛按鈕：點了用彈出視窗看完整內容（不限高度）。
- * 技能、持有物、背景、備註在欄裡有高度上限，內容多時用這個看全部。
- * 彈出視窗打開時才放內容，避免同一份內容在頁面上出現兩次。
- */
-function ViewableSection({ name, summary = name, isOpen, onToggle, children }: {
-  name: string;
-  summary?: string;
-  isOpen?: boolean;
-  /** 使用者展開或收起這個區塊 */
-  onToggle?: (isOpen: boolean) => void;
-  children: ReactNode;
-}) {
-  const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const openButton = useRef<HTMLButtonElement>(null);
-  const [isViewing, setIsViewing] = useState(false);
+type SkillEntry = readonly [string, number, string?];
+
+/** 技能 id、技能名稱 → 分類名稱，照規則模組的 SKILL_GROUPS；對不到的放「其他」。 */
+const SKILL_GROUP_BY_ID = new Map(
+  SKILL_GROUPS.flatMap((group) => group.skills.map((skill) => [skill.id, group.name] as const)),
+);
+const SKILL_GROUP_BY_NAME = new Map(
+  SKILL_GROUPS.flatMap((group) => group.skills.map((skill) => [skill.name, group.name] as const)),
+);
+const SKILL_GROUP_ORDER = [...SKILL_GROUPS.map((group) => group.name), '其他'];
+
+/** 依規則模組的分類把技能分組，沒有技能的分類不列出。 */
+function groupSkills(skills: readonly SkillEntry[]) {
+  const groups = new Map<string, SkillEntry[]>();
+  for (const skill of skills) {
+    const [name, , id] = skill;
+    const group =
+      (id !== undefined ? SKILL_GROUP_BY_ID.get(id) : undefined) ??
+      SKILL_GROUP_BY_NAME.get(name) ??
+      '其他';
+    groups.set(group, [...(groups.get(group) ?? []), skill]);
+  }
+  return SKILL_GROUP_ORDER.flatMap((name) => {
+    const items = groups.get(name);
+    return items ? [[name, items] as const] : [];
+  });
+}
+
+/** 可收合的分類（技能、持有物共用），預設展開；捲動時分類標題黏在上方。 */
+function CollapsibleGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="game-room__viewable">
-      <details className="game-room__panel" open={isOpen} onToggle={(event) => onToggle?.(event.currentTarget.open)}>
-        <summary>{summary}</summary>
-        {children}
-      </details>
-      <button
-        ref={openButton}
-        type="button"
-        className="game-room__memo-icon game-room__view-button"
-        aria-label={`查看完整${name}`}
-        aria-haspopup="dialog"
-        title={`查看完整${name}`}
-        onClick={() => {
-          setIsViewing(true);
-          dialog.current?.showModal();
-        }}
-      >
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z" />
-          <circle cx="12" cy="12" r="2.5" />
-        </svg>
-      </button>
-      <dialog
-        ref={dialog}
-        className="game-room__memo-dialog game-room__view-dialog"
-        aria-labelledby={titleId}
-        onClose={() => {
-          setIsViewing(false);
-          openButton.current?.focus();
-        }}
-      >
-        <div className="game-room__memo-header">
-          <h2 id={titleId}>{summary}</h2>
-          <button
-            type="button"
-            className="game-room__memo-icon"
-            aria-label={`關閉${name}`}
-            title={`關閉${name}`}
-            onClick={() => dialog.current?.close()}
-          >
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              strokeWidth="2" strokeLinecap="round">
-              <path d="m6 6 12 12M18 6 6 18" />
-            </svg>
-          </button>
-        </div>
-        <div className="game-room__memo-dialog-body game-room__full-view" tabIndex={0}>
-          {isViewing && children}
-        </div>
-      </dialog>
-    </div>
+    <details className="game-room__skill-group" open>
+      <summary>{title}</summary>
+      {children}
+    </details>
   );
 }
 
-/** 持有物：分武器、物品、特殊物品三段列點；沒有內容的段落不顯示（#85）。 */
-/** 技能、持有物、背景、備註一次只展開一個：哪個開著、展開或收起時要通知誰 */
-type SectionToggle = { isOpen: boolean; onToggle: (isOpen: boolean) => void };
+/** 用屬性的 STR＋SIZ 查傷害加值（DB），查不到（屬性缺少或超出表格）時回傳 null。 */
+function damageBonusOf(attributes: readonly (readonly [string, number])[]) {
+  const value = (label: string) => attributes.find(([name]) => name === label)?.[1];
+  const str = value('STR');
+  const siz = value('SIZ');
+  if (str === undefined || siz === undefined) return null;
+  return buildAndDamageBonus(str + siz)?.damageBonus ?? null;
+}
 
-function BelongingsPanel({ belongings, ...section }: { belongings?: Belongings } & SectionToggle) {
-  const groups: [string, string[]][] = belongings
+/**
+ * 在傷害的「+DB」後面標出實際的傷害加值，保留 DB 字樣：
+ * 1D3+DB → 1D3+DB(+1D4)、1D3+DB(0)、1D3+DB(-1)。
+ * 其他寫法（例如「半DB」）或查不到 DB 時維持原樣。
+ */
+function withDamageBonus(damage: string, damageBonus: string | null) {
+  if (damageBonus === null) return damage;
+  return damage.replace(/\+\s*DB\b/i, (match) => `${match}(${damageBonus})`);
+}
+
+/**
+ * 持有物：分武器、物品、特殊物品三類，樣式和技能一樣；沒有內容的分類不顯示（#85）。
+ * 武器傷害的 +DB 用屬性的 STR＋SIZ 查傷害加值帶入。
+ */
+export function BelongingsList({
+  belongings,
+  attributes,
+}: {
+  belongings?: Belongings;
+  attributes: readonly (readonly [string, number])[];
+}) {
+  const damageBonus = damageBonusOf(attributes);
+  const weapons = belongings?.weapons ?? [];
+  const lists: [string, string[]][] = belongings
     ? [
-        [
-          '武器',
-          belongings.weapons.map(
-            (weapon) =>
-              `${weapon.name} · 傷害 ${weapon.damage} · ${weapon.skill} ${weapon.levels.join(' / ')}`,
-          ),
-        ],
         ['物品', splitLines(belongings.items)],
         ['特殊物品', splitLines(belongings.specialItems)],
       ]
     : [];
-  const shownGroups = groups.filter(([, items]) => items.length > 0);
+  const shownLists = lists.filter(([, items]) => items.length > 0);
+
+  if (weapons.length === 0 && shownLists.length === 0) {
+    return <p className="game-room__panel-body">目前沒有資料</p>;
+  }
 
   return (
-    <ViewableSection name="持有物" {...section}>
-      {shownGroups.length === 0 ? (
-        <p className="game-room__panel-body">目前沒有資料</p>
-      ) : (
-        <div className="game-room__panel-body game-room__belongings" tabIndex={0} aria-label="持有物內容">
-          {shownGroups.map(([title, items]) => (
-            <section key={title}>
-              <h3>{title}</h3>
-              <ul>
-                {items.map((item, index) => (
-                  <li key={index}>{item}</li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+    <div className="game-room__skill-groups" aria-label="持有物">
+      {weapons.length > 0 && (
+        <CollapsibleGroup title="武器">
+          <dl className="game-room__skills game-room__weapons">
+            {weapons.map((weapon, index) => (
+              <div key={`${weapon.name}-${index}`}>
+                <dt>
+                  {weapon.name}
+                  <small>
+                    {weapon.skill} · 傷害 {withDamageBonus(weapon.damage, damageBonus)}
+                  </small>
+                </dt>
+                {/* 用這把武器攻擊時的成功率（對應技能的數值） */}
+                <dd>
+                  <span>命中</span>
+                  {weapon.levels[0]}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </CollapsibleGroup>
       )}
-    </ViewableSection>
+      {shownLists.map(([title, items]) => (
+        <CollapsibleGroup key={title} title={title}>
+          <ul className="game-room__skills game-room__items">
+            {items.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+        </CollapsibleGroup>
+      ))}
+    </div>
+  );
+}
+
+/** 經歷：角色卡「玩家間人際關係」「創傷與禁忌」兩頁，有填的項目才顯示。 */
+export function ExperienceList({ record }: { record?: RecordInput }) {
+  const relations = (record?.relations ?? []).filter(
+    (item) => item.character.trim() || item.player.trim() || item.relation.trim(),
+  );
+  const texts: [string, string][] = record
+    ? [
+        ['跑過劇本', record.scenariosPlayed],
+        ['冒險故事特殊事件', record.specialEvents],
+        ['創傷或傷疤', record.scars],
+        ['恐懼與狂熱', record.phobias],
+        ['第三類接觸', record.encounters],
+        ['閱讀的古籍', record.tomes],
+        ['已知法術及其使用方法', record.spells],
+      ]
+    : [];
+  const shownTexts = texts.filter(([, text]) => text.trim());
+
+  if (relations.length === 0 && shownTexts.length === 0) {
+    return <p className="game-room__panel-body">目前沒有資料</p>;
+  }
+
+  return (
+    <div className="game-room__skill-groups" aria-label="經歷">
+      {relations.length > 0 && (
+        <CollapsibleGroup title="人際關係">
+          <ul className="game-room__skills game-room__items game-room__relations">
+            {relations.map((item, index) => (
+              <li key={index}>
+                <strong>
+                  {item.character.trim() || '—'}
+                  {item.player.trim() && <small>（{item.player.trim()}）</small>}
+                </strong>
+                {item.relation.trim() && <span>{item.relation.trim()}</span>}
+              </li>
+            ))}
+          </ul>
+        </CollapsibleGroup>
+      )}
+      {shownTexts.map(([title, text]) => (
+        <CollapsibleGroup key={title} title={title}>
+          <p className="game-room__record-text">{text.trim()}</p>
+        </CollapsibleGroup>
+      ))}
+    </div>
+  );
+}
+
+/** 技能：依分類可收合、兩欄排列，上方可以搜尋。 */
+function SkillList({ skills }: { skills: readonly SkillEntry[] }) {
+  const [query, setQuery] = useState('');
+  const keyword = query.trim().toLowerCase();
+  const shown = keyword
+    ? skills.filter(([label]) => label.toLowerCase().includes(keyword))
+    : skills;
+
+  return (
+    <>
+      <div className="game-room__skill-search">
+        <input
+          type="search"
+          value={query}
+          placeholder="搜尋技能"
+          aria-label="搜尋技能"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
+      <div className="game-room__tab-scroll" tabIndex={0}>
+        {shown.length === 0 ? (
+          <p className="game-room__panel-body">找不到「{query.trim()}」</p>
+        ) : (
+          <div className="game-room__skill-groups" aria-label="技能列表">
+            {groupSkills(shown).map(([group, items]) => (
+              <CollapsibleGroup key={group} title={group}>
+                <dl className="game-room__skills">
+                  {/* 同一類可能有同名技能（例如兩個「＊特殊駕駛」），key 加上順序 */}
+                  {items.map(([label, value], index) => (
+                    <div key={`${label}-${index}`}>
+                      <dt>{withBreakHints(label)}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </CollapsibleGroup>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+type CharacterTab = 'skills' | 'belongings' | 'background' | 'record';
+
+/** 角色欄下方的分頁：撐滿剩下的高度，內容放不下時在分頁裡捲動。 */
+function CharacterTabs({ stats }: { stats: CharacterPanelProps['stats'] }) {
+  const [tab, setTab] = useState<CharacterTab>('skills');
+  const baseId = useId();
+  const tabs: [CharacterTab, string][] = [
+    ['skills', `技能（${stats.skills.length}）`],
+    ['belongings', '持有物'],
+    ['background', '背景'],
+    ['record', '經歷'],
+  ];
+
+  return (
+    <section className="game-room__panel game-room__char-tabs">
+      <div className="game-room__tab-list" role="tablist" aria-label="角色資料">
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`${baseId}-${key}`}
+            aria-selected={tab === key}
+            aria-controls={`${baseId}-panel`}
+            onClick={() => setTab(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div
+        className="game-room__tab-panel"
+        role="tabpanel"
+        id={`${baseId}-panel`}
+        aria-labelledby={`${baseId}-${tab}`}
+      >
+        {tab === 'skills' ? (
+          <SkillList skills={stats.skills} />
+        ) : (
+          <div className="game-room__tab-scroll" tabIndex={0}>
+            {tab === 'belongings' && (
+              <BelongingsList belongings={stats.belongings} attributes={stats.attributes} />
+            )}
+            {tab === 'record' && <ExperienceList record={stats.record} />}
+            {tab === 'background' && (
+              <p className="game-room__panel-body game-room__tab-text">
+                {stats.background?.trim() || '目前沒有資料'}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
 export function CharacterPanel({ character, stats, onEdit, damage }: CharacterPanelProps) {
-  // 技能、持有物、背景、備註一次只展開一個，一開始展開技能；屬性不在這一組
-  const [openSection, setOpenSection] = useState<string | null>('技能');
-  const sectionToggle = (name: string): SectionToggle => ({
-    isOpen: openSection === name,
-    // 被別的區塊關掉時也會收到「收起」，那時已經不是自己開著，不用動
-    onToggle: (isOpen) => setOpenSection((current) => (isOpen ? name : current === name ? null : current)),
-  });
-
   return (
     <>
       <section className="game-room__panel">
@@ -374,8 +526,9 @@ export function CharacterPanel({ character, stats, onEdit, damage }: CharacterPa
           </dl>
         </div>
       </section>
-      <details className="game-room__panel" open>
-        <summary>屬性</summary>
+      {/* 屬性只有 9 項，固定顯示成 3×3，不收合 */}
+      <section className="game-room__panel">
+        <h2>屬性</h2>
         <dl className="game-room__attributes">
           {stats.attributes.map(([label, value]) => (
             <div key={label}>
@@ -384,25 +537,8 @@ export function CharacterPanel({ character, stats, onEdit, damage }: CharacterPa
             </div>
           ))}
         </dl>
-      </details>
-      <ViewableSection name="技能" summary={`技能（${stats.skills.length}）`} {...sectionToggle('技能')}>
-        <dl className="game-room__skills" tabIndex={0} aria-label="技能列表">
-          {/* 同名技能（其他、美術工藝等）會重複，key 加上順序 */}
-          {stats.skills.map(([label, value], index) => (
-            <div key={`${index}-${label}`}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </ViewableSection>
-      <BelongingsPanel belongings={stats.belongings} {...sectionToggle('持有物')} />
-      {([['背景', stats.background], ['備註', stats.notes]] as const).map(([label, value]) => (
-        <ViewableSection name={label} key={label} {...sectionToggle(label)}>
-          {/* 內容很長時在區塊內捲動，不把整欄撐長 */}
-          <p className="game-room__panel-body game-room__long-text" tabIndex={0} aria-label={`${label}內容`}>{value?.trim() || '目前沒有資料'}</p>
-        </ViewableSection>
-      ))}
+      </section>
+      <CharacterTabs stats={stats} />
     </>
   );
 }

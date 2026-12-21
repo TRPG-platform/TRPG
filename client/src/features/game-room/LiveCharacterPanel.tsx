@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ALL_SKILLS, ATTRIBUTE_KEYS, deriveSheet, normalizeRuleData, type Character } from '@takoyaki/shared';
 import { loadRoomCharacter, updateRoomStats } from '../../data/roomState';
 import type { RoomStatPlayer } from '../../data/roomStatEdits';
+import { characterSkillRows } from './characterSkills';
 import { CharacterPanel } from './GameRoomPanels';
 import RoomStatEditor from './RoomStatEditor';
 
@@ -27,7 +28,7 @@ export default function LiveCharacterPanel({ code, userId, characterId, isGm, ve
   const data = normalizeRuleData(character.ruleData);
   const sheet = deriveSheet(data, character.occupation);
   const attributes = ATTRIBUTE_KEYS.map((key) => [key === 'LUCK' ? '幸運' : key, key === 'LUCK' ? data.status.luck : sheet.attributes[key].current] as const);
-  const skills = ALL_SKILLS.map((skill) => [skill.name, sheet.skills[skill.id].final] as const);
+  const skills = characterSkillRows(data, sheet);
   const weapons = data.weapons.map((weapon) => {
     const skill = ALL_SKILLS.find((item) => item.id === weapon.skillId);
     const value = sheet.skills[weapon.skillId];
@@ -43,7 +44,7 @@ export default function LiveCharacterPanel({ code, userId, characterId, isGm, ve
     skills,
     belongings: { weapons, items: data.belongings, specialItems: data.specialItems },
     background: [data.backstory.intro, data.backstory.story].filter(Boolean).join('\n'),
-    notes: [data.record.scenariosPlayed, data.record.specialEvents].filter(Boolean).join('\n'),
+    record: data.record,
   };
   return <>
     <CharacterPanel damage={damage} character={character} stats={player} onEdit={() => { onBeginEdit?.(); setEditing({ player, updatedAt: character.updatedAt }); }} />
