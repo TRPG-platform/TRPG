@@ -603,6 +603,10 @@
   gap: 0.55rem;
 }
 
+.game-room__character .game-room__avatar {
+  object-fit: cover;
+}
+
 .game-room__character dl {
   /* HP、MP、SAN 固定同一排，三格平分寬度，窄的時候也不換行 */
   display: grid;
