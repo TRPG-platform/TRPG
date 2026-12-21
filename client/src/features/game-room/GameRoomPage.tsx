@@ -347,7 +347,8 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
               <div className="game-room__map-content">目前沒有場景地圖</div>
             </section>
           )}
-          <ClueMemo key={memoKey} storageKey={memoKey} />
+          {/* 備忘錄只給玩家，GM 不需要 */}
+          {!isGm && <ClueMemo key={memoKey} storageKey={memoKey} />}
         </>
       }
       dialogs={
