@@ -39,7 +39,6 @@
 }
 
 .game-room__panel h2,
-.game-room__view-dialog h2,
 .game-room__panel summary {
   padding: 0.45rem 0.75rem;
   background: var(--color-bg-panel-raised);
@@ -60,7 +59,9 @@
   padding: 0.75rem;
 }
 
-.game-room__scene-anchor {
+/* GM 能力值小視窗相對整個中間欄定位，才能從場景頂端拉到聊天輸入列上方。
+   場景區裡其他絕對定位的東西（受傷特效等）都相對 .game-room__scene，不受影響。 */
+.game-room__center {
   position: relative;
 }
 
@@ -83,8 +84,36 @@
   flex: 1;
 }
 
+/* PL：聊天和跑團列表往下撐滿中間欄，底部和左右兩欄切齊。
+   聊天紀錄、玩家列表各自撐滿剩下的高度，內容多時在框內捲動，不把版面撐長。 */
+.game-room__pl-conversation {
+  min-height: 0;
+  flex: 1;
+}
+
+.game-room__pl-conversation .game-room__chat {
+  min-height: 0;
+}
+
+.game-room__pl-conversation .game-room__chat-history {
+  min-block-size: 14rem;
+  block-size: auto;
+  flex: 1 1 0;
+}
+
+.game-room__pl-players .game-room__panel {
+  display: flex;
+  flex-direction: column;
+}
+
 .game-room__pl-players .game-room__players {
-  max-height: 18rem;
+  min-height: 0;
+  flex: 1 1 0;
+  /* 每位玩家平分列表高度（等高），下面不會空一塊；人多放不下時每列維持內容高度、在框內捲動 */
+  grid-auto-rows: minmax(min-content, 1fr);
+  /* 每列會自己平分高度，固定間距縮小，列表比較矮時 5 個人也放得下 */
+  gap: 0.4rem;
+  padding: 0.75rem 1rem;
   overflow-y: auto;
 }
 
@@ -575,125 +604,311 @@
 }
 
 .game-room__character dl {
-  display: flex;
+  /* HP、MP、SAN 固定同一排，三格平分寬度，窄的時候也不換行 */
+  display: grid;
   grid-column: 1 / -1;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.35rem;
 }
 
 .game-room__character dl div {
   display: flex;
-  gap: 0.3rem;
+  min-width: 0;
+  justify-content: center;
+  gap: 0.25rem;
   border-radius: var(--radius-button);
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 0.3rem;
   background: var(--color-bg-panel-raised);
+  white-space: nowrap;
 }
 
-.game-room__attributes,
-.game-room__skills {
+/* 屬性 9 項排成 3×3：名稱淡色靠左、數值靠右 */
+.game-room__attributes {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
   padding: 0.75rem;
   font-size: 0.8rem;
 }
 
-/* 技能很多（約 90 項），固定高度、用滾輪在框內捲動，不把整欄撐長 */
-.game-room__skills {
-  max-height: 5.25rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.game-room__attributes {
-  grid-template-columns: repeat(auto-fit, minmax(3.1rem, 1fr));
-}
-
-.game-room__attributes div,
-.game-room__skills div {
+.game-room__attributes div {
   display: flex;
   justify-content: space-between;
   gap: 0.25rem;
 }
 
-.game-room__belongings {
-  display: grid;
-  gap: 0.6rem;
+.game-room__attributes dt {
+  color: var(--color-text-secondary);
+}
+
+/* ===== 角色欄下方分頁（技能、持有物、背景、備註） ===== */
+
+/* 分頁撐滿左欄剩下的高度；左欄太矮時至少保留 16rem */
+.game-room__char-tabs {
+  display: flex;
+  min-height: 16rem;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+
+.game-room__tab-list {
+  display: flex;
+  background: var(--color-bg-panel-raised);
+}
+
+/* 分頁寬度依文字長度分配（「技能（94）」比較長），剩下的空間平分 */
+.game-room__tab-list button {
+  flex: 1 1 auto;
+  border: 0;
+  border-radius: var(--radius-button) var(--radius-button) 0 0;
+  padding: 0.45rem 0.6rem;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  /* 全形括號緊排，「（94）」左右不會多出空白 */
+  font-feature-settings: 'halt';
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 選取狀態和聊天分頁一致：底色接上下面的內容區、文字用強調金 */
+.game-room__tab-list button[aria-selected='true'] {
+  background: var(--room-surface);
+  color: var(--color-accent-gold);
+}
+
+.game-room__tab-list button:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: -2px;
+}
+
+.game-room__tab-panel {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.game-room__skill-search {
+  padding: 0.6rem 0.75rem 0;
+}
+
+.game-room__skill-search input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.3rem 0.55rem;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
   font-size: 0.8rem;
 }
 
-/* 持有物、背景、備註：和備忘錄預覽一樣高（含留白 5.25rem），內容很長時在區塊內捲動，不把整欄撐長 */
-.game-room__belongings,
-.game-room__long-text {
-  max-height: 5.25rem;
+.game-room__skill-search input:focus {
+  outline: none;
+  border-color: var(--color-primary-light);
+}
+
+/* 搜尋框內建的清除鈕預設是藍色，換成自己的叉。
+   叉的形狀用 mask（只看透明度），顏色由 background-color 決定，不用寫色碼 */
+.game-room__skill-search input::-webkit-search-cancel-button {
+  width: 0.7rem;
+  height: 0.7rem;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--color-text-secondary);
+  cursor: pointer;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.game-room__skill-search input::-webkit-search-cancel-button:hover {
+  background-color: var(--color-accent-gold);
+}
+
+/* 內容放在絕對定位的捲動框裡：技能再多也不會把整欄撐長 */
+.game-room__tab-scroll {
+  position: relative;
+  flex: 1;
+}
+
+.game-room__tab-scroll > * {
+  position: absolute;
+  inset: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-/* 技能、持有物、背景、備註：標題右邊的眼睛按鈕，不論收合與否都看得到 */
-.game-room__viewable {
-  position: relative;
+.game-room__tab-scroll:focus {
+  outline: none;
 }
 
-.game-room__viewable > .game-room__panel summary {
-  padding-inline-end: 2.6rem;
+.game-room__tab-scroll:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: -2px;
 }
 
-/* 一次只展開一個時，展開和收起都用短動畫，不讓下面的標題一下子跳走；
-   不支援的瀏覽器（例如 Safari、Firefox 舊版）照舊直接開關 */
-.game-room__viewable > .game-room__panel {
-  interpolate-size: allow-keywords;
-}
-
-.game-room__viewable > .game-room__panel::details-content {
-  block-size: 0;
-  overflow: clip;
-  transition:
-    block-size 0.22s ease,
-    content-visibility 0.22s allow-discrete;
-}
-
-.game-room__viewable > .game-room__panel[open]::details-content {
-  block-size: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .game-room__viewable > .game-room__panel::details-content {
-    transition: none;
-  }
-}
-
-.game-room .game-room__view-button {
-  position: absolute;
-  inset-block-start: 0.1rem;
-  inset-inline-end: 0.4rem;
-}
-
-/* 彈出視窗裡看完整內容：拿掉欄裡的高度上限 */
-.game-room__full-view :is(.game-room__skills, .game-room__belongings, .game-room__long-text) {
-  max-height: none;
-  overflow: visible;
-  padding: 0;
-}
-
-/* 沒有空格的長字串（例如網址）也要換行，不被外框切掉 */
-.game-room__long-text {
+.game-room__tab-text {
+  /* 沒有空格的長字串（例如網址）也要換行，不被外框切掉 */
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
-.game-room__belongings h3 {
-  margin-bottom: 0.25rem;
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
+/* ===== 可收合的分類（技能、持有物共用） ===== */
+
+.game-room__skill-groups {
+  padding-bottom: 0.5rem;
 }
 
-.game-room__belongings ul {
+.game-room__skill-group + .game-room__skill-group {
+  margin-top: 0.2rem;
+}
+
+/* 分類標題：金色明體，不加分隔線；捲動時黏在上方 */
+.game-room__char-tabs .game-room__skill-group > summary {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  padding: 0.55rem 0.75rem 0.35rem;
+  background: var(--room-surface);
+  color: var(--color-accent-gold);
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  list-style: none;
+}
+
+.game-room__skill-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.game-room__skill-group > summary::before {
+  content: '▸';
+  margin-right: 0.4rem;
+}
+
+.game-room__skill-group[open] > summary::before {
+  content: '▾';
+}
+
+.game-room__skill-group > summary:focus {
+  outline: none;
+}
+
+.game-room__skill-group > summary:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: -2px;
+}
+
+/* 技能兩欄排列；數字放在深色小框裡 */
+.game-room__skills {
   display: grid;
-  gap: 0.2rem;
-  padding-left: 1.1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 1.5rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.4rem;
+  font-size: 0.8rem;
+  list-style: none;
 }
 
-.game-room__belongings li {
+.game-room__skills div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+/* 名稱太長就折成兩行，不截斷；只在「／」「（」分段的地方斷行（心理分析／｜心理治療） */
+.game-room__skills dt {
+  min-width: 0;
+  line-height: 1.3;
   overflow-wrap: anywhere;
+  /* 全形括號「（」左邊自帶半格空白，折到第二行會像縮排；用半形寬度，和第一行左邊對齊 */
+  font-feature-settings: 'halt';
+}
+
+.game-room__skill-name-part {
+  display: inline-block;
+}
+
+.game-room__skills dd {
+  min-width: 1.9rem;
+  flex: none;
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* 持有物：武器和物品名稱比較長，一行一列 */
+.game-room__weapons,
+.game-room__items {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.game-room__weapons dt {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  white-space: normal;
+}
+
+.game-room__weapons dt small {
+  color: var(--color-text-secondary);
+  font-size: 0.68rem;
+}
+
+.game-room__weapons dd {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.game-room__weapons dd span {
+  color: var(--color-text-secondary);
+  font-size: 0.65rem;
+}
+
+.game-room__items li {
+  overflow-wrap: anywhere;
+}
+
+/* 經歷：人際關係一人一列（角色名、所屬玩家、關係）；其他項目是一段文字 */
+.game-room__relations li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.game-room__relations strong {
+  font-weight: 600;
+}
+
+.game-room__relations small,
+.game-room__relations span {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.game-room__relations small {
+  font-size: 0.7rem;
+}
+
+.game-room__record-text {
+  margin: 0;
+  padding: 0.4rem 0.75rem 0.5rem;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 @media (width <= 56rem) {
@@ -1088,10 +1303,12 @@
   z-index: 4;
   inset-block-start: 0;
   inset-inline-start: 0;
+  /* 底部停在聊天輸入列（＋那一列）上方，--flyout-bottom 由 GameRoomLayout 量出來 */
+  inset-block-end: var(--flyout-bottom, 0);
   inline-size: min(18rem, 72%);
-  max-block-size: min(65dvh, 32rem);
-  display: grid;
-  align-content: start;
+  /* 直向 flex：技能分頁撐滿小視窗剩下的高度，和 PL 左欄一樣 */
+  display: flex;
+  flex-direction: column;
   gap: 0.45rem;
   overflow: auto;
   overscroll-behavior: contain;
@@ -1100,6 +1317,11 @@
   padding: 0.65rem;
   background: color-mix(in srgb, var(--color-bg-deepest) 87%, transparent);
   backdrop-filter: blur(10px);
+}
+
+/* 角色、屬性等面板不要被壓扁；只有技能分頁伸縮 */
+.game-room__player-flyout > :not(.game-room__char-tabs) {
+  flex-shrink: 0;
 }
 
 .game-room__player-flyout-bar {

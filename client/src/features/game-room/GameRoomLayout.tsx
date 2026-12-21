@@ -1,4 +1,11 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import RoomTopNav from '../../components/RoomTopNav';
 import SessionLogDialog from './SessionLogDialog';
 import './GameRoomPage.css';
@@ -32,6 +39,26 @@ export default function GameRoomLayout({
 }: Props) {
   const [isExporting, setIsExporting] = useState(false);
   const closeExport = useCallback(() => setIsExporting(false), []);
+  // GM 能力值小視窗的底部停在聊天輸入列（＋那一列）上方：
+  // 量出輸入列上緣離中間欄底部多遠，存成 --flyout-bottom；版面大小改變時重新量。
+  const centerRef = useRef<HTMLDivElement>(null);
+  const [flyoutBottom, setFlyoutBottom] = useState(0);
+  useLayoutEffect(() => {
+    const center = centerRef.current;
+    const composer = center?.querySelector('.game-room__composer');
+    if (!center || !composer) return;
+    const measure = () => {
+      const gap = 8;
+      setFlyoutBottom(
+        center.getBoundingClientRect().bottom - composer.getBoundingClientRect().top + gap,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(center);
+    observer.observe(composer);
+    return () => observer.disconnect();
+  }, [ended]);
   return (
     <main className="game-room">
       <RoomTopNav roomCode={roomCode} backLabel="返回首頁" onBack={onBack} />
@@ -42,7 +69,11 @@ export default function GameRoomLayout({
           <aside className="game-room__sidebar" aria-label={isGm ? 'GM 控制區' : '我的角色'}>
             {sidebar}
           </aside>
-          <div className="game-room__center">
+          <div
+            className="game-room__center"
+            ref={centerRef}
+            style={{ '--flyout-bottom': `${flyoutBottom}px` } as CSSProperties}
+          >
             <div className="game-room__scene-anchor">{scene}</div>
             <div className={isGm ? undefined : 'game-room__pl-conversation'}>
               {chat}
