@@ -4,6 +4,13 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import DiceDialog from './DiceDialog';
 import DiceHistoryList from './DiceHistoryList';
 import DiceRollAnimation from './DiceRollAnimation';
+import {
+  adjustmentText,
+  rollLocalAdjustment,
+  TEMPORARY_INSANITY_HINT,
+  type CheckAdjustment,
+  type CheckKind,
+} from './checkAdjustment';
 import { findCommandCheck, type SkillOption } from './skillOptions';
 import diceLauncher from './dice-launcher.png';
 import {
@@ -26,7 +33,15 @@ type Roll = {
   value: number | null;
   label: string;
   detail: string;
-  result?: { label: string; success: boolean; name: string; target: number };
+  result?: {
+    label: string;
+    success: boolean;
+    name: string;
+    target: number;
+    /** 沒有時當成技能判定 */
+    kind?: CheckKind;
+    adjustment?: CheckAdjustment;
+  };
   breakdown?: string;
   rounds?: readonly PreviewRollRound[];
   hidden: boolean;
@@ -39,12 +54,24 @@ type SkillEntry = readonly [string, number, string?];
 /** 選單選項的值：有技能 id 用 id，沒有（展示用假資料）才用索引。 */
 const skillKey = (skill: SkillEntry, index: number) => skill[2] ?? String(index);
 
+/** 交給伺服器判定的技能或屬性；調整值是成功、失敗時各擲的算式。 */
+export interface RemoteCheck {
+  id: string;
+  difficulty: 'normal' | 'hard' | 'extreme';
+  bonusDice: number;
+  successAdjust?: string;
+  failureAdjust?: string;
+}
+
+/** 屬性判定預設選理智（設計稿 TV-11）。 */
+const DEFAULT_ATTRIBUTE = 'SAN';
+
 /** 指令擲骰的常用指令；CC 用技能名稱判定，成功率從角色卡帶入。 */
 const COMMAND_PRESETS = ['1D100', '1D20', '2D6+3', '2 3D6', 'CC 偵察'];
 
 export interface DiceToolProps {
   skills?: readonly SkillEntry[];
-  /** 指令擲骰「CC 屬性」可以判定的屬性（不列在技能判定選單）。 */
+  /** 「屬性判定」和指令「CC 屬性」可以判定的屬性，包含理智 SAN（不列在技能判定選單）。 */
   attributes?: readonly SkillOption[];
   sampleRolls?: readonly string[];
   enableEffects?: boolean;
@@ -53,7 +80,7 @@ export interface DiceToolProps {
   onDismissCheck?: () => void;
   onRoll?: (roll: DiceRoll) => void;
   /** 正式遊戲由伺服器產生骰值；未提供時維持原有預覽模式。 */
-  onRemoteRoll?: (expression: string, hidden: boolean, skill?: { id: string; difficulty: 'normal' | 'hard' | 'extreme'; bonusDice: number }) => Promise<DiceRoll>;
+  onRemoteRoll?: (expression: string, hidden: boolean, skill?: RemoteCheck) => Promise<DiceRoll>;
   remoteHistory?: readonly string[];
   /** 別人的公開擲骰：房間裡每個人同步播放同一段骰子動畫（dice-roller「Shared roll animation」）。 */
   sharedRoll?: { key: string; roll: DiceRoll; rollerName: string } | null;
@@ -118,7 +145,7 @@ export default function DiceTool({
   const [mode, setMode] = useState<'visual' | 'command' | 'history'>(
     sample === 'normal' || sample === 'skill' ? 'visual' : 'command',
   );
-  const [rollType, setRollType] = useState<'normal' | 'skill'>(
+  const [rollType, setRollType] = useState<'normal' | 'skill' | 'attribute'>(
     sample === 'skill' && skills.length ? 'skill' : 'normal',
   );
   const [faces, setFaces] = useState(100);
@@ -127,6 +154,9 @@ export default function DiceTool({
   const [offset, setOffset] = useState(0);
   const [difficulty, setDifficulty] = useState(1);
   const [selectedSkillKey, setSelectedSkillKey] = useState('');
+  const [selectedAttributeKey, setSelectedAttributeKey] = useState(DEFAULT_ATTRIBUTE);
+  const [successAdjust, setSuccessAdjust] = useState('0');
+  const [failureAdjust, setFailureAdjust] = useState('0');
   const [modifier, setModifier] = useState(0);
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState('');
@@ -155,12 +185,17 @@ export default function DiceTool({
   const selectedFaces = faces === 0 ? customFaces : faces;
   const generatedExpression = `${count}D${selectedFaces}${offset === 0 ? '' : offset > 0 ? `+${offset}` : offset}`;
   const isSkillRoll = rollType === 'skill' && Boolean(skillName);
-  const command =
-    mode === 'command'
-      ? expression
-      : isSkillRoll
-        ? `CC ${target} ${skillName}`
-        : generatedExpression;
+  const attribute =
+    attributes.find(([, , key]) => key === selectedAttributeKey) ?? attributes[0];
+  const isAttributeRoll = rollType === 'attribute' && Boolean(attribute);
+  const isSanityRoll = isAttributeRoll && attribute?.[2] === 'SAN';
+  const adjustPair = `${successAdjust.trim() || '0'}/${failureAdjust.trim() || '0'}`;
+  let command = generatedExpression;
+  if (mode === 'command') command = expression;
+  else if (isSkillRoll) command = `CC ${target} ${skillName}`;
+  else if (attribute && isSanityRoll) command = `.SC ${attribute[1]} ${adjustPair}`;
+  else if (attribute && isAttributeRoll)
+    command = `CC ${attribute[1]} ${attribute[0]}${adjustPair === '0/0' ? '' : ` ${adjustPair}`}`;
 
   const presentRoll = useCallback(
     (roll: DiceRoll) => {
@@ -202,37 +237,42 @@ export default function DiceTool({
     else presentRoll(roll);
   }
 
-  function runCheck(name: string, target: number, adjustment: number, check?: DiceCheckRequest) {
+  /**
+   * 本機（不連伺服器）判定。bonus：正數獎勵骰、負數懲罰骰。
+   * 理智檢定只分成功、失敗（擲 100 一定失敗）；調整值只擲出數值，不會改角色卡。
+   */
+  function runCheck(
+    name: string,
+    target: number,
+    bonus: number,
+    kind: CheckKind = 'skill',
+    adjust: { success: string; failure: string } = { success: '0', failure: '0' },
+  ) {
     const ones = rollPreviewDice('1d10') % 10;
-    const values = Array.from({ length: Math.abs(adjustment) + 1 }, () => {
+    const values = Array.from({ length: Math.abs(bonus) + 1 }, () => {
       const tens = rollPreviewDice('1d10') % 10;
       return tens * 10 + ones || 100;
     });
-    const value = adjustment < 0 ? Math.max(...values) : Math.min(...values);
-    const success = value <= target;
-    let detail = `${name} · 1D100 ≤ ${target} → ${value}`;
-    if (check?.kind === 'sanity') {
-      const loss = success ? check.successLoss : check.failureLoss;
-      detail += ` · SAN −${Math.min(target, Math.max(0, /^\d+$/.test(loss.trim()) ? Number(loss) : rollPreviewDice(loss)))}`;
-    }
+    const value = bonus < 0 ? Math.max(...values) : Math.min(...values);
+    const isSanity = kind === 'sanity';
+    const success = value <= target && !(isSanity && value === 100);
     let label = success ? '成功' : '失敗';
-    if (check?.kind !== 'sanity') {
+    if (!isSanity) {
       if (value === 1) label = '大成功';
       else if (value === 100 || (value >= 96 && target < 50)) label = '大失敗';
       else if (value <= Math.floor(target / 5)) label = '極限成功';
       else if (value <= Math.floor(target / 2)) label = '困難成功';
     }
+    const passed = label !== '大失敗' && (success || label === '大成功');
+    const adjustment = rollLocalAdjustment(adjust.success, adjust.failure, passed) ?? undefined;
+    let detail = `${name} · 1D100 ≤ ${target} → ${value}`;
+    if (adjustment) detail += ` · ${adjustmentText(adjustment, kind)}`;
     record({
       value,
       label: 'D100',
       detail,
       dice: [{ faces: 100, value }],
-      result: {
-        label,
-        name,
-        target,
-        success: label !== '大失敗' && (success || label === '大成功'),
-      },
+      result: { label, name, target, success: passed, kind, adjustment },
     });
   }
 
@@ -248,6 +288,9 @@ export default function DiceTool({
         if (mode === 'visual' && isSkillRoll) {
           if (!skillId) throw new Error('找不到對應的角色技能。');
           skill = { id: skillId, difficulty: difficulty === 5 ? 'extreme' : difficulty === 2 ? 'hard' : 'normal', bonusDice: modifier } as const;
+        }
+        if (mode === 'visual' && attribute && isAttributeRoll) {
+          skill = { id: attribute[2], difficulty: 'normal', bonusDice: 0, successAdjust, failureAdjust } as const;
         }
         // 指令擲骰的「CC 技能名稱」：交給伺服器用角色卡的數值判定
         const commandCheck = mode === 'command' ? findCommandCheck(command, skills, attributes) : null;
@@ -270,9 +313,17 @@ export default function DiceTool({
         runCheck(skillName, target, modifier);
         return;
       }
+      if (mode === 'visual' && attribute && isAttributeRoll) {
+        runCheck(attribute[0], attribute[1], 0, isSanityRoll ? 'sanity' : 'attribute', {
+          success: successAdjust,
+          failure: failureAdjust,
+        });
+        return;
+      }
       const check = findCommandCheck(command, skills, attributes);
       if (check) {
-        runCheck(check.name, check.target, 0);
+        const kind = check.id === 'SAN' ? 'sanity' : attributes.some(([, , key]) => key === check.id) ? 'attribute' : 'skill';
+        runCheck(check.name, check.target, 0, kind);
         return;
       }
       const { expression: diceExpression, rounds } = rollPreviewRounds(command);
@@ -388,7 +439,7 @@ export default function DiceTool({
                     <input
                       type="radio"
                       name="roll-type"
-                      checked={!isSkillRoll}
+                      checked={!isSkillRoll && !isAttributeRoll}
                       onChange={() => setRollType('normal')}
                     />
                     一般擲骰
@@ -404,8 +455,56 @@ export default function DiceTool({
                       技能判定
                     </label>
                   )}
+                  {attributes.length > 0 && (
+                    <label>
+                      <input
+                        type="radio"
+                        name="roll-type"
+                        checked={isAttributeRoll}
+                        onChange={() => setRollType('attribute')}
+                      />
+                      屬性判定
+                    </label>
+                  )}
                 </fieldset>
-                {!isSkillRoll ? (
+                {attribute && isAttributeRoll ? (
+                  <>
+                    <div className="dice-figma__columns">
+                      <label>
+                        判定項目
+                        <select
+                          value={attribute[2]}
+                          onChange={(event) => setSelectedAttributeKey(event.target.value)}
+                        >
+                          {attributes.map(([name, , key]) => (
+                            <option key={key} value={key}>
+                              {name}（{key}）
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        屬性數值<output>{attribute[1]}</output>
+                      </label>
+                    </div>
+                    <fieldset className="dice-figma__adjust">
+                      <legend>{isSanityRoll ? '調整值（SAN 損失：成功／失敗）' : '調整值（成功／失敗）'}</legend>
+                      <input
+                        aria-label="成功時的調整值"
+                        maxLength={20}
+                        value={successAdjust}
+                        onChange={(event) => setSuccessAdjust(event.target.value)}
+                      />
+                      <span aria-hidden="true">—</span>
+                      <input
+                        aria-label="失敗時的調整值"
+                        maxLength={20}
+                        value={failureAdjust}
+                        onChange={(event) => setFailureAdjust(event.target.value)}
+                      />
+                    </fieldset>
+                  </>
+                ) : !isSkillRoll ? (
                   <>
                     <section aria-label="選擇骰子面數">
                       <p>選擇骰子面數</p>
@@ -552,6 +651,9 @@ export default function DiceTool({
                   setCount(1);
                   setOffset(0);
                   setSelectedSkillKey('');
+                  setSelectedAttributeKey(DEFAULT_ATTRIBUTE);
+                  setSuccessAdjust('0');
+                  setFailureAdjust('0');
                   setDifficulty(1);
                   setModifier(0);
                   setHidden(false);
@@ -569,7 +671,15 @@ export default function DiceTool({
       )}
       {result && (
         <DiceDialog title={resultRoller ? `${resultRoller} 的擲骰結果` : '擲骰結果'} isWide onClose={() => setResult(null)}>
-          <span className="dice-figma__tag">{result.result ? '技能判定' : '一般擲骰'}</span>
+          <span className="dice-figma__tag">
+            {!result.result
+              ? '一般擲骰'
+              : result.result.kind === 'sanity'
+                ? '理智檢定'
+                : result.result.kind === 'attribute'
+                  ? '屬性判定'
+                  : '技能判定'}
+          </span>
           <div className="dice-figma__result">
             <div>
               <small>
@@ -622,6 +732,18 @@ export default function DiceTool({
                     <dt>結果</dt>
                     <dd>{result.result.label}</dd>
                   </div>
+                  {result.result.adjustment && (
+                    <div>
+                      <dt>{result.result.kind === 'sanity' ? 'SAN 損失' : '調整值'}</dt>
+                      <dd>
+                        {result.result.adjustment.expression.toUpperCase()} →{' '}
+                        {result.result.adjustment.total}
+                        {result.result.kind === 'sanity' &&
+                          result.result.adjustment.total >= 5 &&
+                          `（${TEMPORARY_INSANITY_HINT}）`}
+                      </dd>
+                    </div>
+                  )}
                 </>
               ) : (
                 <div>
@@ -689,7 +811,14 @@ export default function DiceTool({
           confirmLabel="擲骰"
           onCancel={() => onDismissCheck?.()}
           onConfirm={() => {
-            runCheck(pending.name, pending.target, 0, pending);
+            if (pending.kind === 'sanity') {
+              runCheck(pending.name, pending.target, 0, 'sanity', {
+                success: pending.successLoss,
+                failure: pending.failureLoss,
+              });
+            } else {
+              runCheck(pending.name, pending.target, 0);
+            }
             onDismissCheck?.();
           }}
         >

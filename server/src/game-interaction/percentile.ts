@@ -7,7 +7,13 @@
 // 設計文件規定「核心程式不出現大成功等規則名詞」，所以這些規則放在這裡，不放在 dice.ts。
 // 都是純函式，之後要搬到 shared/，前端假資料也能共用。
 // ============================================================
-import { DiceError, type RandomSource } from './dice.js';
+import {
+  DiceError,
+  parseExpression,
+  rollExpression,
+  type RandomSource,
+  type TermResult,
+} from './dice.js';
 
 export type Difficulty = 'normal' | 'hard' | 'extreme';
 export const DIFFICULTIES: readonly Difficulty[] = ['normal', 'hard', 'extreme'];
@@ -75,4 +81,53 @@ export function judgeSkill(
  */
 export function passesDifficulty(label: ResultLabel, difficulty: Difficulty): boolean {
   return LABELS.indexOf(label) >= LABELS.indexOf(REQUIRED[difficulty]);
+}
+
+/**
+ * 理智檢定（percentile-checks「Sanity check」）：擲出 ≤ 目前 SAN 成功，否則失敗；100 一定失敗。
+ * 沒有困難、極限等級，也沒有大成功、大失敗。
+ */
+export function judgeSanity(san: number, roll: number): { level: ResultLevel; label: ResultLabel } {
+  return roll <= san && roll !== 100
+    ? { level: 'positive', label: '成功' }
+    : { level: 'negative', label: '失敗' };
+}
+
+// 用 type（不是 interface），才能直接存進 Prisma 的 Json 欄位
+export type CheckAdjustment = {
+  /** 成功時的調整值算式，例如 1 */
+  success: string;
+  /** 失敗時的調整值算式，例如 1d6 */
+  failure: string;
+  /** 這次擲的是哪一個 */
+  expression: string;
+  total: number;
+  terms: TermResult[];
+};
+
+const isZero = (expression: string) => expression.replace(/\s+/g, '') === '0';
+
+/**
+ * 判定的調整值：成功擲 success、失敗擲 failure（例如理智檢定的 1/1d6）。
+ * 兩個算式都要合法（沒擲到的那個也檢查）；兩個都是 0 時不擲，回傳 null。
+ * 只擲出數值，不會改角色卡（SAN 損失暫緩，由 GM 口頭告知，2026-12-10）。
+ */
+export function rollAdjustment(
+  success: string,
+  failure: string,
+  passed: boolean,
+  random: RandomSource,
+): CheckAdjustment | null {
+  parseExpression(success);
+  parseExpression(failure);
+  if (isZero(success) && isZero(failure)) return null;
+  const expression = (passed ? success : failure).trim();
+  const outcome = rollExpression(expression, random);
+  return {
+    success: success.trim(),
+    failure: failure.trim(),
+    expression,
+    total: outcome.total,
+    terms: outcome.terms,
+  };
 }

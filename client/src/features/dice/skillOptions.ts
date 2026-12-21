@@ -40,15 +40,22 @@ const ATTRIBUTE_NAMES: Record<string, string> = {
   SIZ: '體型',
   EDU: '教育',
   LUCK: '幸運',
+  SAN: '理智',
 };
 
-/** 指令擲骰可以判定的屬性：[中文名稱, 目前值, 屬性代號]。幸運用角色目前的幸運值。 */
+/**
+ * 屬性判定可以選的屬性：[中文名稱, 目前值, 屬性代號]，最後一個是理智（SAN）。
+ * 幸運、理智用角色目前的值（不是上限）。代號和伺服器技能檢定用的一樣。
+ */
 export function attributeOptions(sheet: DerivedSheet, data: PercentileRuleData): SkillOption[] {
-  return ATTRIBUTE_KEYS.map((key) => [
-    ATTRIBUTE_NAMES[key] ?? key,
-    key === 'LUCK' ? data.status.luck : sheet.attributes[key].current,
-    key,
-  ]);
+  return [
+    ...ATTRIBUTE_KEYS.map((key): SkillOption => [
+      ATTRIBUTE_NAMES[key] ?? key,
+      key === 'LUCK' ? data.status.luck : sheet.attributes[key].current,
+      key,
+    ]),
+    [ATTRIBUTE_NAMES.SAN, data.status.san, 'SAN'],
+  ];
 }
 
 /** 常見的另一種寫法 → 規則裡的技能名稱。 */

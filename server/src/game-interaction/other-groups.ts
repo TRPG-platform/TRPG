@@ -106,7 +106,7 @@ export interface CharacterSkill {
 
 /**
  * 玩家在這個房間用的角色，和它某個技能或屬性的最終值。（④ 房間成員的角色、② 角色卡）
- * skillId：技能用 shared 的技能 id（例如 spot-hidden），屬性用 ATTRIBUTE_KEYS（例如 INT、LUCK）。
+ * skillId：技能用 shared 的技能 id（例如 spot-hidden），屬性用 ATTRIBUTE_KEYS（例如 INT、LUCK），理智用 SAN。
  * 技能值一律讀伺服器上的角色卡，不信前端送來的值。
  *
  * 角色卡儲存原始輸入，最終值由共用規則計算，不能直接信任前端送來的目標值。
@@ -135,6 +135,8 @@ export async function getCharacterSkill(
   const sheet = deriveSheet(data, character.occupation);
   const notFound = { characterId: character.id, name: null, value: null };
 
+  // 理智檢定：用角色目前的 SAN（不是上限）
+  if (skillId === 'SAN') return { characterId: character.id, name: '理智', value: data.status.san };
   if (Object.hasOwn(ATTRIBUTE_NAMES, skillId)) {
     const value = skillId === 'LUCK' ? data.status.luck : sheet.attributes[skillId as AttributeKey].current;
     return { characterId: character.id, name: ATTRIBUTE_NAMES[skillId], value };

@@ -223,6 +223,18 @@
   align-items: center;
 }
 
+/* 屬性判定的調整值：「成功 — 失敗」兩格排一列 */
+.dice-figma__form .dice-figma__adjust {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.dice-figma__form .dice-figma__adjust input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
 .dice-figma__form input[type='radio'] {
   accent-color: var(--color-primary-light);
 }
