@@ -563,7 +563,7 @@ export default function CharactersPage() {
                 />
               )}
             </div>
-            {hasDice && <NotebookDice derived={derived} skillInputs={draft?.data.skills} />}
+            {hasDice && <NotebookDice derived={derived} ruleData={draft?.data} />}
           </div>
         </div>
 

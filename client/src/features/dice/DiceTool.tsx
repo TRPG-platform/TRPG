@@ -4,6 +4,7 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import DiceDialog from './DiceDialog';
 import DiceHistoryList from './DiceHistoryList';
 import DiceRollAnimation from './DiceRollAnimation';
+import { findCommandCheck, type SkillOption } from './skillOptions';
 import diceLauncher from './dice-launcher.png';
 import {
   rollPreviewDice,
@@ -38,8 +39,13 @@ type SkillEntry = readonly [string, number, string?];
 /** 選單選項的值：有技能 id 用 id，沒有（展示用假資料）才用索引。 */
 const skillKey = (skill: SkillEntry, index: number) => skill[2] ?? String(index);
 
+/** 指令擲骰的常用指令；CC 用技能名稱判定，成功率從角色卡帶入。 */
+const COMMAND_PRESETS = ['1D100', '1D20', '2D6+3', '2 3D6', 'CC 偵察'];
+
 export interface DiceToolProps {
   skills?: readonly SkillEntry[];
+  /** 指令擲骰「CC 屬性」可以判定的屬性（不列在技能判定選單）。 */
+  attributes?: readonly SkillOption[];
   sampleRolls?: readonly string[];
   enableEffects?: boolean;
   initialView?: string | null;
@@ -62,6 +68,7 @@ export interface DiceToolProps {
 
 export default function DiceTool({
   skills = [],
+  attributes = [],
   sampleRolls = [],
   enableEffects = true,
   initialView,
@@ -78,7 +85,7 @@ export default function DiceTool({
 }: DiceToolProps) {
   const [rolls, setRolls] = useState<DiceRoll[]>([]);
   const [animation, setAnimation] = useState<DiceRoll | null>(null);
-  const [expression, setExpression] = useState(onRemoteRoll ? '1D100' : 'CC 60 偵查');
+  const [expression, setExpression] = useState('1D100');
   const [isRolling, setIsRolling] = useState(false);
   const rolling = useRef(false);
   const sample = initialView;
@@ -242,6 +249,12 @@ export default function DiceTool({
           if (!skillId) throw new Error('找不到對應的角色技能。');
           skill = { id: skillId, difficulty: difficulty === 5 ? 'extreme' : difficulty === 2 ? 'hard' : 'normal', bonusDice: modifier } as const;
         }
+        // 指令擲骰的「CC 技能名稱」：交給伺服器用角色卡的數值判定
+        const commandCheck = mode === 'command' ? findCommandCheck(command, skills, attributes) : null;
+        if (commandCheck) {
+          if (!commandCheck.id) throw new Error('找不到對應的角色技能。');
+          skill = { id: commandCheck.id, difficulty: 'normal', bonusDice: 0 } as const;
+        }
         const roll = await onRemoteRoll(command, hidden, skill);
         setShowTool(false);
         if (enableEffects) setAnimation(roll);
@@ -257,11 +270,9 @@ export default function DiceTool({
         runCheck(skillName, target, modifier);
         return;
       }
-      const check = /^cc\s*(\d+)(?:\s*(.+))?$/i.exec(command.trim());
+      const check = findCommandCheck(command, skills, attributes);
       if (check) {
-        const target = Number(check[1]);
-        if (target < 1 || target > 100) throw new Error('技能成功率需介於 1 到 100。');
-        runCheck(check[2]?.trim() || '技能判定', target, 0);
+        runCheck(check.name, check.target, 0);
         return;
       }
       const { expression: diceExpression, rounds } = rollPreviewRounds(command);
@@ -361,7 +372,7 @@ export default function DiceTool({
                 <section aria-label="常用指令">
                   <p>常用指令</p>
                   <div className="dice-figma__chips">
-                    {(onRemoteRoll ? ['1D100', '1D20', '2D6+3', '2 3D6'] : ['1D100', '1D20', '2D6+3', '2 3D6', 'CC 60 偵查']).map((preset) => (
+                    {COMMAND_PRESETS.map((preset) => (
                       <button type="button" key={preset} onClick={() => setExpression(preset)}>
                         {preset}
                       </button>
@@ -535,7 +546,7 @@ export default function DiceTool({
                 type="button"
                 onClick={() => {
                   setError('');
-                  setExpression(onRemoteRoll ? '1D100' : 'CC 60 偵查');
+                  setExpression('1D100');
                   setFaces(100);
                   setCustomFaces(60);
                   setCount(1);

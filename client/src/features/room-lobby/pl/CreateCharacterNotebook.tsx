@@ -276,7 +276,7 @@ export default function CreateCharacterNotebook({
                 ))}
               </nav>
             </div>
-            <NotebookDice derived={derived} skillInputs={draft?.data.skills} />
+            <NotebookDice derived={derived} ruleData={draft?.data} />
           </div>
         </div>
       </div>

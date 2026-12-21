@@ -7,7 +7,7 @@ import DiceTool, { type DiceRoll, type DiceToolProps } from '../dice/DiceTool';
 import {
   parseRemoteCommand, toRemoteDiceRoll, toRemoteSkillRoll, toSharedRoll, visibleRollsDuringAnimation, type SharedDicePayload,
 } from '../dice/remoteDice';
-import { skillOptions } from '../dice/skillOptions';
+import { attributeOptions, skillOptions } from '../dice/skillOptions';
 
 /** 特效關閉時不播動畫，但一樣鎖住這麼久，跟伺服器的 DICE_BUSY_MS（3 秒）內大致對齊。 */
 const SHARED_LOCK_WITHOUT_EFFECTS_MS = 2200;
@@ -32,9 +32,9 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
   }, [code, currentUserId, characterId, version]);
 
   const ruleData = character && character.id === characterId ? normalizeRuleData(character.ruleData) : null;
-  const skills = ruleData && character
-    ? skillOptions(deriveSheet(ruleData, character.occupation), ruleData.skills)
-    : [];
+  const sheet = ruleData && character ? deriveSheet(ruleData, character.occupation) : null;
+  const skills = ruleData && sheet ? skillOptions(sheet, ruleData.skills) : [];
+  const attributes = ruleData && sheet ? attributeOptions(sheet, ruleData) : [];
   const requestNumber = useRef(0);
   const pendingAnimation = useRef(false);
   const visibleOwnIds = useRef(new Set<string>());
@@ -169,7 +169,7 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
   return <section className="game-room__panel game-room__dice" aria-labelledby="dice-title">
     <h2 id="dice-title">擲骰</h2>
     <div className="game-room__panel-body">
-      <DiceTool skills={skills} enableEffects={enableEffects} onRemoteRoll={submit} remoteHistory={history}
+      <DiceTool skills={skills} attributes={attributes} enableEffects={enableEffects} onRemoteRoll={submit} remoteHistory={history}
         sharedRoll={sharedRoll} onSharedRollEnd={endShared} lockedMessage={lockedMessage}
         onRoll={() => { pendingAnimation.current = false; show(); }} />
       {!connected && <p role="status">重新連線中，暫停擲骰。</p>}
