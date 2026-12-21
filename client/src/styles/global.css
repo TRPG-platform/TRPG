@@ -60,6 +60,33 @@ h6 {
 }
 
 /*
+ * 輸入框點下去的樣子（全站共用）：邊框變淺紫實線，不另外畫外框。
+ * 角色卡（.characters）是淺色紙張，淺紫看不清楚，沿用自己的主色紫。
+ * 角色頁上方的搜尋框在深色背景上，照樣套用。
+ * 勾選框、單選、滑桿、檔案不是文字輸入，不套用。
+ * 用 !important 是因為各頁自己的焦點寫法會蓋掉這裡。
+ */
+:is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+    textarea,
+    select
+  ):focus:not(.characters *),
+.characters__search:focus {
+  border-style: solid !important;
+  border-color: var(--color-primary-light) !important;
+  outline: none !important;
+}
+
+/* 這幾個輸入框本身沒有邊框，改由外層的框變色 */
+.join-panel label:focus-within,
+.donate__custom:focus-within,
+.game-room__composer-input:has(textarea:focus) {
+  border-color: var(--color-primary-light) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/*
  * ===== 只給 Safari =====
  * -apple-system-body 只有 Safari 認得，Chrome、Edge、Firefox 會略過整段。
  * 用 !important 是因為各頁自己的下拉選單寫法會蓋掉這裡。
