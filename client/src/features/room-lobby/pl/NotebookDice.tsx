@@ -1,4 +1,4 @@
-import { type DerivedSheet, type SkillInput } from '@takoyaki/shared';
+import { type DerivedSheet, type PercentileRuleData } from '@takoyaki/shared';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import CharacterCreationDice from '../../character-creation-dice/CharacterCreationDice';
 import { DICE_GAP, DICE_IMAGE, DICE_WIDTH, NOTEBOOK } from './notebookDiceLayout';
@@ -25,10 +25,10 @@ const layoutVars = {
 
 export default function NotebookDice({
   derived,
-  skillInputs,
+  ruleData,
 }: {
   derived: DerivedSheet | null;
-  skillInputs?: readonly SkillInput[];
+  ruleData?: PercentileRuleData | null;
 }) {
   const ref = useRef<HTMLElement>(null);
   // 筆記本大小、位置一變就更新兩件事：
@@ -70,7 +70,7 @@ export default function NotebookDice({
 
   return (
     <aside className="notebook-dice" aria-label="擲骰" ref={ref} style={layoutVars}>
-      <CharacterCreationDice derived={derived} skillInputs={skillInputs} />
+      <CharacterCreationDice derived={derived} ruleData={ruleData} />
     </aside>
   );
 }
