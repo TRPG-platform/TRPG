@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ALL_SKILLS, deriveSheet, normalizeRuleData, type Character } from '@takoyaki/shared';
+import { deriveSheet, normalizeRuleData, type Character } from '@takoyaki/shared';
 import { isRoomDice, listRoomDice, mergeRoomDice, rollRoomDiceBatch, rollRoomSkill, type RoomDiceDisplay } from '../../data/roomDice';
 import { joinRoomSocket } from '../../data/roomSocket';
 import { loadRoomCharacter, senderDisplayName, type RoomStateSnapshot } from '../../data/roomState';
@@ -7,6 +7,7 @@ import DiceTool, { type DiceRoll, type DiceToolProps } from '../dice/DiceTool';
 import {
   parseRemoteCommand, toRemoteDiceRoll, toRemoteSkillRoll, toSharedRoll, visibleRollsDuringAnimation, type SharedDicePayload,
 } from '../dice/remoteDice';
+import { skillOptions } from '../dice/skillOptions';
 
 /** 特效關閉時不播動畫，但一樣鎖住這麼久，跟伺服器的 DICE_BUSY_MS（3 秒）內大致對齊。 */
 const SHARED_LOCK_WITHOUT_EFFECTS_MS = 2200;
@@ -30,10 +31,10 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     return () => controller.abort();
   }, [code, currentUserId, characterId, version]);
 
-  const sheet = character && character.id === characterId
-    ? deriveSheet(normalizeRuleData(character.ruleData), character.occupation)
-    : null;
-  const skills = sheet ? ALL_SKILLS.map((skill) => [skill.name, sheet.skills[skill.id].final, skill.id] as const) : [];
+  const ruleData = character && character.id === characterId ? normalizeRuleData(character.ruleData) : null;
+  const skills = ruleData && character
+    ? skillOptions(deriveSheet(ruleData, character.occupation), ruleData.skills)
+    : [];
   const requestNumber = useRef(0);
   const pendingAnimation = useRef(false);
   const visibleOwnIds = useRef(new Set<string>());
