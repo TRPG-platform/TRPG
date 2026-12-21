@@ -186,7 +186,7 @@ export function RoomSettings({
 interface CharacterPanelProps {
   damage?: number;
   onEdit?: () => void;
-  character: Pick<GameRoomPreview['character'], 'name' | 'occupation'>;
+  character: Pick<GameRoomPreview['character'], 'name' | 'occupation'> & { portraitUrl?: string | null };
   stats: {
     hp: string;
     mp?: string;
@@ -348,7 +348,7 @@ export function CharacterPanel({ character, stats, onEdit, damage }: CharacterPa
           )}
         </div>
         <div className="game-room__panel-body game-room__character">
-          <span className="game-room__avatar" aria-hidden="true" />
+          <PlayerAvatar url={character.portraitUrl} />
           <div>
             <strong>{character.name}</strong>
             <small>{character.occupation}</small>
