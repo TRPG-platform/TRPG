@@ -36,13 +36,13 @@ test('技能檢定只送技能、難度、獎懲骰和暗骰設定，採用伺�
     assert.deepEqual(requests[0], {
       url: '/api/v1/rooms/ABC123/skill-checks',
       method: 'POST',
-      body: { skillId: 'spot-hidden', difficulty: 'hard', bonusDice: -1, isHidden: true },
+      body: { skillId: 'spot-hidden', difficulty: 'hard', bonusDice: -1, isHidden: true, successAdjust: '0', failureAdjust: '0' },
     });
     assert.equal(result.target, 60);
     assert.equal(result.isPassed, false);
     assert.equal(result.resultLabel, '成功');
     await rollRoomSkill('ABC123', 'INT', false);
-    assert.deepEqual(requests[1].body, { skillId: 'INT', difficulty: 'normal', bonusDice: 0, isHidden: false });
+    assert.deepEqual(requests[1].body, { skillId: 'INT', difficulty: 'normal', bonusDice: 0, isHidden: false, successAdjust: '0', failureAdjust: '0' });
   } finally {
     globalThis.fetch = original;
   }
