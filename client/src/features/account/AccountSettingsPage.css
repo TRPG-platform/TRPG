@@ -414,6 +414,37 @@
   outline-offset: 2px;
 }
 
+/* 背景音樂音量：放在背景音樂開關下面，開關關閉時停用。
+   和開關靠近一點（卡片的 gap 16px 減成 4px），看得出是同一組，1280×720 也不用捲動 */
+.account__volume-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: -12px;
+}
+
+.account__volume {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--color-primary-button);
+  cursor: pointer;
+}
+
+.account__volume:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.account__volume-value {
+  flex: none;
+  min-width: 4ch;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-text-secondary);
+}
+
 /* 登入中的裝置清單（DevicesDialog） */
 .account__devices {
   display: grid;
