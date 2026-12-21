@@ -5,6 +5,10 @@ export interface RoomDiceDisplay {
   expression: string | null;
   total: number | null;
   diceValues: number[] | null;
+  /** free = 一般擲骰、skill = 技能或屬性判定、sanity = 理智檢定；別人的暗骰是 null */
+  purpose?: 'free' | 'skill' | 'sanity' | null;
+  /** 技能 id 或屬性代號（例如 INT、SAN） */
+  skillId?: string | null;
   skillName: string | null;
   target: number | null;
   resultLabel: string | null;
@@ -78,6 +82,9 @@ export function rollRoomDiceBatch(code: string, expression: string, rounds: numb
 export interface RoomSkillCheckOptions {
   difficulty?: 'normal' | 'hard' | 'extreme';
   bonusDice?: number;
+  /** 調整值：成功、失敗時各擲什麼，例如 1 和 1D6；預設 0 */
+  successAdjust?: string;
+  failureAdjust?: string;
 }
 
 export interface RoomSkillCheckResult extends RoomDiceDisplay {
@@ -90,10 +97,10 @@ export function rollRoomSkill(
   code: string,
   skillId: string,
   isHidden: boolean,
-  { difficulty = 'normal', bonusDice = 0 }: RoomSkillCheckOptions = {},
+  { difficulty = 'normal', bonusDice = 0, successAdjust = '0', failureAdjust = '0' }: RoomSkillCheckOptions = {},
 ) {
   return request<RoomSkillCheckResult>(`/api/v1/rooms/${encodeURIComponent(code)}/skill-checks`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ skillId, difficulty, bonusDice, isHidden }),
+    body: JSON.stringify({ skillId, difficulty, bonusDice, isHidden, successAdjust, failureAdjust }),
   });
 }
