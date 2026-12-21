@@ -102,3 +102,33 @@ html[data-reduce-motion] :not(.game-room, .game-room *)::after {
   transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
+
+/*
+ * 全站滑鼠游標：文字和空白處用箭頭，可以點的用手指，文字輸入框維持大 I。
+ * 用 :where() 讓優先權最低，各頁自己的寫法（例如聊天縮圖的放大鏡）照常生效。
+ */
+html {
+  cursor: default;
+}
+
+:where(input, textarea) {
+  cursor: text;
+}
+
+:where(
+  a[href],
+  button,
+  select,
+  summary,
+  input:is([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  label:has(input:is([type='checkbox'], [type='radio'], [type='file']))
+) {
+  cursor: pointer;
+}
+
+/* 停用的不能點，用箭頭；用 !important 是因為各頁寫了禁止符號或手指 */
+:disabled,
+[aria-disabled='true'],
+label:has(:disabled) {
+  cursor: default !important;
+}
