@@ -143,7 +143,8 @@ export default function DiceTool({
     };
   });
   const [mode, setMode] = useState<'visual' | 'command' | 'history'>(
-    sample === 'normal' || sample === 'skill' ? 'visual' : 'command',
+    // 打開擲骰工具預設是圖形化擲骰；展示頁可以用 diceView=command 直接看指令擲骰
+    sample === 'command' ? 'command' : 'visual',
   );
   const [rollType, setRollType] = useState<'normal' | 'skill' | 'attribute'>(
     sample === 'skill' && skills.length ? 'skill' : 'normal',
