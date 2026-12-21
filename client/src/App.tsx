@@ -7,6 +7,7 @@ import ErrorPage from './features/error/ErrorPage';
 import BackgroundMusicBoundary from './features/error/BackgroundMusicBoundary';
 import BackgroundMusic from './features/background-music/BackgroundMusic';
 import TeamPreviewBar from './features/team-preview/TeamPreviewBar';
+import TakoyakiRain from './features/takoyaki-rain/TakoyakiRain';
 
 // 全站路由（app-shell，票 #5）。
 //
@@ -74,6 +75,8 @@ export default function App() {
       </BackgroundMusicBoundary>
       {/* 測試網站底部的預覽頁籤（只在測試網站分支） */}
       <TeamPreviewBar pathname={pathname} search={search} />
+      {/* 測試網站彩蛋：閒置 10 秒章魚燒填滿螢幕（只在測試網站分支） */}
+      <TakoyakiRain />
     </>
   );
 }

@@ -1,0 +1,16 @@
+/* 測試網站的章魚燒彩蛋（只在測試網站分支）：蓋在所有東西上面，但不擋點擊 */
+.takoyaki-rain {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.takoyaki-rain.is-visible {
+  opacity: 1;
+  transition: none;
+}
