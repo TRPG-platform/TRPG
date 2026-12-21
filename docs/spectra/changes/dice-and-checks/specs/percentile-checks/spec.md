@@ -51,7 +51,7 @@ A skill check SHALL accept up to 2 bonus dice or up to 2 penalty dice, not both.
 
 ### Requirement: Skill check panel
 
-The dice panel SHALL have the tabs 圖形化擲骰 and 指令擲骰, plus a 擲骰紀錄 tab where the page turns it on (the character notebook does; the game room does not by default). 圖形化擲骰 SHALL offer the 擲骰類型 一般擲骰 or 技能判定: 一般擲骰 picks the dice faces (preset faces or 自訂面數) and the number of dice; 技能判定 picks a skill of the viewer's own character, shows its 技能成功率, and offers 判定難度 普通, 困難 (target halved, rounded down), or 極限 (target divided by 5, rounded down) and 額外骰子 for bonus or penalty dice. The 判定項目 list SHALL show every skill of the rule module: skills with occupation, interest, or growth points first, then the rest at their base values, each group in the character sheet's order. A custom skill row (其他語言, 美術工藝, and similar) SHALL show the name the player filled in, or the rule's default name when it is blank. The chosen skill SHALL stay chosen when the list order changes after the character is updated. 指令擲骰 SHALL accept a dice expression typed by the user, with 常用指令 buttons. Both tabs SHALL offer 公開擲骰 or 暗骰. The GM SHALL ask players for checks verbally; the game room SHALL NOT have a separate check request. The result SHALL be recorded in 擲骰紀錄 as 1D100 ≦ target → roll with a green label for positive or best levels and a red label for negative or worst levels.
+The dice panel SHALL have the tabs 圖形化擲骰 and 指令擲骰, plus a 擲骰紀錄 tab where the page turns it on (the character notebook does; the game room does not by default). 圖形化擲骰 SHALL offer the 擲骰類型 一般擲骰 or 技能判定: 一般擲骰 picks the dice faces (preset faces or 自訂面數) and the number of dice; 技能判定 picks a skill of the viewer's own character, shows its 技能成功率, and offers 判定難度 普通, 困難 (target halved, rounded down), or 極限 (target divided by 5, rounded down) and 額外骰子 for bonus or penalty dice. The 判定項目 list SHALL show every skill of the rule module: skills with occupation, interest, or growth points first, then the rest at their base values, each group in the character sheet's order. A custom skill row (其他語言, 美術工藝, and similar) SHALL show the name the player filled in, or the rule's default name when it is blank. The chosen skill SHALL stay chosen when the list order changes after the character is updated. 指令擲骰 SHALL accept a dice expression typed by the user, with 常用指令 buttons (1D100, 1D20, 2D6+3, 2 3D6, CC 偵察). 指令擲骰 SHALL also accept a skill check typed as CC followed by the name of a skill or attribute of the viewer's own character: the name as the 判定項目 list shows it (a custom skill by the name the player filled in), an attribute by its Chinese name or code (幸運, INT), ignoring case and a leading ＊; 偵查 SHALL also match 偵察. The target SHALL come from the character's final value, never from the command; a command with a number instead of a name (CC 60) SHALL be refused with a hint to type a skill name. A command check SHALL use normal difficulty and no bonus or penalty dice. When several skills share the name, the first one in the 判定項目 list SHALL be used. In the game room the server SHALL judge the command check the same way as a 技能判定 from 圖形化擲骰. Both tabs SHALL offer 公開擲骰 or 暗骰. The GM SHALL ask players for checks verbally; the game room SHALL NOT have a separate check request. The result SHALL be recorded in 擲骰紀錄 as 1D100 ≦ target → roll with a green label for positive or best levels and a red label for negative or worst levels.
 
 #### Scenario: Design sample record
 
@@ -67,6 +67,16 @@ The dice panel SHALL have the tabs 圖形化擲骰 and 指令擲骰, plus a 擲�
 
 - **WHEN** a character has points in 偵查 and in the first 其他語言 row filled in as 日語, and no points in 聆聽
 - **THEN** the 判定項目 list shows 日語 and 偵查 before 聆聽, and 聆聽 still appears with its base value
+
+#### Scenario: Command skill check
+
+- **WHEN** a player whose 偵察 final value is 65 types CC 偵察 in 指令擲骰 and presses 擲骰
+- **THEN** the check is judged against 65, the same as choosing 偵察 in 技能判定
+
+#### Scenario: Command check with a number
+
+- **WHEN** a player types CC 60 偵察
+- **THEN** the roll is refused with the hint 請輸入技能名稱，例如 CC 偵察。
 
 #### Scenario: Free roll
 
