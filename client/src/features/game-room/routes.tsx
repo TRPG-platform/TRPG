@@ -18,6 +18,7 @@ import SpeakerPortraits from './SpeakerPortraits';
 import { addSpeaker, speakerOf, syncSpeakers, type Speaker } from './speakers';
 import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
+import GmScriptTab from './GmScriptTab';
 import LiveRoomDice from './LiveRoomDice';
 import LiveRoomMemo from './LiveRoomMemo';
 import { MAX_VISIBLE_SCENES } from './sceneScroll';
@@ -145,7 +146,10 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     finally { setIsChangingAssets(false); }
   }
   const [speakerRequest, setSpeakerRequest] = useState(0);
+  /** GM 聊天區的「劇本」分頁打開了沒（點 NPC 發言、開私訊時自動關掉） */
+  const [isScriptOpen, setScriptOpen] = useState(false);
   function chooseSidebarSpeaker(id: string) {
+    setScriptOpen(false);
     setSelectedNpc(id);
     setSpeakerRequest((previous) => previous + 1);
   }
@@ -203,6 +207,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     : asset.category !== 'background');
   const gm = state.members.find((member) => member.userId === state.room.gmId);
   function openWhisper(peerId: string) {
+    setScriptOpen(false);
     setRequestedPeer((previous) => ({ id: peerId, sequence: (previous?.sequence ?? 0) + 1 }));
   }
   function previewPlayer(id: string) {
@@ -289,6 +294,11 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       chat={<>
         <LiveRoomChat code={roomCode} state={state} npcs={npcs} speaker={speaker} setSpeaker={setSelectedNpc} speakerRequest={speakerRequest} requestedPeer={requestedPeer}
           onConnect={() => setConnectionCount((count) => count + 1)}
+          scriptTab={isGm ? { isOpen: isScriptOpen, onOpenChange: setScriptOpen, content: <GmScriptTab code={roomCode} scriptId={gmScriptId}
+            isOpen={isScriptOpen} scenes={backgroundScenes}
+            currentSceneName={backgroundScenes.find((item) => item.id === scene?.backgroundAssetId)?.name ?? scene?.caption ?? null}
+            isSwitchDisabled={isChangingAssets || status !== 'connected'}
+            onSwitchScene={(sceneId) => void updateAssets(() => changeRoomScene(roomCode, 'background', sceneId))} /> } : undefined}
           onSceneSpeech={(message) => {
             const next = speakerOf(message, state.room.gmId);
             if (!next) return;
