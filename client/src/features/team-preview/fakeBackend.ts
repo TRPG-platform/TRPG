@@ -301,10 +301,19 @@ function createRoom(script: FixtureScript, viewer: string) {
     const difficulty = (['normal', 'hard', 'extreme'] as const).find((item) => item === body.difficulty) ?? 'normal';
     const bonusDice = Number(body.bonusDice ?? 0);
     if (!Number.isInteger(bonusDice) || Math.abs(bonusDice) > 2) throw new PreviewError(400, '獎勵骰或懲罰骰最多 2 顆');
+    // 調整值與理智檢定（照 server skill-checks，#270）
+    const successAdjust = body.successAdjust ?? '0';
+    const failureAdjust = body.failureAdjust ?? '0';
+    if (typeof successAdjust !== 'string' || typeof failureAdjust !== 'string') throw new PreviewError(400, '調整值要是數字或骰子算式，例如 1 或 1D6');
+    const isSanity = skillId === 'SAN';
+    if (isSanity && (difficulty !== 'normal' || bonusDice !== 0)) throw new PreviewError(400, '理智檢定不能設定判定難度或獎懲骰');
     const { data, derived } = sheetOf(character);
     let name: string | null = null;
     let value: number | null = null;
-    if ((ATTRIBUTE_KEYS as readonly string[]).includes(skillId)) {
+    if (isSanity) {
+      name = '理智';
+      value = data.status.san;
+    } else if ((ATTRIBUTE_KEYS as readonly string[]).includes(skillId)) {
       name = skillId === 'LUCK' ? '幸運' : skillId;
       value = derived.attributes[skillId as AttributeKey].current;
     } else if (derived.skills[skillId]) {
@@ -319,14 +328,27 @@ function createRoom(script: FixtureScript, viewer: string) {
     const units = digit();
     const candidates = tens.map((t) => t * 10 + units || 100);
     const used = bonusDice >= 0 ? Math.min(...candidates) : Math.max(...candidates);
-    const result = judgeSkill(value, used);
+    const result = isSanity
+      ? (used <= value && used !== 100 ? { level: 'positive' as const, label: '成功' as const } : { level: 'negative' as const, label: '失敗' as const })
+      : judgeSkill(value, used);
+    const isPassed = isSanity ? result.level === 'positive' : LABELS.indexOf(result.label) >= LABELS.indexOf(REQUIRED[difficulty]);
+    const isZero = (expression: string) => expression.replace(/\s+/g, '') === '0';
+    // 兩個算式都要合法（沒擲到的那個也檢查）
+    rollExpression(successAdjust);
+    rollExpression(failureAdjust);
+    const adjustExpression = (isPassed ? successAdjust : failureAdjust).trim();
+    const adjustOutcome = isZero(successAdjust) && isZero(failureAdjust) ? null : rollExpression(adjustExpression);
+    const adjustment = adjustOutcome && {
+      success: successAdjust.trim(), failure: failureAdjust.trim(), expression: adjustExpression,
+      total: adjustOutcome.total, terms: adjustOutcome.terms,
+    };
     return addRoll({
       rollerId, isHidden: body.isHidden === true, purpose: 'skill', expression: '1d100',
       diceValues: candidates, keptValues: [used], total: used, characterId: character.id,
       skillId, skillName: name, target: value, difficulty, bonusDice,
       resultLevel: result.level, resultLabel: result.label,
-      isPassed: LABELS.indexOf(result.label) >= LABELS.indexOf(REQUIRED[difficulty]),
-      detail: { percentile: { tens, units } },
+      isPassed,
+      detail: { percentile: { tens, units }, ...(adjustment ? { adjustment } : {}) },
     });
   }
 
