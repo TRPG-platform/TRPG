@@ -51,3 +51,7 @@
 - [x] 8.3 依 Own character panel：技能、持有物、背景、備註的標題右邊加眼睛按鈕，點了用彈出視窗看完整內容（比照備忘錄），可用關閉按鈕或 Esc 關閉；驗證：`client/tests/characterSections.test.mts` 四個區塊都有按鈕、其他區塊沒有，本機放 107 項持有物打開看得到全部
 - [x] 8.4 依 Own character panel：技能、持有物、背景、備註一次只展開一個，打開一個時另外三個自動收起，一開始展開技能，屬性不受影響；驗證：`client/tests/characterSections.test.mts` 一開始只有技能展開，本機玩家頁面依序點開四個區塊
 - [x] 8.5 依 Personal room memo：備忘錄標題的眼睛換成筆，點了直接打開編輯視窗；視窗標題列只留關閉，儲存、取消、Esc 都會關閉；驗證：本機玩家頁面點筆、輸入、儲存後預覽更新，再點筆按 Esc 不儲存
+- [x] 8.6 依 Own character panel：角色欄的技能、持有物、背景、備註改成分頁（技能、持有物、背景、經歷），撐滿左欄、在框內捲動，取代 8.1、8.3、8.4 的高度上限、眼睛按鈕和一次只展開一個（已和 Allen 確認）；HP／MP／SAN 一排、屬性 3×3 固定顯示；驗證：`client/tests/characterSections.test.mts`，本機玩家頁面與 GM 的能力值小視窗各看一次
+- [x] 8.7 依 Own character panel：技能依規則模組分類、可收合、可搜尋、兩欄；自訂列顯示項目名稱，沒填也沒加點不列出，母語一定列出；驗證：`client/tests/characterSections.test.mts`，本機預覽頁搜尋「駕駛」只剩移動
+- [x] 8.8 依 Own character panel：持有物分類顯示，武器顯示命中，傷害的 +DB 後面帶入傷害加值；「備註」改成「經歷」，只顯示角色卡人際關係、創傷與禁忌有填的項目；驗證：`client/tests/characterSections.test.mts`
+- [x] 8.9 PL 遊戲房的聊天與跑團列表撐到底，和左右兩欄底部切齊、玩家列等高；GM 的能力值小視窗拉長到聊天輸入列上方；驗證：Chrome 1440×900、1920×1080 對照 PL 與 GM 預覽頁
