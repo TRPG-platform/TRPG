@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import ImageViewer from './ImageViewer';
 import { senderDisplayName, type RoomStateSnapshot } from '../../data/roomState';
 import { joinRoomSocket } from '../../data/roomSocket';
@@ -22,10 +22,14 @@ interface LiveRoomChatProps {
   onSceneSpeech: (message: RoomApiMessage) => void;
   /** 即時連線連上或重新連上；斷線期間的發言不會補送，要重新讀取 */
   onConnect: () => void;
+  /** GM 的「劇本」分頁（玩家不傳，就不會有這個分頁） */
+  scriptTab?: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void; content: ReactNode };
 }
 
 /** 本機整合中的真實訊息流程；遊戲房完整介面仍待串接。 */
-export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, speakerRequest, requestedPeer, onSceneSpeech, onConnect }: LiveRoomChatProps) {
+export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, speakerRequest, requestedPeer, onSceneSpeech, onConnect, scriptTab }: LiveRoomChatProps) {
+  const isScriptOpen = !!scriptTab?.isOpen;
+  const closeScript = () => scriptTab?.onOpenChange(false);
   const [channel, setChannel] = useState<'main' | 'ooc' | 'whisper' | 'clue'>('main');
   const [peer, setPeer] = useState('');
   const [peers, setPeers] = useState<string[]>([]);
@@ -99,6 +103,12 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     if (box && row) box.scrollTop += row.getBoundingClientRect().top - anchor.top;
   }, [history]);
   useEffect(() => { scrollToBottom(); }, [history, scrollToBottom]);
+  // 從劇本分頁回到聊天：聊天紀錄剛重新顯示，捲回最底部
+  useLayoutEffect(() => {
+    if (isScriptOpen) return;
+    isAtBottom.current = true;
+    scrollToBottom();
+  }, [isScriptOpen, scrollToBottom]);
   const isGm = state.currentUserId === state.room.gmId;
   const speakerName = npcs.find((npc) => npc.id === speaker)?.name;
   const canWhisper = channel !== 'whisper' || (!!peer && state.members.some((member) => member.userId === peer) &&
@@ -318,18 +328,22 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
 
   return (
     <>
-    <section className="game-room__panel game-room__chat" aria-label="聊天室">
+    <section className="game-room__panel game-room__chat" aria-label="聊天室" data-script-open={isScriptOpen || undefined}>
       <div className="game-room__chat-tabs">
+        {scriptTab && <button type="button" className="gm-script__tab" aria-pressed={isScriptOpen} title="劇本分頁只有 GM 看得到"
+          onClick={() => { scriptTab.onOpenChange(true); setChannel('main'); setEditing(null); setError(''); }}>
+          劇本
+        </button>}
         {(['main', 'ooc', 'clue'] as const).map((item) => (
-          <button type="button" key={item} aria-pressed={channel === item} onClick={() => { setChannel(item); setEditing(null); setError(''); }}>
+          <button type="button" key={item} aria-pressed={!isScriptOpen && channel === item} onClick={() => { closeScript(); setChannel(item); setEditing(null); setError(''); }}>
             {item === 'main' ? '主要' : item === 'ooc' ? '場外' : '線索'}
           </button>
         ))}
         {peers.map((id) => {
           const member = state.members.find((item) => item.userId === id);
           const name = member?.characterName ?? member?.displayName ?? '已離開的成員';
-          return <div className="game-room__chat-thread-tab" data-active={channel === 'whisper' && peer === id} key={id}>
-            <button type="button" aria-pressed={channel === 'whisper' && peer === id} onClick={() => { setPeer(id); setChannel('whisper'); setEditing(null); setError(''); }}>{name}</button>
+          return <div className="game-room__chat-thread-tab" data-active={!isScriptOpen && channel === 'whisper' && peer === id} key={id}>
+            <button type="button" aria-pressed={!isScriptOpen && channel === 'whisper' && peer === id} onClick={() => { closeScript(); setPeer(id); setChannel('whisper'); setEditing(null); setError(''); }}>{name}</button>
             <button type="button" className="game-room__chat-close" aria-label={`關閉 ${name} 的私訊`} onClick={() => {
               setPeers((items) => items.filter((item) => item !== id));
               if (channel === 'whisper' && peer === id) { setChannel('main'); setPeer(''); }
@@ -337,6 +351,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
           </div>;
         })}
       </div>
+      {scriptTab?.content}
       {!connected && <p role="status">連線中或連線中斷，訊息暫停傳送</p>}
       <div className="game-room__chat-history" role="log" aria-label="聊天紀錄" ref={historyBox} onScroll={(event) => {
         const box = event.currentTarget;
