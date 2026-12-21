@@ -1,4 +1,4 @@
-import { type DerivedSheet } from '@takoyaki/shared';
+import { type DerivedSheet, type SkillInput } from '@takoyaki/shared';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import CharacterCreationDice from '../../character-creation-dice/CharacterCreationDice';
 import { DICE_GAP, DICE_IMAGE, DICE_WIDTH, NOTEBOOK } from './notebookDiceLayout';
@@ -23,7 +23,13 @@ const layoutVars = {
   '--notebook-bottom-gap': 1054 - NOTEBOOK.bottom,
 } as CSSProperties;
 
-export default function NotebookDice({ derived }: { derived: DerivedSheet | null }) {
+export default function NotebookDice({
+  derived,
+  skillInputs,
+}: {
+  derived: DerivedSheet | null;
+  skillInputs?: readonly SkillInput[];
+}) {
   const ref = useRef<HTMLElement>(null);
   // 筆記本大小、位置一變就更新兩件事：
   // 1. 骰子放在「筆記本皮面」和「彈窗右邊框」正中間（至少離皮面 DICE_GAP），寫成 --dice-shift。
@@ -64,7 +70,7 @@ export default function NotebookDice({ derived }: { derived: DerivedSheet | null
 
   return (
     <aside className="notebook-dice" aria-label="擲骰" ref={ref} style={layoutVars}>
-      <CharacterCreationDice derived={derived} />
+      <CharacterCreationDice derived={derived} skillInputs={skillInputs} />
     </aside>
   );
 }

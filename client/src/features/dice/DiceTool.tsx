@@ -33,8 +33,13 @@ type Roll = {
 
 export type DiceRoll = Roll & { dice: readonly PreviewDie[] };
 
+type SkillEntry = readonly [string, number, string?];
+
+/** 選單選項的值：有技能 id 用 id，沒有（展示用假資料）才用索引。 */
+const skillKey = (skill: SkillEntry, index: number) => skill[2] ?? String(index);
+
 export interface DiceToolProps {
-  skills?: readonly (readonly [string, number, string?])[];
+  skills?: readonly SkillEntry[];
   sampleRolls?: readonly string[];
   enableEffects?: boolean;
   initialView?: string | null;
@@ -114,7 +119,7 @@ export default function DiceTool({
   const [count, setCount] = useState(1);
   const [offset, setOffset] = useState(0);
   const [difficulty, setDifficulty] = useState(1);
-  const [skillIndex, setSkillIndex] = useState(0);
+  const [selectedSkillKey, setSelectedSkillKey] = useState('');
   const [modifier, setModifier] = useState(0);
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState('');
@@ -133,7 +138,12 @@ export default function DiceTool({
     observer.observe(form);
     return () => observer.disconnect();
   }, [showTool, mode]);
-  const [skillName, baseTarget, skillId] = skills[skillIndex] ?? skills[0] ?? ['', 0];
+  // 用技能 id 記住選擇：角色資料更新後技能順序可能改變（有點數的排前面），用索引會跳到別的技能。
+  const skillIndex = Math.max(
+    0,
+    skills.findIndex((skill, index) => skillKey(skill, index) === selectedSkillKey),
+  );
+  const [skillName, baseTarget, skillId] = skills[skillIndex] ?? ['', 0];
   const target = Math.floor(baseTarget / difficulty);
   const selectedFaces = faces === 0 ? customFaces : faces;
   const generatedExpression = `${count}D${selectedFaces}${offset === 0 ? '' : offset > 0 ? `+${offset}` : offset}`;
@@ -452,12 +462,12 @@ export default function DiceTool({
                       <label>
                         判定項目
                         <select
-                          value={skillIndex}
-                          onChange={(event) => setSkillIndex(Number(event.target.value))}
+                          value={skills[skillIndex] ? skillKey(skills[skillIndex], skillIndex) : ''}
+                          onChange={(event) => setSelectedSkillKey(event.target.value)}
                         >
-                          {skills.map(([name], index) => (
-                            <option key={name} value={index}>
-                              {name}
+                          {skills.map((skill, index) => (
+                            <option key={skillKey(skill, index)} value={skillKey(skill, index)}>
+                              {skill[0]}
                             </option>
                           ))}
                         </select>
@@ -530,7 +540,7 @@ export default function DiceTool({
                   setCustomFaces(60);
                   setCount(1);
                   setOffset(0);
-                  setSkillIndex(0);
+                  setSelectedSkillKey('');
                   setDifficulty(1);
                   setModifier(0);
                   setHidden(false);

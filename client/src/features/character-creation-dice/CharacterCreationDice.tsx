@@ -1,20 +1,23 @@
-import { ALL_SKILLS, type DerivedSheet } from '@takoyaki/shared';
+import { type DerivedSheet, type SkillInput } from '@takoyaki/shared';
 import { useId, useMemo } from 'react';
 import DiceTool from '../dice/DiceTool';
+import { skillOptions } from '../dice/skillOptions';
 import './CharacterCreationDice.css';
 
 export interface CharacterCreationDiceProps {
   derived?: DerivedSheet | null;
+  /** 角色卡填的技能點數與自訂名稱，用來排序和顯示自訂技能名稱。 */
+  skillInputs?: readonly SkillInput[];
 }
 
-export default function CharacterCreationDice({ derived }: CharacterCreationDiceProps) {
+export default function CharacterCreationDice({
+  derived,
+  skillInputs,
+}: CharacterCreationDiceProps) {
   const tooltipId = useId();
   const skills = useMemo(
-    () =>
-      derived
-        ? ALL_SKILLS.map((skill) => [skill.name, derived.skills[skill.id]?.final ?? 0] as const)
-        : [],
-    [derived],
+    () => (derived ? skillOptions(derived, skillInputs) : []),
+    [derived, skillInputs],
   );
 
   return (
