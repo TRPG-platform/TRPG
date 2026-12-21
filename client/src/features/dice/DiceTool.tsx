@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import DiceDialog from './DiceDialog';
@@ -157,6 +157,7 @@ export default function DiceTool({
   const [selectedAttributeKey, setSelectedAttributeKey] = useState(DEFAULT_ATTRIBUTE);
   const [successAdjust, setSuccessAdjust] = useState('0');
   const [failureAdjust, setFailureAdjust] = useState('0');
+  const adjustHintId = useId();
   const [modifier, setModifier] = useState(0);
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState('');
@@ -491,6 +492,7 @@ export default function DiceTool({
                       <legend>{isSanityRoll ? '調整值（SAN 損失：成功／失敗）' : '調整值（成功／失敗）'}</legend>
                       <input
                         aria-label="成功時的調整值"
+                        aria-describedby={adjustHintId}
                         maxLength={20}
                         value={successAdjust}
                         onChange={(event) => setSuccessAdjust(event.target.value)}
@@ -498,11 +500,15 @@ export default function DiceTool({
                       <span aria-hidden="true">—</span>
                       <input
                         aria-label="失敗時的調整值"
+                        aria-describedby={adjustHintId}
                         maxLength={20}
                         value={failureAdjust}
                         onChange={(event) => setFailureAdjust(event.target.value)}
                       />
                     </fieldset>
+                    <p id={adjustHintId} className="dice-figma__hint">
+                      可填數值或骰子指令，例如 1、1D6、1D4+1；不需要時填 0。
+                    </p>
                   </>
                 ) : !isSkillRoll ? (
                   <>

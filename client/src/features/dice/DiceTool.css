@@ -165,7 +165,8 @@
 }
 
 .dice-figma__header small,
-.dice-figma__command small {
+.dice-figma__command small,
+.dice-figma__hint {
   color: var(--color-text-secondary);
   font-size: 0.67rem;
 }
@@ -227,6 +228,10 @@
 .dice-figma__form .dice-figma__adjust {
   flex-wrap: nowrap;
   align-items: center;
+}
+
+.dice-figma__form .dice-figma__hint {
+  margin: -0.45rem 0 0;
 }
 
 .dice-figma__form .dice-figma__adjust input {
