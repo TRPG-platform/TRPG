@@ -84,6 +84,8 @@ The 背景音樂 switch SHALL be on by default, SHALL apply to this browser only
 
 The 音量 slider SHALL set the background music volume from 0% to 100% in steps of 5%, SHALL default to 30%, SHALL apply to this browser only, and SHALL stay after a reload. It SHALL show the current percentage beside it. A change SHALL take effect at once on the music that is playing. At 0% no music SHALL play. While the 背景音樂 switch is off, the slider SHALL be disabled.
 
+The home page for signed-out visitors SHALL show a purple speaker button at the top right of the navigation bar, to the left of the 登入 button. It SHALL control the same 背景音樂 setting as the switch on the account settings page: pressing it while the music is on SHALL turn the music off and change the icon to a muted speaker, and pressing it again SHALL turn the music back on. Its accessible name SHALL say what pressing it does (關閉背景音樂 or 開啟背景音樂).
+
 The 減少動畫 switch SHALL apply to this browser only and SHALL stay after a reload. While it is on, pages outside the game room SHALL behave as when the user's system asks for reduced motion: page turns, coin bursts, and other animations SHALL be skipped or end at once. The switch SHALL NOT affect the game room, which has its own animation control. When the system already asks for reduced motion, the page SHALL say so beside the switch.
 
 The page SHALL NOT offer changing the email, linking Google or Discord, notification settings, or a donation history.
@@ -133,6 +135,11 @@ Deleting the account SHALL log the user out and return them to the home page. It
 
 - **WHEN** the user drags 音量 to 60% while the music is playing and reloads the page
 - **THEN** the music gets louder at once, and after the reload the slider still shows 60%
+
+#### Scenario: Mute background music from the home page
+
+- **WHEN** a signed-out visitor presses the speaker button beside 登入 on the home page
+- **THEN** the music stops, the button shows a muted speaker, and after a reload the button is still muted and the 背景音樂 setting is off
 
 #### Scenario: Background music stops on the game screen
 
