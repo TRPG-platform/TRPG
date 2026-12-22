@@ -60,6 +60,33 @@ h6 {
 }
 
 /*
+ * 輸入框點下去的樣子（全站共用）：邊框變淺紫實線，不另外畫外框。
+ * 角色卡（.characters）是淺色紙張，淺紫看不清楚，沿用自己的主色紫。
+ * 角色頁上方的搜尋框在深色背景上，照樣套用。
+ * 勾選框、單選、滑桿、檔案不是文字輸入，不套用。
+ * 用 !important 是因為各頁自己的焦點寫法會蓋掉這裡。
+ */
+:is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+    textarea,
+    select
+  ):focus:not(.characters *),
+.characters__search:focus {
+  border-style: solid !important;
+  border-color: var(--color-primary-light) !important;
+  outline: none !important;
+}
+
+/* 這幾個輸入框本身沒有邊框，改由外層的框變色 */
+.join-panel label:focus-within,
+.donate__custom:focus-within,
+.game-room__composer-input:has(textarea:focus) {
+  border-color: var(--color-primary-light) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/*
  * ===== 只給 Safari =====
  * -apple-system-body 只有 Safari 認得，Chrome、Edge、Firefox 會略過整段。
  * 用 !important 是因為各頁自己的下拉選單寫法會蓋掉這裡。
@@ -101,4 +128,34 @@ html[data-reduce-motion] :not(.game-room, .game-room *)::after {
   transition-duration: 1ms !important;
   transition-delay: 0s !important;
   scroll-behavior: auto !important;
+}
+
+/*
+ * 全站滑鼠游標：文字和空白處用箭頭，可以點的用手指，文字輸入框維持大 I。
+ * 用 :where() 讓優先權最低，各頁自己的寫法（例如聊天縮圖的放大鏡）照常生效。
+ */
+html {
+  cursor: default;
+}
+
+:where(input, textarea) {
+  cursor: text;
+}
+
+:where(
+  a[href],
+  button,
+  select,
+  summary,
+  input:is([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  label:has(input:is([type='checkbox'], [type='radio'], [type='file']))
+) {
+  cursor: pointer;
+}
+
+/* 停用的不能點，用箭頭；用 !important 是因為各頁寫了禁止符號或手指 */
+:disabled,
+[aria-disabled='true'],
+label:has(:disabled) {
+  cursor: default !important;
 }
