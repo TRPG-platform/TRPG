@@ -6,6 +6,7 @@ import { useScriptApi, loadApiCards, loadApiFavorites, saveApiFavorite, deleteAp
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import TopNav from '../components/TopNav';
+import { useFitToScreen } from '../components/useFitToScreen';
 import { getScriptCards, sortScriptCards, type ScriptLibrarySort, type ScriptLibraryStatus } from '../data/scriptLibrary';
 
 const labels: Record<Exclude<ScriptLibraryStatus, 'published'>, string> = {
@@ -30,6 +31,7 @@ function loadFavorites(): string[] {
 
 export function ScriptLibraryPage() {
   const location = useLocation();
+  const fitRef = useFitToScreen<HTMLDivElement>();
   const [loading, setLoading] = useState(useScriptApi);
   const [library, setLibrary] = useState<{ cards: ReturnType<typeof getScriptCards>; error: string }>(() => {
     if (useScriptApi) return { cards: [], error: "" };
@@ -206,7 +208,7 @@ export function ScriptLibraryPage() {
   const isNoticeError = Boolean(transferError || library.error || favoritesError);
 
   return (
-    <div className="figma-layout">
+    <div ref={fitRef} className="figma-layout script-library-page">
       <TopNav current="scripts" />
       <main className="script-layout">
         <div className="script-top">
