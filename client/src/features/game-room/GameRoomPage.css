@@ -619,6 +619,24 @@
   font-size: 0.8rem;
 }
 
+/* 開團後鎖定的設定：開關照實際的值顯示，但反灰、點不動；括號裡的「已鎖定」變成小標籤 */
+.game-room__locked-setting .setting-switch__bracket {
+  margin-inline-start: 0.3rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+  font-size: 0.65rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.game-room .game-room__locked-setting .setting-switch__track:disabled {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+
 .game-room__settings label {
   display: flex;
   align-items: center;
