@@ -48,6 +48,8 @@ export function PlayerList<Entry extends PlayerListEntry>({
   ownPlayerName,
   sceneOf,
 }: PlayerListProps<Entry>) {
+  // 自己的角色已經顯示在左邊的角色面板，列表只列其他玩家
+  const otherPlayers = players.filter((player) => (ownPlayerId ? player.id !== ownPlayerId : player.name !== ownPlayerName));
   function sceneLine(player: Entry) {
     const scene = sceneOf?.(player);
     return scene && (
@@ -82,7 +84,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
             </div>
           </li>
         )}
-        {players.map((player) => (
+        {otherPlayers.map((player) => (
           <li key={player.id} className="game-room__player">
             <div className="game-room__player-row">
               {(onPreview || onSelectPlayer) && (canSelectPlayer?.(player) ?? true) ? (
@@ -124,7 +126,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
                   </div>
                 </>
               )}
-              {(onPreview || onWhisper) && (ownPlayerId ? player.id !== ownPlayerId : player.name !== ownPlayerName) && (
+              {(onPreview || onWhisper) && (
                 <button
                   type="button"
                   className="game-room__player-options"
