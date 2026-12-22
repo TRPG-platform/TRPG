@@ -2,13 +2,14 @@
 .room-lobby {
   /* 整個大廳剛好一個視窗高、不出現整頁捲動（Safari 工具列較厚也一樣）：
      中間四欄撐滿剩下的高度，GM、PL 一樣高；內容放不下時由各欄自己捲動。
-     視窗太矮時四欄至少保留這個高度，才會整頁捲動。 */
-  --room-lobby-columns-min: 360px;
+     視窗較矮時四欄跟著變矮（各欄自己捲動），上下間距也縮小，
+     不會整頁捲動，也不會被底部狀態列蓋住（#292）。 */
+  --room-lobby-columns-min: 0px;
 
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  padding-bottom: 26px;
+  padding-bottom: clamp(12px, 3.6vh, 26px);
 }
 
 .room-lobby__body {
@@ -18,7 +19,7 @@
   grid-template-rows: auto minmax(var(--room-lobby-columns-min), 1fr);
   gap: 16px 24px;
   min-height: 0;
-  padding: 38px 36px 0 26px;
+  padding: clamp(16px, 5vh, 38px) 36px 0 26px;
 }
 
 /* GM：跑團設定移到左邊（窄），玩家移到右邊放大成兩排（左右各 5 位） */
@@ -56,7 +57,7 @@
 
 .room-lobby__footer {
   /* 右邊界和上面四欄一樣（36px），準備按鈕才能對齊公告欄正中間 */
-  margin: 24px 36px 0 26px;
+  margin: clamp(12px, 3.3vh, 24px) 36px 0 26px;
 }
 
 /* 窄螢幕：改成上下排列（開發注意事項第 11 節） */
