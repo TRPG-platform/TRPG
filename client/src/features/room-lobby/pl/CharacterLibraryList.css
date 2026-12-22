@@ -45,16 +45,26 @@
   border-color: var(--color-primary);
 }
 
-/* GM 禁止既有角色時反黑 */
+/* GM 禁止既有角色、已準備、其他房間使用中時反黑。
+   只讓照片和文字變淡，「使用中」緞帶維持原本亮度 */
 .character-library__item:disabled {
+  cursor: not-allowed;
+}
+
+.character-library__item:disabled .character-library__portrait,
+.character-library__item:disabled .character-library__info {
   opacity: 0.35;
   filter: grayscale(1);
-  cursor: not-allowed;
 }
 
 .character-library__item:focus-visible {
   outline: 2px solid var(--color-primary-light);
   outline-offset: 2px;
+}
+
+.character-library__portrait-wrap {
+  position: relative;
+  flex: none;
 }
 
 .character-library__portrait {
@@ -65,6 +75,32 @@
   border-radius: 4px;
   background: var(--color-text-secondary);
   object-fit: cover;
+}
+
+/* 其他房間使用中（#151）：照片右上角斜貼「使用中」緞帶。
+   照「我的角色」頁的 .polaroid__ribbon（CharactersPage.css），縮小到 69px 照片 */
+.character-library__ribbon {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.character-library__ribbon > span {
+  position: absolute;
+  top: 12px;
+  right: -26px;
+  width: 96px;
+  padding: 2px 0;
+  background: color-mix(in srgb, var(--color-text-secondary) 65%, var(--color-bg-deepest));
+  box-shadow: 0 3px 6px -2px color-mix(in srgb, var(--color-bg-deepest) 30%, transparent);
+  color: var(--color-text-primary);
+  font: 700 11px var(--font-body);
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  text-align: center;
+  transform: rotate(45deg);
 }
 
 .character-library__info {
@@ -80,11 +116,20 @@
   font-weight: 700;
 }
 
+/* 職業和「房號 X」排同一行，放不下時房號整段換到下一行 */
+.character-library__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+}
+
 .character-library__occupation {
   color: var(--color-text-secondary);
   font-size: 11px;
 }
 
+/* 放不下時整個標籤換行；標籤裡的字不斷開（.character-library__stat 的 nowrap） */
 .character-library__stats {
   display: flex;
   flex-wrap: wrap;
@@ -97,6 +142,7 @@
   border-radius: 4px;
   background: var(--color-bg-panel-raised);
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .character-library__selected {
@@ -106,9 +152,9 @@
   font-weight: 700;
 }
 
-/* 正在其他房間使用（#151）；按鈕整個反黑，這裡只排文字 */
+/* 其他房間使用中的房號（#151），接在職業旁邊 */
 .character-library__in-use {
-  flex: none;
+  white-space: nowrap;
   color: var(--color-text-secondary);
   font-size: 11px;
   font-weight: 700;
