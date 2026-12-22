@@ -149,6 +149,81 @@
   content: none;
 }
 
+/* 玩家點跑團列表看到的「角色簡介」視窗：頭像、名字、職業、HP／SAN，下面是簡介 */
+.game-room__summary-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.game-room__summary-portrait {
+  display: block;
+  width: 5.5rem;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: var(--radius-button);
+  background: var(--color-text-secondary);
+  object-fit: cover;
+}
+
+.game-room__summary-identity {
+  min-width: 0;
+}
+
+.game-room__summary-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.game-room__summary-name .game-room__role {
+  flex: none;
+  font-size: 0.75rem;
+}
+
+.game-room__summary-name h3 {
+  overflow: hidden;
+  font-size: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-room .game-room__summary-occupation {
+  margin-top: 0.2rem;
+  color: var(--color-text-secondary);
+}
+
+.game-room .game-room__summary-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.game-room__summary-stats span {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.game-room__summary-intro {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.game-room__summary-intro h4 {
+  margin: 0 0 0.35rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.game-room__summary-intro p {
+  line-height: 1.7;
+}
+
 /* GM 左欄的玩家列表：維持 4 位玩家的長度，更多人時在列表裡捲動，不把遊戲設定往下推 */
 .game-room__sidebar .game-room__players {
   max-height: 19rem;
