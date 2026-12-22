@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useEasterEggSetting } from '../../data/easterEggPreference';
 import { useBackgroundMusicSetting, useBackgroundMusicVolume } from '../../data/musicPreference';
 import { VIDEO_HEIGHT, VIDEO_WIDTH, nextAction, soundVolume, type VoidState } from './voidRules';
 import { createVoidPainter } from './voidPainter';
@@ -8,6 +9,7 @@ import './TakoyakiVoid.css';
 // 測試網站的彩蛋（只在測試網站分支 codex/team-integration-1214，不進 dev）：
 // 任何頁面閒置 10 秒，章魚燒人瞬間移動到畫面中央，拉下眼罩、展開「無量空處」，前端程式碼灌滿螢幕後黑屏。
 // 滑鼠、鍵盤、觸控、捲動任一動作就立刻淡出消失並重新計時。
+// 帳號設定的「閒置彩蛋」關掉就完全不會出現，也不會下載影片。
 // 畫面是事先算好的影片，用 WebGL 去背後疊在目前的頁面上，組員的電腦不用即時算 3D。
 
 const ACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
@@ -15,6 +17,7 @@ const FADE_MS = 300;
 
 export default function TakoyakiVoid() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const isOn = useEasterEggSetting();
   const isMusicOn = useBackgroundMusicSetting();
   const musicVolume = useBackgroundMusicVolume();
   const volumeRef = useRef(0);
@@ -140,7 +143,9 @@ export default function TakoyakiVoid() {
       window.clearTimeout(fadeTimer);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [isOn]);
+
+  if (!isOn) return null;
 
   return <canvas ref={canvasRef} className="takoyaki-void" width={VIDEO_WIDTH} height={VIDEO_HEIGHT} aria-hidden="true" />;
 }

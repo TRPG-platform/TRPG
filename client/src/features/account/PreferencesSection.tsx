@@ -1,4 +1,5 @@
 import { useId, useSyncExternalStore } from 'react';
+import { setEasterEggSetting, useEasterEggSetting } from '../../data/easterEggPreference';
 import {
   isSystemMotionReduced,
   setReduceMotionSetting,
@@ -20,15 +21,17 @@ function subscribeSystem(listener: () => void) {
   return () => query.removeEventListener('change', listener);
 }
 
-/** 偏好設定：背景音樂、減少動畫（都只套用在這台瀏覽器的遊戲外頁面）。 */
+/** 偏好設定：背景音樂、減少動畫、閒置彩蛋（都只套用在這台瀏覽器的遊戲外頁面）。 */
 export default function PreferencesSection() {
   const headingId = useId();
   const descriptionId = useId();
   const musicDescriptionId = useId();
+  const easterEggDescriptionId = useId();
   const volumeId = useId();
   const isMusicOn = useBackgroundMusicSetting();
   const volume = useBackgroundMusicVolume();
   const isOn = useReduceMotionSetting();
+  const isEasterEggOn = useEasterEggSetting();
   const isSystemOn = useSyncExternalStore(subscribeSystem, isSystemMotionReduced);
 
   return (
@@ -89,6 +92,24 @@ export default function PreferencesSection() {
           checked={isOn}
           aria-describedby={descriptionId}
           onChange={(event) => setReduceMotionSetting(event.target.checked)}
+        />
+      </label>
+
+      {/* 測試網站的彩蛋（只在測試網站分支） */}
+      <label className="account__switch-row">
+        <span>
+          <span className="account__label">閒置彩蛋</span>
+          <span id={easterEggDescriptionId} className="account__hint account__hint--block">
+            閒置 10 秒會出現章魚燒人，關掉就不會出現。只套用在這台瀏覽器。
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="account__switch"
+          checked={isEasterEggOn}
+          aria-describedby={easterEggDescriptionId}
+          onChange={(event) => setEasterEggSetting(event.target.checked)}
         />
       </label>
     </section>
