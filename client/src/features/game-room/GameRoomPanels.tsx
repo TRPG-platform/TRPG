@@ -63,7 +63,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
       <h2>{gmName ? '跑團列表' : '玩家列表'}</h2>
       <ul className="game-room__players">
         {gmName && (
-          <li className="game-room__player">
+          <li className="game-room__player game-room__player--gm">
             <div className="game-room__player-row">
               <PlayerAvatar url={gmAvatar} />
               <span className="game-room__role" data-role="GM">

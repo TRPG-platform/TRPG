@@ -13,11 +13,27 @@ export default function LiveCharacterSummary({ code, userId, onClose }: { code: 
     return () => controller.abort();
   }, [code, userId]);
   return <InfoDialog title="角色簡介" onClose={onClose}>
-    {error ? <p role="alert">無法讀取角色簡介。</p> : !summary ? <p role="status">讀取中…</p> : <div>
-      {summary.portraitUrl && <img className="game-room__avatar" src={summary.portraitUrl} alt="" />}
-      <h3>{summary.name}</h3><p>{summary.occupation}</p>
-      <p>HP {summary.hp.current}/{summary.hp.max} · SAN {summary.san.current}/{summary.san.max}</p>
-      <p>{summary.excerpt || '目前沒有簡介。'}</p>
+    {error ? <p role="alert">無法讀取角色簡介。</p> : !summary ? <p role="status">讀取中…</p> : <div className="game-room__summary">
+      <div className="game-room__summary-head">
+        {summary.portraitUrl
+          ? <img className="game-room__summary-portrait" src={summary.portraitUrl} alt="" />
+          : <span className="game-room__summary-portrait" aria-hidden="true" />}
+        <div className="game-room__summary-identity">
+          <div className="game-room__summary-name">
+            <span className="game-room__role">PL</span>
+            <h3>{summary.name}</h3>
+          </div>
+          <p className="game-room__summary-occupation">{summary.occupation}</p>
+          <p className="game-room__summary-stats">
+            <span>HP {summary.hp.current}/{summary.hp.max}</span>
+            <span>SAN {summary.san.current}/{summary.san.max}</span>
+          </p>
+        </div>
+      </div>
+      <section className="game-room__summary-intro">
+        <h4>簡介</h4>
+        <p>{summary.excerpt || '目前沒有簡介。'}</p>
+      </section>
     </div>}
   </InfoDialog>;
 }

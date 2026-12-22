@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import type { OpenScene } from '../../data/roomScenes';
 import { roomAssetUrl } from '../../data/roomScenes';
-import { MAX_VISIBLE_SCENES } from './sceneScroll';
+import { MAX_VISIBLE_MAP_SCENES } from './sceneScroll';
 import './SceneMap.css';
 import './SceneScroll.css';
 
@@ -61,8 +61,8 @@ export default function SceneMap({
         <div className="scene-scroll">
           <ul
             ref={listRef}
-            className="scene-map scene-scroll__list"
-            data-scroll={scenes.length > MAX_VISIBLE_SCENES}
+            className="scene-map scene-scroll__list scene-scroll__list--two-rows"
+            data-scroll={scenes.length > MAX_VISIBLE_MAP_SCENES}
           >
             {scenes.map((scene) => {
               const isCurrent = scene.id === currentSceneId;

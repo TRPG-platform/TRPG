@@ -9,7 +9,7 @@ import {
   saveRoomStats,
 } from '../../data/roomStatEdits';
 import RoomStatEditor from './RoomStatEditor';
-import { CharacterPanel, ClueMemo, PlayerList, RoomSettings } from './GameRoomPanels';
+import { CharacterPanel, PlayerList, RoomSettings } from './GameRoomPanels';
 import RoomDice from './DiceDemo';
 import RoomChat, { type PrivateThread } from './RoomChat';
 import { roomNpcs } from '../../data/roomNpcs';
@@ -128,7 +128,6 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
     window.addEventListener('storage', receive);
     return () => window.removeEventListener('storage', receive);
   }, [code, me, defaults, rememberPeer]);
-  const memoKey = `takoyaki.game-room.memo:${roomId}:${me}`;
   const [assetCategory, setAssetCategory] = useState<'背景' | 'NPC'>('背景');
 
   const [abilityId, setAbilityId] = useState<string | null>(null);
@@ -347,8 +346,6 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
               <div className="game-room__map-content">目前沒有場景地圖</div>
             </section>
           )}
-          {/* 備忘錄只給玩家，GM 不需要 */}
-          {!isGm && <ClueMemo key={memoKey} storageKey={memoKey} />}
         </>
       }
       dialogs={
