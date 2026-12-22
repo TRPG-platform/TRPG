@@ -109,10 +109,10 @@
 .game-room__pl-players .game-room__players {
   min-height: 0;
   flex: 1 1 0;
-  /* 每位玩家平分列表高度（等高），下面不會空一塊；人多放不下時每列維持內容高度、在框內捲動 */
-  grid-auto-rows: minmax(min-content, 1fr);
-  /* 每列會自己平分高度，固定間距縮小，列表比較矮時 5 個人也放得下 */
-  gap: 0.4rem;
+  /* 玩家從上面依序排、間距固定，人少時下面留白；人多放不下時在框內捲動 */
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 0.75rem;
   padding: 0.75rem 1rem;
   overflow-y: auto;
 }
