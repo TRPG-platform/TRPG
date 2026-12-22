@@ -101,6 +101,25 @@
   flex: 1 1 0;
 }
 
+/* GM：聊天區往下撐滿中間欄，底部和左欄遊戲設定、右欄「匯出團錄」切齊。
+   聊天紀錄撐滿剩下的高度，內容多時在框內捲動 */
+.game-room__gm-conversation {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.game-room__gm-conversation .game-room__chat {
+  flex: 1;
+}
+
+.game-room__gm-conversation .game-room__chat-history {
+  min-block-size: 14rem;
+  block-size: auto;
+  flex: 1 1 0;
+}
+
 .game-room__pl-players .game-room__panel {
   display: flex;
   flex-direction: column;
