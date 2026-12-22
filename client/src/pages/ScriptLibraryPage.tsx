@@ -7,6 +7,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import TopNav from '../components/TopNav';
 import { getScriptCards, sortScriptCards, type ScriptLibrarySort, type ScriptLibraryStatus } from '../data/scriptLibrary';
+import { isTeamPreview } from '../features/team-preview/previewMode';
+
+// 測試網站預覽模式用假資料，導入與分享用不了；告訴測試者怎麼回到真的網站（只在測試網站分支）
+const NO_API_NOTICE = isTeamPreview
+  ? '目前是預覽模式（假資料），導入與分享無法使用；請按畫面最下方的「離開預覽」。'
+  : '導入與分享需使用 API 模式。';
 
 const labels: Record<Exclude<ScriptLibraryStatus, 'published'>, string> = {
   'in-progress': '進行中',
@@ -202,7 +208,7 @@ export function ScriptLibraryPage() {
   const notice = transferError || library.error || favoritesError ||
     (isTransferring ? '正在處理劇本與圖片，請稍候…' : loading ? '載入劇本中…' :
       transferMessage || (isSelecting ? '可跨頁選取；每次最多分享 20 份，分享內容包含圖片。' :
-        !useScriptApi ? '導入與分享需使用 API 模式。' : filtered.length === 0 ? '找不到符合條件的劇本。' : ''));
+        !useScriptApi ? NO_API_NOTICE : filtered.length === 0 ? '找不到符合條件的劇本。' : ''));
   const isNoticeError = Boolean(transferError || library.error || favoritesError);
 
   return (
