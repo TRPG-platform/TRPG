@@ -59,7 +59,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
     );
   }
   return (
-    <section className="game-room__panel">
+    <section className="game-room__panel game-room__roster">
       <h2>{gmName ? '跑團列表' : '玩家列表'}</h2>
       <ul className="game-room__players">
         {gmName && (
@@ -156,16 +156,22 @@ export function RoomSettings({
 }) {
   return (
     <section className="game-room__panel game-room__settings">
-      <h2>遊戲設定</h2>
+      <h2>
+        遊戲設定
+        <span className="game-room__settings-rule">
+          <span className="game-room__visually-hidden">使用規則 </span>
+          {room.ruleSystem}
+        </span>
+      </h2>
       <div className="game-room__panel-body">
-        <p>
-          使用規則 <strong>{room.ruleSystem}</strong>
-        </p>
         <div className="game-room__switches">
-          <SettingSwitch
-            label="禁止 PL 使用既有角色（開團時鎖定）"
-            isChecked={room.settings.disallowExistingCharacters}
-          />
+          {/* 開團後後端不接受修改（room-api.ts 回 409），這裡只顯示目前的值：反灰並標「已鎖定」 */}
+          <div className="game-room__locked-setting" title="開團時鎖定，遊戲中不能改">
+            <SettingSwitch
+              label="禁止 PL 使用既有角色（已鎖定）"
+              isChecked={room.settings.disallowExistingCharacters}
+            />
+          </div>
           <SettingSwitch
             label="特效"
             isChecked={room.settings.enableEffects}
