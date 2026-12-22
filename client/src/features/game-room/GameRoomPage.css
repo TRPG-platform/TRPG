@@ -579,6 +579,46 @@
   color: var(--color-text-secondary);
 }
 
+/* GM 遊戲設定縮小：規則移到標題右邊，開關字變小、間距變密 */
+.game-room__settings h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.game-room__settings-rule {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.game-room__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.game-room__settings .game-room__panel-body {
+  padding-block: 0.5rem;
+}
+
+.game-room__settings .game-room__switches {
+  gap: 0.45rem;
+  margin-top: 0;
+}
+
+.game-room__settings .setting-switch {
+  gap: 0.5rem;
+}
+
+.game-room__settings .setting-switch__label {
+  font-size: 0.8rem;
+}
+
 .game-room__settings label {
   display: flex;
   align-items: center;

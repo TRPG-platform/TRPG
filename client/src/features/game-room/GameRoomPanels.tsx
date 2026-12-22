@@ -155,11 +155,14 @@ export function RoomSettings({
 }) {
   return (
     <section className="game-room__panel game-room__settings">
-      <h2>遊戲設定</h2>
+      <h2>
+        遊戲設定
+        <span className="game-room__settings-rule">
+          <span className="game-room__visually-hidden">使用規則 </span>
+          {room.ruleSystem}
+        </span>
+      </h2>
       <div className="game-room__panel-body">
-        <p>
-          使用規則 <strong>{room.ruleSystem}</strong>
-        </p>
         <div className="game-room__switches">
           <SettingSwitch
             label="禁止 PL 使用既有角色（開團時鎖定）"
