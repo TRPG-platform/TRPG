@@ -90,7 +90,7 @@ The player's 場景地圖 SHALL show the scenes the GM has opened to that player
 
 ### Requirement: Scroll long scene lists
 
-The 背景 list and the 場景地圖 SHALL show at most 6 scenes (3 rows) at once; from the 7th scene the list SHALL scroll inside its panel. The GM's NPC tab SHALL follow the same rule for NPCs, so a script with many NPCs does not lengthen the page. When a scene is opened to a player, that player's 場景地圖 SHALL scroll to it.
+The GM's 背景 list SHALL show at most 6 scenes (3 rows) at once; from the 7th scene the list SHALL scroll inside its panel. The player's 場景地圖 SHALL show at most 4 scenes (2 rows) at once; from the 5th scene it SHALL scroll inside its panel. The GM's NPC tab SHALL follow the same rule for NPCs, so a script with many NPCs does not lengthen the page. When a scene is opened to a player, that player's 場景地圖 SHALL scroll to it.
 
 #### Scenario: List length
 
@@ -99,12 +99,16 @@ The 背景 list and the 場景地圖 SHALL show at most 6 scenes (3 rows) at onc
 
 ##### Example: list length
 
-| Scenes | Shown at once | Scrolls |
-|---|---|---|
-| 1 | 1 | no |
-| 6 | 6 | no |
-| 7 | 6 | yes |
-| 50 | 6 | yes |
+| List | Scenes | Shown at once | Scrolls |
+|---|---|---|---|
+| 背景 | 1 | 1 | no |
+| 背景 | 6 | 6 | no |
+| 背景 | 7 | 6 | yes |
+| 背景 | 50 | 6 | yes |
+| 場景地圖 | 1 | 1 | no |
+| 場景地圖 | 4 | 4 | no |
+| 場景地圖 | 5 | 4 | yes |
+| 場景地圖 | 50 | 4 | yes |
 
 #### Scenario: Many NPCs
 

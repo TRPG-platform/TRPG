@@ -1,17 +1,18 @@
 ## Purpose
 
-Game room panels arrange everything around the chat and dice areas during play: the scene area, the player's own character panel, the GM's player list with stat adjustment, the shared clue memo, and the GM's settings panel.
+Game room panels arrange everything around the chat and dice areas during play: the scene area, the player's own character panel, the GM's player list with stat adjustment, and the GM's settings panel.
 
 ## ADDED Requirements
 
 ### Requirement: Role-based game room layout
 
-The game room SHALL use the compact room header and place the scene area top-centre, the chat area below it, and the dice panel top-right for everyone. For a player, the left panel SHALL be their own character panel and the right column SHALL show the dice panel, the player list, and the memo. For the GM, the left panel SHALL be the player list followed by the game settings, and the right column SHALL show the dice panel and the asset library. The GM SHALL NOT have a memo.
+The game room SHALL use the compact room header and place the scene area top-centre, the chat area below it, and the dice panel top-right for everyone. For a player, the left panel SHALL be their own character panel, the player list SHALL sit beside the chat area, and the right column SHALL show the dice panel, the 場景地圖 and 匯出團錄. In the player's right column, 匯出團錄 SHALL sit at the bottom, level with the bottom of the chat area, and the dice panel SHALL take the remaining height, with the 擲骰紀錄 list growing to fill it. For the GM, the left panel SHALL be the player list followed by the game settings, and the right column SHALL show the dice panel and the asset library. Neither the GM nor the players SHALL have a memo; shared clues are published in the 線索 chat tab.
 
 #### Scenario: Player layout
 
 - **WHEN** a player opens the game room
-- **THEN** the left panel shows their own character and the right column shows 玩家列表 and 備忘錄
+- **THEN** the left panel shows their own character, 玩家列表 is beside the chat, and the right column shows 擲骰, 場景地圖 and 匯出團錄 with no 備忘錄
+- **AND** 匯出團錄 is level with the bottom of the chat area and 擲骰紀錄 fills the space above the 場景地圖
 
 #### Scenario: GM layout
 
@@ -79,22 +80,6 @@ The GM SHALL open any player's full character sheet from the player list and adj
 
 - **WHEN** the GM types HP 15 for a character whose HP max is 11
 - **THEN** the stored and displayed HP is 11
-
-### Requirement: Personal room memo
-
-Each player has an editable 備忘錄 for the room; the GM has none. Shared clues are published separately in the 線索 chat tab.
-
-The 備忘錄 panel SHALL show a preview of the note and a pencil button on its header. The pencil SHALL open a dialog that starts in editing, with the note in a text box and 取消 and 儲存 below it; the dialog header SHALL have only a close button. 儲存 SHALL save the note and close the dialog; 取消, the close button and Esc SHALL close it without saving. When the dialog closes, focus SHALL return to the pencil button.
-
-#### Scenario: Edit the memo from the panel
-
-- **WHEN** a player clicks the pencil on 備忘錄, types a note and clicks 儲存
-- **THEN** the dialog closes and the panel preview shows the new note
-
-#### Scenario: Players take separate notes
-
-- **WHEN** two players save different notes and reopen the same room
-- **THEN** each sees only their own note
 
 ### Requirement: In-game settings panel
 

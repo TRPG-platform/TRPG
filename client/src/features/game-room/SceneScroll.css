@@ -14,6 +14,11 @@
   overscroll-behavior: contain;
 }
 
+/* PL 場景地圖：最多直接顯示 2 排（4 個），再多就捲動。高度＝2 排＋1 個欄距＋上下留白 */
+.scene-scroll__list--two-rows[data-scroll='true'] {
+  max-height: calc(var(--scene-row) * 2 + 0.4rem + 1.5rem);
+}
+
 .game-room .scene-scroll__list :is(.scene-switch__where, .scene-map__name) {
   height: 1.5rem;
   line-height: 1.1rem;

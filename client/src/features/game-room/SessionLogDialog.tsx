@@ -11,7 +11,6 @@ import './SessionLog.css';
 const OPTIONS: { id: SessionLogInclude; label: string }[] = [
   { id: 'ooc', label: '場外' },
   { id: 'whisper', label: '我的私訊' },
-  { id: 'note', label: '我的備忘錄' },
 ];
 
 interface SessionLogDialogProps {
@@ -77,8 +76,8 @@ export default function SessionLogDialog({ roomCode, isGm, onClose }: SessionLog
         </p>
         <fieldset className="session-log__options" disabled={isExporting}>
           <legend>另外加入</legend>
-          {/* GM 沒有備忘錄，不顯示「我的備忘錄」 */}
-          {OPTIONS.filter(({ id }) => !isGm || id !== 'note').map(({ id, label }) => (
+          {/* GM 和玩家都沒有備忘錄，不提供「我的備忘錄」 */}
+          {OPTIONS.map(({ id, label }) => (
             <label key={id}>
               <input
                 type="checkbox"

@@ -20,7 +20,6 @@ import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import GmScriptTab from './GmScriptTab';
 import LiveRoomDice from './LiveRoomDice';
-import LiveRoomMemo from './LiveRoomMemo';
 import { MAX_VISIBLE_SCENES } from './sceneScroll';
 import LiveCharacterPanel from './LiveCharacterPanel';
 import LiveCharacterSummary from './LiveCharacterSummary';
@@ -366,8 +365,6 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
             })}
           </ul>}
         </section>}
-        {/* 備忘錄只給玩家，GM 不需要 */}
-        {!isGm && <LiveRoomMemo code={roomCode} />}
       </>}
       dialogs={<>
     {isLeaving && status !== 'ended' && <LeaveGameDialog
