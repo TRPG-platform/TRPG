@@ -1,16 +1,17 @@
-/* 測試網站的附身章魚燒彩蛋（只在測試網站分支）：蓋在所有東西上面，但不擋點擊 */
-.takoyaki-horror {
+/* 測試網站的「無量空處」彩蛋（只在測試網站分支）：蓋在所有東西上面，但不擋點擊 */
+.takoyaki-void {
   position: fixed;
   inset: 0;
   z-index: 2000;
   width: 100vw;
   height: 100vh;
+  object-fit: cover;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
-.takoyaki-horror.is-visible {
+.takoyaki-void.is-visible {
   opacity: 1;
   transition: none;
 }
