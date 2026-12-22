@@ -249,3 +249,47 @@
     transition: none;
   }
 }
+
+/*
+ * 桌面寬度整頁固定為一個視窗高，不捲動：主視覺跟著視窗高度縮放，近期開團維持原尺寸。
+ * 手機寬度內容直排放不下，維持整頁捲動。
+ */
+@media (min-width: 721px) {
+  .signed-in-home {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .signed-in-home > main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .signed-in-hero {
+    flex: 0 1 365px;
+    min-height: 0;
+  }
+
+  .signed-in-hero__content {
+    padding-block: clamp(16px, 5vh, 48px);
+  }
+
+  .signed-in-hero__title {
+    margin-bottom: clamp(10px, 3vh, 22px);
+  }
+
+  .signed-in-hero__subtitle {
+    margin-bottom: clamp(14px, 3.5vh, 26px);
+  }
+
+  .recruiting {
+    flex: none;
+    padding: clamp(16px, 5vh, 48px) 0 clamp(12px, 4vh, 56px);
+  }
+}

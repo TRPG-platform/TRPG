@@ -206,7 +206,7 @@ export function ScriptLibraryPage() {
   const isNoticeError = Boolean(transferError || library.error || favoritesError);
 
   return (
-    <div className="figma-layout">
+    <div className="figma-layout script-library-page">
       <TopNav current="scripts" />
       <main className="script-layout">
         <div className="script-top">

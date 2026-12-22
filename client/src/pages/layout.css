@@ -531,3 +531,50 @@
 .script-sort-row--status .script-sort {
   white-space: nowrap;
 }
+
+/*
+ * 劇本與素材管理（劇本庫）在桌面寬度固定為一個視窗高，整頁不捲動。
+ * 視窗太矮放不下所有劇本卡（例如清單檢視、兩列卡片）時，只在劇本卡區內捲動。
+ * 手機寬度卡片直排放不下，維持整頁捲動。
+ */
+@media (min-width: 721px) {
+  .script-library-page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .script-library-page .script-layout {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin-top: clamp(12px, 3vh, 24px);
+    padding-bottom: clamp(12px, 3vh, 24px);
+  }
+
+  .script-library-page .script-library-controls {
+    margin-block: clamp(12px, 4vh, 32px) clamp(12px, 4vh, 36px);
+  }
+
+  .script-library-page .script-sort-row {
+    margin-bottom: clamp(8px, 2vh, 18px);
+  }
+
+  /* 卡片有 overflow: hidden，列高要固定照內容，不然空間不夠時卡片會被壓扁 */
+  .script-library-page .script-grid {
+    flex: 0 1 auto;
+    grid-auto-rows: max-content;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-color: var(--color-border) transparent;
+    scrollbar-width: thin;
+  }
+
+  .script-library-page .script-pagination {
+    flex: none;
+    margin-top: clamp(12px, 5vh, 56px);
+  }
+}
