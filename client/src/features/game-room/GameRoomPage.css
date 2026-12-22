@@ -117,9 +117,20 @@
   overflow-y: auto;
 }
 
-/* GM 左欄的玩家列表：維持 4 位玩家的長度，更多人時在列表裡捲動，不把遊戲設定往下推 */
-.game-room__sidebar .game-room__players {
-  max-height: 19rem;
+/* GM 左欄：玩家列表撐滿，遊戲設定留在最下面，底部和右欄的「匯出團錄」切齊。
+   玩家從上面依序排、人少時下面留白，人多時在框內捲動 */
+.game-room__sidebar .game-room__roster {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.game-room__sidebar .game-room__roster .game-room__players {
+  min-height: 0;
+  flex: 1 1 0;
+  grid-auto-rows: max-content;
+  align-content: start;
   overflow-y: auto;
 }
 
@@ -478,6 +489,11 @@
 /* GM 的 NPC 分頁比照背景清單：最多直接顯示 3 排，再多就在框內捲動 */
 .game-room__assets {
   container-type: inline-size;
+}
+
+/* GM 右欄：素材庫往下撐，「匯出團錄」貼齊底部，和左欄的遊戲設定切齊 */
+.game-room__sidebar .game-room__assets {
+  flex: 1;
 }
 
 .game-room__npc-grid[data-scroll='true'] {

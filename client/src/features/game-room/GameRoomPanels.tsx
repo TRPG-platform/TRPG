@@ -59,7 +59,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
     );
   }
   return (
-    <section className="game-room__panel">
+    <section className="game-room__panel game-room__roster">
       <h2>{gmName ? '跑團列表' : '玩家列表'}</h2>
       <ul className="game-room__players">
         {gmName && (
