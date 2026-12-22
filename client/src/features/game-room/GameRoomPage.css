@@ -1276,9 +1276,26 @@
   white-space: nowrap;
 }
 
+.game-room__chat-tabs .game-room__chat-thread-tab > button:first-child {
+  padding-inline: 0.75rem 0;
+}
+
+/* 私訊的關閉鈕：固定大小的小正方形，叉叉圖示在正中間。
+   Noto Sans TC 的中文字在行框裡偏下約 0.05em，關閉鈕跟著往下，和名字對齊同一排。 */
 .game-room__chat-tabs .game-room__chat-close {
+  display: grid;
+  width: 1.4rem;
+  height: 1.4rem;
   flex: none;
-  padding-inline: 0.45rem;
+  place-items: center;
+  margin-inline: 0.15rem 0.35rem;
+  padding: 0;
+  line-height: 1;
+  transform: translateY(0.05em);
+}
+
+.game-room__chat-tabs .game-room__chat-close svg {
+  display: block;
 }
 
 .game-room__chat-tabs .game-room__chat-close:hover {
