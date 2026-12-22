@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import RoomTopNav from '../../../components/RoomTopNav';
+import { useFitToScreen } from '../../../components/useFitToScreen';
 import { isMockData } from '../../../data/roomLobby';
 import { leaveRoom } from '../../../data/roomState';
 import LeaveLobbyDialog from './LeaveLobbyDialog';
@@ -42,6 +43,7 @@ export default function RoomLobbyLayout({
 }: RoomLobbyLayoutProps) {
   const navigate = useNavigate();
   const [isLeaving, setIsLeaving] = useState(false);
+  const fitRef = useFitToScreen<HTMLDivElement>();
   const goHome = () => { void navigate('/'); };
 
   /** GM 解散房間、玩家退出房間；失敗時由視窗顯示錯誤。 */
@@ -51,7 +53,7 @@ export default function RoomLobbyLayout({
   }
 
   return (
-    <div className={`room-lobby${isWidePlayers ? ' room-lobby--wide-players' : ''}`}>
+    <div ref={fitRef} className={`room-lobby${isWidePlayers ? ' room-lobby--wide-players' : ''}`}>
       {/* 房間內用精簡頂欄（#59）。房號已在標題區顯示，這裡不傳 roomCode。 */}
       <RoomTopNav backLabel="離開房間" onBack={() => setIsLeaving(true)} />
       <main className="room-lobby__body">

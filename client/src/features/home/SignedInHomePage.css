@@ -251,17 +251,20 @@
 }
 
 /*
- * 桌面寬度整頁固定為一個視窗高，不捲動：主視覺跟著視窗高度縮放，近期開團維持原尺寸。
+ * 桌面寬度整頁固定為一個視窗高，不捲動（#292）：
+ * - 整頁依視窗大小等比例縮放（useFitToScreen），高度要除以 --fit-scale
+ * - 版面高度不同時，主視覺跟著縮放，近期開團維持原尺寸；間距用容器單位（cqh、cqw）
  * 手機寬度內容直排放不下，維持整頁捲動。
  */
 @media (min-width: 721px) {
   .signed-in-home {
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
+    height: calc(100vh / var(--fit-scale, 1));
+    height: calc(100dvh / var(--fit-scale, 1));
     min-height: 0;
     overflow: hidden;
+    container-type: size;
   }
 
   .signed-in-home > main {
@@ -277,19 +280,20 @@
   }
 
   .signed-in-hero__content {
-    padding-block: clamp(16px, 5vh, 48px);
+    padding: clamp(16px, 5cqh, 48px) clamp(24px, 7.9cqw, 101px);
   }
 
   .signed-in-hero__title {
-    margin-bottom: clamp(10px, 3vh, 22px);
+    margin-bottom: clamp(10px, 3cqh, 22px);
+    font-size: clamp(30px, 3.2cqw, 41px);
   }
 
   .signed-in-hero__subtitle {
-    margin-bottom: clamp(14px, 3.5vh, 26px);
+    margin-bottom: clamp(14px, 3.5cqh, 26px);
   }
 
   .recruiting {
     flex: none;
-    padding: clamp(16px, 5vh, 48px) 0 clamp(12px, 4vh, 56px);
+    padding: clamp(16px, 5cqh, 48px) 0 clamp(12px, 4cqh, 56px);
   }
 }

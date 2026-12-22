@@ -470,7 +470,9 @@
 }
 
 /*
- * 桌面寬度整頁固定為一個視窗高，不捲動（#292）：視窗較矮時縮小上下間距和卡片內距。
+ * 桌面寬度整頁固定為一個視窗高，不捲動（#292）：
+ * 整頁依視窗大小等比例縮放（useFitToScreen），高度要除以 --fit-scale；
+ * 版面較矮時縮小上下間距和卡片內距（容器單位 cqh）。
  * 視窗矮到還是放不下時，只在內容區內捲動，導覽列固定不動。
  * 窄螢幕改成一欄，維持整頁捲動。
  */
@@ -478,9 +480,10 @@
   .account {
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
+    height: calc(100vh / var(--fit-scale, 1));
+    height: calc(100dvh / var(--fit-scale, 1));
     overflow: hidden;
+    container-type: size;
   }
 
   .account > main {
@@ -490,17 +493,21 @@
   }
 
   .account__layout {
-    gap: clamp(8px, 2vh, 20px);
+    gap: clamp(8px, 2cqh, 20px);
     width: 100%;
-    padding: clamp(8px, 3vh, 32px) max(20px, calc((100% - 960px) / 2));
+    padding: clamp(8px, 3cqh, 32px) max(20px, calc((100% - 960px) / 2));
+  }
+
+  .account__layout h1 {
+    font-size: clamp(24px, 2.5cqw, 30px);
   }
 
   .account__grid {
-    gap: clamp(10px, 2vh, 20px) 20px;
+    gap: clamp(10px, 2cqh, 20px) 20px;
   }
 
   .account__card {
-    gap: clamp(8px, 1.6vh, 16px);
-    padding-block: clamp(12px, 2.4vh, 24px);
+    gap: clamp(8px, 1.6cqh, 16px);
+    padding-block: clamp(12px, 2.4cqh, 24px);
   }
 }
