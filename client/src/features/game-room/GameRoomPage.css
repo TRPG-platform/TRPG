@@ -327,6 +327,40 @@
   gap: 0.5rem;
 }
 
+/* PL 右欄（有場景地圖的那欄）：匯出團錄貼齊底部，和中間欄底部切齊；
+   擲骰區吃掉剩下的空間，多出來的高度都給擲骰紀錄。GM 右欄不受影響。 */
+.game-room__sidebar:has(.game-room__map) {
+  min-height: 0;
+}
+
+.game-room__sidebar:has(.game-room__map) > .game-room__dice {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+
+.game-room__sidebar:has(.game-room__map) > .game-room__dice > .game-room__panel-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.game-room__sidebar:has(.game-room__map) .game-room__dice .dice-tool__history {
+  min-block-size: 5.5rem;
+  flex: 1;
+  block-size: auto;
+}
+
+.game-room__sidebar:has(.game-room__map) > .game-room__map {
+  flex: none;
+}
+
+.game-room__sidebar:has(.game-room__map) > button:last-child {
+  flex: none;
+  margin-top: auto;
+}
+
 .game-room__memo ul {
   padding-inline-start: 1.15rem;
 }
