@@ -16,6 +16,19 @@ function readStored(): boolean {
 
 let isEasterEggOn = readStored();
 
+function notify(): void {
+  listeners.forEach((listener) => listener());
+}
+
+// 同一個瀏覽器的別的分頁改了開關，這個分頁不用重新整理就跟著變（key 是 null 代表整個清空）
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    isEasterEggOn = readStored();
+    notify();
+  });
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -37,5 +50,5 @@ export function setEasterEggSetting(value: boolean): void {
   } catch {
     // localStorage 不能用時只在這次分頁內生效
   }
-  listeners.forEach((listener) => listener());
+  notify();
 }
