@@ -117,6 +117,38 @@
   overflow-y: auto;
 }
 
+/* PL 跑團列表：HP、SAN 各一行；名字只顯示一行，放不下顯示「…」，完整名字點開角色簡介看。
+   有玩家顯示 HP、SAN 時，GM 那列撐到和玩家一樣高、內容置中；不支援 :has() 的瀏覽器只是 GM 那列比較矮 */
+.game-room__pl-players .game-room__player-info {
+  /* 固定行高和小字字級，GM 那列的高度才能算得和玩家一樣，不受字型影響 */
+  line-height: 1.4;
+}
+
+.game-room__pl-players .game-room__player-info small {
+  font-size: 0.75rem;
+}
+
+.game-room__pl-players .game-room__players:has(.game-room__stats) .game-room__player--gm .game-room__player-row {
+  /* 名字一行 ＋ 職業、HP、SAN 三行小字 */
+  min-height: calc(0.875rem * 1.4 + 0.75rem * 1.4 * 3);
+}
+
+.game-room__pl-players .game-room__player-info strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-room__pl-players .game-room__stat {
+  display: block;
+  white-space: nowrap;
+}
+
+.game-room__pl-players .game-room__stat + .game-room__stat::before {
+  content: none;
+}
+
 /* GM 左欄的玩家列表：維持 4 位玩家的長度，更多人時在列表裡捲動，不把遊戲設定往下推 */
 .game-room__sidebar .game-room__players {
   max-height: 19rem;
@@ -1282,6 +1314,11 @@
 .game-room__player-options {
   white-space: nowrap;
   flex: none;
+}
+
+/* HP、SAN 預設排成一行「HP 10/10 · SAN 50/99」（GM 左欄的玩家列表） */
+.game-room__stat + .game-room__stat::before {
+  content: ' · ';
 }
 
 .game-room .game-room__player-preview {

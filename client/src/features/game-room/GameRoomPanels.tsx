@@ -63,7 +63,7 @@ export function PlayerList<Entry extends PlayerListEntry>({
       <h2>{gmName ? '跑團列表' : '玩家列表'}</h2>
       <ul className="game-room__players">
         {gmName && (
-          <li className="game-room__player">
+          <li className="game-room__player game-room__player--gm">
             <div className="game-room__player-row">
               <PlayerAvatar url={gmAvatar} />
               <span className="game-room__role" data-role="GM">
@@ -105,8 +105,9 @@ export function PlayerList<Entry extends PlayerListEntry>({
                     <span className="game-room__player-info">
                       <strong>{player.name}</strong>
                       <small>{player.occupation}</small>
-                      {(player.hp !== undefined || player.san !== undefined) && <small>
-                        HP {player.hp ?? '—'} · SAN {player.san ?? '—'}
+                      {(player.hp !== undefined || player.san !== undefined) && <small className="game-room__stats">
+                        <span className="game-room__stat">HP {player.hp ?? '—'}</span>
+                        <span className="game-room__stat">SAN {player.san ?? '—'}</span>
                         {damage?.[player.id] && (
                           <span className="game-room__damage"> −{damage[player.id]}</span>
                         )}
