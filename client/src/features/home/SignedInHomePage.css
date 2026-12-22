@@ -1,6 +1,6 @@
 /*
  * 登入後首頁（Figma TV-2，畫面寬 1280px 量測）。只用 tokens.css 的設計變數。
- * - 主視覺：高約 365px、外圍金色細框；左側深色、右側圖片往左漸層
+ * - 主視覺：高約 365px、外圍金色細框；左側深色、右側城堡圖往左漸層
  * - 近期開團：標題 Noto Serif TC 700；卡片約 400×185、金色細框、圓角 8px，橫向捲動
  */
 
@@ -19,18 +19,14 @@
   background: var(--color-bg-deepest);
 }
 
-/* 右側圖片區（城堡圖素材到位前用漸層佔位），往左漸層成深色 */
+/* 右側圖片區：沿用未登入首頁的城堡圖，蓋一層淡淡的深色讓亮度貼近暗色系，往左漸層成深色 */
 .signed-in-hero__art {
   position: absolute;
   inset: 0 0 0 auto;
   width: 58%;
   background:
-    radial-gradient(
-      ellipse at 70% 40%,
-      color-mix(in srgb, var(--color-accent-gold) 35%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(160deg, var(--color-bg-panel-raised), var(--color-bg-panel) 70%);
+    linear-gradient(color-mix(in srgb, var(--color-bg-deepest) 30%, transparent)),
+    url('../../assets/home-hero-castle.jpg') center 40% / cover no-repeat;
   mask-image: linear-gradient(to right, transparent, black 35%);
 }
 
@@ -247,5 +243,53 @@
 @media (prefers-reduced-motion: reduce) {
   .recruiting-card__cover {
     transition: none;
+  }
+}
+
+/*
+ * 桌面寬度整頁固定為一個視窗高，不捲動（#292）：
+ * - 整頁依視窗大小等比例縮放（useFitToScreen），高度要除以 --fit-scale
+ * - 版面高度不同時，主視覺跟著縮放，近期開團維持原尺寸；間距用容器單位（cqh、cqw）
+ * 手機寬度內容直排放不下，維持整頁捲動。
+ */
+@media (min-width: 721px) {
+  .signed-in-home {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh / var(--fit-scale, 1));
+    height: calc(100dvh / var(--fit-scale, 1));
+    min-height: 0;
+    overflow: hidden;
+    container-type: size;
+  }
+
+  .signed-in-home > main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .signed-in-hero {
+    flex: 0 1 365px;
+    min-height: 0;
+  }
+
+  .signed-in-hero__content {
+    padding: clamp(16px, 5cqh, 48px) clamp(24px, 7.9cqw, 101px);
+  }
+
+  .signed-in-hero__title {
+    margin-bottom: clamp(10px, 3cqh, 22px);
+    font-size: clamp(30px, 3.2cqw, 41px);
+  }
+
+  .signed-in-hero__subtitle {
+    margin-bottom: clamp(14px, 3.5cqh, 26px);
+  }
+
+  .recruiting {
+    flex: none;
+    padding: clamp(16px, 5cqh, 48px) 0 clamp(12px, 4cqh, 56px);
   }
 }
