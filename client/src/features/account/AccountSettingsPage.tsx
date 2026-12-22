@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import TopNav from '../../components/TopNav';
+import { useFitToScreen } from '../../components/useFitToScreen';
 import { loadMyAccount, useMyAccount } from '../../data/account';
 import DeleteAccountSection from './DeleteAccountSection';
 import SecuritySection from './SecuritySection';
@@ -13,6 +14,7 @@ import './AccountSettingsPage.css';
  */
 export default function AccountSettingsPage() {
   const account = useMyAccount();
+  const fitRef = useFitToScreen<HTMLDivElement>();
   const [loadError, setLoadError] = useState('');
 
   // api 模式下第一次進來時向伺服器讀取；mock 模式下資料已經在記憶體裡
@@ -28,7 +30,7 @@ export default function AccountSettingsPage() {
   }, [account]);
 
   return (
-    <div className="account">
+    <div ref={fitRef} className="account">
       <TopNav />
       <main className="account__layout">
         <h1>帳號設定</h1>
