@@ -105,8 +105,9 @@ export function PlayerList<Entry extends PlayerListEntry>({
                     <span className="game-room__player-info">
                       <strong>{player.name}</strong>
                       <small>{player.occupation}</small>
-                      {(player.hp !== undefined || player.san !== undefined) && <small>
-                        HP {player.hp ?? '—'} · SAN {player.san ?? '—'}
+                      {(player.hp !== undefined || player.san !== undefined) && <small className="game-room__stats">
+                        <span className="game-room__stat">HP {player.hp ?? '—'}</span>
+                        <span className="game-room__stat">SAN {player.san ?? '—'}</span>
                         {damage?.[player.id] && (
                           <span className="game-room__damage"> −{damage[player.id]}</span>
                         )}

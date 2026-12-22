@@ -126,6 +126,26 @@
   flex-direction: column;
 }
 
+/* GM 左欄玩家卡片：HP、SAN 各一塊灰底標籤，放得下排同一排，放不下 SAN 換到下一行 */
+.game-room__sidebar .game-room__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.3rem;
+  margin-block: 0.15rem;
+}
+
+.game-room__sidebar .game-room__stat {
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.game-room__sidebar .game-room__stat + .game-room__stat::before {
+  content: none;
+}
+
 .game-room__sidebar .game-room__roster .game-room__players {
   min-height: 0;
   flex: 1 1 0;
