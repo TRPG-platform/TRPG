@@ -1,21 +1,30 @@
 import { useEffect, useRef } from 'react';
 import { useEasterEggSetting } from '../../data/easterEggPreference';
 import { useBackgroundMusicSetting, useBackgroundMusicVolume } from '../../data/musicPreference';
-import { VIDEO_HEIGHT, VIDEO_WIDTH, nextAction, soundVolume, type VoidState } from './voidRules';
+import { VIDEO_HEIGHT, VIDEO_WIDTH, nextAction, pickDomain, soundVolume, type Domain, type VoidState } from './voidRules';
 import { createVoidPainter } from './voidPainter';
-import videoUrl from './takoyaki-void.mp4';
+import { createShrineAct } from './shrineAct';
+import voidUrl from './takoyaki-void.mp4';
+import shrineUrl from './takoyaki-shrine.mp4';
 import './TakoyakiVoid.css';
 
 // 測試網站的彩蛋（只在測試網站分支 codex/team-integration-1214，不進 dev）：
-// 任何頁面閒置 10 秒，章魚燒人瞬間移動到畫面中央，拉下眼罩、展開「無量空處」，前端程式碼灌滿螢幕後黑屏。
+// 任何頁面閒置 10 秒，章魚燒人瞬間移動到畫面中央「領域展開」，兩種隨機出現：
+// - 無量空處：拉下眼罩，前端程式碼灌滿螢幕後黑屏。
+// - 伏魔御廚子：把目前的頁面切成碎片，露出後面的廟，最後被火焰吞掉（切頁面的部分在 shrineAct.ts）。
 // 滑鼠、鍵盤、觸控、捲動任一動作就立刻淡出消失並重新計時。
 // 帳號設定的「閒置彩蛋」關掉就完全不會出現，也不會下載影片。
 // 畫面是事先算好的影片，用 WebGL 去背後疊在目前的頁面上，組員的電腦不用即時算 3D。
 
 const ACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
 const FADE_MS = 300;
+const VIDEO_URLS: Record<Domain, string> = { void: voidUrl, shrine: shrineUrl };
 
 export default function TakoyakiVoid() {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const dimRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLCanvasElement>(null);
+  const shardsRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isOn = useEasterEggSetting();
   const isMusicOn = useBackgroundMusicSetting();
@@ -27,17 +36,24 @@ export default function TakoyakiVoid() {
   }, [isMusicOn, musicVolume]);
 
   useEffect(() => {
+    const host = hostRef.current;
+    const dim = dimRef.current;
+    const back = backRef.current;
+    const shards = shardsRef.current;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!host || !dim || !back || !shards || !canvas) return;
     // 有閃光和快速移動的文字，開了「減少動態效果」的人就不播
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const painter = createVoidPainter(canvas);
     if (!painter) return;
+    const shrine = createShrineAct({ dim, back, shards });
 
     const video = document.createElement('video');
     video.playsInline = true;
     const download = new AbortController();
-    let objectUrl: string | undefined;
+    // 下載過的留著，同一支再出現時不用重抓
+    const objectUrls: Partial<Record<Domain, string>> = {};
+    let domain = pickDomain(Math.random());
     let videoState: VoidState['video'] = 'none';
     let isPlaying = false;
     let lastActivity = performance.now();
@@ -48,14 +64,16 @@ export default function TakoyakiVoid() {
     const load = async () => {
       videoState = 'loading';
       try {
-        const response = await fetch(videoUrl, { signal: download.signal });
-        if (!response.ok) throw new Error(`影片下載失敗（${response.status}）`);
-        objectUrl = URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: 'video/mp4' }));
-        if (download.signal.aborted) {
-          URL.revokeObjectURL(objectUrl);
-          return;
+        let url = objectUrls[domain];
+        if (!url) {
+          const response = await fetch(VIDEO_URLS[domain], { signal: download.signal });
+          if (!response.ok) throw new Error(`影片下載失敗（${response.status}）`);
+          const data = await response.arrayBuffer();
+          if (download.signal.aborted) return;
+          url = URL.createObjectURL(new Blob([data], { type: 'video/mp4' }));
+          objectUrls[domain] = url;
         }
-        video.src = objectUrl;
+        video.src = url;
         videoState = 'ready';
       } catch {
         // 只是彩蛋，下載不到就不播，不打擾使用者
@@ -63,19 +81,31 @@ export default function TakoyakiVoid() {
       }
     };
 
+    const clear = () => {
+      painter.clear();
+      shrine.clear();
+      if (typeof host.hidePopover === 'function') host.hidePopover();
+    };
+
     const draw = () => {
-      if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) painter.paint(video);
+      if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+        painter.paint(video);
+        if (domain === 'shrine') shrine.update(video);
+      }
       frame = requestAnimationFrame(draw);
     };
 
     const play = async () => {
       window.clearTimeout(fadeTimer);
       isPlaying = true;
-      painter.clear();
+      clear();
+      // popover 會放到最上層，連用 showModal() 開的視窗都蓋得住；舊瀏覽器沒有就靠 z-index
+      if (typeof host.showPopover === 'function') host.showPopover();
       video.currentTime = 0;
       video.volume = volumeRef.current;
       video.muted = volumeRef.current === 0;
-      canvas.classList.add('is-visible');
+      host.classList.add('is-visible');
+      if (domain === 'shrine') shrine.prepare();
       frame = requestAnimationFrame(draw);
       try {
         await video.play();
@@ -93,12 +123,17 @@ export default function TakoyakiVoid() {
       isPlaying = false;
       cancelAnimationFrame(frame);
       video.pause();
-      canvas?.classList.remove('is-visible');
-      fadeTimer = window.setTimeout(() => painter?.clear(), FADE_MS);
+      host?.classList.remove('is-visible');
+      fadeTimer = window.setTimeout(clear, FADE_MS);
       lastActivity = performance.now();
+      // 重新抽下一支，下次閒置時才載入
+      domain = pickDomain(Math.random());
+      videoState = 'none';
     }
 
-    const onActivity = () => {
+    const onActivity = (event?: Event) => {
+      // 複製頁面碎片時還原捲動位置也會觸發 scroll，那不是使用者動的
+      if (event?.target instanceof Node && host.contains(event.target)) return;
       lastActivity = performance.now();
       stop();
     };
@@ -108,8 +143,8 @@ export default function TakoyakiVoid() {
       else stop();
     };
     const onError = () => {
-      videoState = 'failed';
       stop();
+      videoState = 'failed';
     };
 
     video.addEventListener('ended', stop);
@@ -135,7 +170,8 @@ export default function TakoyakiVoid() {
       video.removeEventListener('error', onError);
       video.pause();
       video.removeAttribute('src');
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      for (const url of Object.values(objectUrls)) URL.revokeObjectURL(url);
+      shrine.clear();
       for (const type of ACTIVITY_EVENTS) window.removeEventListener(type, onActivity, { capture: true });
       window.removeEventListener('resize', onActivity);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -147,5 +183,12 @@ export default function TakoyakiVoid() {
 
   if (!isOn) return null;
 
-  return <canvas ref={canvasRef} className="takoyaki-void" width={VIDEO_WIDTH} height={VIDEO_HEIGHT} aria-hidden="true" />;
+  return (
+    <div ref={hostRef} className="takoyaki-void" popover="manual" aria-hidden="true" inert>
+      <div ref={dimRef} className="takoyaki-void__layer takoyaki-void__dim" />
+      <canvas ref={backRef} className="takoyaki-void__layer" width={VIDEO_WIDTH} height={VIDEO_HEIGHT} />
+      <div ref={shardsRef} className="takoyaki-void__layer takoyaki-void__shards" />
+      <canvas ref={canvasRef} className="takoyaki-void__layer" width={VIDEO_WIDTH} height={VIDEO_HEIGHT} />
+    </div>
+  );
 }

@@ -1,5 +1,6 @@
-// 把「上半顏色、下半透明度」的影片畫成有透明度的畫面（只在測試網站分支）。
+// 把「顏色、透明度上下疊在一起」的影片畫成有透明度的畫面（只在測試網站分支）。
 // 一般的 mp4 沒有透明度，用這個方式 Chrome、Edge、Firefox、Safari 都能播。
+import { VIDEO_HEIGHT } from './voidRules';
 
 const VERTEX = `
 attribute vec2 position;
@@ -10,14 +11,15 @@ void main() {
 }`;
 
 const FRAGMENT = `
-precision mediump float;
+precision highp float;
 uniform sampler2D video;
+uniform float panels;
 varying vec2 uv;
 void main() {
-  // 上下兩半的交界各留一點，避免顏色和透明度混在一起
-  float y = clamp(uv.y, 0.002, 0.998) * 0.5;
-  vec3 color = texture2D(video, vec2(uv.x, y + 0.5)).rgb;
-  float alpha = clamp((texture2D(video, vec2(uv.x, y)).r - 0.03) / 0.94, 0.0, 1.0);
+  // 由上到下第一格是顏色、第二格是透明度；交界各留一點，避免混在一起
+  float y = clamp(uv.y, 0.002, 0.998);
+  vec3 color = texture2D(video, vec2(uv.x, (y + panels - 1.0) / panels)).rgb;
+  float alpha = clamp((texture2D(video, vec2(uv.x, (y + panels - 2.0) / panels)).r - 0.03) / 0.94, 0.0, 1.0);
   gl_FragColor = vec4(min(color, vec3(alpha)), alpha);
 }`;
 
@@ -56,10 +58,12 @@ export function createVoidPainter(canvas: HTMLCanvasElement): VoidPainter | null
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.clearColor(0, 0, 0, 0);
+  const panels = gl.getUniformLocation(program, 'panels');
 
   return {
     paint(video) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      gl.uniform1f(panels, Math.round(video.videoHeight / VIDEO_HEIGHT));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     clear() {

@@ -1,11 +1,18 @@
-/* 測試網站的「無量空處」彩蛋（只在測試網站分支）：蓋在所有東西上面，但不擋點擊 */
+/* 測試網站的「領域展開」彩蛋（只在測試網站分支）：蓋在所有東西上面，但不擋點擊 */
 .takoyaki-void {
   position: fixed;
   inset: 0;
   z-index: 2000;
   width: 100vw;
   height: 100vh;
-  object-fit: cover;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: inherit;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.3s ease;
@@ -14,4 +21,81 @@
 .takoyaki-void.is-visible {
   opacity: 1;
   transition: none;
+}
+
+/* 由下到上：變暗、廟、頁面碎片、人物與特效 */
+.takoyaki-void__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.takoyaki-void__dim {
+  background: rgb(0 0 0);
+  opacity: 0;
+}
+
+/*
+ * 切開之前先把碎片幾乎全透明地疊在原位，一片一片顯示（.is-painted），讓瀏覽器分批提早畫好；
+ * 完全看不見的東西瀏覽器不會先畫，會全部擠在切開那一刻。
+ */
+.takoyaki-void__shards {
+  opacity: 0.01;
+}
+
+.takoyaki-void__shards.is-cut {
+  opacity: 1;
+}
+
+.takoyaki-void__shard {
+  position: absolute;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.takoyaki-void__shard.is-painted,
+.takoyaki-void__shards.is-cut > .takoyaki-void__shard {
+  visibility: visible;
+}
+
+.takoyaki-void__shard[hidden] {
+  display: none;
+}
+
+/* contain：排版一片時不用連其他碎片和原本的頁面一起重算 */
+.takoyaki-void__shard-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  contain: strict;
+}
+
+.takoyaki-void__shard-view {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* 碎片跟頁面一起變暗 */
+.takoyaki-void__shard-view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2147483647;
+  background: rgb(0 0 0 / 64%);
+}
+
+.takoyaki-void__shard-edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: rgb(255 70 40 / 75%);
+  stroke-width: 2.5px;
 }

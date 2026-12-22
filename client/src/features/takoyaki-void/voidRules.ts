@@ -1,14 +1,21 @@
-// 測試網站彩蛋「領域展開・無量空處」的規則（只在測試網站分支 codex/team-integration-1214，不進 dev）。
-// 純計算，方便測試什麼時候下載、什麼時候播放、要多大聲。
+// 測試網站彩蛋「領域展開」（無量空處、伏魔御廚子）的規則（只在測試網站分支 codex/team-integration-1214，不進 dev）。
+// 純計算，方便測試播哪一支、什麼時候下載、什麼時候播放、要多大聲。
 
-/** 閒置多久後開始下載影片（約 5 MB，沒有閒置的人不會下載） */
+/** 閒置多久後開始下載影片（每支約 5 ～ 8 MB，沒有閒置的人不會下載） */
 export const LOAD_IDLE_MS = 4_000;
 /** 閒置多久後出現 */
 export const IDLE_MS = 10_000;
 
-/** 影片上半是顏色、下半是透明度，疊起來才能蓋在目前的頁面上 */
+/** 一格畫面的大小；影片把顏色、透明度（伏魔御廚子還有後面的廟）上下疊在一起 */
 export const VIDEO_WIDTH = 1280;
 export const VIDEO_HEIGHT = 720;
+
+export type Domain = 'void' | 'shrine';
+
+/** 每次出現前隨機挑一支，各一半機會 */
+export function pickDomain(random: number): Domain {
+  return random < 0.5 ? 'void' : 'shrine';
+}
 
 export interface VoidState {
   idleMs: number;
