@@ -1293,6 +1293,21 @@
   white-space: nowrap;
 }
 
+/* GM 的「劇本」頁籤：卷軸圖示＋金色字，和聊天頁籤之間多空一點，不用分隔線。
+   圖示固定行高，頁籤才會和其他頁籤一樣高 */
+.game-room__chat-tabs > .gm-script__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-end: 0.6rem;
+  color: var(--color-accent-gold);
+}
+
+.gm-script__tab-icon {
+  font-size: 0.95em;
+  line-height: 1;
+}
+
 .game-room__chat-tabs button[aria-pressed='true'],
 .game-room__chat-thread-tab[data-active='true'] {
   background: var(--room-surface);
