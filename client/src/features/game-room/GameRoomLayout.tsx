@@ -75,7 +75,7 @@ export default function GameRoomLayout({
             style={{ '--flyout-bottom': `${flyoutBottom}px` } as CSSProperties}
           >
             <div className="game-room__scene-anchor">{scene}</div>
-            <div className={isGm ? undefined : 'game-room__pl-conversation'}>
+            <div className={isGm ? 'game-room__gm-conversation' : 'game-room__pl-conversation'}>
               {chat}
               {!isGm && <div className="game-room__pl-players">{players}</div>}
             </div>

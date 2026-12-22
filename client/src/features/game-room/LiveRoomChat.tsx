@@ -332,7 +332,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       <div className="game-room__chat-tabs">
         {scriptTab && <button type="button" className="gm-script__tab" aria-pressed={isScriptOpen} title="劇本分頁只有 GM 看得到"
           onClick={() => { scriptTab.onOpenChange(true); setChannel('main'); setEditing(null); setError(''); }}>
-          劇本
+          <span className="gm-script__tab-icon" aria-hidden="true">📜</span>劇本
         </button>}
         {(['main', 'ooc', 'clue'] as const).map((item) => (
           <button type="button" key={item} aria-pressed={!isScriptOpen && channel === item} onClick={() => { closeScript(); setChannel(item); setEditing(null); setError(''); }}>

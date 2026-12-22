@@ -101,6 +101,25 @@
   flex: 1 1 0;
 }
 
+/* GM：聊天區往下撐滿中間欄，底部和左欄遊戲設定、右欄「匯出團錄」切齊。
+   聊天紀錄撐滿剩下的高度，內容多時在框內捲動 */
+.game-room__gm-conversation {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.game-room__gm-conversation .game-room__chat {
+  flex: 1;
+}
+
+.game-room__gm-conversation .game-room__chat-history {
+  min-block-size: 14rem;
+  block-size: auto;
+  flex: 1 1 0;
+}
+
 .game-room__pl-players .game-room__panel {
   display: flex;
   flex-direction: column;
@@ -224,9 +243,40 @@
   line-height: 1.7;
 }
 
-/* GM 左欄的玩家列表：維持 4 位玩家的長度，更多人時在列表裡捲動，不把遊戲設定往下推 */
-.game-room__sidebar .game-room__players {
-  max-height: 19rem;
+/* GM 左欄：玩家列表撐滿，遊戲設定留在最下面，底部和右欄的「匯出團錄」切齊。
+   玩家從上面依序排、人少時下面留白，人多時在框內捲動 */
+.game-room__sidebar .game-room__roster {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* GM 左欄玩家卡片：HP、SAN 各一塊灰底標籤，放得下排同一排，放不下 SAN 換到下一行 */
+.game-room__sidebar .game-room__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.3rem;
+  margin-block: 0.15rem;
+}
+
+.game-room__sidebar .game-room__stat {
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.game-room__sidebar .game-room__stat + .game-room__stat::before {
+  content: none;
+}
+
+.game-room__sidebar .game-room__roster .game-room__players {
+  min-height: 0;
+  flex: 1 1 0;
+  grid-auto-rows: max-content;
+  align-content: start;
   overflow-y: auto;
 }
 
@@ -621,6 +671,11 @@
   container-type: inline-size;
 }
 
+/* GM 右欄：素材庫往下撐，「匯出團錄」貼齊底部，和左欄的遊戲設定切齊 */
+.game-room__sidebar .game-room__assets {
+  flex: 1;
+}
+
 .game-room__npc-grid[data-scroll='true'] {
   /* 一欄的寬度：扣掉左右留白、欄距和捲軸；一排的高度：16:9 頭像 */
   --npc-column: calc((100cqw - 1.5rem - 0.4rem - 13px) / 2);
@@ -702,6 +757,64 @@
 .game-room__clue-note {
   padding: 0.75rem;
   color: var(--color-text-secondary);
+}
+
+/* GM 遊戲設定縮小：規則移到標題右邊，開關字變小、間距變密 */
+.game-room__settings h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.game-room__settings-rule {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.game-room__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.game-room__settings .game-room__panel-body {
+  padding-block: 0.5rem;
+}
+
+.game-room__settings .game-room__switches {
+  gap: 0.45rem;
+  margin-top: 0;
+}
+
+.game-room__settings .setting-switch {
+  gap: 0.5rem;
+}
+
+.game-room__settings .setting-switch__label {
+  font-size: 0.8rem;
+}
+
+/* 開團後鎖定的設定：開關照實際的值顯示，但反灰、點不動；括號裡的「已鎖定」變成小標籤 */
+.game-room__locked-setting .setting-switch__bracket {
+  margin-inline-start: 0.3rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+  font-size: 0.65rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.game-room .game-room__locked-setting .setting-switch__track:disabled {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: not-allowed;
 }
 
 .game-room__settings label {
@@ -1358,6 +1471,21 @@
 .game-room__chat-tabs > button {
   padding-inline: 0.75rem;
   white-space: nowrap;
+}
+
+/* GM 的「劇本」頁籤：卷軸圖示＋金色字，和聊天頁籤之間多空一點，不用分隔線。
+   圖示固定行高，頁籤才會和其他頁籤一樣高 */
+.game-room__chat-tabs > .gm-script__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-end: 0.6rem;
+  color: var(--color-accent-gold);
+}
+
+.gm-script__tab-icon {
+  font-size: 0.95em;
+  line-height: 1;
 }
 
 .game-room__chat-tabs button[aria-pressed='true'],
