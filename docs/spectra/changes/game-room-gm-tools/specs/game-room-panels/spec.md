@@ -6,7 +6,7 @@ Game room panels arrange everything around the chat and dice areas during play: 
 
 ### Requirement: Role-based game room layout
 
-The game room SHALL use the compact room header and place the scene area top-centre, the chat area below it, and the dice panel top-right for everyone. For a player, the left panel SHALL be their own character panel and the right column SHALL show the dice panel, the player list, and the memo. For the GM, the left panel SHALL be the player list followed by the game settings, and the right column SHALL show the dice panel, the asset library, and the memo.
+The game room SHALL use the compact room header and place the scene area top-centre, the chat area below it, and the dice panel top-right for everyone. For a player, the left panel SHALL be their own character panel and the right column SHALL show the dice panel, the player list, and the memo. For the GM, the left panel SHALL be the player list followed by the game settings, and the right column SHALL show the dice panel and the asset library. The GM SHALL NOT have a memo.
 
 #### Scenario: Player layout
 
@@ -17,6 +17,7 @@ The game room SHALL use the compact room header and place the scene area top-cen
 
 - **WHEN** the GM opens the game room
 - **THEN** the left panel shows every player with portrait, PL badge, name, and occupation, followed by 使用規則 and the four switches
+- **AND** the right column shows 素材庫 and no 備忘錄
 
 ### Requirement: Own character panel
 
@@ -81,7 +82,7 @@ The GM SHALL open any player's full character sheet from the player list and adj
 
 ### Requirement: Personal room memo
 
-Each participant has an editable 備忘錄 for the room. Shared clues are published separately in the 線索 chat tab.
+Each player has an editable 備忘錄 for the room; the GM has none. Shared clues are published separately in the 線索 chat tab.
 
 The 備忘錄 panel SHALL show a preview of the note and a pencil button on its header. The pencil SHALL open a dialog that starts in editing, with the note in a text box and 取消 and 儲存 below it; the dialog header SHALL have only a close button. 儲存 SHALL save the note and close the dialog; 取消, the close button and Esc SHALL close it without saving. When the dialog closes, focus SHALL return to the pencil button.
 

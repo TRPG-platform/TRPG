@@ -366,7 +366,8 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
             })}
           </ul>}
         </section>}
-        <LiveRoomMemo code={roomCode} />
+        {/* 備忘錄只給玩家，GM 不需要 */}
+        {!isGm && <LiveRoomMemo code={roomCode} />}
       </>}
       dialogs={<>
     {isLeaving && status !== 'ended' && <LeaveGameDialog
