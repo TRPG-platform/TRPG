@@ -219,7 +219,7 @@ export function ScriptLibraryPage() {
       <main className="script-layout">
         <div className="script-top">
           <div>
-            <h1>▤ 劇本庫管理</h1>
+            <h1>劇本庫管理</h1>
             <p>管理你的劇本、建立新劇本，或從範本快速開始。</p>
           </div>
           <div className="script-tools">
@@ -239,7 +239,7 @@ export function ScriptLibraryPage() {
               aria-pressed={!list}
               onClick={() => setList(false)}
             >
-              ⊞
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 3h18v18H3zM12 3v18M3 12h18" /></svg>
             </button>
             <button
               type="button"
@@ -247,7 +247,7 @@ export function ScriptLibraryPage() {
               aria-pressed={list}
               onClick={() => setList(true)}
             >
-              ☷
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 5h12M9 12h12M9 19h12M3 5h2M3 12h2M3 19h2" /></svg>
             </button>
           </div>
         </div>
