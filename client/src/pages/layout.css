@@ -115,7 +115,12 @@
 }
 
 .script-tools button {
-  padding-inline: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 40px;
+  padding: 0;
   color: var(--color-accent-gold);
 }
 
@@ -530,4 +535,9 @@
 
 .script-sort-row--status .script-sort {
   white-space: nowrap;
+}
+
+.script-tools button svg {
+  display: block;
+  flex-shrink: 0;
 }
