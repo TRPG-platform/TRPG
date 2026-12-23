@@ -70,7 +70,8 @@
   flex: 1;
   min-height: 0;
   margin-top: 6px;
-  padding: 14px 20px 16px;
+  /* 左右 12px：清單和捲軸不會隔太遠，角色庫的 HP／SAN 也比較放得下（「我的角色」分頁一起套用） */
+  padding: 14px 12px 16px;
   overflow-y: auto;
   border-radius: 4px;
   background: var(--color-bg-page);
