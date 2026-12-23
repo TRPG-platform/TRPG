@@ -263,7 +263,7 @@
   margin-block: 0.15rem;
 }
 
-/* 扣血的 −1 直接顯示在 SAN 右邊，不佔排版空間，HP 和 SAN 才不會被擠成兩行 */
+/* 扣血的 −1 直接顯示在 SAN 右邊，不佔排版空間，HP 和 SAN 才不會被擠成兩行；SAN 已經換行時見下方 data-wrapped */
 .game-room__sidebar .game-room__damage {
   position: absolute;
   inset-block-start: 0;
@@ -271,6 +271,11 @@
   font-size: 0.6875rem;
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* SAN 被擠到下一行時，−N 改接在 HP 後面（data-wrapped 由 GameRoomPanels.tsx 的 PlayerStats 量好） */
+.game-room__sidebar .game-room__stats[data-wrapped] .game-room__damage {
+  position: static;
 }
 
 .game-room__sidebar .game-room__stat {
