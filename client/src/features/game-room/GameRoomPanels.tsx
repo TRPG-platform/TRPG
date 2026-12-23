@@ -178,11 +178,6 @@ export function RoomSettings({
             onChange={canChange ? (value) => onSwitch('enableEffects', value) : undefined}
           />
           <SettingSwitch
-            label="開放密語頻道（GM → 指定玩家）"
-            isChecked={room.settings.allowGmToPlayerWhispers}
-            onChange={canChange ? (v) => onSwitch('allowGmToPlayerWhispers', v) : undefined}
-          />
-          <SettingSwitch
             label="玩家互相私訊"
             isChecked={room.settings.allowPlayerToPlayerWhispers}
             onChange={canChange ? (v) => onSwitch('allowPlayerToPlayerWhispers', v) : undefined}
