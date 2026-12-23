@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import SceneAccessMenu from './SceneAccessMenu';
-import { MAX_VISIBLE_SCENES } from './sceneScroll';
+import { MAX_VISIBLE_MAP_SCENES } from './sceneScroll';
 import './SceneScroll.css';
 import './SceneSwitchGrid.css';
 
@@ -63,8 +63,8 @@ export default function SceneSwitchGrid({
   return (
     <div ref={gridRef} className="scene-scroll scene-switch__area">
       <div
-        className="game-room__asset-grid scene-switch__grid scene-scroll__list"
-        data-scroll={scenes.length > MAX_VISIBLE_SCENES}
+        className="game-room__asset-grid scene-switch__grid scene-scroll__list scene-scroll__list--two-rows"
+        data-scroll={scenes.length > MAX_VISIBLE_MAP_SCENES}
         onScroll={() => setOpenId(null)}
       >
         {scenes.map((scene) => (

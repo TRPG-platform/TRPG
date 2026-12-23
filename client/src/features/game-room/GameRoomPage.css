@@ -484,36 +484,36 @@
   gap: 0.5rem;
 }
 
-/* PL 右欄（有場景地圖的那欄）：匯出團錄貼齊底部，和中間欄底部切齊；
-   擲骰區吃掉剩下的空間，多出來的高度都給擲骰紀錄。GM 右欄不受影響。 */
-.game-room__sidebar:has(.game-room__map) {
+/* 右欄（PL 有場景地圖、GM 有素材庫）：匯出團錄貼齊底部，和中間欄底部切齊；
+   擲骰區吃掉剩下的空間，多出來的高度都給擲骰紀錄。場景地圖和素材庫高度固定，擲骰紀錄才不會跟著變。 */
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) {
   min-height: 0;
 }
 
-.game-room__sidebar:has(.game-room__map) > .game-room__dice {
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > .game-room__dice {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
 }
 
-.game-room__sidebar:has(.game-room__map) > .game-room__dice > .game-room__panel-body {
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > .game-room__dice > .game-room__panel-body {
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
 }
 
-.game-room__sidebar:has(.game-room__map) .game-room__dice .dice-tool__history {
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) .game-room__dice .dice-tool__history {
   min-block-size: 5.5rem;
   flex: 1;
   block-size: auto;
 }
 
-.game-room__sidebar:has(.game-room__map) > .game-room__map {
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > :is(.game-room__map, .game-room__assets) {
   flex: none;
 }
 
-.game-room__sidebar:has(.game-room__map) > button:last-child {
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > button:last-child {
   flex: none;
   margin-top: auto;
 }
@@ -671,18 +671,13 @@
   container-type: inline-size;
 }
 
-/* GM 右欄：素材庫往下撐，「匯出團錄」貼齊底部，和左欄的遊戲設定切齊 */
-.game-room__sidebar .game-room__assets {
-  flex: 1;
-}
-
-/* GM 素材庫：「背景」和「NPC」分頁固定一樣高（3 排背景縮圖），不論幾個項目、有沒有選劇本，
-   切換分頁時整排版面才不會忽高忽低。超過 3 排在框內捲動；捲軸位置一律保留，項目變多時寬度不變 */
+/* GM 素材庫：「背景」和「NPC」分頁固定一樣高（2 排背景縮圖，和 PL 場景地圖一樣），不論幾個項目、有沒有選劇本，
+   切換分頁時擲骰紀錄的高度才不會忽高忽低。超過 2 排在框內捲動；捲軸位置一律保留，項目變多時寬度不變 */
 .game-room__assets {
   /* 一欄的寬度：扣掉左右留白、欄距和捲軸；一排的高度：16:9 縮圖＋場景名稱＋外框（和 SceneScroll.css 相同） */
   --asset-column: calc((100cqw - 1.5rem - 0.4rem - 13px) / 2);
   --asset-row: calc((var(--asset-column) - 4px) * 9 / 16 + 1.5rem + 4px);
-  --asset-pane-height: calc(var(--asset-row) * 3 + 0.8rem + 1rem);
+  --asset-pane-height: calc(var(--asset-row) * 2 + 0.4rem + 1.5rem);
 }
 
 .game-room .game-room__assets .scene-switch__grid,
@@ -696,6 +691,8 @@
   grid-auto-rows: max-content;
   align-content: start;
   max-height: none;
+  /* 只設 overflow-y 時橫向會變成 auto；Safari 排兩欄時沒扣掉直向捲軸寬度，會多出一條橫向捲軸 */
+  overflow-x: hidden;
   overflow-y: scroll;
   overscroll-behavior: contain;
 }

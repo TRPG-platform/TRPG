@@ -6,7 +6,7 @@
 .game-room__chat[data-script-open='true'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 
 .game-room__chat[data-script-open='true'] > * {
@@ -23,6 +23,9 @@
 
 .game-room__chat[data-script-open='true'] > .game-room__chat-history {
   grid-row: 3;
+  /* 聊天紀錄看不見時，不能用全部訊息的高度撐長聊天區（不然劇本分頁會把整個視窗拉長）；
+     只保留最小高度，其餘高度和平常一樣由版面決定 */
+  contain: size;
 }
 
 .game-room__chat[data-script-open='true'] > .game-room__composer {
