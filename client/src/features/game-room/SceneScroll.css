@@ -14,9 +14,24 @@
   overscroll-behavior: contain;
 }
 
-/* PL 場景地圖：最多直接顯示 2 排（4 個），再多就捲動。高度＝2 排＋1 個欄距＋上下留白 */
-.scene-scroll__list--two-rows[data-scroll='true'] {
-  max-height: calc(var(--scene-row) * 2 + 0.4rem + 1.5rem);
+/* PL 場景地圖：不論幾個場景，都固定 2 排（4 個）的高度，再多就捲動，
+   擲骰紀錄才不會跟著場景數量變高變矮。高度＝2 排＋1 個欄距＋上下留白。
+   捲軸位置一律保留（軌道透明），4 個變 5 個時圖片寬度不變；沒有場景時的提示也一樣高 */
+.scene-scroll > :is(.scene-scroll__list--two-rows, .game-room__map-content) {
+  --scene-column: calc((100cqw - 1.5rem - 0.4rem - 13px) / 2);
+  --scene-row: calc((var(--scene-column) - 4px) * 9 / 16 + 1.5rem + 4px);
+
+  block-size: calc(var(--scene-row) * 2 + 0.4rem + 1.5rem);
+}
+
+.scene-scroll__list--two-rows {
+  align-content: start;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+}
+
+.scene-scroll > .game-room__map-content {
+  min-height: 0;
 }
 
 .game-room .scene-scroll__list :is(.scene-switch__where, .scene-map__name) {
