@@ -75,7 +75,7 @@ export default function App() {
       </BackgroundMusicBoundary>
       {/* 測試網站底部的預覽頁籤（只在測試網站分支） */}
       <TeamPreviewBar pathname={pathname} search={search} />
-      {/* 測試網站彩蛋：閒置 10 秒，章魚燒人隨機展開「無量空處」或「伏魔御廚子」（只在測試網站分支） */}
+      {/* 測試網站彩蛋：閒置 10 秒，隨機出現「無量空處」「伏魔御廚子」或「美人魚演唱會」（只在測試網站分支） */}
       <TakoyakiVoid />
     </>
   );

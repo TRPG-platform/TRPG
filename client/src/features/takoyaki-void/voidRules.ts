@@ -1,4 +1,4 @@
-// 測試網站彩蛋「領域展開」（無量空處、伏魔御廚子）的規則（只在測試網站分支 codex/team-integration-1214，不進 dev）。
+// 測試網站彩蛋（無量空處、伏魔御廚子、美人魚演唱會）的規則（只在測試網站分支 codex/team-integration-1214，不進 dev）。
 // 純計算，方便測試播哪一支、什麼時候下載、什麼時候播放、要多大聲。
 
 /** 閒置多久後開始下載影片（每支約 5 ～ 8 MB，沒有閒置的人不會下載） */
@@ -10,11 +10,12 @@ export const IDLE_MS = 10_000;
 export const VIDEO_WIDTH = 1280;
 export const VIDEO_HEIGHT = 720;
 
-export type Domain = 'void' | 'shrine';
+const DOMAINS = ['void', 'shrine', 'mermaid'] as const;
+export type Domain = (typeof DOMAINS)[number];
 
-/** 每次出現前隨機挑一支，各一半機會 */
+/** 每次出現前隨機挑一支，機會一樣；random 是 0 以上、未滿 1 */
 export function pickDomain(random: number): Domain {
-  return random < 0.5 ? 'void' : 'shrine';
+  return DOMAINS[Math.floor(random * DOMAINS.length)] ?? 'void';
 }
 
 export interface VoidState {
