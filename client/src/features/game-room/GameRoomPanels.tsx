@@ -168,12 +168,12 @@ export function RoomSettings({
           {/* 開團後後端不接受修改（room-api.ts 回 409），這裡只顯示目前的值：反灰並標「已鎖定」 */}
           <div className="game-room__locked-setting" title="開團時鎖定，遊戲中不能改">
             <SettingSwitch
-              label="禁止 PL 使用既有角色（已鎖定）"
+              label="禁止玩家使用既有角色（已鎖定）"
               isChecked={room.settings.disallowExistingCharacters}
             />
           </div>
           <SettingSwitch
-            label="特效"
+            label="玩家畫面特效"
             isChecked={room.settings.enableEffects}
             onChange={canChange ? (value) => onSwitch('enableEffects', value) : undefined}
           />
@@ -183,7 +183,7 @@ export function RoomSettings({
             onChange={canChange ? (v) => onSwitch('allowGmToPlayerWhispers', v) : undefined}
           />
           <SettingSwitch
-            label="開放密語頻道（玩家 → 玩家）"
+            label="玩家互相私訊"
             isChecked={room.settings.allowPlayerToPlayerWhispers}
             onChange={canChange ? (v) => onSwitch('allowPlayerToPlayerWhispers', v) : undefined}
           />
