@@ -1,4 +1,9 @@
-import type { CreateDonationRequest, CreateDonationResponse, Donation } from '@takoyaki/shared';
+import type {
+  CreateDonationRequest,
+  CreateDonationResponse,
+  Donation,
+  DonationConfig,
+} from '@takoyaki/shared';
 import { errorMessage } from './characterApi';
 import { dataSource, readData } from './index';
 import { mockDonations } from './mock';
@@ -79,4 +84,9 @@ export function listDonations(signal?: AbortSignal): Promise<Donation[]> {
         .map((donation) => structuredClone(donation)),
     signal,
   );
+}
+
+/** 金流是不是測試環境；假資料模式當作測試環境，方便看到提示 */
+export function getDonationConfig(signal?: AbortSignal): Promise<DonationConfig> {
+  return readData('/api/v1/donations/config', () => ({ isTestMode: true }), signal);
 }

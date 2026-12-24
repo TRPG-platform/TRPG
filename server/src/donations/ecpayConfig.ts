@@ -51,3 +51,8 @@ export function readEcpayConfig(): EcpayConfig | null {
   const env = readEnv();
   return { env, merchantId, hashKey, hashIv, cashierUrl: CASHIER_URLS[env], publicApiUrl };
 }
+
+/** 綠界設定齊全且用測試環境時是 true（贊助頁顯示「不會實際扣款」）；沒設定或正式環境是 false */
+export function isEcpayTestMode(): boolean {
+  return readEcpayConfig()?.env === 'stage';
+}

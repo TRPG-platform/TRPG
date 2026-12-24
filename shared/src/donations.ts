@@ -30,3 +30,9 @@ export interface CreateDonationResponse {
   action: string;
   fields: Record<string, string>;
 }
+
+/** `GET /api/v1/donations/config` 的回傳：贊助頁用來決定要不要顯示提示 */
+export interface DonationConfig {
+  /** 綠界用測試環境（ECPAY_ENV=stage），付款不會真的扣款 */
+  isTestMode: boolean;
+}

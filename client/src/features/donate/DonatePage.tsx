@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { DONATION_MAX_AMOUNT, DONATION_MIN_AMOUNT } from '@takoyaki/shared';
 import TopNav from '../../components/TopNav';
-import { createDonation, submitPaymentForm } from '../../data/donations';
+import { createDonation, getDonationConfig, submitPaymentForm } from '../../data/donations';
 import CoinBurst, { type Coin } from './CoinBurst';
 import piggyBank1 from './piggy-bank-1.webp';
 import piggyBank2 from './piggy-bank-2.webp';
@@ -52,6 +52,16 @@ export default function DonatePage() {
   const [payError, setPayError] = useState<string | null>(null);
   const [piggyIndex, setPiggyIndex] = useState(0);
   const [burst, setBurst] = useState<{ id: number; coins: Coin[] } | null>(null);
+  const [isTestMode, setIsTestMode] = useState(false);
+
+  // 後端用綠界測試環境時顯示「不會實際扣款」；讀不到設定就不顯示，不影響付款
+  useEffect(() => {
+    const controller = new AbortController();
+    getDonationConfig(controller.signal)
+      .then((config) => setIsTestMode(config.isTestMode))
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   // 在綠界付款頁按「上一頁」回來時，瀏覽器可能直接還原離開前的畫面（bfcache），
   // 按鈕會卡在「前往付款中…」，所以要恢復成可以再按
@@ -120,6 +130,7 @@ export default function DonatePage() {
       <main className="donate__layout">
         <h1>贊助 Takoyaki</h1>
         <p>喜歡這個跑團平台的話，歡迎請團隊吃章魚燒。</p>
+        {isTestMode && <p className="donate__test-mode">目前為測試金流，不會實際扣款。</p>}
 
         <section className="donate__panel" aria-labelledby="donate-amount-title">
           <div className="donate__form">
