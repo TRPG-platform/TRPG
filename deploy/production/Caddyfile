@@ -1,0 +1,30 @@
+{
+    admin off
+    auto_https off
+}
+:{$PORT} {
+    route {
+        @backend path /api/* /socket.io/*
+        reverse_proxy @backend 127.0.0.1:3939 {
+            # Render 前面是 Cloudflare，真正的使用者 IP 在 CF-Connecting-IP（使用者自己填的會被蓋掉）。
+            # 後端用這個 IP 算寄信次數；沒帶的話，後端會把所有人當成同一個 IP。
+            header_up X-Forwarded-For {header.CF-Connecting-IP}
+        }
+        root * /app/client/dist
+        # Vite 產生的檔名帶有內容代碼，內容一改檔名就變，可以長期快取。
+        # 要確認檔案存在：不存在時下面會改回 index.html，那一頁不能被長期快取。
+        @hashed {
+            path /assets/*
+            file
+        }
+        header @hashed Cache-Control "public, max-age=31536000, immutable"
+        # 首頁和其他檔案每次都先確認有沒有新版
+        @other not {
+            path /assets/*
+            file
+        }
+        header @other Cache-Control "no-cache"
+        try_files {path} /index.html
+        file_server
+    }
+}

@@ -48,7 +48,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESEND_SECONDS = 60; // 驗證碼 60 秒內不能重寄（提案）
 const CODE_MINUTES = 10; // 驗證碼 10 分鐘過期（提案）
 const MAX_CODE_ATTEMPTS = 5; // 驗證碼猜錯 5 次作廢（提案）
-const SEND_MAX_PER_IP = 10; // 寄驗證碼：同一個 IP 最多寄 10 封…（提案）
+const SEND_MAX_PER_IP = 30; // 寄驗證碼：同一個 IP 最多寄 30 封（同一個學校網路常共用 IP）…（提案）
 const SEND_WINDOW_MINUTES = 60; // …在 1 小時內（提案）
 const RESET_MAX_PER_IP = 10; // 忘記密碼：同一個 IP 最多請求 10 次…（提案，跟寄驗證碼分開算）
 const RESET_WINDOW_MINUTES = 60; // …在 1 小時內（提案）
@@ -200,7 +200,7 @@ authRouter.post('/verification-codes', async (req, res) => {
 
   if (await isEmailTaken(email)) throw new ApiError(409, 'email-taken', '此 Email 已被使用');
 
-  // IP 次數限制：1 小時內這個 IP 已經寄了 10 封 → 429
+  // IP 次數限制：1 小時內這個 IP 已經寄了 30 封 → 429
   const ip = req.ip ?? 'unknown';
   const ipWait = await sendWaitSeconds(ip);
   if (ipWait > 0) {
