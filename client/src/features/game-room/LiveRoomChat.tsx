@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import ChatAvatar from './ChatAvatar';
 import ImageViewer from './ImageViewer';
 import { senderDisplayName, type RoomStateSnapshot } from '../../data/roomState';
 import { joinRoomSocket } from '../../data/roomSocket';
-import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, deleteRoomMessage, editRoomMessage, listRoomMessages, listWhisperPeers, roomMessageImageUrl, sendRoomMessage, type RoomApiMessage } from '../../data/roomMessages';
+import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, deleteRoomMessage, editRoomMessage, listRoomMessages, listWhisperPeers, roomMessageImageUrl, sendRoomMessage, speakerImageUrl, type RoomApiMessage } from '../../data/roomMessages';
 import type { listRoomScriptNpcs } from '../../data/scripts';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { CHAT_PAGE_SIZE, applyChange, insertMessage, loadLatest, mergeLatest, prependOlder, type ChatHistory } from './chatHistory';
+import { npcImageMessages } from './speakers';
 
 /** 捲到離最上面這麼近（px）時，載入更早的訊息 */
 const LOAD_OLDER_DISTANCE = 40;
@@ -87,6 +89,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   const image = images[draftKey];
   const canSend = !!text.trim() || !!image;
   const messages = history.key === draftKey ? history.items : [];
+  const npcImages = npcImageMessages(messages);
   // 切換分頁時回到最底部
   useEffect(() => {
     isAtBottom.current = true;
@@ -306,8 +309,11 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   function describeSender(message: RoomApiMessage) {
     const sender = state.members.find((member) => member.userId === message.senderId);
     const gm = message.senderId === state.room.gmId;
+    const npcImage = message.speakerNpcId ? npcImages.get(message.speakerNpcId) : undefined;
     return {
-      portrait: message.speakerName ? undefined : sender?.characterPortraitUrl ?? sender?.avatarUrl ?? undefined,
+      portrait: message.speakerName
+        ? npcImage && speakerImageUrl(code, npcImage)
+        : sender?.characterPortraitUrl ?? sender?.avatarUrl ?? undefined,
       dataRole: gm ? 'GM' : 'PL',
       role: message.speakerName ? 'NPC' : gm ? 'GM' : 'PL',
       name: message.speakerName ?? sender?.characterName ?? senderDisplayName(state, message.senderId),
@@ -368,7 +374,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
             const owner = message.senderId === state.currentUserId;
             const { portrait, dataRole, role, name } = describeSender(message);
             return <li key={message.id} data-message={message.id}>
-              {portrait ? <img className="game-room__avatar" src={portrait} alt="" /> : <span className="game-room__avatar" aria-hidden="true" />}
+              <ChatAvatar url={portrait} />
               <div className="game-room__chat-message">
                 <strong><span className="game-room__role" data-role={dataRole}>{role}</span> {name}</strong>
                 {editing === message.id ? <form className="game-room__edit-message" onSubmit={(event) => { event.preventDefault(); void saveEdit(message); }}>
@@ -480,7 +486,7 @@ function MessagePreview({ message, sender, imageUrl }: {
   const time = new Date(message.createdAt).toLocaleTimeString('zh-TW', { hour: 'numeric', minute: '2-digit' });
   return (
     <span className="game-room__chat-confirm-preview">
-      {sender.portrait ? <img className="game-room__avatar" src={sender.portrait} alt="" /> : <span className="game-room__avatar" aria-hidden="true" />}
+      <ChatAvatar url={sender.portrait} />
       <span className="game-room__chat-confirm-body">
         <span><strong><span className="game-room__role" data-role={sender.dataRole}>{sender.role}</span> {sender.name}</strong> <time dateTime={message.createdAt}>{time}</time></span>
         {message.body && <span className="game-room__chat-confirm-text">{message.body}</span>}

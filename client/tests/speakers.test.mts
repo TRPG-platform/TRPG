@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addSpeaker, inDisplayOrder, speakerOf, syncSpeakers, type Speaker } from '../src/features/game-room/speakers';
+import { addSpeaker, inDisplayOrder, npcImageMessages, speakerOf, syncSpeakers, type Speaker } from '../src/features/game-room/speakers';
 
 const GM = 'gm';
 const player = (senderId: string, id = `${senderId}-1`) => ({ id, senderId, speakerNpcId: null, speakerName: null });
@@ -86,4 +86,9 @@ test('同一個場景重新讀取時，原本的人不會左右互換', () => {
 test('伺服器重開後名單是空的，畫面上的立繪照樣留著', () => {
   const shownBefore = speakersOf(player('切裡'), npc('圖書館員'));
   assert.deepEqual(names(syncSpeakers([], shownBefore, [], GM)), ['切裡', '圖書館員']);
+});
+
+test('聊天頭像：同一位 NPC 共用最舊那一則的圖片網址，玩家不列入', () => {
+  const messages = [player('切裡'), npc('圖書館員', '第一則'), npc('老人', '第二則'), npc('圖書館員', '第三則')];
+  assert.deepEqual([...npcImageMessages(messages)], [['圖書館員', '第一則'], ['老人', '第二則']]);
 });
