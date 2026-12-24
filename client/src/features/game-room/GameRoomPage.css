@@ -754,8 +754,14 @@
 .game-room__chat .game-room__avatar {
   object-fit: cover;
 }
+/* 和輸入列（.game-room__composer：3rem＋上下 0.25rem）一樣高，
+   PL 切換線索、私訊分頁時聊天紀錄區才不會忽高忽低 */
 .game-room__clue-note {
-  padding: 0.75rem;
+  display: flex;
+  align-items: center;
+  block-size: 3.5rem;
+  margin-top: auto;
+  padding: 0 0.75rem;
   color: var(--color-text-secondary);
 }
 
