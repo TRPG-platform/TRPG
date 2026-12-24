@@ -20,7 +20,7 @@ import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import GmScriptTab from './GmScriptTab';
 import LiveRoomDice from './LiveRoomDice';
-import { MAX_VISIBLE_SCENES } from './sceneScroll';
+import { MAX_VISIBLE_MAP_SCENES } from './sceneScroll';
 import LiveCharacterPanel from './LiveCharacterPanel';
 import LiveCharacterSummary from './LiveCharacterSummary';
 import { PlayerList, RoomSettings } from './GameRoomPanels';
@@ -325,19 +325,22 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
             ))}
           </div>
           {assetError && <p role="alert">{assetError}</p>}
-          {assetCategory === 'NPC' && isGm && <>
+          {assetCategory === 'NPC' && isGm && <div className="game-room__asset-pane">
           {!gmScriptId && <p className="game-room__panel-body">尚未選擇劇本。</p>}
           {currentNpcList?.error && <p role="alert">{currentNpcList.error}</p>}
           {gmScriptId && !currentNpcList && <p role="status">讀取 NPC 中…</p>}
-          {/* 和背景清單一樣：第 7 個 NPC 開始在框內捲動，不把整欄撐長 */}
-          <div className="game-room__asset-grid game-room__npc-grid" data-scroll={npcs.length > MAX_VISIBLE_SCENES}>
+          {/* 和背景清單一樣：第 5 個 NPC 開始在框內捲動，不把整欄撐長 */}
+          <div className="game-room__asset-grid game-room__npc-grid" data-scroll={npcs.length > MAX_VISIBLE_MAP_SCENES}>
             {npcs.map((npc) => <button key={npc.id} type="button" className="game-room__npc"
               aria-pressed={speaker === npc.id} onClick={() => chooseSidebarSpeaker(npc.id)}>
-              {npc.imageUrl && <img src={npc.imageUrl} alt="" />}
+              {/* 沒有照片時放一塊一樣 16:9 的替代圖，每格才會一樣高、名字固定在下面 */}
+              {npc.imageUrl ? <img src={npc.imageUrl} alt="" /> : <span className="game-room__npc-empty" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2" /><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z" /></svg>
+              </span>}
               <span>{npc.name}</span>
             </button>)}
           </div>
-          </>}
+          </div>}
           {assetCategory === '背景' && isGm && <SceneSwitchGrid
             scenes={backgroundScenes}
             colors={sceneColors}

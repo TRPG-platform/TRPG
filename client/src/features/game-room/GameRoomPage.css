@@ -484,36 +484,36 @@
   gap: 0.5rem;
 }
 
-/* PL 右欄（有場景地圖的那欄）：匯出團錄貼齊底部，和中間欄底部切齊；
-   擲骰區吃掉剩下的空間，多出來的高度都給擲骰紀錄。GM 右欄不受影響。 */
-.game-room__sidebar:has(.game-room__map) {
+/* 右欄（PL 有場景地圖、GM 有素材庫）：匯出團錄貼齊底部，和中間欄底部切齊；
+   擲骰區吃掉剩下的空間，多出來的高度都給擲骰紀錄。場景地圖和素材庫高度固定，擲骰紀錄才不會跟著變。 */
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) {
   min-height: 0;
 }
 
-.game-room__sidebar:has(.game-room__map) > .game-room__dice {
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > .game-room__dice {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
 }
 
-.game-room__sidebar:has(.game-room__map) > .game-room__dice > .game-room__panel-body {
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > .game-room__dice > .game-room__panel-body {
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
 }
 
-.game-room__sidebar:has(.game-room__map) .game-room__dice .dice-tool__history {
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) .game-room__dice .dice-tool__history {
   min-block-size: 5.5rem;
   flex: 1;
   block-size: auto;
 }
 
-.game-room__sidebar:has(.game-room__map) > .game-room__map {
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > :is(.game-room__map, .game-room__assets) {
   flex: none;
 }
 
-.game-room__sidebar:has(.game-room__map) > button:last-child {
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > button:last-child {
   flex: none;
   margin-top: auto;
 }
@@ -666,45 +666,87 @@
   object-fit: cover;
 }
 
-/* GM 的 NPC 分頁比照背景清單：最多直接顯示 3 排，再多就在框內捲動 */
+/* 素材庫是容器：下面用 cqw 依面板寬度算出每排的高度 */
 .game-room__assets {
   container-type: inline-size;
 }
 
-/* GM 右欄：素材庫往下撐，「匯出團錄」貼齊底部，和左欄的遊戲設定切齊 */
-.game-room__sidebar .game-room__assets {
-  flex: 1;
+/* GM 素材庫：「背景」和「NPC」分頁固定一樣高（2 排背景縮圖，和 PL 場景地圖一樣），不論幾個項目、有沒有選劇本，
+   切換分頁時擲骰紀錄的高度才不會忽高忽低。超過 2 排在框內捲動；捲軸位置一律保留，項目變多時寬度不變 */
+.game-room__assets {
+  /* 一欄的寬度：扣掉左右留白、欄距和捲軸；一排的高度：16:9 縮圖＋場景名稱＋外框（和 SceneScroll.css 相同） */
+  --asset-column: calc((100cqw - 1.5rem - 0.4rem - 13px) / 2);
+  --asset-row: calc((var(--asset-column) - 4px) * 9 / 16 + 1.5rem + 4px);
+  --asset-pane-height: calc(var(--asset-row) * 2 + 0.4rem + 1.5rem);
 }
 
-.game-room__npc-grid[data-scroll='true'] {
-  /* 一欄的寬度：扣掉左右留白、欄距和捲軸；一排的高度：16:9 頭像 */
-  --npc-column: calc((100cqw - 1.5rem - 0.4rem - 13px) / 2);
-  --npc-row: calc(var(--npc-column) * 9 / 16);
+.game-room .game-room__assets .scene-switch__grid,
+.game-room__asset-pane {
+  block-size: var(--asset-pane-height);
+}
 
-  max-height: calc(var(--npc-row) * 3 + 0.8rem + 1rem);
+.game-room .game-room__assets .scene-switch__grid,
+.game-room__asset-pane > .game-room__npc-grid {
+  /* 每排照內容的完整高度排，超過框的排用捲動看，不會被壓扁切掉名稱 */
+  grid-auto-rows: max-content;
+  align-content: start;
+  max-height: none;
+  /* 只設 overflow-y 時橫向會變成 auto；Safari 排兩欄時沒扣掉直向捲軸寬度，會多出一條橫向捲軸 */
+  overflow-x: hidden;
   overflow-y: scroll;
   overscroll-behavior: contain;
 }
 
+.game-room__asset-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-room__asset-pane > .game-room__npc-grid {
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+/* NPC 格和背景縮圖一樣高：16:9 照片＋下面一行 1.5rem 的名字＋2px 外框（名字不再蓋住照片） */
 .game-room .game-room__npc {
   position: relative;
   overflow: hidden;
+  aspect-ratio: auto;
+  border-width: 2px;
+  /* 四角弧度和背景縮圖（SceneSwitchGrid.css 的 .scene-switch__thumb）一樣 */
+  border-radius: 0.25rem;
   padding: 0;
   cursor: pointer;
 }
 .game-room__npc img {
   display: block;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
 }
 .game-room__npc span {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  display: block;
+  overflow: hidden;
+  height: 1.5rem;
   background: var(--color-bg-panel);
   color: var(--color-text-primary);
+  line-height: 1.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 沒有照片的 NPC：16:9 灰底＋淡淡的人形圖示，和有照片的格子一樣高 */
+.game-room .game-room__npc .game-room__npc-empty {
+  display: grid;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  background: var(--color-bg-panel-raised);
+}
+.game-room__npc-empty svg {
+  width: 28%;
+  height: auto;
+  fill: var(--color-text-secondary);
+  opacity: 0.45;
 }
 .game-room .game-room__npc[aria-pressed='true'] {
   border-color: var(--color-accent-gold);
