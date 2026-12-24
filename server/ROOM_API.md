@@ -31,7 +31,7 @@ npm.cmd run dev -w server
 | DELETE /api/v1/rooms/:roomCode/members/:userId | GM 踢除等待中房間的玩家，之後可以用房號再加入 | 無 |
 | POST /api/v1/rooms/:roomCode/leave | 玩家離開等待中或跑團中的房間；跑團中離開後不能再加入 | 無 |
 | POST /api/v1/rooms/:roomCode/disband | GM 結束房間；和管理員下架共用 `endRoom` | 無 |
-| PATCH /api/v1/rooms/:roomCode/settings | GM 更改房間設定 | `settings` 物件，只送要更改的開關 |
+| PATCH /api/v1/rooms/:roomCode/settings | GM 更改房間設定；打開 `disallowExistingCharacters` 時，已選既有角色（加入房間前建立）的玩家變回未選角色並取消準備 | `settings` 物件，只送要更改的開關 |
 | PATCH /api/v1/rooms/:roomCode/character | 玩家選角；尚未驗證角色所有權 | `characterId` |
 | PATCH /api/v1/rooms/:roomCode/ready | 玩家準備／取消 | `isReady` 布林值 |
 | PATCH /api/v1/rooms/:roomCode/announcement | GM 更改或清除公告 | `body` 字串或 null |

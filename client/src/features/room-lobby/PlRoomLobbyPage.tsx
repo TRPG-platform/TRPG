@@ -1,5 +1,5 @@
 import type { Character } from '@takoyaki/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import CharacterSheetDialog from '../../components/CharacterSheetDialog';
 import {
@@ -22,11 +22,12 @@ import RoomLobbyHeader from './components/RoomLobbyHeader';
 import RoomLobbyLayout from './components/RoomLobbyLayout';
 import ScriptInfoPanel from './components/ScriptInfoPanel';
 import ScriptPreviewDialog from './components/ScriptPreviewDialog';
-import { getLobbyStats } from './lobbyStats';
+import { getLobbyStats, wasExistingCharacterCancelled } from './lobbyStats';
 import CharacterLibraryList from './pl/CharacterLibraryList';
 import CharacterPickerPanel, { type CharacterTab } from './pl/CharacterPickerPanel';
 import CharacterSummaryCard from './pl/CharacterSummaryCard';
 import CreateCharacterNotebook from './pl/CreateCharacterNotebook';
+import ExistingCharacterBlockedDialog from './pl/ExistingCharacterBlockedDialog';
 import ReadyButton from './pl/ReadyButton';
 import './PlRoomLobbyPage.css';
 
@@ -54,16 +55,24 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   // 在這個大廳裡新建的角色；GM 禁止既有角色時只有這些可以選。
   const [newCharacterIds, setNewCharacterIds] = useState<string[]>([]);
   const [connectionStatus, setConnectionStatus] = useState('connecting');
+  // GM 打開「禁止玩家使用既有角色」、我選的角色被取消時，跳視窗提醒
+  const [isExistingBlocked, setIsExistingBlocked] = useState(false);
+  /** 伺服器上我目前選的角色，用來比對是不是被取消了 */
+  const savedCharacterId = useRef<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     if (!isMockData) {
+      savedCharacterId.current = null;
       getMyLobbyCharacters(controller.signal).then(setCharacters).catch(() => {
         if (!controller.signal.aborted) setHasLoadError(true);
       });
       const stop = subscribeRoomState(roomCode, (state) => {
         setLobby(lobbyFromSnapshot(state));
         setNewCharacterIds(state.eligibleCharacterIds);
+        if (wasExistingCharacterCancelled(savedCharacterId.current, state)) setIsExistingBlocked(true);
+        savedCharacterId.current =
+          state.members.find((member) => member.userId === state.currentUserId)?.characterId ?? null;
         if (state.room.status === 'playing') navigate(`/rooms/${encodeURIComponent(roomCode)}/game`, { replace: true });
       }, (status) => {
         setConnectionStatus(status);
@@ -87,6 +96,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   }, [roomCode, navigate]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
+  const closeExistingBlocked = useCallback(() => setIsExistingBlocked(false), []);
 
   if (hasLoadError) {
     return <p className="pl-lobby-page__message">讀取房間資料失敗，請重新整理再試一次。</p>;
@@ -155,7 +165,10 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
     }
     if (characterId !== me?.characterId) {
       try {
-        if (!isMockData) await updateRoomCharacter(roomCode, characterId);
+        if (!isMockData) {
+          await updateRoomCharacter(roomCode, characterId);
+          savedCharacterId.current = characterId;
+        }
         updateMe({ characterId });
       } catch (error) {
         setNotice(error instanceof Error ? error.message : '選擇角色失敗');
@@ -292,6 +305,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
           onClose={() => setIsCreatingCharacter(false)}
         />
       )}
+      {isExistingBlocked && <ExistingCharacterBlockedDialog onClose={closeExistingBlocked} />}
     </>
   );
 }

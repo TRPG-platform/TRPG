@@ -40,6 +40,8 @@ Every member SHALL see the script cover, title, rule label, play style (the scri
 
 A player SHALL choose exactly one of their characters for this room from the 角色庫 tab, which lists their characters, and see the chosen one on the 我的角色 tab as the read-only summary with 已選擇該角色. 建立新角色 SHALL open the character editor and return to the lobby afterwards. When the GM setting 禁止PL使用既有角色 is on, the 角色庫 tab SHALL list only characters created after the player joined this room.
 
+When the GM turns 禁止PL使用既有角色 on while a player has already chosen a character created before joining this room, the server SHALL clear that player's choice and ready state together with the setting. The player SHALL return to the state with no chosen character and SHALL see a dialog 本劇本禁止使用既有角色／請重新建立新角色。 with a single 確定 button that closes it. A chosen character created after joining SHALL stay chosen. Turning the setting off again SHALL NOT restore the cleared choice.
+
 #### Scenario: Choose a character
 
 - **WHEN** a player selects 斯卓貝瑞 in 角色庫
@@ -49,6 +51,16 @@ A player SHALL choose exactly one of their characters for this room from the 角
 
 - **WHEN** 禁止PL使用既有角色 is on and the player's only characters were created last week
 - **THEN** the 角色庫 tab is empty except for 建立新角色
+
+#### Scenario: Existing character cancelled when the setting is turned on
+
+- **WHEN** a player has chosen a character created last week and is ready, and the GM turns on 禁止PL使用既有角色
+- **THEN** the player has no chosen character and is not ready, the player sees the dialog 本劇本禁止使用既有角色, and clicking 確定 closes it
+
+#### Scenario: New character kept when the setting is turned on
+
+- **WHEN** a player has chosen a character created in this lobby and the GM turns on 禁止PL使用既有角色
+- **THEN** the character stays chosen, the ready state does not change, and no dialog is shown
 
 ### Requirement: Ready state
 

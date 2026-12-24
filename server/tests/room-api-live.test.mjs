@@ -181,3 +181,34 @@ test('同一角色同時選進兩房只有一方成功，離房後可改選', as
     for (const room of rooms) await call('POST', room + '/disband', gm);
   }
 });
+
+test('打開禁止既有角色：取消加入前建立的角色和準備，加入後建立的角色保留', async () => {
+  const created = await call('POST', '', gm, { scriptId: scriptIds[2], ruleSystem: 'CoC 7e', maxPlayers: 2 });
+  expectStatus(created, 201);
+  const room = `/${created.body.roomCode}`;
+  const newCharacterId = randomUUID();
+  const forbid = (value) => call('PATCH', `${room}/settings`, gm, { settings: { disallowExistingCharacters: value } });
+  const me = async () => {
+    const state = await call('GET', `${room}/state`, pl); expectStatus(state, 200);
+    const item = state.body.members.find((entry) => entry.userId === pl);
+    return [item.characterId, item.isReady];
+  };
+  try {
+    expectStatus(await call('POST', `${room}/join`, pl), 200);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: characterIds[0] }), 200);
+    expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 200);
+    expectStatus(await forbid(true), 200);
+    assert.deepEqual(await me(), [null, false]);
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: characterIds[0] }), 409);
+    // 關掉開關不會自動選回來
+    expectStatus(await forbid(false), 200);
+    assert.deepEqual(await me(), [null, false]);
+    await db.character.create({ data: { id: newCharacterId, ownerId: pl, name: '新調查員', ruleSystem: 'CoC 7e', ruleData: {} } });
+    expectStatus(await call('PATCH', `${room}/character`, pl, { characterId: newCharacterId }), 200);
+    expectStatus(await call('PATCH', `${room}/ready`, pl, { isReady: true }), 200);
+    expectStatus(await forbid(true), 200);
+    assert.deepEqual(await me(), [newCharacterId, true]);
+  } finally {
+    expectStatus(await call('POST', `${room}/disband`, gm), 200);
+  }
+});
