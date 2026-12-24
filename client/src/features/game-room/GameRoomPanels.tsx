@@ -35,13 +35,14 @@ function PlayerAvatar({ url }: { url?: string | null }) {
  * GM 玩家卡片的 HP、SAN 標籤和扣血的 −N。
  * HP、SAN 排得下同一行時，−N 放在 SAN 右邊；SAN 被擠到下一行時（例如瀏覽器放大 110%），−N 改接在 HP 後面，
  * 才不會跑到「私訊」按鈕上。是否換行用兩個標籤的上緣位置判斷，卡片寬度改變時重新量。
+ * 只在 GM 左欄（.game-room__sidebar）判斷；玩家的跑團列表 HP、SAN 本來就各一行，−N 維持排在 SAN 後面。
  */
 function PlayerStats({ hp, san, damage }: { hp?: Player['hp']; san?: Player['san']; damage?: number }) {
   const statsRef = useRef<HTMLElement>(null);
   const [isWrapped, setIsWrapped] = useState(false);
   useLayoutEffect(() => {
     const stats = statsRef.current;
-    if (!stats) return;
+    if (!stats?.closest('.game-room__sidebar')) return;
     const measure = () => {
       const [hpTag, sanTag] = stats.querySelectorAll<HTMLElement>('.game-room__stat');
       setIsWrapped(!!hpTag && !!sanTag && sanTag.offsetTop > hpTag.offsetTop);

@@ -263,8 +263,9 @@
   margin-block: 0.15rem;
 }
 
-/* 扣血的 −1 直接顯示在 SAN 右邊，不佔排版空間，HP 和 SAN 才不會被擠成兩行；SAN 已經換行時見下方 data-wrapped */
-.game-room__sidebar .game-room__damage {
+/* 扣血的 −1 直接顯示在 SAN 右邊，不佔排版空間，HP 和 SAN 才不會被擠成兩行；SAN 已經換行時見下方 data-wrapped。
+   限定在 .game-room__stats 裡：玩家左欄的角色卡也在 sidebar 裡，它的 −1 要留在 HP 旁邊 */
+.game-room__sidebar .game-room__stats .game-room__damage {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: calc(100% + 0.2rem);
