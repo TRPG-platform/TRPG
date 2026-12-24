@@ -1963,3 +1963,17 @@
     opacity: 1;
   }
 }
+
+/* 寬螢幕時整頁至少撐滿視窗高度，三欄一起往下拉到底。
+   Safari 可視高度比 Chrome 高，內容不夠高時底部會留空；內容本來就夠高時不會有變化。 */
+@media (width > 56rem) {
+  .game-room {
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+  }
+
+  .game-room__layout {
+    flex: 1 0 auto;
+  }
+}
