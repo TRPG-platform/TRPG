@@ -173,3 +173,67 @@ test('踢除玩家：只有 GM 能踢等待中房間的玩家，不能踢自己'
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }
 });
+
+test('打開禁止既有角色：只取消加入房間前建立的角色和準備，關閉或改其他設定不影響', async () => {
+  process.env.ROOM_DEV_AUTH = 'true';
+  const gm = '44444444-4444-4444-8444-444444444444';
+  const [oldPlayer, newPlayer, emptyPlayer] = ['5', '6', '8'].map((n) => `${n.repeat(8)}-${n.repeat(4)}-4${n.repeat(3)}-8${n.repeat(3)}-${n.repeat(12)}`);
+  const joinedAt = new Date('2026-12-24T10:00:00Z');
+  const characters = [
+    { id: 'old', createdAt: new Date('2026-12-24T09:59:59Z') },
+    { id: 'new', createdAt: new Date('2026-12-24T10:00:01Z') },
+  ];
+  let members, updates, status = 'waiting';
+  const reset = () => {
+    updates = 0;
+    members = [
+      { userId: gm, characterId: null, isReady: false, joinedAt },
+      { userId: oldPlayer, characterId: 'old', isReady: true, joinedAt },
+      { userId: newPlayer, characterId: 'new', isReady: true, joinedAt },
+      { userId: emptyPlayer, characterId: null, isReady: false, joinedAt },
+    ];
+  };
+  const db = {
+    $transaction: (run) => run(db),
+    $queryRaw: async () => [{ id: '77777777-7777-4777-8777-777777777777', room_code: 'A7F3K9', gm_id: gm, status, settings: {} }],
+    roomMember: {
+      findMany: async () => members.filter((item) => item.characterId !== null),
+      updateMany: async ({ where, data }) => {
+        for (const item of members) if (where.userId.in.includes(item.userId)) Object.assign(item, data);
+      },
+    },
+    character: { findMany: async ({ where }) => characters.filter((item) => where.id.in.includes(item.id)) },
+    room: { update: async () => { updates++; } },
+  };
+  const app = express();
+  app.use(express.json());
+  app.use('/api/v1/rooms', roomRouter(db));
+  app.use(errorHandler);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  const change = async (actor, settings) => (await fetch(`http://127.0.0.1:${server.address().port}/api/v1/rooms/A7F3K9/settings`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json', 'x-dev-user-id': actor }, body: JSON.stringify({ settings }),
+  })).status;
+  const chosen = () => members.map((item) => [item.characterId, item.isReady]);
+  const untouched = [[null, false], ['old', true], ['new', true], [null, false]];
+  try {
+    reset();
+    assert.equal(await change(oldPlayer, { disallowExistingCharacters: true }), 403);
+    assert.equal(await change(gm, { enableEffects: true }), 200);
+    assert.equal(await change(gm, { disallowExistingCharacters: false }), 200);
+    assert.deepEqual(chosen(), untouched);
+
+    reset();
+    assert.equal(await change(gm, { disallowExistingCharacters: true }), 200);
+    assert.deepEqual(chosen(), [[null, false], [null, false], ['new', true], [null, false]]);
+    assert.equal(updates, 1);
+
+    // 開始後不能變更，角色也不會被取消
+    reset(); status = 'playing';
+    assert.equal(await change(gm, { disallowExistingCharacters: true }), 409);
+    assert.deepEqual(chosen(), untouched);
+  } finally {
+    delete process.env.ROOM_DEV_AUTH;
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});

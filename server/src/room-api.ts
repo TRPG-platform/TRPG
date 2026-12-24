@@ -69,6 +69,27 @@ export async function endRoom(client: Tx, room: { id: string; status: string; sc
   if (room.status === 'playing') await markScriptCompleted(client, room);
 }
 
+/**
+ * GM 打開「禁止玩家使用既有角色」時，已經選了既有角色的玩家變回尚未選角色，也取消準備。
+ * 既有角色＝加入這間房間之前就建立的角色，和選角色時的檢查一樣。
+ */
+async function cancelExistingCharacters(client: Tx, roomId: string) {
+  const members = await client.roomMember.findMany({
+    where: { roomId, characterId: { not: null } }, select: { userId: true, characterId: true, joinedAt: true },
+  });
+  const characters = await client.character.findMany({
+    where: { id: { in: members.flatMap((item) => item.characterId ?? []) } }, select: { id: true, createdAt: true },
+  });
+  const createdAt = new Map(characters.map((character) => [character.id, character.createdAt]));
+  const userIds = members.filter((item) => {
+    const created = createdAt.get(item.characterId ?? '');
+    return created !== undefined && created < item.joinedAt;
+  }).map((item) => item.userId);
+  if (userIds.length) {
+    await client.roomMember.updateMany({ where: { roomId, userId: { in: userIds } }, data: { characterId: null, isReady: false } });
+  }
+}
+
 /** 已下架的房間（#256）：GM 看得到原因，其他人看不到。加入房間時比其他檢查先擋。 */
 function hiddenRoomError(room: Room, actor: string) {
   const message = room.gm_id === actor ? `這個房間已被管理員下架：${room.hidden_reason ?? ''}` : '這個房間已被管理員下架';
@@ -248,7 +269,7 @@ export function roomRouter(db: PrismaClient): Router {
     const actor = getActor(req); await locked(normalized(req), async (c, room) => { gm(room, actor); if (room.status === 'ended') throw new ApiError(409, '房間已結束'); await endRoom(c, { id: room.id, status: room.status, scriptId: room.script_id }); }); await notify(req); res.json({ ok: true });
   }));
   router.patch('/:roomCode/settings', wrap(async (req, res) => {
-    const actor = getActor(req); const changes = checkSettings(req.body?.settings); await locked(normalized(req), async (c, room) => { gm(room, actor); if (room.status === 'ended') throw new ApiError(409, '房間已結束'); if (room.status !== 'waiting' && 'disallowExistingCharacters' in changes) throw new ApiError(409, '開始後不能變更角色限制'); await c.room.update({ where: { id: room.id }, data: { settings: { ...room.settings, ...changes }, version: { increment: 1 } } }); }); await notify(req); res.json({ ok: true });
+    const actor = getActor(req); const changes = checkSettings(req.body?.settings); await locked(normalized(req), async (c, room) => { gm(room, actor); if (room.status === 'ended') throw new ApiError(409, '房間已結束'); if (room.status !== 'waiting' && 'disallowExistingCharacters' in changes) throw new ApiError(409, '開始後不能變更角色限制'); if (changes.disallowExistingCharacters) await cancelExistingCharacters(c, room.id); await c.room.update({ where: { id: room.id }, data: { settings: { ...room.settings, ...changes }, version: { increment: 1 } } }); }); await notify(req); res.json({ ok: true });
   }));
   router.patch('/:roomCode/character', wrap(async (req, res) => {
     const actor = getActor(req); const { characterId } = req.body ?? {}; if (typeof characterId !== 'string' || !uuidPattern.test(characterId)) throw new ApiError(400, '角色 ID 不正確');
