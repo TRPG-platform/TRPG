@@ -23,7 +23,13 @@
 
 ### 正式環境怎麼設定第一個管理員
 
-網站上不能把別人設成管理員。先照常註冊，再在資料庫執行：
+網站上不能把別人設成管理員。先登入網站一次，再到 Render 的 Shell 執行：
+
+```bash
+node deploy/production/set-admin.mjs <信箱>
+```
+
+不用 Render 時，也可以直接在資料庫執行：
 
 ```sql
 UPDATE users SET role = 'admin' WHERE email = '<信箱>';

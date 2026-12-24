@@ -427,16 +427,16 @@ try {
     .sort()
     .join(',');
   check('同時寄 5 次 → 1 個 204、4 個 429', parS === '204,429,429,429,429', parS);
-  // 同一個 IP 1 小時 10 封
+  // 同一個 IP 1 小時 30 封
   await resetIpCounters();
   const ipRes: number[] = [];
-  for (let i = 0; i < 11; i++)
+  for (let i = 0; i < 31; i++)
     ipRes.push((await call('POST', '/v1/auth/verification-codes', { email: mk(`ip${i}x`) })).status);
-  const ip11 = await call('POST', '/v1/auth/verification-codes', { email: mk('ip99x') });
-  const ipRa = Number(ip11.headers.get('retry-after'));
+  const ipNext = await call('POST', '/v1/auth/verification-codes', { email: mk('ip99x') });
+  const ipRa = Number(ipNext.headers.get('retry-after'));
   check(
-    '同 IP 前 10 封 204、第 11 封起 429',
-    ipRes.slice(0, 10).every((s) => s === 204) && ipRes[10] === 429 && ip11.status === 429,
+    '同 IP 前 30 封 204、第 31 封起 429',
+    ipRes.slice(0, 30).every((s) => s === 204) && ipRes[30] === 429 && ipNext.status === 429,
     ipRes.join(','),
   );
   check('IP 擋下的 Retry-After 約 3600 秒', ipRa > 3500 && ipRa <= 3600, String(ipRa));

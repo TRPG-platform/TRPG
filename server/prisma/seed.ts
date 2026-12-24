@@ -2,6 +2,14 @@
 // 已經有同一個 Email 就跳過，所以重跑不會出錯；只有管理員帳號會確保身分是 admin。
 import bcrypt from 'bcryptjs';
 import { db } from '../src/db.js';
+import { seedBlockedReason } from '../src/seedGuard.js';
+
+// 放在最前面：不是自己電腦的資料庫就停下來，一筆都不寫
+const blocked = seedBlockedReason(process.env.DATABASE_URL, process.env.NODE_ENV);
+if (blocked) {
+  console.error(`沒有建立測試資料：${blocked}。`);
+  process.exit(1);
+}
 
 // 公開的共用測試密碼，不是真的密碼
 const passwordHash = await bcrypt.hash('aaa123', 10);

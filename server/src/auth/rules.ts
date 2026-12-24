@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import type { Request, Response } from 'express';
 import type { Me } from '@takoyaki/shared';
+import { cookieSecurity } from './cookieSecurity.js';
 
 export const COOKIE = 'sid';
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -30,12 +31,18 @@ export function readSid(req: Request): string | undefined {
   return undefined;
 }
 
-// httpOnly：JS 讀不到；SameSite=Lax：別的網站不能偷帶；上線用 https 時再加 secure
+// httpOnly：JS 讀不到；SameSite=Lax：別的網站不能偷帶；正式環境加 secure，只走 https
 export function setSidCookie(res: Response, token: string) {
-  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: SEVEN_DAYS_MS });
+  res.cookie(COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: SEVEN_DAYS_MS,
+    ...cookieSecurity(),
+  });
 }
 export const clearSidCookie = (res: Response) =>
-  res.clearCookie(COOKIE, { httpOnly: true, sameSite: 'lax', path: '/' });
+  res.clearCookie(COOKIE, { httpOnly: true, sameSite: 'lax', path: '/', ...cookieSecurity() });
 
 // 次數限制要等幾秒：nth＝時間窗內「最近第 N 次」那筆的時間（沒有＝還沒滿 N 次，不用等）。
 // 它滿一個時間窗後，窗內就剩不到 N 次。無條件進位，最少 1 秒
