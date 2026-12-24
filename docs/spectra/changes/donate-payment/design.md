@@ -125,6 +125,7 @@ enum DonationStatus {
 - **API**：
   - `POST /api/v1/donations`：body `{ amount }`，需要登入，回 `201 { id, action, fields }`。
   - `GET /api/v1/donations`：需要登入，回自己 `paid` 的贊助。
+  - `GET /api/v1/donations/config`：不用登入，回 `{ isTestMode }`；綠界設定齊全且 `ECPAY_ENV=stage` 時是 `true`，贊助頁顯示「目前為測試金流，不會實際扣款。」
   - `GET /api/v1/donations/:id`：需要登入，只能看自己的訂單，回 `{ id, amount, status, paidAt, createdAt }`。
   - `POST /api/v1/donations/ecpay/notify`：綠界通知，回純文字 `1|OK`。
   - `POST /api/v1/donations/ecpay/return`：綠界導回，303 轉到前端結果頁。
