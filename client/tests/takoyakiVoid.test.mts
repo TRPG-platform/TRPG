@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { IDLE_MS, LOAD_IDLE_MS, VIDEO_HEIGHT, VIDEO_WIDTH, nextAction, pickDomain, soundVolume, type VoidState } from '../src/features/takoyaki-void/voidRules.ts';
 import { BLACK_MS, CUTS, CUT_MS, FALLEN_MS, PAINT_GAP_MS, PAINT_MS, createShards, pageDim, shardPose, splitPolygon } from '../src/features/takoyaki-void/shrineTimeline.ts';
 
-// 測試網站的閒置彩蛋：無量空處、伏魔御廚子、美人魚演唱會（只在測試網站分支）
+// 測試網站的閒置彩蛋：無量空處、伏魔御廚子、美人魚演唱會、章魚燒海賊團（只在測試網站分支）
 
 const state = (changes: Partial<VoidState>): VoidState => ({ idleMs: 0, isVisible: true, isPlaying: false, video: 'none', ...changes });
 
@@ -35,17 +35,19 @@ test('音量跟著背景音樂的設定，關掉或調到 0 就靜音', () => {
   assert.equal(soundVolume(true, 100), 1);
 });
 
-test('三支影片機會一樣', () => {
+test('四支影片機會一樣', () => {
   assert.equal(pickDomain(0), 'void');
-  assert.equal(pickDomain(0.333), 'void');
-  assert.equal(pickDomain(0.334), 'shrine');
-  assert.equal(pickDomain(0.666), 'shrine');
-  assert.equal(pickDomain(0.667), 'mermaid');
-  assert.equal(pickDomain(0.999), 'mermaid');
+  assert.equal(pickDomain(0.249), 'void');
+  assert.equal(pickDomain(0.25), 'shrine');
+  assert.equal(pickDomain(0.499), 'shrine');
+  assert.equal(pickDomain(0.5), 'mermaid');
+  assert.equal(pickDomain(0.749), 'mermaid');
+  assert.equal(pickDomain(0.75), 'crew');
+  assert.equal(pickDomain(0.999), 'crew');
 });
 
-// 無量空處和美人魚是「顏色、透明度」兩格，伏魔御廚子多一格後面的廟
-for (const [name, panels] of [['takoyaki-void', 2], ['takoyaki-shrine', 3], ['takoyaki-mermaid', 2]] as const) {
+// 無量空處、美人魚和海賊團是「顏色、透明度」兩格，伏魔御廚子多一格後面的廟
+for (const [name, panels] of [['takoyaki-void', 2], ['takoyaki-shrine', 3], ['takoyaki-mermaid', 2], ['takoyaki-crew', 2]] as const) {
   test(`${name}.mp4 是 ${panels} 格疊在一起的 H.264 影片`, () => {
     const file = readFileSync(new URL(`../src/features/takoyaki-void/${name}.mp4`, import.meta.url));
     assert.equal(file.toString('latin1', 4, 8), 'ftyp');

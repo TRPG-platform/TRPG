@@ -7,20 +7,22 @@ import { createShrineAct } from './shrineAct';
 import voidUrl from './takoyaki-void.mp4';
 import shrineUrl from './takoyaki-shrine.mp4';
 import mermaidUrl from './takoyaki-mermaid.mp4';
+import crewUrl from './takoyaki-crew.mp4';
 import './TakoyakiVoid.css';
 
 // 測試網站的彩蛋（只在測試網站分支 codex/team-integration-1214，不進 dev）：
-// 任何頁面閒置 10 秒，章魚燒人就會跑出來，三種隨機出現：
+// 任何頁面閒置 10 秒，章魚燒人就會跑出來，四種隨機出現：
 // - 無量空處：拉下眼罩，前端程式碼灌滿螢幕後黑屏。
 // - 伏魔御廚子：把目前的頁面切成碎片，露出後面的廟，最後被火焰吞掉（切頁面的部分在 shrineAct.ts）。
 // - 美人魚演唱會：海水淹過頁面，三位章魚燒美人魚合唱，最後泡泡蓋滿螢幕後黑屏。
+// - 章魚燒海賊團：海水淹過頁面，十位船員輪流跳下船出招，最後大合照，圓圈縮起來回到原本的頁面。
 // 滑鼠、鍵盤、觸控、捲動任一動作就立刻淡出消失並重新計時。
 // 帳號設定的「閒置彩蛋」關掉就完全不會出現，也不會下載影片。
 // 畫面是事先算好的影片，用 WebGL 去背後疊在目前的頁面上，組員的電腦不用即時算 3D。
 
 const ACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
 const FADE_MS = 300;
-const VIDEO_URLS: Record<Domain, string> = { void: voidUrl, shrine: shrineUrl, mermaid: mermaidUrl };
+const VIDEO_URLS: Record<Domain, string> = { void: voidUrl, shrine: shrineUrl, mermaid: mermaidUrl, crew: crewUrl };
 
 export default function TakoyakiVoid() {
   const hostRef = useRef<HTMLDivElement>(null);
