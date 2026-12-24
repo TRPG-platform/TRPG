@@ -1,0 +1,97 @@
+/* 首頁主視覺區（Figma TV-1）。只用 tokens.css 的設計變數，不寫色碼。 */
+
+.home-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1; /* 填滿導覽列以外的畫面高度（見 HomePage.css） */
+  overflow: hidden;
+  background: var(--color-bg-deepest);
+}
+
+/* 右側背景：城堡圖（Figma 匯出），上面蓋一層漸層，左邊維持深色讓標語看得清楚 */
+.home-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--color-bg-deepest) 35%, transparent 65%),
+    url('../../assets/home-hero-castle.jpg') right center / cover no-repeat;
+}
+
+.home-hero__content {
+  position: relative;
+  max-width: 36rem;
+  padding: 0 1.5rem 0 clamp(1.5rem, 8vw, 7.5rem);
+}
+
+.home-hero__title {
+  margin: 0 0 1.5rem;
+  font-size: clamp(2rem, 3.5vw, 2.75rem);
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  color: var(--color-text-primary);
+}
+
+.home-hero__subtitle {
+  margin: 0 0 2rem;
+  font-size: 0.875rem;
+  line-height: 1.8;
+  color: var(--color-text-secondary);
+}
+
+.home-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(0.75rem, 3vw, 1.375rem); /* 手機窄畫面縮小間距，兩顆按鈕維持並排 */
+}
+
+.home-hero__button {
+  display: inline-flex;
+  gap: 0.625rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 9.375rem;
+  padding: 0.5625rem 1.5rem;
+  border: 1px solid var(--color-accent-gold);
+  border-radius: var(--radius-button);
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: filter 0.15s;
+}
+
+/* 按鈕文字左邊的圖示，顏色跟隨文字色 */
+.home-hero__icon {
+  flex: none;
+  width: auto;
+  height: 1.0833rem;
+  margin: 0.0625rem 0 0 0.125rem; /* 圖示加文字的位置對齊設計稿 */
+  overflow: visible; /* 避免小數寬度把圖示邊緣切掉 */
+  fill: currentColor;
+}
+
+.home-hero__button:hover {
+  filter: brightness(1.1);
+}
+
+.home-hero__button:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+.home-hero__button--primary {
+  background: var(--color-accent-gold);
+  color: var(--color-bg-page);
+}
+
+.home-hero__button--secondary {
+  gap: 0.5833rem;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+}
+
+.home-hero__button--secondary .home-hero__icon {
+  height: 0.915rem;
+  color: var(--color-accent-gold);
+}

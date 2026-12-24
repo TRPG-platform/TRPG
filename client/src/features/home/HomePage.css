@@ -1,0 +1,53 @@
+/* 首頁版面：導覽列在上，主視覺填滿剩下的畫面高度。 */
+
+.home-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.home-page__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* 首頁（TV-1）的導覽列不顯示返回鍵（同 TV-2），TAKOYAKI 照設計稿往右縮
+   （和 TopNav.css「首頁沒有返回鍵時」的縮排相同）。
+   TODO(#10)：首頁掛到 / 之後導覽列會自動隱藏返回鍵並縮排，這兩段可以刪掉。 */
+.home-page .top-nav__back {
+  display: none;
+}
+
+.home-page .top-nav__start {
+  padding-left: 96px;
+}
+/* 右上角的背景音樂開關：疊在導覽列上，放在「登入」按鈕左邊，
+   大小和導覽列圖示按鈕（.top-nav__icon）一致。導覽列 z-index 是 5，這裡要比它高。
+   right = 導覽列右側留白 14px + 登入按鈕寬 68px + 間距 8px；登入按鈕的大小改了要跟著調。 */
+.home-page__music {
+  position: absolute;
+  top: 4px;
+  right: 90px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.home-page__music:hover {
+  background: var(--color-bg-panel);
+  color: var(--color-primary-light);
+}
+
+.home-page__music:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

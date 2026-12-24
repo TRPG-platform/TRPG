@@ -1,0 +1,162 @@
+/* 404 頁（未探索的區域）。只用 tokens.css 的設計變數，不寫色碼。 */
+
+.not-found {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.not-found__main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  overflow: hidden;
+  background: var(--color-bg-deepest);
+}
+
+/* 地圖格線，只在羅盤附近看得到 */
+.not-found__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-border) 35%, transparent) 1px, transparent 1px),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-border) 35%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 70% 50%, black 10%, transparent 65%);
+}
+
+/* 迷霧：中間留一塊看得見，往外漸暗 */
+.not-found__fog {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 72% 50%, transparent 0 18%, var(--color-bg-deepest) 55%);
+}
+
+.not-found__compass {
+  position: absolute;
+  top: 50%;
+  right: clamp(-80px, 6vw, 120px);
+  width: min(460px, 70vw);
+  aspect-ratio: 1;
+  color: var(--color-accent-gold);
+  opacity: 0.55;
+  transform: translateY(-50%);
+}
+
+.not-found__compass-labels {
+  font-family: var(--font-heading);
+  font-size: 13px;
+}
+
+.not-found__needle {
+  transform-origin: 50% 50%;
+  animation: not-found-wobble 4s ease-in-out infinite;
+}
+
+@keyframes not-found-wobble {
+  0%,
+  100% {
+    transform: rotate(-25deg);
+  }
+
+  30% {
+    transform: rotate(40deg);
+  }
+
+  60% {
+    transform: rotate(-60deg);
+  }
+
+  80% {
+    transform: rotate(15deg);
+  }
+}
+
+.not-found__content {
+  position: relative;
+  max-width: 36rem;
+  padding: 48px 24px 64px clamp(24px, 8vw, 120px);
+}
+
+.not-found__eyebrow {
+  margin: 0 0 39px;
+  font-size: 15px;
+  letter-spacing: 0.3em;
+  color: var(--color-text-secondary);
+}
+
+.not-found__code {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-accent-gold);
+}
+
+.not-found__title {
+  margin: 34px 0 16px;
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+}
+
+.not-found__text {
+  margin: 0 0 32px;
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--color-text-secondary);
+}
+
+.not-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+/* 按鈕照首頁 home-hero__button 的樣子 */
+.not-found__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 9.375rem;
+  padding: 9px 24px;
+  border: 1px solid var(--color-accent-gold);
+  border-radius: var(--radius-button);
+  background: transparent;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-accent-gold);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.not-found__button:hover {
+  background: color-mix(in srgb, var(--color-accent-gold) 12%, transparent);
+}
+
+.not-found__button--primary {
+  background: var(--color-accent-gold);
+  color: var(--color-bg-deepest);
+}
+
+.not-found__button--primary:hover {
+  background: color-mix(in srgb, var(--color-accent-gold) 85%, white);
+}
+
+@media (max-width: 760px) {
+  .not-found__compass {
+    right: -30%;
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .not-found__needle {
+    animation: none;
+  }
+}

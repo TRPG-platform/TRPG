@@ -1,0 +1,1979 @@
+.game-room {
+  --room-surface: var(--color-bg-deepest);
+  min-height: 100vh;
+  font-size: 0.875rem;
+}
+
+.game-room :is(h1, h2, h3, p, ol, ul, dl, dd) {
+  margin: 0;
+}
+
+.game-room :is(button, input, select, textarea) {
+  font: inherit;
+}
+
+.game-room a {
+  color: inherit;
+}
+
+.game-room__layout {
+  display: grid;
+  grid-template-columns: minmax(13rem, 22fr) minmax(0, 56fr) minmax(13rem, 20fr);
+  gap: clamp(0.5rem, 1vw, 0.85rem);
+  padding: 0.8rem clamp(0.75rem, 2vw, 2rem);
+}
+
+.game-room__sidebar,
+.game-room__center {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.game-room__panel {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--room-surface);
+}
+
+.game-room__panel h2,
+.game-room__panel summary {
+  padding: 0.45rem 0.75rem;
+  background: var(--color-bg-panel-raised);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.game-room__panel summary {
+  cursor: pointer;
+}
+
+.game-room__panel h3 {
+  font-size: 0.85rem;
+}
+
+.game-room__panel-body {
+  padding: 0.75rem;
+}
+
+/* GM 能力值小視窗相對整個中間欄定位，才能從場景頂端拉到聊天輸入列上方。
+   場景區裡其他絕對定位的東西（受傷特效等）都相對 .game-room__scene，不受影響。 */
+.game-room__center {
+  position: relative;
+}
+
+.game-room__pl-conversation {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.65rem;
+}
+
+.game-room__pl-players {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.game-room__pl-players .game-room__panel {
+  min-height: 0;
+  flex: 1;
+}
+
+/* PL：聊天和跑團列表往下撐滿中間欄，底部和左右兩欄切齊。
+   聊天紀錄、玩家列表各自撐滿剩下的高度，內容多時在框內捲動，不把版面撐長。 */
+.game-room__pl-conversation {
+  min-height: 0;
+  flex: 1;
+}
+
+.game-room__pl-conversation .game-room__chat {
+  min-height: 0;
+}
+
+.game-room__pl-conversation .game-room__chat-history {
+  min-block-size: 14rem;
+  block-size: auto;
+  flex: 1 1 0;
+}
+
+/* GM：聊天區往下撐滿中間欄，底部和左欄遊戲設定、右欄「匯出團錄」切齊。
+   聊天紀錄撐滿剩下的高度，內容多時在框內捲動 */
+.game-room__gm-conversation {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.game-room__gm-conversation .game-room__chat {
+  flex: 1;
+}
+
+.game-room__gm-conversation .game-room__chat-history {
+  min-block-size: 14rem;
+  block-size: auto;
+  flex: 1 1 0;
+}
+
+.game-room__pl-players .game-room__panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-room__pl-players .game-room__players {
+  min-height: 0;
+  flex: 1 1 0;
+  /* 玩家從上面依序排、間距固定，人少時下面留白；人多放不下時在框內捲動 */
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  overflow-y: auto;
+}
+
+/* PL 跑團列表：HP、SAN 各一行；名字只顯示一行，放不下顯示「…」，完整名字點開角色簡介看。
+   有玩家顯示 HP、SAN 時，GM 那列撐到和玩家一樣高、內容置中；不支援 :has() 的瀏覽器只是 GM 那列比較矮 */
+.game-room__pl-players .game-room__player-info {
+  /* 固定行高和小字字級，GM 那列的高度才能算得和玩家一樣，不受字型影響 */
+  line-height: 1.4;
+}
+
+.game-room__pl-players .game-room__player-info small {
+  font-size: 0.75rem;
+}
+
+.game-room__pl-players .game-room__players:has(.game-room__stats) .game-room__player--gm .game-room__player-row {
+  /* 名字一行 ＋ 職業、HP、SAN 三行小字 */
+  min-height: calc(0.875rem * 1.4 + 0.75rem * 1.4 * 3);
+}
+
+.game-room__pl-players .game-room__player-info strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-room__pl-players .game-room__stat {
+  display: block;
+  white-space: nowrap;
+}
+
+.game-room__pl-players .game-room__stat + .game-room__stat::before {
+  content: none;
+}
+
+/* 玩家點跑團列表看到的「角色簡介」視窗：頭像、名字、職業、HP／SAN，下面是簡介 */
+.game-room__summary-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.game-room__summary-portrait {
+  display: block;
+  width: 5.5rem;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: var(--radius-button);
+  background: var(--color-text-secondary);
+  object-fit: cover;
+}
+
+.game-room__summary-identity {
+  min-width: 0;
+}
+
+.game-room__summary-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.game-room__summary-name .game-room__role {
+  flex: none;
+  font-size: 0.75rem;
+}
+
+.game-room__summary-name h3 {
+  overflow: hidden;
+  font-size: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-room .game-room__summary-occupation {
+  margin-top: 0.2rem;
+  color: var(--color-text-secondary);
+}
+
+.game-room .game-room__summary-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.3rem;
+  margin-top: 0.5rem;
+}
+
+/* HP、SAN 各一塊灰底標籤，和跑團列表的一樣 */
+.game-room__summary-stats span {
+  padding: 0.1rem 0.5rem;
+  border-radius: 4px;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.game-room__summary-intro {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.game-room__summary-intro h4 {
+  margin: 0 0 0.35rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.game-room__summary-intro p {
+  line-height: 1.7;
+}
+
+/* GM 左欄：玩家列表撐滿，遊戲設定留在最下面，底部和右欄的「匯出團錄」切齊。
+   玩家從上面依序排、人少時下面留白，人多時在框內捲動 */
+.game-room__sidebar .game-room__roster {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* GM 左欄玩家卡片：HP、SAN 各一塊灰底標籤，放得下排同一排，放不下 SAN 換到下一行 */
+.game-room__sidebar .game-room__stats {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: 0.15rem;
+}
+
+/* 扣血的 −1 直接顯示在 SAN 右邊，不佔排版空間，HP 和 SAN 才不會被擠成兩行；SAN 已經換行時見下方 data-wrapped。
+   限定在 .game-room__stats 裡：玩家左欄的角色卡也在 sidebar 裡，它的 −1 要留在 HP 旁邊 */
+.game-room__sidebar .game-room__stats .game-room__damage {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(100% + 0.2rem);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* SAN 被擠到下一行時，−N 改接在 HP 後面（data-wrapped 由 GameRoomPanels.tsx 的 PlayerStats 量好） */
+.game-room__sidebar .game-room__stats[data-wrapped] .game-room__damage {
+  position: static;
+}
+
+.game-room__sidebar .game-room__stat {
+  padding: 0 0.25rem;
+  font-size: 0.6875rem;
+  border-radius: 4px;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.game-room__sidebar .game-room__stat + .game-room__stat::before {
+  content: none;
+}
+
+.game-room__sidebar .game-room__roster .game-room__players {
+  min-height: 0;
+  flex: 1 1 0;
+  grid-auto-rows: max-content;
+  align-content: start;
+  overflow-y: auto;
+}
+
+.game-room__map-content {
+  display: grid;
+  min-height: 12rem;
+  place-items: center;
+  padding: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.game-room__scene {
+  position: relative;
+  padding: 0.2rem;
+}
+
+.game-room__hit-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 3rem var(--color-danger);
+  pointer-events: none;
+  animation: room-hit-fade 650ms ease-out both;
+}
+
+.game-room__scene--hit {
+  animation: room-hit-shake 240ms ease-out;
+}
+
+.game-room__damage {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+.game-room__san-static {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+@keyframes room-hit-fade {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes room-hit-shake {
+  25% {
+    transform: translateX(-3px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-room__scene--hit {
+    animation: none;
+  }
+  .game-room__hit-overlay {
+    animation: none;
+  }
+  .game-room__san-static {
+    display: none;
+  }
+}
+
+.game-room__scene > h2 {
+  width: fit-content;
+  padding-block: 0.25rem;
+}
+
+/* 場景標題列：左邊場景名稱，右邊玩家自己的特效開關 */
+.game-room__scene-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.game-room__scene-bar > h2 {
+  width: fit-content;
+  padding-block: 0.25rem;
+}
+
+.game-room__scene-bar .setting-switch {
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.game-room__scene-image {
+  position: relative;
+}
+
+.game-room__scene-image .game-room__san-static {
+  position: absolute;
+}
+
+.game-room__scene-image > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 700 / 294;
+  object-fit: cover;
+}
+
+.game-room__chat {
+  display: flex;
+  min-height: 19rem;
+  flex: none;
+  flex-direction: column;
+}
+
+.game-room__chat ol,
+.game-room__players {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  list-style: none;
+}
+
+.game-room__chat li,
+.game-room__players li {
+  display: flex;
+  align-items: start;
+  gap: 0.55rem;
+}
+
+.game-room__players li {
+  align-items: center;
+}
+
+.game-room__avatar {
+  display: block;
+  width: 2.6rem;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: var(--radius-button);
+  background: var(--color-text-secondary);
+}
+
+.game-room__chat .game-room__avatar {
+  border-radius: 50%;
+}
+
+.game-room__role {
+  display: inline-block;
+  border-radius: 0.25rem;
+  padding: 0.05rem 0.3rem;
+  background: var(--color-primary-light);
+  color: var(--color-bg-deepest);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.game-room__role[data-role='GM'] {
+  background: var(--color-accent-gold);
+}
+
+.game-room small {
+  display: block;
+  color: var(--color-text-secondary);
+}
+
+.game-room__composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding: 0.25rem;
+}
+
+.game-room__composer textarea {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.45rem;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+}
+
+.game-room button:not(:where(.room-top-nav *)) {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.35rem 0.55rem;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+}
+
+.game-room [aria-pressed='true'] {
+  background: var(--color-bg-panel-raised);
+}
+
+.game-room__dice .game-room__panel-body {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* 右欄（PL 有場景地圖、GM 有素材庫）：匯出團錄貼齊底部，和中間欄底部切齊；
+   擲骰區吃掉剩下的空間，多出來的高度都給擲骰紀錄。場景地圖和素材庫高度固定，擲骰紀錄才不會跟著變。 */
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) {
+  min-height: 0;
+}
+
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > .game-room__dice {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > .game-room__dice > .game-room__panel-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) .game-room__dice .dice-tool__history {
+  min-block-size: 5.5rem;
+  flex: 1;
+  block-size: auto;
+}
+
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > :is(.game-room__map, .game-room__assets) {
+  flex: none;
+}
+
+.game-room__sidebar:is(:has(.game-room__map), :has(.game-room__assets)) > button:last-child {
+  flex: none;
+  margin-top: auto;
+}
+
+.game-room__memo ul {
+  padding-inline-start: 1.15rem;
+}
+
+.game-room__memo-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline-end: 0.4rem;
+  background: var(--color-bg-panel-raised);
+}
+
+.game-room .game-room__memo-icon {
+  display: grid;
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+  flex: none;
+  place-items: center;
+  border-color: transparent;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.game-room .game-room__memo-icon:hover,
+.game-room .game-room__memo-icon[aria-expanded='true'] {
+  background: var(--color-bg-panel);
+}
+
+.game-room__memo-preview {
+  /* 保留初版「目前線索」和兩筆線索的高度。 */
+  block-size: 3.75rem;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.game-room__memo-dialog {
+  inline-size: min(34rem, calc(100% - 2rem));
+  block-size: min(26rem, calc(100% - 2rem));
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 0;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+}
+
+.game-room__memo-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-room__memo-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deepest) 70%, transparent);
+}
+
+.game-room__memo-dialog-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.game-room__memo-dialog-body,
+.game-room__memo-form {
+  min-block-size: 0;
+  flex: 1;
+  padding: 0.85rem;
+}
+
+.game-room__memo-dialog-body {
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.game-room__memo-form {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.game-room__memo-form textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.45rem;
+  background: var(--color-bg-deepest);
+  color: var(--color-text-primary);
+  resize: none;
+}
+
+.game-room__memo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.game-room .game-room__memo-save {
+  background: var(--color-primary-button);
+}
+
+.game-room__memo-text {
+  white-space: pre-wrap;
+}
+
+.game-room__memo-empty {
+  color: var(--color-text-secondary);
+}
+
+.game-room__asset-controls {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.35rem;
+}
+
+.game-room__asset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  padding: 0.75rem;
+}
+
+.game-room__asset-grid > * {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.25rem;
+  background: var(--color-text-secondary);
+  object-fit: cover;
+}
+
+/* 背景縮圖放進按鈕時，圖片仍要限制在素材格內。 */
+.game-room__asset-grid > button:not(.game-room__npc) {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.game-room__asset-grid > button:not(.game-room__npc) > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 素材庫是容器：下面用 cqw 依面板寬度算出每排的高度 */
+.game-room__assets {
+  container-type: inline-size;
+}
+
+/* GM 素材庫：「背景」和「NPC」分頁固定一樣高（2 排背景縮圖，和 PL 場景地圖一樣），不論幾個項目、有沒有選劇本，
+   切換分頁時擲骰紀錄的高度才不會忽高忽低。超過 2 排在框內捲動；捲軸位置一律保留，項目變多時寬度不變 */
+.game-room__assets {
+  /* 一欄的寬度：扣掉左右留白、欄距和捲軸；一排的高度：16:9 縮圖＋場景名稱＋外框（和 SceneScroll.css 相同） */
+  --asset-column: calc((100cqw - 1.5rem - 0.4rem - 13px) / 2);
+  --asset-row: calc((var(--asset-column) - 4px) * 9 / 16 + 1.5rem + 4px);
+  --asset-pane-height: calc(var(--asset-row) * 2 + 0.4rem + 1.5rem);
+}
+
+.game-room .game-room__assets .scene-switch__grid,
+.game-room__asset-pane {
+  block-size: var(--asset-pane-height);
+}
+
+.game-room .game-room__assets .scene-switch__grid,
+.game-room__asset-pane > .game-room__npc-grid {
+  /* 每排照內容的完整高度排，超過框的排用捲動看，不會被壓扁切掉名稱 */
+  grid-auto-rows: max-content;
+  align-content: start;
+  max-height: none;
+  /* 只設 overflow-y 時橫向會變成 auto；Safari 排兩欄時沒扣掉直向捲軸寬度，會多出一條橫向捲軸 */
+  overflow-x: hidden;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+}
+
+.game-room__asset-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-room__asset-pane > .game-room__npc-grid {
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+/* NPC 格和背景縮圖一樣高：16:9 照片＋下面一行 1.5rem 的名字＋2px 外框（名字不再蓋住照片） */
+.game-room .game-room__npc {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: auto;
+  border-width: 2px;
+  /* 四角弧度和背景縮圖（SceneSwitchGrid.css 的 .scene-switch__thumb）一樣 */
+  border-radius: 0.25rem;
+  padding: 0;
+  cursor: pointer;
+}
+.game-room__npc img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.game-room__npc span {
+  display: block;
+  overflow: hidden;
+  height: 1.5rem;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  line-height: 1.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 沒有照片的 NPC：16:9 灰底＋淡淡的人形圖示，和有照片的格子一樣高 */
+.game-room .game-room__npc .game-room__npc-empty {
+  display: grid;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  background: var(--color-bg-panel-raised);
+}
+.game-room__npc-empty svg {
+  width: 28%;
+  height: auto;
+  fill: var(--color-text-secondary);
+  opacity: 0.45;
+}
+.game-room .game-room__npc[aria-pressed='true'] {
+  border-color: var(--color-accent-gold);
+}
+.game-room__speaker {
+  position: relative;
+  align-self: end;
+}
+.game-room__speaker summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  color: var(--color-accent-gold);
+}
+.game-room__speaker summary::-webkit-details-marker {
+  display: none;
+}
+.game-room__speaker > div {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+  display: grid;
+  width: max-content;
+  min-width: 7rem;
+  max-width: 7.7rem;
+  max-height: 13rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 0.2rem;
+  padding: 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-deepest);
+}
+/* 6 個選項以上會出現捲軸，先留位置，名字才不會被擠成兩行 */
+.game-room__speaker > div:has(> :nth-child(6)) {
+  padding-right: 0.1rem;
+  scrollbar-gutter: stable;
+}
+.game-room .game-room__speaker > div button {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+}
+.game-room__chat .game-room__avatar {
+  object-fit: cover;
+}
+/* 和輸入列（.game-room__composer：3rem＋上下 0.25rem）一樣高，
+   PL 切換線索、私訊分頁時聊天紀錄區才不會忽高忽低 */
+.game-room__clue-note {
+  display: flex;
+  align-items: center;
+  block-size: 3.5rem;
+  margin-top: auto;
+  padding: 0 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+/* GM 遊戲設定縮小：規則移到標題右邊，開關字變小、間距變密 */
+.game-room__settings h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.game-room__settings-rule {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.game-room__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.game-room__settings .game-room__panel-body {
+  padding-block: 0.5rem;
+}
+
+.game-room__settings .game-room__switches {
+  gap: 0.45rem;
+  margin-top: 0;
+}
+
+.game-room__settings .setting-switch {
+  gap: 0.5rem;
+}
+
+.game-room__settings .setting-switch__label {
+  font-size: 0.8rem;
+}
+
+/* 開團後鎖定的設定：開關照實際的值顯示，但反灰、點不動；括號裡的「已鎖定」變成小標籤 */
+.game-room__locked-setting .setting-switch__bracket {
+  margin-inline-start: 0.3rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+  font-size: 0.65rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.game-room .game-room__locked-setting .setting-switch__track:disabled {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+
+.game-room__settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+.game-room__switches {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 0.8rem;
+}
+.game-room .setting-switch__track {
+  border: 0;
+  padding: 0;
+  border-radius: 7px;
+  background: var(--color-bg-panel-raised);
+}
+.game-room .setting-switch__track[aria-checked='true'] {
+  background: var(--color-primary);
+}
+.game-room .setting-switch__track:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.game-room__settings input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  accent-color: var(--color-primary-button);
+}
+
+.game-room__character {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.game-room__character .game-room__avatar {
+  object-fit: cover;
+}
+
+.game-room__character dl {
+  /* HP、MP、SAN 固定同一排，三格平分寬度，窄的時候也不換行 */
+  display: grid;
+  grid-column: 1 / -1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.35rem;
+}
+
+.game-room__character dl div {
+  display: flex;
+  min-width: 0;
+  justify-content: center;
+  gap: 0.25rem;
+  border-radius: var(--radius-button);
+  padding: 0.25rem 0.3rem;
+  background: var(--color-bg-panel-raised);
+  white-space: nowrap;
+}
+
+/* 屬性 9 項排成 3×3：名稱淡色靠左、數值靠右 */
+.game-room__attributes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  padding: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.game-room__attributes div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.game-room__attributes dt {
+  color: var(--color-text-secondary);
+}
+
+/* ===== 角色欄下方分頁（技能、持有物、背景、備註） ===== */
+
+/* 分頁撐滿左欄剩下的高度；左欄太矮時至少保留 16rem */
+.game-room__char-tabs {
+  display: flex;
+  min-height: 16rem;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+
+.game-room__tab-list {
+  display: flex;
+  background: var(--color-bg-panel-raised);
+}
+
+/* 分頁寬度依文字長度分配（「技能（94）」比較長），剩下的空間平分 */
+.game-room__tab-list button {
+  flex: 1 1 auto;
+  border: 0;
+  border-radius: var(--radius-button) var(--radius-button) 0 0;
+  padding: 0.45rem 0.6rem;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  /* 全形括號緊排，「（94）」左右不會多出空白 */
+  font-feature-settings: 'halt';
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 選取狀態和聊天分頁一致：底色接上下面的內容區、文字用強調金 */
+.game-room__tab-list button[aria-selected='true'] {
+  background: var(--room-surface);
+  color: var(--color-accent-gold);
+}
+
+.game-room__tab-list button:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: -2px;
+}
+
+.game-room__tab-panel {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.game-room__skill-search {
+  padding: 0.6rem 0.75rem 0;
+}
+
+.game-room__skill-search input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.3rem 0.55rem;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  font-size: 0.8rem;
+}
+
+.game-room__skill-search input:focus {
+  outline: none;
+  border-color: var(--color-primary-light);
+}
+
+/* 搜尋框內建的清除鈕預設是藍色，換成自己的叉。
+   叉的形狀用 mask（只看透明度），顏色由 background-color 決定，不用寫色碼 */
+.game-room__skill-search input::-webkit-search-cancel-button {
+  width: 0.7rem;
+  height: 0.7rem;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--color-text-secondary);
+  cursor: pointer;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.game-room__skill-search input::-webkit-search-cancel-button:hover {
+  background-color: var(--color-accent-gold);
+}
+
+/* 內容放在絕對定位的捲動框裡：技能再多也不會把整欄撐長 */
+.game-room__tab-scroll {
+  position: relative;
+  flex: 1;
+}
+
+.game-room__tab-scroll > * {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.game-room__tab-scroll:focus {
+  outline: none;
+}
+
+.game-room__tab-scroll:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: -2px;
+}
+
+.game-room__tab-text {
+  /* 沒有空格的長字串（例如網址）也要換行，不被外框切掉 */
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* ===== 可收合的分類（技能、持有物共用） ===== */
+
+.game-room__skill-groups {
+  padding-bottom: 0.5rem;
+}
+
+.game-room__skill-group + .game-room__skill-group {
+  margin-top: 0.2rem;
+}
+
+/* 分類標題：金色明體，不加分隔線；捲動時黏在上方 */
+.game-room__char-tabs .game-room__skill-group > summary {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  padding: 0.55rem 0.75rem 0.35rem;
+  background: var(--room-surface);
+  color: var(--color-accent-gold);
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  list-style: none;
+}
+
+.game-room__skill-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.game-room__skill-group > summary::before {
+  content: '▸';
+  margin-right: 0.4rem;
+}
+
+.game-room__skill-group[open] > summary::before {
+  content: '▾';
+}
+
+.game-room__skill-group > summary:focus {
+  outline: none;
+}
+
+.game-room__skill-group > summary:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: -2px;
+}
+
+/* 技能兩欄排列；數字放在深色小框裡 */
+.game-room__skills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 1.5rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.4rem;
+  font-size: 0.8rem;
+  list-style: none;
+}
+
+.game-room__skills div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+/* 名稱太長就折成兩行，不截斷；只在「／」「（」分段的地方斷行（心理分析／｜心理治療） */
+.game-room__skills dt {
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  /* 全形括號「（」左邊自帶半格空白，折到第二行會像縮排；用半形寬度，和第一行左邊對齊 */
+  font-feature-settings: 'halt';
+}
+
+.game-room__skill-name-part {
+  display: inline-block;
+}
+
+.game-room__skills dd {
+  min-width: 1.9rem;
+  flex: none;
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* 持有物：武器和物品名稱比較長，一行一列 */
+.game-room__weapons,
+.game-room__items {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.game-room__weapons dt {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  white-space: normal;
+}
+
+.game-room__weapons dt small {
+  color: var(--color-text-secondary);
+  font-size: 0.68rem;
+}
+
+.game-room__weapons dd {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.game-room__weapons dd span {
+  color: var(--color-text-secondary);
+  font-size: 0.65rem;
+}
+
+.game-room__items li {
+  overflow-wrap: anywhere;
+}
+
+/* 經歷：人際關係一人一列（角色名、所屬玩家、關係）；其他項目是一段文字 */
+.game-room__relations li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.game-room__relations strong {
+  font-weight: 600;
+}
+
+.game-room__relations small,
+.game-room__relations span {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.game-room__relations small {
+  font-size: 0.7rem;
+}
+
+.game-room__record-text {
+  margin: 0;
+  padding: 0.4rem 0.75rem 0.5rem;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (width <= 56rem) {
+  .game-room__layout {
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+  }
+
+  .game-room__sidebar:last-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (width <= 36rem) {
+  .game-room__pl-conversation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .game-room__layout,
+  .game-room__sidebar:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .game-room__center {
+    grid-row: 1;
+  }
+}
+
+.game-room__composer textarea {
+  overflow-x: hidden;
+  resize: none;
+}
+
+/* 訊息輸入框只有兩行高，不顯示捲軸（超過兩行仍可用滾輪或方向鍵捲動） */
+.game-room .game-room__composer textarea::-webkit-scrollbar {
+  display: none;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .game-room .game-room__composer textarea {
+    scrollbar-width: none;
+  }
+}
+
+.game-room__composer button {
+  align-self: end;
+}
+
+.game-room__composer .game-room__attach-button,
+.game-room__composer > button[type='submit'],
+.game-room__composer-input {
+  height: 3rem;
+  box-sizing: border-box;
+  align-self: stretch;
+}
+
+.game-room__composer .game-room__attach-button {
+  width: 3rem;
+  flex: none;
+  font-size: 1rem;
+}
+
+.game-room__composer-input {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.35rem;
+  background: var(--color-bg-panel-raised);
+}
+
+.game-room__composer-input .game-room__speaker {
+  align-self: center;
+}
+
+.game-room__composer-input textarea {
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+}
+
+.game-room__attachment {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.game-room__attachment img,
+.game-room__chat-image {
+  max-width: min(100%, 15rem);
+  max-height: 10rem;
+  object-fit: contain;
+}
+
+/* 附圖自己佔一行，不跟發言者名稱擠在同一行；聊天區不高，縮圖最高 6rem，點擊放大 */
+.game-room__chat-image {
+  display: block;
+  max-height: 6rem;
+  margin-top: 0.3rem;
+}
+
+.game-room__chat-message {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.game-room__message-menu {
+  position: relative;
+  margin-left: auto;
+  flex: none;
+}
+
+.game-room__message-menu summary {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel-raised);
+  cursor: pointer;
+  list-style: none;
+}
+
+.game-room__message-menu summary svg {
+  width: 1rem;
+  height: 1rem;
+  display: block;
+  fill: currentColor;
+}
+
+.game-room__message-menu summary::-webkit-details-marker {
+  display: none;
+}
+.game-room__message-menu summary:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+}
+.game-room__message-actions {
+  position: absolute;
+  z-index: 5;
+  right: 100%;
+  top: 0;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+}
+.game-room .game-room__message-action {
+  position: relative;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.4rem;
+}
+.game-room__message-action svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.game-room .game-room__message-delete {
+  background: var(--color-danger);
+  color: white;
+}
+.game-room__message-action::after {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  content: attr(data-tooltip);
+  opacity: 0;
+  pointer-events: none;
+}
+.game-room__message-action:hover::after,
+.game-room__message-action:focus-visible::after {
+  opacity: 1;
+}
+.game-room__edit-message {
+  display: grid;
+  gap: 0.3rem;
+}
+.game-room__edit-message textarea {
+  width: 100%;
+  min-height: 2.3rem;
+  overflow: hidden;
+  resize: none;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.4rem;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+}
+.game-room__edit-message div {
+  display: flex;
+  gap: 0.3rem;
+  justify-content: end;
+}
+
+.game-room__chat-message p {
+  white-space: pre-wrap;
+}
+
+/* 遊戲房裡所有捲軸（整頁、聊天、備忘錄、視窗）統一用深紫灰圓角細捲軸，軌道透明，寫法同大廳（RoomLobbyLayout.css）。
+   用 ::-webkit-scrollbar 是因為 Safari 不支援 scrollbar-color，Chrome 和 Safari 都吃這一套，看起來一樣；
+   Chrome 只要元素設了 scrollbar-color／scrollbar-width 就會忽略 ::-webkit-scrollbar，所以這個檔案不要再寫這兩個屬性。 */
+:root:has(.game-room)::-webkit-scrollbar,
+.game-room ::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+
+:root:has(.game-room)::-webkit-scrollbar-track,
+.game-room ::-webkit-scrollbar-track,
+:root:has(.game-room)::-webkit-scrollbar-corner,
+.game-room ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+:root:has(.game-room)::-webkit-scrollbar-thumb,
+.game-room ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--color-border) padding-box;
+}
+
+/* Firefox 沒有 ::-webkit-scrollbar，退回標準寫法 */
+@supports not selector(::-webkit-scrollbar) {
+  :root:has(.game-room),
+  .game-room,
+  .game-room * {
+    scrollbar-color: var(--color-border) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+.game-room__chat-history,
+.game-room__chat-tabs {
+  overscroll-behavior: contain;
+}
+
+.game-room__chat-history {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.game-room__chat-history {
+  block-size: 14rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* 聊天紀錄最上面：載入更早的訊息／已經是最早的訊息 */
+.game-room .game-room__chat-older {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.game-room__chat-tabs {
+  display: flex;
+  align-items: end;
+  gap: 0.16rem;
+  overflow-x: auto;
+  padding: 0.4rem 0.45rem 0;
+  background: var(--color-bg-panel-raised);
+}
+
+.game-room__chat-tabs > button,
+.game-room__chat-thread-tab {
+  flex: 0 0 auto;
+  border-bottom-color: transparent;
+  border-radius: var(--radius-button) var(--radius-button) 0 0;
+}
+
+.game-room__chat-tabs > button {
+  padding-inline: 0.75rem;
+  white-space: nowrap;
+}
+
+/* GM 的「劇本」頁籤：卷軸圖示＋金色字，和聊天頁籤之間多空一點，不用分隔線。
+   圖示固定行高，頁籤才會和其他頁籤一樣高 */
+.game-room__chat-tabs > .gm-script__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-end: 0.6rem;
+  color: var(--color-accent-gold);
+}
+
+.gm-script__tab-icon {
+  font-size: 0.95em;
+  line-height: 1;
+}
+
+.game-room__chat-tabs button[aria-pressed='true'],
+.game-room__chat-thread-tab[data-active='true'] {
+  background: var(--room-surface);
+  color: var(--color-accent-gold);
+}
+
+.game-room__chat-thread-tab {
+  display: flex;
+  max-inline-size: 14rem;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-bottom-color: transparent;
+  background: var(--color-bg-panel);
+}
+
+.game-room__chat-tabs .game-room__chat-thread-tab button {
+  overflow: hidden;
+  border: 0;
+  background: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-room__chat-tabs .game-room__chat-thread-tab > button:first-child {
+  padding-inline: 0.75rem 0;
+}
+
+/* 私訊的關閉鈕：固定大小的小正方形，叉叉圖示在正中間。
+   Noto Sans TC 的中文字在行框裡偏下約 0.05em，關閉鈕跟著往下，和名字對齊同一排。 */
+.game-room__chat-tabs .game-room__chat-close {
+  display: grid;
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: none;
+  place-items: center;
+  margin-inline: 0.15rem 0.35rem;
+  padding: 0;
+  line-height: 1;
+  transform: translateY(0.05em);
+}
+
+.game-room__chat-tabs .game-room__chat-close svg {
+  display: block;
+}
+
+.game-room__chat-tabs .game-room__chat-close:hover {
+  background: var(--color-bg-panel-raised);
+}
+
+.game-room__chat-members {
+  flex: 1 0 100%;
+}
+
+.game-room__chat-name[data-role='PL'] {
+  color: var(--color-text-primary);
+}
+
+.game-room__chat-name[data-role='GM'] {
+  color: var(--color-accent-orange);
+}
+
+.game-room__players .game-room__player {
+  display: block;
+  min-width: 0;
+}
+
+.game-room__player-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.game-room__player-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.game-room__player-options {
+  white-space: nowrap;
+  flex: none;
+}
+
+/* HP、SAN 預設排成一行「HP 10/10 · SAN 50/99」（GM 左欄的玩家列表） */
+.game-room__stat + .game-room__stat::before {
+  content: ' · ';
+}
+
+.game-room .game-room__player-preview {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.35rem;
+  border-color: transparent;
+  padding: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.game-room .game-room__player-preview:hover,
+.game-room .game-room__player-preview:focus-visible {
+  background: var(--color-bg-panel);
+}
+
+.game-room__player-flyout {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  /* 底部停在聊天輸入列（＋那一列）上方，--flyout-bottom 由 GameRoomLayout 量出來 */
+  inset-block-end: var(--flyout-bottom, 0);
+  inline-size: min(18rem, 72%);
+  /* 直向 flex：技能分頁撐滿小視窗剩下的高度，和 PL 左欄一樣 */
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  padding: 0.65rem;
+  background: color-mix(in srgb, var(--color-bg-deepest) 87%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+/* 角色、屬性等面板不要被壓扁；只有技能分頁伸縮 */
+.game-room__player-flyout > :not(.game-room__char-tabs) {
+  flex-shrink: 0;
+}
+
+.game-room__player-flyout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.game-room__stat-heading,
+.room-stat-editor footer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.game-room__stat-heading {
+  justify-content: space-between;
+  padding-inline-end: 0.5rem;
+  background: var(--color-bg-panel-raised);
+}
+
+.game-room__stat-heading button {
+  font-size: 0.8rem;
+}
+
+.room-stat-editor {
+  inline-size: min(30rem, calc(100% - 2rem));
+  max-height: 86vh;
+  overflow: auto;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 0;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+}
+
+.room-stat-editor::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deepest) 72%, transparent);
+}
+.room-stat-editor header,
+.room-stat-editor footer,
+.room-stat-editor__body {
+  padding: 0.9rem 1.1rem;
+}
+.room-stat-editor header {
+  background: var(--color-bg-panel-raised);
+}
+.room-stat-editor header h2 {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+}
+.room-stat-editor header p {
+  color: var(--color-text-secondary);
+}
+.room-stat-editor__body {
+  display: grid;
+  gap: 1rem;
+}
+.room-stat-editor fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.room-stat-editor legend {
+  margin-block-end: 0.45rem;
+  color: var(--color-accent-gold);
+}
+.room-stat-editor__status,
+.room-stat-editor__attributes {
+  display: grid;
+  gap: 0.6rem;
+}
+.room-stat-editor__status {
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+}
+.room-stat-editor__attributes {
+  grid-template-columns: repeat(auto-fit, minmax(min(4.8rem, 100%), 1fr));
+}
+.room-stat-editor__field {
+  min-width: 0;
+}
+.room-stat-editor__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+}
+.room-stat-editor__controls span {
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+.room-stat-editor__controls input {
+  appearance: textfield;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.38rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-deepest);
+  color: var(--color-text-primary);
+  text-align: center;
+}
+
+.room-stat-editor__controls input::-webkit-inner-spin-button,
+.room-stat-editor__controls input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.room-stat-editor__controls input:disabled {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.room-stat-editor footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-border);
+}
+.game-room .room-stat-editor__save {
+  background: var(--color-primary-button);
+}
+.room-stat-editor [role='alert'] {
+  padding-inline: 1.1rem;
+  color: var(--color-danger);
+}
+
+/* 刪除訊息／移除圖片的確認視窗：附上訊息預覽，刪除按鈕用危險色 */
+.game-room__chat-confirm-question {
+  display: block;
+  color: var(--color-text-secondary);
+}
+
+/* align-items: start：頭像和圖片維持原本大小，不被拉成跟整列一樣高或寬 */
+.game-room__chat-confirm-preview {
+  display: flex;
+  align-items: start;
+  max-height: 14rem;
+  gap: 0.6rem;
+  margin-block: 0.9rem;
+  padding: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-deepest);
+}
+
+.game-room__chat-confirm-preview .game-room__avatar {
+  border-radius: 50%;
+}
+
+.game-room__chat-confirm-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
+}
+
+.game-room__chat-confirm-body time {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.game-room__chat-confirm-text {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.game-room__chat-confirm .confirm-dialog__button--primary {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+}
+
+/* 聊天縮圖：整張圖是按鈕，點擊放大 */
+.game-room__chat-image-button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+/* 放大檢視：點圖片外面或按 Esc 關閉 */
+.game-room__image-viewer {
+  max-width: 92vw;
+  max-height: 92vh;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+.game-room__image-viewer::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deepest) 85%, transparent);
+}
+
+.game-room__image-viewer img {
+  display: block;
+  max-width: 92vw;
+  max-height: 92vh;
+  object-fit: contain;
+  border-radius: var(--radius-button);
+}
+
+.game-room__image-viewer-close {
+  position: absolute;
+  top: -0.75rem;
+  right: -0.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* 聊天附圖右上角的刪除按鈕：滑鼠移到圖片上（或用鍵盤移到按鈕上）才出現；觸控裝置一直顯示 */
+.game-room__chat-image-wrap {
+  position: relative;
+  display: block;
+  width: fit-content;
+}
+
+.game-room .game-room__chat-image-remove {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.25rem;
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0.35rem;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.game-room__chat-image-wrap:hover .game-room__chat-image-remove,
+.game-room .game-room__chat-image-remove:focus-visible {
+  opacity: 1;
+}
+
+.game-room .game-room__chat-image-remove:hover {
+  background: var(--color-danger);
+}
+
+.game-room__chat-image-remove svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: none) {
+  .game-room .game-room__chat-image-remove {
+    opacity: 1;
+  }
+}
+
+/* 寬螢幕時整頁至少撐滿視窗高度，三欄一起往下拉到底。
+   Safari 可視高度比 Chrome 高，內容不夠高時底部會留空；內容本來就夠高時不會有變化。 */
+@media (width > 56rem) {
+  .game-room {
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+  }
+
+  .game-room__layout {
+    flex: 1 0 auto;
+  }
+}

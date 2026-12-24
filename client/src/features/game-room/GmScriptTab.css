@@ -1,0 +1,338 @@
+/* GM 劇本分頁（只有 GM 看得到）。只在打開劇本分頁時生效，其他畫面的大小不變。
+   捲軸沿用 GameRoomPage.css 的遊戲房捲軸（.game-room ::-webkit-scrollbar），這裡不另外寫。 */
+
+/* 打開劇本分頁時：場景圖和聊天區都維持原本高度。
+   聊天紀錄和輸入框只是看不見（仍佔原本的位置），劇本分頁疊在它們上面，剛好填滿同一塊。 */
+.game-room__chat[data-script-open='true'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.game-room__chat[data-script-open='true'] > * {
+  grid-column: 1;
+}
+
+.game-room__chat[data-script-open='true'] > .game-room__chat-tabs {
+  grid-row: 1;
+}
+
+.game-room__chat[data-script-open='true'] > [role='status'] {
+  grid-row: 2;
+}
+
+.game-room__chat[data-script-open='true'] > .game-room__chat-history {
+  grid-row: 3;
+  /* 聊天紀錄看不見時，不能用全部訊息的高度撐長聊天區（不然劇本分頁會把整個視窗拉長）；
+     只保留最小高度，其餘高度和平常一樣由版面決定 */
+  contain: size;
+}
+
+.game-room__chat[data-script-open='true'] > .game-room__composer {
+  grid-row: 4;
+}
+
+.game-room__chat[data-script-open='true'] > :not(.game-room__chat-tabs, .gm-script) {
+  visibility: hidden;
+}
+
+.game-room__chat[data-script-open='true'] > .gm-script {
+  grid-row: 2 / 5;
+  contain: size;
+}
+
+.gm-script {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12.5rem minmax(0, 1fr);
+  background: var(--room-surface);
+}
+
+.gm-script[hidden] {
+  display: none;
+}
+
+.gm-script__note {
+  grid-column: 1 / -1;
+  padding: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.gm-script__toc {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem;
+  border-right: 1px solid var(--color-border);
+}
+
+.gm-script__follow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.25rem 0.4rem 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+/* 「跟隨場景」小開關：關＝灰，開＝金色（跟目前場景的金色同一套） */
+.game-room .gm-script__follow input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  inline-size: 1.9rem;
+  block-size: 1.05rem;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg-deepest);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.game-room .gm-script__follow input::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0.15rem;
+  inline-size: 0.7rem;
+  block-size: 0.7rem;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  transform: translateY(-50%);
+  transition: transform 0.15s, background-color 0.15s;
+}
+
+.game-room .gm-script__follow input:checked {
+  border-color: var(--color-accent-gold);
+  background: color-mix(in srgb, var(--color-accent-gold) 25%, transparent);
+}
+
+.game-room .gm-script__follow input:checked::before {
+  background: var(--color-accent-gold);
+  transform: translate(0.85rem, -50%);
+}
+
+.game-room .gm-script__follow input:focus-visible {
+  outline: 2px solid var(--color-accent-gold);
+  outline-offset: 2px;
+}
+
+.game-room .gm-script__toc button {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 2.1rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.game-room .gm-script__toc button:hover {
+  background: var(--color-bg-panel-raised);
+}
+
+.game-room .gm-script__toc .gm-script__chapter-title {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.game-room .gm-script__toc .gm-script__sub {
+  padding-inline-start: 1.6rem;
+}
+
+.game-room .gm-script__toc button[aria-current='true'] {
+  background: var(--color-primary);
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+/* 房間目前的場景：跟右邊素材庫一樣用強調金（金點；閱讀區右上角是金框小標籤） */
+.gm-script__here-dot {
+  display: inline-block;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  flex: none;
+  margin-inline-start: 0.4rem;
+  border-radius: 50%;
+  background: var(--color-accent-gold);
+  vertical-align: middle;
+}
+
+.gm-script__here {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--color-accent-gold);
+  border-radius: 999px;
+  background: var(--color-bg-panel-raised);
+  color: var(--color-accent-gold);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.gm-script__here .gm-script__here-dot {
+  margin-inline-start: 0;
+}
+
+/* 目錄裡的目前場景：金色地標圖示（中間圓洞是透空的），固定在那一列的右側 */
+.game-room .gm-script__toc .gm-script__sub:has(.gm-script__here-pin) {
+  position: relative;
+  padding-inline-end: 1.8rem;
+}
+
+.gm-script__here-pin {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0.5rem;
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+  transform: translateY(-50%);
+}
+
+.gm-script__here-pin path {
+  fill: var(--color-accent-gold);
+}
+
+.gm-script__reader {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 1rem 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.gm-script__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.gm-script__head > div {
+  margin-inline-end: auto;
+}
+
+.gm-script__head small,
+.gm-script__quote small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.gm-script__head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.gm-script__desc {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.gm-script__p,
+.gm-script__li {
+  margin: 0;
+}
+
+.gm-script__li {
+  padding-inline-start: 0.25rem;
+}
+
+.gm-script__quote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--color-bg-panel-raised);
+}
+
+.gm-script__quote > div {
+  flex: 1;
+}
+
+.gm-script__quote small {
+  color: var(--color-accent-gold);
+}
+
+.gm-script__quote p {
+  margin: 0;
+}
+
+.game-room .gm-script__quote button,
+.game-room .gm-script__head button {
+  flex: none;
+  font-size: 0.8125rem;
+}
+
+.gm-script__table-wrap {
+  overflow-x: auto;
+}
+
+.gm-script__table {
+  inline-size: 100%;
+  min-inline-size: 28rem;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.gm-script__table th,
+.gm-script__table td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.gm-script__table th {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.gm-script__npcs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem;
+}
+
+.gm-script__npcs > div {
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--color-bg-panel-raised);
+  font-size: 0.8125rem;
+}
+
+.gm-script__npcs p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.gm-script__toast {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline-start: 50%;
+  margin: 0;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}

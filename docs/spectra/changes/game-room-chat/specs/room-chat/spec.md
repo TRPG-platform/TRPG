@@ -4,6 +4,8 @@ Room chat is the text channel where a game is played: the GM narrates, players s
 
 ## ADDED Requirements
 
+In the local game room, the GM may speak as a room NPC in 主要. Choosing a portrait opens 主要 and focuses the composer. Selecting GM or another NPC changes future messages only. 線索 is a separate room feed: the GM publishes as GM and players can read it.
+
 ### Requirement: Chat tabs
 
 The game room chat area SHALL have three tabs: 主要頻道, Dice, and GM公告. 主要頻道 SHALL show public messages and whispers the viewer may see, oldest at the top. Dice SHALL show only dice result messages. GM公告 SHALL show the room's GM announcement. A tab that receives a new item while not selected SHALL show an unread dot until selected.
@@ -88,7 +90,7 @@ The GM公告 tab SHALL show the announcement maintained by room-lobby with the G
 
 ### Requirement: Image messages
 
-The ＋ button at the left of the chat input SHALL let a member attach one image (JPG, PNG, or WebP, at most 5 MB) to a message, public or whisper. The image SHALL be shown in the message as a thumbnail that enlarges when clicked, and SHALL be visible only to the members who can see that message. Image files SHALL be stored the same way as scene assets and served only to room members.
+The ＋ button at the left of the chat input SHALL let a member attach one image (JPG, PNG, WebP, or GIF, at most 5 MB) to a message, public or whisper. The image SHALL be shown in the message as a thumbnail at most 6rem tall that enlarges in a pop-up viewer when clicked, and SHALL be visible only to the members who can see that message. Image files SHALL be stored the same way as scene assets and served only to room members.
 
 #### Scenario: Send an image
 
@@ -98,6 +100,66 @@ The ＋ button at the left of the chat input SHALL let a member attach one image
 #### Scenario: Rejected image
 
 - **WHEN** a member attaches a 6 MB image or a PDF file
-- **THEN** the message is not sent and the input shows 只接受 JPG、PNG、WebP，且不能超過 5 MB
+- **THEN** the message is not sent and the input shows 只接受 JPG、PNG、WebP、GIF，且不能超過 5 MB
 
+### Requirement: Speaker portraits on the scene
 
+When a member speaks in 主要頻道, the speaker's half-body portrait SHALL appear at the bottom of the scene image, only after the message is sent. A player's portrait SHALL be on the right and an NPC's on the left. NPCs and players SHALL be counted separately: only the last NPC and the last two different players SHALL be shown, so at most three portraits. A new NPC SHALL replace the NPC shown, a third player SHALL replace the older player, and neither kind SHALL replace the other. A speaker who speaks again SHALL be counted once. Two players SHALL stand side by side on the right. Portraits SHALL stay until replaced. The server SHALL keep the last speakers of each scene separately. When the viewer moves to another scene, the portraits SHALL be replaced by the last speakers of that scene, or by none when nobody has spoken there. A member who enters or reloads the game room, or whose connection is restored, SHALL see the last speakers of the scene they are in, and SHALL NOT be told who spoke in other scenes. Each portrait SHALL be 45% of the scene height, bottom-aligned and not cropped. Every portrait SHALL show the speaker's name at its bottom: the NPC's name, or the player's character name. A speaker without a portrait SHALL be shown as a silhouette with their name. Messages in other channels, and messages the GM sends as GM, SHALL NOT change the portraits.
+
+#### Scenario: Third player
+
+- **WHEN** 切裡, then the NPC 圖書館員, then 斯卓貝瑞, then 波太透 speak in the same scene
+- **THEN** 圖書館員 is shown on the left, 斯卓貝瑞 and 波太透 on the right, and 切裡 is no longer shown
+
+#### Scenario: GM changes NPC
+
+- **WHEN** 切裡 and 斯卓貝瑞 have spoken, and the GM speaks as 圖書館員 and then as 老人 in the same scene
+- **THEN** only 老人 is shown on the left, and 切裡 and 斯卓貝瑞 stay on the right
+
+#### Scenario: Speaker's own view
+
+- **WHEN** 切裡 sends a message in 主要頻道
+- **THEN** 切裡 also sees their own portrait on the right, and it stays there
+
+#### Scenario: Names under portraits
+
+- **WHEN** the GM speaks as 圖書館員, who has an image, and 切裡, who has no portrait, speaks in the same scene
+- **THEN** 圖書館員's image on the left shows 圖書館員 at its bottom, and the silhouette on the right shows 切裡
+
+#### Scenario: Entering late
+
+- **WHEN** 切裡 speaks in 夜晚的圖書館 and 斯卓貝瑞, also in 夜晚的圖書館, enters the game room one minute later
+- **THEN** 斯卓貝瑞 sees 切裡's portrait on the right without waiting for a new message
+
+#### Scenario: Moving between scenes
+
+- **WHEN** the GM speaks as 管家 in 山丘上的古堡, views 夜晚的圖書館 and speaks as 圖書館員, then views 山丘上的古堡 again
+- **THEN** the GM sees 管家 again and not 圖書館員, without waiting for a new message
+
+#### Scenario: Reconnecting
+
+- **WHEN** 斯卓貝瑞 loses the connection, 切裡 speaks in the same scene, and the connection of 斯卓貝瑞 is restored
+- **THEN** 斯卓貝瑞 sees 切裡's portrait without reloading the page, and portraits that were already shown keep their positions
+
+### Requirement: Portraits only in the same scene
+
+Only members in the same scene as the speaker when the message is sent SHALL see the portrait. An NPC SHALL be in the scene the GM is viewing. The server SHALL tell each member only whether they share the speaker's scene, and SHALL NOT tell which scene the speaker is in. The message text SHALL still reach every member. When the server cannot read the scenes, the message SHALL still be delivered without a portrait.
+
+#### Scenario: Players in different scenes
+
+- **WHEN** 切裡 is in 山丘上的古堡, 斯卓貝瑞 is in 夜晚的圖書館, and 切裡 speaks in 主要頻道
+- **THEN** 斯卓貝瑞 reads the message but does not see the portrait, and receives nothing that names 山丘上的古堡
+
+#### Scenario: NPC follows the GM's view
+
+- **WHEN** the GM views 山丘上的古堡 and speaks as 圖書館員
+- **THEN** 切裡 in 山丘上的古堡 sees 圖書館員, and 斯卓貝瑞 in 夜晚的圖書館 does not
+
+### Requirement: NPC portrait access
+
+A member SHALL be able to read an NPC's image only through a message that NPC has spoken and that the member may see. Other requests SHALL get the same answer as a missing image.
+
+#### Scenario: NPC who has not spoken
+
+- **WHEN** the script has the NPC 第七位乘客, who has not spoken in the room
+- **THEN** a player has no address that returns the image of 第七位乘客

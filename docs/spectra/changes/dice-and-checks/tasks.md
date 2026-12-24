@@ -1,6 +1,6 @@
 ## 1. 共用計算票（純函式，放共用資料夾，前後端都用）
 
-- [ ] 1.1 依「判定與算式解析放在共用資料夾」實作 Dice expression syntax 解析器（NdM 一次最多 50 顆、khK／klK、常數、加減、上限）；驗證：單元測試涵蓋 expressions 範例表八列
+- [ ] 1.1 依「判定與算式解析放在共用資料夾」實作 Dice expression syntax 解析器（NdM 一次最多 200 顆、khK／klK、常數、加減、上限）；驗證：單元測試涵蓋 expressions 範例表八列
 - [ ] 1.2 依「規則模組回傳通用等級」實作 Skill check success levels 與 Bonus and penalty dice 的判定函式（輸入骰子點數，輸出等級與顯示文字）；驗證：單元測試涵蓋 skill check results 範例表與兩個獎懲骰情境
 - [ ] 1.3 實作 Sanity check 的結算函式（輸入目前 SAN、損失算式與點數，輸出新 SAN 與提示）；驗證：單元測試涵蓋 sanity checks 範例表四列 [after: 1.1]
 
@@ -19,4 +19,6 @@
 
 - [ ] 4.1 擲骰面板、GM 要求檢定、理智檢定提示改接即時事件，SAN 更新後角色面板同步；驗證：兩個瀏覽器手動走過 Design sample record、GM requests a check、sanity checks 範例表第一列與暗骰 [after: 2.2, 3.3]
 
+## 5. 同步擲骰動畫（2026-12-14）
 
+- [x] 5.1 依 Shared roll animation：別人的公開擲骰同步播放動畫、播完才進紀錄，期間停用擲骰按鈕；伺服器在別人公開擲骰後 3 秒內回 409 dice-busy，同一房間用 advisory lock 排隊；暗骰不播也不擋；驗證：單元測試 dice-busy 與排隊條件、同步動畫合成批次與略過暗骰，兩個瀏覽器手動測試

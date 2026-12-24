@@ -1,0 +1,1497 @@
+/*
+ * 我的角色卡＋角色卡編輯器（筆記本）。
+ * 顏色只用 tokens.css 的設計變數；需要半透明時用 color-mix(… transparent) 調同一個顏色的透明度。
+ * 筆記本內部以 1929×1054 的固定座標排版（對齊 notebook.webp 的紙張位置），再整體縮放。
+ */
+@import url('https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@400;600;700&family=Special+Elite&display=swap');
+
+/* 整頁固定為視窗高度：導覽列、標題列照內容高度，筆記本外框拿剩下的空間 */
+.characters-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.characters {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  /* 字型：手寫數值、英文小標（設計稿 character-card design.md） */
+  --font-hand: 'LXGW WenKai TC', 'Kaiti TC', 'STKaiti', serif;
+  --font-type: 'Special Elite', 'Courier New', monospace;
+  --font-paper: 'Noto Serif TC', 'Songti TC', serif;
+
+  /* 紙上用色：全部取自 tokens.css */
+  --paper-ink: var(--color-bg-panel-raised); /* 文字深色 #40313B */
+  --paper-ink-strong: var(--color-bg-page);
+  --paper-accent: var(--color-primary);
+  --paper-accent-strong: var(--color-primary-button);
+  --paper-rule: var(--color-border);
+  --paper-line: var(--color-text-secondary);
+  --paper-slot: var(--color-text-primary);
+  --paper-gold: var(--color-accent-gold);
+  --paper-shadow: color-mix(in srgb, var(--color-bg-deepest) 30%, transparent);
+
+  overflow-x: clip;
+}
+
+/* ===== 頁面頂部 ===== */
+.characters__top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px max(3vw, 14px);
+}
+
+.characters__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  color: var(--color-text-primary);
+}
+
+.characters__title small {
+  font: 20px var(--font-hand);
+  color: var(--color-accent-gold);
+}
+
+.characters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.characters__search {
+  width: min(320px, 70vw);
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+/* 排序切換按鈕「⇅ 最新」↔「⇅ 最早」：外框和搜尋框一樣 */
+.characters__sort {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+  font: inherit;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.characters__sort:hover {
+  border-color: var(--color-accent-gold);
+}
+
+.characters__sort:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.characters__save-state {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.characters__button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.characters__button:hover:not(:disabled) {
+  border-color: var(--color-accent-gold);
+}
+
+.characters__button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 匯出角色卡：按下後選 PDF 或 Excel（#108） */
+.characters__export {
+  position: relative;
+}
+
+.characters__export-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+}
+
+.characters__export-item {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.characters__export-item:hover {
+  background: var(--color-bg-panel-raised);
+}
+
+.characters__button--primary {
+  border-color: var(--color-primary-button);
+  background: var(--color-primary-button);
+}
+
+:where(.characters) :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ===== 縮放外框 ===== */
+.characters__fit {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 0 8px 12px;
+}
+
+.characters__frame {
+  position: relative;
+  margin: 0 auto;
+}
+
+.characters__stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 1929px;
+  height: 1054px;
+  transform-origin: 0 0;
+}
+
+/* ===== 筆記本與右側分頁 ===== */
+.notebook {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 1873px;
+  height: 1054px;
+  background: 0 0 / 100% 100% no-repeat;
+  color: var(--paper-ink);
+  color-scheme: light;
+  font: 16px/1.5 var(--font-paper);
+}
+
+/*
+ * 底圖封面外圍有一圈透明邊，右側分頁會從透明處露出來。
+ * 筆記本與紙頁本身不接收點擊，讓點擊穿過透明邊落到分頁上；紙頁內容照常可以操作。
+ */
+.notebook,
+.sheet {
+  pointer-events: none;
+}
+
+.sheet > * {
+  pointer-events: auto;
+}
+
+.notebook__tabs {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: -34px;
+  padding-top: 168px;
+}
+
+.notebook__tab {
+  min-width: 58px;
+  padding: 14px 12px 14px 22px;
+  border: 0;
+  border-radius: 0 10px 10px 0;
+  background: var(--color-border);
+  box-shadow: inset 6px 0 8px -4px var(--paper-shadow);
+  color: var(--color-accent-gold);
+  font: 19px var(--font-paper);
+  letter-spacing: 0.15em;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+}
+
+.notebook__tab[aria-selected='true'] {
+  background: var(--color-primary);
+  color: var(--color-text-primary);
+  transform: translateX(8px);
+}
+
+.notebook__tab:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ===== 紙頁 ===== */
+.sheet {
+  position: absolute;
+  inset: 0;
+}
+
+.sheet__page {
+  position: absolute;
+  top: 110px;
+  width: 744px;
+  height: 829px;
+  margin: 0;
+  padding: 0 6px 0 4px;
+  overflow: hidden;
+}
+
+.sheet__page:first-child {
+  left: 157px;
+}
+
+.sheet__page:nth-child(2) {
+  left: 1012px;
+}
+
+.sheet__page--scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--paper-line) transparent;
+}
+
+/* 滾軸（樣式在 styles/global.css）：筆記本會整體縮放，滾軸除以縮放比例才會和其他頁一樣粗；
+   紙是淺色的，滾軸用半透明的紫色 */
+.notebook {
+  --scrollbar-size: calc(13px / var(--stage-scale, 1));
+  --scrollbar-gap: calc(2px / var(--stage-scale, 1));
+  --scrollbar-thumb: color-mix(in srgb, var(--paper-accent) 30%, transparent);
+}
+
+.sheet__page:first-child > .sheet__heading {
+  padding-left: 72px;
+}
+
+.sheet__page:nth-child(2) > .sheet__heading {
+  padding-left: 18px;
+}
+
+.sheet__eyebrow {
+  margin: 0;
+  font: 14px var(--font-type);
+  letter-spacing: 0.06em;
+  color: var(--paper-accent);
+}
+
+.sheet__title {
+  margin: 2px 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--paper-rule);
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--paper-ink-strong);
+}
+
+.sheet__group {
+  margin-top: 4px;
+}
+
+.sheet__group-title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 20px 0 10px;
+  font-size: 19px;
+  color: var(--paper-ink-strong);
+}
+
+.sheet__group-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--paper-line);
+}
+
+.sheet__note {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: var(--paper-ink);
+}
+
+.sheet__alert {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-left: 4px solid var(--paper-accent-strong);
+  font-weight: 700;
+  color: var(--paper-ink-strong);
+}
+
+/* ===== 表單欄位 ===== */
+.stack {
+  display: grid;
+  gap: 12px;
+}
+
+.stack--spaced {
+  margin-top: 12px;
+}
+
+.grid-2,
+.grid-3 {
+  display: grid;
+  gap: 12px;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.field {
+  display: grid;
+  gap: 3px;
+  font-size: 16px;
+}
+
+.field__input,
+.cell input,
+.cell select {
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--paper-line);
+  border-bottom: 2px solid var(--paper-rule);
+  border-radius: 6px 6px 2px 2px;
+  background: var(--paper-slot);
+  color: var(--paper-ink-strong);
+  font: 20px/1.3 var(--font-hand);
+}
+
+.field__input--lined {
+  min-height: 0;
+  resize: none;
+  font-size: 18px;
+  line-height: 29px;
+}
+
+.field__input:focus,
+.cell input:focus,
+.cell select:focus {
+  outline: none;
+  border-color: var(--paper-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--paper-accent) 35%, transparent);
+}
+
+.paper-button,
+.add-button,
+.remove-button {
+  border: 1px solid var(--paper-line);
+  border-radius: var(--radius-button);
+  background: var(--paper-slot);
+  color: var(--paper-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.paper-button {
+  min-height: 40px;
+  padding: 4px 14px;
+}
+
+.paper-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.add-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  border-style: dashed;
+  background: transparent;
+}
+
+.remove-button {
+  width: 40px;
+  height: 40px;
+}
+
+/* ===== 調查員（總覽）：拍立得照片牆，照桌面「調查員檔案」原型 ===== */
+/* 標題下方剩下的空間給照片牆，3×2 在這塊空間裡上下置中 */
+.sheet__page--roster {
+  display: flex;
+  flex-direction: column;
+}
+
+.roster {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+  gap: 44px 0;
+  justify-items: center;
+}
+
+/* 整格（照片＋下方名字）是一顆按鈕；照片本身才有傾斜與紙膠帶 */
+.polaroid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  width: 180px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.polaroid:hover {
+  transform: translateY(-3px);
+}
+
+.polaroid__frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 9px 9px 30px;
+  background: var(--paper-slot);
+  box-shadow:
+    0 2px 0 var(--paper-line),
+    0 6px 10px -6px var(--paper-shadow);
+  transform: rotate(var(--tilt, 0deg));
+}
+
+/* 紙膠帶 */
+.polaroid__frame::before,
+.polaroid__frame::after {
+  content: '';
+  position: absolute;
+  width: 52px;
+  height: 15px;
+  background: color-mix(in srgb, var(--paper-accent) 60%, transparent);
+}
+
+.polaroid__frame::before {
+  top: -6px;
+  left: -15px;
+  transform: rotate(-26deg);
+}
+
+.polaroid__frame::after {
+  right: -15px;
+  bottom: -4px;
+  transform: rotate(-22deg);
+}
+
+.polaroid--selected .polaroid__frame {
+  outline: 2px solid var(--paper-accent);
+  outline-offset: 4px;
+}
+
+.polaroid__photo {
+  display: grid;
+  place-items: end center;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--paper-line);
+  color: var(--paper-slot);
+}
+
+.polaroid__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.silhouette {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 名字寫在照片下方的本子上 */
+.polaroid__name {
+  width: 100%;
+  overflow: hidden;
+  font: 700 20px var(--font-hand);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  color: var(--color-bg-deepest); /* tokens.css 裡最接近黑色的顏色 */
+}
+
+/* 右頁補位用的空格：佔位置但看不見 */
+.polaroid--empty {
+  visibility: hidden;
+}
+
+.polaroid--add .polaroid__frame {
+  border: 2px dashed var(--paper-line);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.polaroid--add .polaroid__frame::before,
+.polaroid--add .polaroid__frame::after {
+  display: none;
+}
+
+.polaroid--add .polaroid__photo {
+  place-items: center;
+  background: color-mix(in srgb, var(--paper-gold) 60%, transparent);
+  color: var(--paper-ink);
+  font:
+    300 56px/1 system-ui,
+    sans-serif;
+}
+
+.roster__nav {
+  position: absolute;
+  right: 0;
+  bottom: 10px;
+  left: 72px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== 身分 ===== */
+.portrait {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 3 / 4;
+  margin: 0 auto 18px;
+  padding: 14px 14px 40px;
+  border: 0;
+  background: var(--paper-slot);
+  box-shadow: 0 2px 0 var(--paper-line);
+  transform: rotate(1.5deg);
+  cursor: pointer;
+}
+
+.portrait::before,
+.portrait::after {
+  content: '';
+  position: absolute;
+  width: 76px;
+  height: 22px;
+  background: color-mix(in srgb, var(--paper-accent) 55%, transparent);
+}
+
+.portrait::before {
+  top: -6px;
+  left: -18px;
+  transform: rotate(-26deg);
+}
+
+.portrait::after {
+  right: -18px;
+  bottom: -4px;
+  transform: rotate(-22deg);
+}
+
+/* 用絕對定位貼齊 .portrait 的 padding：Safari 的 height: 100% 不會扣掉 padding，照片會蓋住下方的「人物肖像」 */
+.portrait__photo {
+  position: absolute;
+  inset: 14px 14px 40px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--paper-line);
+  color: var(--paper-slot);
+  font-size: 15px;
+}
+
+.portrait__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.portrait__caption {
+  position: absolute;
+  right: 0;
+  bottom: 10px;
+  left: 0;
+  font: 16px var(--font-hand);
+  text-align: center;
+  color: var(--paper-accent);
+}
+
+.portrait__hint {
+  margin: 0 0 14px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.id-card {
+  position: relative;
+  margin-left: 72px;
+  padding: 12px 22px 16px;
+  border: 1px solid var(--paper-line);
+  background: var(--paper-slot);
+  box-shadow: 3px 4px 0 var(--paper-line);
+  transform: rotate(-0.6deg);
+}
+
+.id-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 3px double var(--paper-rule);
+  font: 14px var(--font-type);
+  letter-spacing: 0.06em;
+  color: var(--paper-accent);
+}
+
+.id-card__number,
+.id-card__foot input {
+  border: 0;
+  border-bottom: 1px dashed var(--paper-rule);
+  background: transparent;
+  color: var(--paper-ink-strong);
+  font: 17px var(--font-type);
+}
+
+.id-card__number {
+  width: 72px;
+  text-align: center;
+}
+
+.id-card__line {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+  margin-top: 14px;
+}
+
+.id-card__line span {
+  padding-bottom: 6px;
+  white-space: nowrap;
+}
+
+.id-card__line em {
+  margin-left: 8px;
+  font: 13px var(--font-type);
+  font-style: normal;
+  letter-spacing: 0.08em;
+}
+
+.id-card__line input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 6px 3px;
+  border: 0;
+  border-bottom: 1.5px solid var(--paper-rule);
+  background: transparent;
+  color: var(--paper-ink-strong);
+  font: 24px/1.2 var(--font-hand);
+}
+
+.id-card__line--big input {
+  font-size: 34px;
+  letter-spacing: 0.18em;
+}
+
+.id-card__foot {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.id-card__foot input {
+  width: 130px;
+}
+
+.id-card__seal {
+  padding: 2px 10px;
+  border: 2px solid var(--paper-accent);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--paper-accent);
+  transform: rotate(-6deg);
+}
+
+/* ===== 數值 ===== */
+.attributes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding-left: 72px;
+}
+
+.attribute,
+.gauge,
+.derived > div,
+.points__box {
+  border: 1px solid var(--paper-line);
+  border-radius: 8px;
+  background: var(--paper-slot);
+}
+
+.attribute {
+  padding: 10px 12px;
+}
+
+.attribute--invalid {
+  border: 2px solid var(--paper-accent-strong);
+}
+
+.attribute__head,
+.gauge__head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.attribute__head b,
+.gauge__head b {
+  font: 20px var(--font-type);
+  color: var(--paper-accent);
+}
+
+.attribute__value {
+  margin: 6px 0 2px;
+  font: 46px/1.05 var(--font-hand);
+  color: var(--paper-ink-strong);
+}
+
+.attribute__levels {
+  font-size: 15px;
+}
+
+.attribute__levels b {
+  font: 20px var(--font-hand);
+  color: var(--paper-ink-strong);
+}
+
+.attribute__gap {
+  display: inline-block;
+  width: 1em;
+}
+
+.attribute__inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.attribute__inputs label {
+  display: grid;
+  gap: 1px;
+  font-size: 14px;
+}
+
+.attribute__inputs input {
+  width: 100%;
+  min-height: 38px;
+  padding: 3px 6px;
+  border: 1px solid var(--paper-line);
+  border-bottom: 2px solid var(--paper-rule);
+  border-radius: 5px;
+  background: var(--color-text-primary);
+  color: var(--paper-ink-strong);
+  font: 20px var(--font-hand);
+  text-align: center;
+}
+
+.attributes + .sheet__group-title,
+.attributes ~ .sheet__note {
+  margin-left: 72px;
+}
+
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 12px 18px;
+}
+
+.gauge {
+  padding: 10px 14px;
+}
+
+.gauge__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.gauge__controls button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--paper-line);
+  border-radius: 50%;
+  background: var(--color-text-primary);
+  color: var(--paper-ink-strong);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.gauge__controls button:hover {
+  border-color: var(--paper-accent);
+  color: var(--paper-accent);
+}
+
+.gauge__input {
+  width: 84px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--paper-rule);
+  background: transparent;
+  color: var(--paper-ink-strong);
+  font: 34px var(--font-hand);
+  text-align: center;
+}
+
+.gauge__max {
+  font: 22px var(--font-hand);
+  white-space: nowrap;
+}
+
+.gauge__bar {
+  flex-basis: 100%;
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid var(--paper-line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--paper-gold) 50%, transparent);
+}
+
+.gauge__bar i {
+  display: block;
+  height: 100%;
+  background: var(--paper-accent);
+  transition: width 0.25s;
+}
+
+.gauge__bar--low i {
+  background: var(--paper-ink);
+}
+
+.derived {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 6px 18px;
+}
+
+.derived > div {
+  padding: 8px 12px;
+  text-align: center;
+}
+
+.derived small {
+  display: block;
+  font-size: 15px;
+}
+
+.derived b {
+  font: 30px var(--font-hand);
+  color: var(--paper-ink-strong);
+}
+
+.sheet__page:nth-child(2) > .sheet__group-title,
+.sheet__page:nth-child(2) > .chips,
+.sheet__page:nth-child(2) > .stack,
+.sheet__page:nth-child(2) > .sheet__alert,
+.sheet__page:nth-child(2) > .sheet__note {
+  margin-left: 18px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 42px;
+  padding: 6px 16px;
+  border: 1px solid var(--paper-line);
+  border-radius: 20px;
+  background: var(--paper-slot);
+  color: var(--paper-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--paper-accent);
+  background: var(--paper-accent);
+  color: var(--color-text-primary);
+}
+
+/* ===== 技能 ===== */
+.points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 10px 72px;
+}
+
+.points__box {
+  flex: 1 1 170px;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+
+.points__box small {
+  display: block;
+}
+
+.points__box b {
+  font: 24px var(--font-hand);
+  color: var(--paper-ink-strong);
+}
+
+.points__box--over {
+  border: 2px solid var(--paper-accent-strong);
+}
+
+.skill-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 6px 72px;
+}
+
+.skill-tools input[type='search'] {
+  flex: 1 1 180px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--paper-line);
+  border-radius: var(--radius-button);
+  background: var(--paper-slot);
+  color: var(--paper-ink-strong);
+  font: inherit;
+}
+
+.skill-tools label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.sheet__page:first-child > .skill-row,
+.sheet__page:first-child > .sheet__group,
+.sheet__page:first-child > .sheet__alert {
+  margin-left: 72px;
+}
+
+.skill-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) repeat(4, 46px) 52px 46px;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-line) 60%, transparent);
+}
+
+/* 只給 Safari：原生勾選框比較小又沒有邊框，在紙上幾乎看不到 */
+@supports (font: -apple-system-body) {
+  .sheet__page :is(.skill-row, .skill-tools) input[type='checkbox'] {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--paper-line);
+    border-radius: 3px;
+    background: var(--paper-slot);
+    appearance: none;
+  }
+
+  .sheet__page :is(.skill-row, .skill-tools) input[type='checkbox']:checked {
+    border-color: var(--paper-accent);
+    background: var(--paper-accent);
+  }
+
+  .sheet__page :is(.skill-row, .skill-tools) input[type='checkbox']:checked::before {
+    content: '';
+    width: 6px;
+    height: 11px;
+    margin-top: -3px;
+    border: solid var(--paper-slot);
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg);
+  }
+}
+
+.skill-row--head {
+  border-bottom: 2px solid var(--paper-rule);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--paper-accent);
+}
+
+.skill-row--head span:nth-child(2) {
+  text-align: left;
+}
+
+.skill-row input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--paper-accent);
+}
+
+.skill-row > input:not([type='checkbox']) {
+  width: 100%;
+  min-height: 36px;
+  padding: 2px;
+  border: 1px solid var(--paper-line);
+  border-radius: 4px;
+  background: var(--paper-slot);
+  color: var(--paper-ink-strong);
+  font: 19px var(--font-hand);
+  text-align: center;
+}
+
+.skill-row__name {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 18.5px;
+  font-weight: 600;
+  color: var(--paper-ink-strong);
+}
+
+.skill-row__name input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px 6px;
+  border: 1px solid var(--paper-line);
+  border-radius: 4px;
+  background: var(--paper-slot);
+  color: var(--paper-ink-strong);
+  font: 18px var(--font-hand);
+}
+
+.skill-row__base {
+  font-weight: 600;
+  text-align: center;
+}
+
+.skill-row__final {
+  font: 26px var(--font-hand);
+  text-align: center;
+  color: var(--paper-ink-strong);
+}
+
+.skill-row__levels {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.skill-row--dim .skill-row__final {
+  opacity: 0.7;
+}
+
+/* ===== 裝備、紀錄 ===== */
+.weapons {
+  display: grid;
+  gap: 8px;
+}
+
+.weapon,
+.relation {
+  display: grid;
+  gap: 4px 8px;
+  align-items: end;
+  padding: 6px 8px;
+  border: 1px solid var(--paper-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--paper-slot) 70%, transparent);
+}
+
+.weapon {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 40px;
+}
+
+.weapon .cell--wide {
+  grid-column: span 2;
+}
+
+.weapon .cell:nth-child(3) {
+  grid-column: span 2;
+}
+
+.relation {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) 40px;
+}
+
+.cell {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.cell input,
+.cell select {
+  min-height: 36px;
+  padding: 3px 8px;
+  font-size: 18px;
+}
+
+.weapon__levels {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  font: 20px var(--font-hand);
+  color: var(--paper-ink-strong);
+}
+
+.weapon__levels em {
+  font-size: 14px;
+  font-style: normal;
+}
+
+.sheet__page:first-child > .weapons,
+.sheet__page:first-child > .add-button,
+.sheet__page:first-child > .stack,
+.sheet__page:first-child > .sheet__note,
+.sheet__page:first-child > .sheet__group-title {
+  margin-left: 72px;
+  width: calc(100% - 72px);
+}
+
+/*
+ * ===== 翻頁特效（usePageFlip.ts、PageLeaf.tsx）=====
+ * 印著頁面內容的紙沿書脊翻過去，時間和關鍵影格在 PageLeaf.tsx。
+ * 紙面直接取筆記本底圖，所以翻完拿掉時和真的頁面完全對齊。
+ * 注意：.page-leaf 本身不能加 opacity、filter 或 overflow，會讓 3D 變平、背面跑出來（Safari 尤其明顯）。
+ */
+.page-flip {
+  --spine: 956px; /* 書脊的水平位置 */
+
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  perspective: 4000px; /* 越小立體感越強，但翻起來的紙會超出筆記本上下緣 */
+  perspective-origin: var(--spine) 62%; /* 視線偏下，紙往上放大，才不會撐出頁面捲軸 */
+  pointer-events: none;
+}
+
+/* 底圖上左右兩張紙的範圍 */
+.page-face--left {
+  --face-left: 117px;
+
+  width: 829px;
+}
+
+.page-face--right {
+  --face-left: 968px;
+
+  width: 823px;
+}
+
+.page-face,
+.page-flip__cast {
+  position: absolute;
+  top: 68px;
+  left: var(--face-left);
+  height: 905px;
+  border-radius: 34px;
+}
+
+.page-face {
+  overflow: hidden;
+}
+
+/* 放大回整本筆記本的座標，底圖和頁面快照就不用另外換算位置 */
+.page-face__notebook {
+  position: absolute;
+  top: -68px;
+  left: calc(-1 * var(--face-left));
+  width: 1873px;
+  height: 1054px;
+  background: var(--notebook-image) 0 0 / 100% 100% no-repeat;
+}
+
+.page-face__shade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* 離書脊越遠越暗 */
+.page-face--left .page-face__shade {
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--color-bg-deepest) 8%, transparent),
+    color-mix(in srgb, var(--color-bg-deepest) 38%, transparent)
+  );
+}
+
+.page-face--right .page-face__shade {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-bg-deepest) 8%, transparent),
+    color-mix(in srgb, var(--color-bg-deepest) 38%, transparent)
+  );
+}
+
+/* 還沒被蓋住的舊頁：擋住點擊，免得按到底下看不見的新頁 */
+.page-flip__waiting {
+  pointer-events: auto;
+}
+
+/* 紙投在左右兩頁上的影子 */
+.page-flip__cast {
+  opacity: 0;
+}
+
+.page-flip__cast.page-face--left {
+  background: linear-gradient(to left, transparent 35%, var(--paper-shadow));
+}
+
+.page-flip__cast.page-face--right {
+  background: linear-gradient(to right, transparent 35%, var(--paper-shadow));
+}
+
+/* 外框只是書脊上的一條線（寬 0），紙放大時才不會連透明的部分一起撐出頁面捲軸 */
+.page-leaf {
+  position: absolute;
+  top: 68px;
+  left: var(--spine);
+  width: 0;
+  height: 905px;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.page-leaf > .page-face {
+  top: 0;
+  left: calc(var(--face-left) - var(--spine));
+  box-shadow: 0 6px 20px var(--paper-shadow);
+  backface-visibility: hidden;
+}
+
+/* 背面先沿書脊翻到另一側，整張紙轉 180 度後正好落在自己的位置 */
+.page-leaf > .page-leaf__back {
+  transform: rotateY(180deg);
+  transform-origin: calc(var(--spine) - var(--face-left)) 50%;
+}
+
+.page-flip__ring {
+  position: absolute;
+  top: calc(var(--ring-center) - 22px);
+  left: 903px;
+  z-index: 10;
+  width: 104px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--notebook-image) -903px calc(22px - var(--ring-center)) / 1873px 1054px no-repeat;
+}
+
+/*
+ * ===== 進場翻開封面（useBookOpening.ts、BookOpening.tsx，#237）=====
+ * 闔上的書疊在筆記本右半邊，封面沿書脊往左翻，背面就是底圖的左半邊。
+ * .handbook 用封面圖的像素（1280×960）當座標，再放大到和筆記本單邊一樣大：
+ * 圖上的前封面左緣 x=290 對到書脊，上緣 y=32 對到筆記本皮面上緣。
+ */
+/* 封面側立時會放大到超出視窗，不要因此出現捲軸 */
+.characters-layout--opening {
+  overflow: clip;
+}
+
+/* 等封面圖的短暫時間先不顯示筆記本，免得攤開的書閃一下又闔上 */
+.characters__stage--waiting {
+  visibility: hidden;
+}
+
+.handbook {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 960px;
+  transform: translate(588px, -10px) scale(1.27, 1.25);
+  transform-origin: 0 0;
+}
+
+.handbook img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 書背、紙張厚度和封底：墊在筆記本後面，只露出邊緣 */
+.handbook--base {
+  z-index: 0;
+  filter: drop-shadow(0 12px 18px var(--paper-shadow));
+  pointer-events: none;
+}
+
+/* 前封面和扣帶會翻走，這裡要挖掉；扣帶原處拿上方同一段書口補起來 */
+.handbook__body {
+  clip-path: path(
+    evenodd,
+    'M0 0 H1280 V960 H0 Z M302 32 H975 Q1006 32 1006 60 V368 H1053 V520 H1006 V810 Q1006 838 975 838 H302 Z'
+  );
+}
+
+.handbook__strap-patch {
+  position: absolute;
+  top: 368px;
+  left: 1006px;
+  width: 47px;
+  height: 152px;
+  background: var(--handbook-image) -1006px -208px / 1280px 960px no-repeat;
+}
+
+/* 同一疊紙往內再墊一層，補滿書口和筆記本之間的空隙 */
+.handbook__inner-pages {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: path('M1003 75 H1030 V868 H330 V838 H1003 Z');
+  transform: translate(-16px, -16px);
+}
+
+.book-opening {
+  z-index: 2;
+  width: 1873px;
+  perspective: 6000px; /* 封面比紙大，立體感收斂一點才不會放大太多 */
+  pointer-events: auto;
+}
+
+.book-opening > .page-flip__cast {
+  z-index: 9;
+}
+
+.book-cover__front,
+.book-cover__back {
+  position: absolute;
+  top: -68px; /* .page-leaf 從 68px 開始，換回筆記本的座標 */
+  left: calc(-1 * var(--spine));
+  height: 1054px;
+  backface-visibility: hidden;
+}
+
+.book-cover__front {
+  width: 1873px;
+}
+
+/* 前封面加上右側凸出的扣帶 */
+.book-cover__front > .handbook {
+  clip-path: path(
+    'M287 32 H975 Q1006 32 1006 60 V379 H1022 Q1044 380 1044 396 V498 Q1044 513 1034 513 L1006 492 V810 Q1006 838 975 838 H310 Q287 838 287 815 Z'
+  );
+}
+
+.book-cover__front .page-face__shade {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-bg-deepest) 10%, transparent),
+    color-mix(in srgb, var(--color-bg-deepest) 50%, transparent)
+  );
+}
+
+/* 封面背面：筆記本左半邊，先沿書脊翻到右側，轉 180 度後正好落在自己的位置 */
+.page-leaf > .book-cover__back {
+  width: var(--spine);
+  background: var(--notebook-image) 0 0 / 1873px 1054px no-repeat;
+  transform: rotateY(180deg);
+  transform-origin: 100% 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polaroid,
+  .gauge__bar i {
+    transition: none;
+  }
+}
+
+/* 使用中的角色唯讀（character-sheet「Character in use」）：只用來停用裡面的欄位，本身不佔版面 */
+.sheet__lock {
+  display: contents;
+}
+
+/* 使用中的角色：照片右上角斜貼一條灰色緞帶，從左上斜到右下（character-sheet「Character in use」） */
+.polaroid__ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 86px;
+  height: 86px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.polaroid__ribbon > span {
+  position: absolute;
+  top: 20px;
+  right: -34px;
+  width: 132px;
+  padding: 4px 0;
+  background: color-mix(in srgb, var(--color-text-secondary) 65%, var(--color-bg-deepest));
+  box-shadow: 0 3px 6px -2px var(--paper-shadow);
+  color: var(--color-text-primary);
+  font: 700 14px var(--font-body);
+  letter-spacing: 0.25em;
+  text-indent: 0.25em;
+  text-align: center;
+  transform: rotate(45deg);
+}

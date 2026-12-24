@@ -1,0 +1,161 @@
+/*
+ * 全站基本樣式：只套用設計變數，不寫任何色碼。
+ * 各功能自己的樣式請寫在各自的檔案，不要加在這裡。
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-weight: 400;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+/*
+ * 全站滾軸（Chrome、Safari 共用）：半透明圓角細滾軸，軌道透明，和房間大廳的佈告欄一樣。
+ * 只要有 scrollbar-color／scrollbar-width，瀏覽器就會忽略 ::-webkit-scrollbar，所以先還原；
+ * 導覽列（.top-nav__items）是刻意隱藏滾軸，不還原。
+ * 用 !important 是因為各頁自己的滾軸寫法會蓋掉這裡。
+ */
+@supports selector(::-webkit-scrollbar) {
+  :not(.top-nav__items) {
+    scrollbar-color: auto !important;
+    scrollbar-width: auto !important;
+  }
+
+  ::-webkit-scrollbar {
+    width: var(--scrollbar-size, 13px) !important;
+    height: var(--scrollbar-size, 13px) !important;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent !important;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: var(--scrollbar-gap, 2px) solid transparent !important;
+    border-radius: 999px !important;
+    background: var(
+        --scrollbar-thumb,
+        color-mix(in srgb, var(--color-primary-light) 25%, transparent)
+      )
+      padding-box !important;
+  }
+}
+
+/*
+ * 輸入框點下去的樣子（全站共用）：邊框變淺紫實線，不另外畫外框。
+ * 角色卡（.characters）是淺色紙張，淺紫看不清楚，沿用自己的主色紫。
+ * 角色頁上方的搜尋框在深色背景上，照樣套用。
+ * 勾選框、單選、滑桿、檔案不是文字輸入，不套用。
+ * 用 !important 是因為各頁自己的焦點寫法會蓋掉這裡。
+ */
+:is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+    textarea,
+    select
+  ):focus:not(.characters *),
+.characters__search:focus {
+  border-style: solid !important;
+  border-color: var(--color-primary-light) !important;
+  outline: none !important;
+}
+
+/* 這幾個輸入框本身沒有邊框，改由外層的框變色 */
+.join-panel label:focus-within,
+.donate__custom:focus-within,
+.game-room__composer-input:has(textarea:focus) {
+  border-color: var(--color-primary-light) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/*
+ * ===== 只給 Safari =====
+ * -apple-system-body 只有 Safari 認得，Chrome、Edge、Firefox 會略過整段。
+ * 用 !important 是因為各頁自己的下拉選單寫法會蓋掉這裡。
+ */
+@supports (font: -apple-system-body) {
+  /* 下拉選單：Safari 的原生外觀會忽略 padding，比 Chrome 矮一截，所以自己畫箭頭。
+     劇本庫的「規則系統」已經有自己的箭頭，不套用。 */
+  select:not(.script-rule-filter select) {
+    appearance: none;
+    padding-inline-end: 28px !important;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentcolor 50% 78%, transparent 78%),
+      linear-gradient(-45deg, transparent 50%, currentcolor 50% 78%, transparent 78%) !important;
+    background-position:
+      right 14px center,
+      right 9px center !important;
+    background-size: 5px 5px !important;
+    background-repeat: no-repeat !important;
+  }
+
+  /* 提示字：Safari 預設比 Chrome 亮 */
+  ::placeholder {
+    color: color-mix(in srgb, currentcolor 50%, transparent);
+  }
+}
+
+/*
+ * 「減少動畫」偏好（帳號設定頁，#105）：開啟時 <html> 會有 data-reduce-motion，
+ * 遊戲外的 CSS 動畫和轉場瞬間結束，效果和系統的「減少動態效果」相同。
+ * 遊戲畫面（.game-room）不受影響，遊戲內另有自己的動畫開關。
+ * 留 1ms 而不是 0，animationend 事件才會照常觸發（例如翻頁結束後拿掉紙張）。
+ */
+html[data-reduce-motion] :not(.game-room, .game-room *),
+html[data-reduce-motion] :not(.game-room, .game-room *)::before,
+html[data-reduce-motion] :not(.game-room, .game-room *)::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+/*
+ * 全站滑鼠游標：文字和空白處用箭頭，可以點的用手指，文字輸入框維持大 I。
+ * 用 :where() 讓優先權最低，各頁自己的寫法（例如聊天縮圖的放大鏡）照常生效。
+ */
+html {
+  cursor: default;
+}
+
+:where(input, textarea) {
+  cursor: text;
+}
+
+:where(
+  a[href],
+  button,
+  select,
+  summary,
+  input:is([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  label:has(input:is([type='checkbox'], [type='radio'], [type='file']))
+) {
+  cursor: pointer;
+}
+
+/* 停用的不能點，用箭頭；用 !important 是因為各頁寫了禁止符號或手指 */
+:disabled,
+[aria-disabled='true'],
+label:has(:disabled) {
+  cursor: default !important;
+}

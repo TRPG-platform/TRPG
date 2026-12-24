@@ -1,0 +1,64 @@
+/* 和場景圖同樣的比例，疊在圖上；素材展示在圖的下面，不能用 bottom 對齊外框 */
+.speaker-portraits {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 700 / 294;
+  align-items: flex-end;
+  gap: 1%;
+  padding-inline: 2%;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.speaker-portraits > * {
+  height: 45%;
+  min-width: 0;
+  max-width: 31%; /* 最多三位：一位 NPC、兩位玩家 */
+  flex: none;
+}
+
+/* 第一位站右邊的人把後面的人一起推到右側 */
+.speaker-portraits > [data-side='right']:first-child,
+.speaker-portraits > [data-side='left'] + [data-side='right'] {
+  margin-inline-start: auto;
+}
+
+.speaker-portraits__figure,
+.speaker-portraits__silhouette {
+  position: relative;
+  margin: 0;
+}
+
+.speaker-portraits__image {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.speaker-portraits__silhouette svg {
+  display: block;
+  height: 100%;
+  fill: var(--color-bg-deepest);
+  stroke: var(--color-text-secondary);
+}
+
+.speaker-portraits figcaption {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  overflow: hidden;
+  max-width: 100%;
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.4rem;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
