@@ -57,8 +57,8 @@ export default function SceneMap({
     <>
       <section className="game-room__panel game-room__map" aria-labelledby="map-title">
         <h2 id="map-title">場景地圖</h2>
-        {scenes.length === 0 && <div className="game-room__map-content">目前沒有場景地圖</div>}
         <div className="scene-scroll">
+          {scenes.length === 0 && <div className="game-room__map-content">目前沒有場景地圖</div>}
           <ul
             ref={listRef}
             className="scene-map scene-scroll__list scene-scroll__list--two-rows"

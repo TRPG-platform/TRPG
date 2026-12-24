@@ -24,7 +24,7 @@
 
 .character-library__item {
   display: flex;
-  gap: 20px;
+  gap: 12px;
   align-items: center;
   width: 100%;
   padding: 10px;
@@ -46,13 +46,15 @@
 }
 
 /* GM 禁止既有角色、已準備、其他房間使用中時反黑。
-   只讓照片和文字變淡，「使用中」緞帶維持原本亮度 */
+   只讓照片、名字、職業、數值變淡，「使用中」緞帶和房號框維持原本亮度 */
 .character-library__item:disabled {
   cursor: not-allowed;
 }
 
 .character-library__item:disabled .character-library__portrait,
-.character-library__item:disabled .character-library__info {
+.character-library__item:disabled .character-library__name,
+.character-library__item:disabled .character-library__occupation,
+.character-library__item:disabled .character-library__stats {
   opacity: 0.35;
   filter: grayscale(1);
 }
@@ -110,23 +112,59 @@
   min-width: 0;
 }
 
+/* 名字只顯示一行，放不下顯示「…」，每列才會等高，英文長名也不會超出外框 */
 .character-library__name {
+  overflow: hidden;
   font-family: var(--font-heading);
   font-size: 18px;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* 職業和「房號 X」排同一行，放不下時房號整段換到下一行 */
+/* 職業和「房號 X」／「已選擇」小框排同一行，小框靠最右邊。
+   固定 18px 高（小框的高度），沒有職業、沒有小框的角色也一樣高，每列才會等高 */
 .character-library__meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 6px;
+  gap: 6px;
+  align-items: center;
+  min-height: 18px;
+  margin-top: 4px;
 }
 
+/* 職業太長時顯示「…」，不把小框擠到下一行 */
 .character-library__occupation {
+  overflow: hidden;
+  min-width: 0;
   color: var(--color-text-secondary);
   font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.character-library__tag {
+  flex: none;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* 其他房間使用中的房號（#151）：灰框 */
+.character-library__tag--room {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+  color: var(--color-text-secondary);
+}
+
+/* 選定為本次使用的角色：金框 */
+.character-library__tag--selected {
+  border-color: color-mix(in srgb, var(--color-accent-gold) 55%, transparent);
+  color: var(--color-accent-gold);
 }
 
 /* 放不下時整個標籤換行；標籤裡的字不斷開（.character-library__stat 的 nowrap） */
@@ -134,7 +172,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 8px;
 }
 
 .character-library__stat {
@@ -143,19 +181,4 @@
   background: var(--color-bg-panel-raised);
   font-size: 12px;
   white-space: nowrap;
-}
-
-.character-library__selected {
-  flex: none;
-  color: var(--color-accent-gold);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-/* 其他房間使用中的房號（#151），接在職業旁邊 */
-.character-library__in-use {
-  white-space: nowrap;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  font-weight: 700;
 }

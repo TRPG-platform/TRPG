@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sendRoomMessage } from '../../data/roomMessages';
 import { findSceneUnit, loadScriptBook, type ScriptBlock, type ScriptBook } from './gmScript';
 import './GmScriptTab.css';
@@ -26,7 +26,6 @@ export default function GmScriptTab({ code, scriptId, isOpen, currentSceneName, 
   const [pasting, setPasting] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const reader = useRef<HTMLDivElement>(null);
-  const tocRef = useRef<HTMLElement>(null);
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   useEffect(() => {
@@ -72,23 +71,6 @@ export default function GmScriptTab({ code, scriptId, isOpen, currentSceneName, 
     finally { setPasting(null); }
   }
 
-  // 目錄裡的地標圖示：水平位置固定對準上方「場外」分頁的正中間（視窗大小改變時重算）
-  useLayoutEffect(() => {
-    const toc = tocRef.current;
-    const chat = toc?.closest('.game-room__chat');
-    if (!toc || !chat || !isOpen) return;
-    const place = () => {
-      const tab = [...chat.querySelectorAll('.game-room__chat-tabs > button')].find((item) => item.textContent?.trim() === '場外');
-      if (!tab) { toc.style.removeProperty('--gm-pin-x'); return; }
-      const tabBox = tab.getBoundingClientRect();
-      toc.style.setProperty('--gm-pin-x', `${tabBox.left + tabBox.width / 2 - toc.getBoundingClientRect().left}px`);
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(chat);
-    return () => observer.disconnect();
-  }, [isOpen, data]);
-
   if (!scriptId) return <div className="gm-script" hidden={!isOpen}><p className="gm-script__note">這個房間還沒選劇本。</p></div>;
   if (book?.scriptId === scriptId && book.error) return <div className="gm-script" hidden={!isOpen}><p role="alert" className="gm-script__note">{book.error}</p></div>;
   if (!data) return <div className="gm-script" hidden={!isOpen}><p role="status" className="gm-script__note">讀取劇本中…</p></div>;
@@ -100,7 +82,7 @@ export default function GmScriptTab({ code, scriptId, isOpen, currentSceneName, 
 
   return (
     <div className="gm-script" hidden={!isOpen}>
-      <nav className="gm-script__toc" aria-label="劇本目錄" ref={tocRef}>
+      <nav className="gm-script__toc" aria-label="劇本目錄">
         <label className="gm-script__follow" title="打開時，房間換場景，閱讀區就跳到那一段">
           <span>跟隨場景</span>
           <input type="checkbox" role="switch" checked={isFollowing} onChange={(event) => setFollowing(event.target.checked)} />

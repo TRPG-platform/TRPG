@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { buildAndDamageBonus, SKILL_GROUPS, type RecordInput } from '@takoyaki/shared';
 import type { GameRoomPreview } from '../../data';
 import SettingSwitch from '../room-lobby/gm/SettingSwitch';
@@ -29,6 +29,38 @@ type PlayerListProps<Entry extends PlayerListEntry> = {
 
 function PlayerAvatar({ url }: { url?: string | null }) {
   return url ? <img className="game-room__avatar" src={url} alt="" /> : <span className="game-room__avatar" aria-hidden="true" />;
+}
+
+/**
+ * GM 玩家卡片的 HP、SAN 標籤和扣血的 −N。
+ * HP、SAN 排得下同一行時，−N 放在 SAN 右邊；SAN 被擠到下一行時（例如瀏覽器放大 110%），−N 改接在 HP 後面，
+ * 才不會跑到「私訊」按鈕上。是否換行用兩個標籤的上緣位置判斷，卡片寬度改變時重新量。
+ * 只在 GM 左欄（.game-room__sidebar）判斷；玩家的跑團列表 HP、SAN 本來就各一行，−N 維持排在 SAN 後面。
+ */
+function PlayerStats({ hp, san, damage }: { hp?: Player['hp']; san?: Player['san']; damage?: number }) {
+  const statsRef = useRef<HTMLElement>(null);
+  const [isWrapped, setIsWrapped] = useState(false);
+  useLayoutEffect(() => {
+    const stats = statsRef.current;
+    if (!stats?.closest('.game-room__sidebar')) return;
+    const measure = () => {
+      const [hpTag, sanTag] = stats.querySelectorAll<HTMLElement>('.game-room__stat');
+      setIsWrapped(!!hpTag && !!sanTag && sanTag.offsetTop > hpTag.offsetTop);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stats);
+    return () => observer.disconnect();
+  }, []);
+  const damageTag = damage ? <span className="game-room__damage">−{damage}</span> : null;
+  return (
+    <small ref={statsRef} className="game-room__stats" data-wrapped={isWrapped || undefined}>
+      <span className="game-room__stat">HP {hp ?? '—'}</span>
+      {isWrapped && damageTag}
+      <span className="game-room__stat">SAN {san ?? '—'}</span>
+      {!isWrapped && damageTag}
+    </small>
+  );
 }
 
 export function PlayerList<Entry extends PlayerListEntry>({
@@ -105,13 +137,9 @@ export function PlayerList<Entry extends PlayerListEntry>({
                     <span className="game-room__player-info">
                       <strong>{player.name}</strong>
                       <small>{player.occupation}</small>
-                      {(player.hp !== undefined || player.san !== undefined) && <small className="game-room__stats">
-                        <span className="game-room__stat">HP {player.hp ?? '—'}</span>
-                        <span className="game-room__stat">SAN {player.san ?? '—'}</span>
-                        {damage?.[player.id] && (
-                          <span className="game-room__damage"> −{damage[player.id]}</span>
-                        )}
-                      </small>}
+                      {(player.hp !== undefined || player.san !== undefined) && (
+                        <PlayerStats hp={player.hp} san={player.san} damage={damage?.[player.id]} />
+                      )}
                       {sceneLine(player)}
                     </span>
                   </button>
@@ -168,22 +196,17 @@ export function RoomSettings({
           {/* 開團後後端不接受修改（room-api.ts 回 409），這裡只顯示目前的值：反灰並標「已鎖定」 */}
           <div className="game-room__locked-setting" title="開團時鎖定，遊戲中不能改">
             <SettingSwitch
-              label="禁止 PL 使用既有角色（已鎖定）"
+              label="禁止玩家使用既有角色（已鎖定）"
               isChecked={room.settings.disallowExistingCharacters}
             />
           </div>
           <SettingSwitch
-            label="特效"
+            label="玩家畫面特效"
             isChecked={room.settings.enableEffects}
             onChange={canChange ? (value) => onSwitch('enableEffects', value) : undefined}
           />
           <SettingSwitch
-            label="開放密語頻道（GM → 指定玩家）"
-            isChecked={room.settings.allowGmToPlayerWhispers}
-            onChange={canChange ? (v) => onSwitch('allowGmToPlayerWhispers', v) : undefined}
-          />
-          <SettingSwitch
-            label="開放密語頻道（玩家 → 玩家）"
+            label="玩家互相私訊"
             isChecked={room.settings.allowPlayerToPlayerWhispers}
             onChange={canChange ? (v) => onSwitch('allowPlayerToPlayerWhispers', v) : undefined}
           />
