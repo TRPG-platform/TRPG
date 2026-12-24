@@ -141,8 +141,3 @@ The 教學與資源 navigation item SHALL open a tutorials page at `/resources` 
 
 - **WHEN** the user reads the step 調整跑團設定、邀請玩家
 - **THEN** the icon-only invite link button in its screenshot is outlined with a gold frame labelled 邀請連結, and the step 在首頁建立房間 shows no frame because the 建立房間 button already says what it does
-
-#### Scenario: Read a step on a narrow screen
-
-- **WHEN** the user opens the tutorials page in a 390px-wide window
-- **THEN** each step shows its screenshot above its text, and the page does not scroll sideways
