@@ -4,7 +4,8 @@ import './CharacterLibraryList.css';
 
 // 「角色庫」分頁：列出自己的角色，點一下就選定為本次使用的角色。
 // GM 開啟「禁止PL使用既有角色」時，既有角色全部反黑不能選，只有在大廳新建的角色可以選。
-// 正在其他房間使用的角色也反黑不能選（#151）：照片貼「使用中」緞帶（同「我的角色」頁），職業旁標「房號 X」。
+// 正在其他房間使用的角色也反黑不能選（#151）：照片貼「使用中」緞帶（同「我的角色」頁），職業那一行最右邊標灰框「房號 X」。
+// 選定的角色加紫色外框，職業那一行最右邊標金框「已選擇」。
 
 interface CharacterLibraryListProps {
   /** 目前這間房間的房號；角色被選在這間房間不算「其他房間使用中」。 */
@@ -88,13 +89,16 @@ export default function CharacterLibraryList({
                   <span className="character-library__info">
                     <span className="character-library__name">{character.name}</span>
                     <span className="character-library__meta">
-                      {character.occupation && (
-                        <span className="character-library__occupation">
-                          {character.occupation}
+                      <span className="character-library__occupation">{character.occupation}</span>
+                      {inUseRoomCode && (
+                        <span className="character-library__tag character-library__tag--room">
+                          房號 {inUseRoomCode}
                         </span>
                       )}
-                      {inUseRoomCode && (
-                        <span className="character-library__in-use">房號 {inUseRoomCode}</span>
+                      {isSelected && (
+                        <span className="character-library__tag character-library__tag--selected">
+                          已選擇
+                        </span>
                       )}
                     </span>
                     <span className="character-library__stats">
@@ -106,7 +110,6 @@ export default function CharacterLibraryList({
                       </span>
                     </span>
                   </span>
-                  {isSelected && <span className="character-library__selected">使用中</span>}
                 </button>
               </li>
             );
