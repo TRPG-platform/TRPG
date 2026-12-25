@@ -61,3 +61,15 @@ export function syncSpeakers(
 export function inDisplayOrder(speakers: readonly Speaker[]): Speaker[] {
   return [...speakers].sort((a, b) => (a.side === b.side ? a.order - b.order : a.side === 'left' ? -1 : 1));
 }
+
+/**
+ * 每位 NPC 用哪一則訊息讀圖片：NPC 編號 → 畫面上最舊那一則的 id。
+ * 圖片只能透過訊息讀取；同一位 NPC 共用同一個網址，才不會每則發言都重新下載。
+ */
+export function npcImageMessages(messages: readonly Pick<RoomApiMessage, 'id' | 'speakerNpcId'>[]): Map<string, string> {
+  const result = new Map<string, string>();
+  for (const { id, speakerNpcId } of messages) {
+    if (speakerNpcId && !result.has(speakerNpcId)) result.set(speakerNpcId, id);
+  }
+  return result;
+}

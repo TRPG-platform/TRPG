@@ -2,6 +2,7 @@
 //   POST /api/v1/donations               建立訂單，回傳導去綠界付款頁要送的表單
 //   POST /api/v1/donations/ecpay/notify  綠界的付款結果通知（綠界的伺服器打來，不用登入）
 //   POST /api/v1/donations/ecpay/return  付完款綠界把瀏覽器導回這裡，再轉到前端的結果頁
+//   GET  /api/v1/donations/config        是不是測試金流（贊助頁顯示提示用，不用登入）
 //   GET  /api/v1/donations/:id           查自己的一筆訂單（結果頁用）
 //   GET  /api/v1/donations               自己付款成功的贊助紀錄
 import { randomInt } from 'node:crypto';
@@ -11,12 +12,13 @@ import {
   DONATION_MIN_AMOUNT,
   type CreateDonationResponse,
   type Donation,
+  type DonationConfig,
   type DonationStatus,
 } from '@takoyaki/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { getCurrentUserId, isUuid } from '../currentUser.js';
 import { ApiError, validationError } from '../errors.js';
-import { assertEcpayConfig, readEcpayConfig } from './ecpayConfig.js';
+import { assertEcpayConfig, isEcpayTestMode, readEcpayConfig } from './ecpayConfig.js';
 import { createCheckMacValue } from './ecpayCheckMac.js';
 import { handleEcpayNotify } from './ecpayNotify.js';
 
@@ -179,6 +181,12 @@ export function donationRouter(db: PrismaClient): Router {
       select: donationSelect,
     });
     res.json(rows.map(toDonation));
+  });
+
+  // 是不是測試金流：只回傳布林值，不透露商店代號等設定。要寫在 /:id 前面，不然會被當成訂單 id
+  router.get('/config', (_req, res) => {
+    const body: DonationConfig = { isTestMode: isEcpayTestMode() };
+    res.json(body);
   });
 
   // 查一筆訂單：別人的或不存在的一律 404，不透露訂單存不存在
