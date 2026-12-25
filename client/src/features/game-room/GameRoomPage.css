@@ -1983,19 +1983,18 @@
   }
 
   /* 視窗比 16:9 扁時中間欄變寬、場景圖跟著變高，會把聊天輸入列擠出畫面：
-     聊天區至少保留原本的高度，場景圖改成縮短（object-fit: cover 裁掉上下） */
-  .game-room__center > .game-room__scene-anchor,
-  .game-room__center .game-room__scene,
-  .game-room__center .game-room__scene-image {
-    display: flex;
-    min-height: 0;
-    flex: 0 1 auto;
-    flex-direction: column;
+     聊天區至少保留原本的高度，場景圖整張等比例縮小、置中，不裁切
+     （圖上的編號、立繪都要看得到）。
+     --scene-reserve：中間欄扣掉場景圖以外要留的高度＝聊天區最小高度＋間距＋場景標題列 */
+  .game-room__center {
+    --scene-reserve: 22.5rem;
+
+    container-type: size;
   }
 
-  .game-room__center .game-room__scene-image > img {
-    min-height: 0;
-    flex: 0 1 auto;
+  .game-room__center .game-room__scene-image {
+    width: min(100%, (100cqh - var(--scene-reserve)) * 700 / 294);
+    margin-inline: auto;
   }
 
   .game-room__center > .game-room__gm-conversation,
