@@ -55,13 +55,13 @@ const RESET_WINDOW_MINUTES = 60; // …在 1 小時內（提案）
 
 // ---- 小工具 ----
 
-// 註冊用的 Email 檢查：格式對、@ 前面 6–20 字。沒問題回 null，有問題回錯誤訊息
+// 註冊用的 Email 檢查：格式對、@ 前面 6–30 字。沒問題回 null，有問題回錯誤訊息
 function checkRegisterEmail(email: unknown): string | null {
   if (typeof email !== 'string' || email.length > 254 || !EMAIL_RE.test(email)) {
     return '請輸入正確的 Email';
   }
   const local = email.slice(0, email.lastIndexOf('@'));
-  if (local.length < 6 || local.length > 20) return 'Email @ 前面要 6–20 個字';
+  if (local.length < 6 || local.length > 30) return 'Email @ 前面要 6–30 個字';
   return null;
 }
 
@@ -111,7 +111,7 @@ async function resetWaitSeconds(ip: string): Promise<number> {
 authRouter.post('/login', async (req, res) => {
   const { email, password } = req.body ?? {};
 
-  // 只看 Email 格式和密碼不是空的（@ 前面 6–20 字只在註冊檢查）
+  // 只看 Email 格式和密碼不是空的（@ 前面 6–30 字只在註冊檢查）
   const fields: Record<string, string> = {};
   if (typeof email !== 'string' || email.length > 254 || !EMAIL_RE.test(email.trim())) {
     fields.email = '請輸入正確的 Email';
