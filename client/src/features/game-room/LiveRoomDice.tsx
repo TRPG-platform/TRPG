@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { deriveSheet, normalizeRuleData, type Character } from '@takoyaki/shared';
 import { isRoomDice, listRoomDice, mergeRoomDice, rollRoomDiceBatch, rollRoomSkill, type RoomDiceDisplay } from '../../data/roomDice';
 import { joinRoomSocket } from '../../data/roomSocket';
-import { loadRoomCharacter, speakerDisplayName, type RoomStateSnapshot } from '../../data/roomState';
+import { diceRollerName, loadRoomCharacter, type RoomStateSnapshot } from '../../data/roomState';
 import DiceTool, { type DiceRoll, type DiceToolProps } from '../dice/DiceTool';
 import {
   parseRemoteCommand, remoteAdjustmentText, toRemoteDiceRoll, toRemoteSkillRoll, toSharedRoll, visibleRollsDuringAnimation, type SharedDicePayload,
@@ -136,7 +136,7 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     }
   };
 
-  const sharedName = shared && speakerDisplayName(state, shared.rollerId);
+  const sharedName = shared && diceRollerName(state, shared.rollerId);
   const lockedMessage = sharedName ? `${sharedName} 正在擲骰…` : undefined;
   // 物件要固定，不然每次重繪都會讓動畫重播
   const sharedRoll = useMemo(
@@ -158,7 +158,7 @@ export default function LiveRoomDice({ code, state }: { code: string; state: Roo
     const index = (roll: RoomDiceDisplay) => (roll.detail as { batchIndex?: number } | null)?.batchIndex ?? 0;
     const ordered = [...group].sort((a, b) => index(a) - index(b));
     const roll = ordered[0];
-    const name = speakerDisplayName(state, roll.rollerId);
+    const name = diceRollerName(state, roll.rollerId);
     if (roll.isHidden && roll.total === null) return `${name}：暗骰（結果隱藏）`;
     const count = (roll.detail as { batchCount?: number } | null)?.batchCount ?? 1;
     const skill = roll.skillName ? `${roll.skillName} ≤ ${roll.target} ` : '';
