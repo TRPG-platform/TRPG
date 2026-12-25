@@ -23,6 +23,8 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 const { db: roomDb } = await import('./db.js');
 app.disable('x-powered-by');
+// 正式站的請求都由同一台主機的 Caddy 轉進來，使用者 IP 在 X-Forwarded-For；只相信本機轉來的值
+app.set('trust proxy', 'loopback');
 app.use(resolveCurrentUser(roomDb));
 app.use(teamAccess);
 app.use('/api/v1/characters', characterRouter, characterErrorHandler);

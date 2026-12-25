@@ -70,6 +70,7 @@ Prisma 產生的型別只在 `server/` 內部使用，API 回傳前轉成 `share
 - 付完導回網站時走的是 `APP_URL`（預設 `http://localhost:5173`），不經過 ngrok，所以前端要開在 5173。
 - 沒開 ngrok 也能付款，但綠界的通知進不來，結果頁會一直停在「付款處理中…」。
 - 綠界的商店代號和金鑰只能放在 `server/.env`，不能 commit，也不能寫進前端。之後換成正式商店時，`ECPAY_ENV` 改成 `production`，並換成自己商店的值；正式環境用測試商店代號時，後端會直接啟動失敗。
+- `ECPAY_ENV=stage` 時，贊助頁標題下方會顯示「目前為測試金流，不會實際扣款。」；改成 `production` 後自動消失。
 
 ## 新增頁面（路由）
 
@@ -118,6 +119,33 @@ npm run build
 ```
 
 依序建置 `shared` → `server` → `client`。
+
+## 正式站部署（Render）
+
+設定檔都在 `deploy/production/`，和測試網站分開，不含測試帳號、測試劇本。
+
+1. 在 Render 選 **New → Blueprint**，選這個 repo，分支選 `main`，Blueprint Path 填 `deploy/production/render.yaml`。
+2. 建立前確認網站名稱（會變成網址）和費用。資料庫、硬碟和 `DATABASE_URL` 會自動設好。
+3. 到網站的 **Environment** 頁填需要的環境變數，金鑰不要貼在群組或 commit：
+
+| 環境變數                                     | 什麼時候要填                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `DISCORD_CLIENT_ID`、`DISCORD_CLIENT_SECRET` | 開放 Discord 登入。回呼網址登記 `<網站網址>/api/v1/auth/discord/callback`                     |
+| `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`   | 開放 Google 登入。回呼網址登記 `<網站網址>/api/v1/auth/google/callback`                       |
+| `RESEND_API_KEY`、`MAIL_FROM`                | 開放 Email 註冊和忘記密碼，要先在 Resend 驗證自己的網域。沒填時這兩個功能會回「無法寄送」                                   |
+| `APP_URL`                                    | 使用自己的網域，或啟動時顯示「APP_URL 要填正式站的 https 網址」。平常自動使用 Render 給的網址 |
+
+綠界（`ECPAY_*`、`PUBLIC_API_URL`）沒填時，贊助會顯示金流尚未設定，其他功能照常。
+
+4. 部署完成後，先登入網站一次，再到 Render 的 **Shell** 設定第一個管理員：
+
+```bash
+node deploy/production/set-admin.mjs <信箱>           # 設成管理員
+node deploy/production/set-admin.mjs <信箱> --revoke  # 撤銷
+```
+
+- 之後更新：合併到 `main` 後，在 Render 按 **Manual Deploy → Deploy latest commit**。資料表會自動更新，更新時網站會中斷一小段時間。
+- 測試資料（`npm run db:seed`）只能寫進自己電腦的資料庫；連到其他主機或正式環境時會停下來。
 
 ## 程式碼檢查與排版
 

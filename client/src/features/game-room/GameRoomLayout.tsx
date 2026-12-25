@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import RoomTopNav from '../../components/RoomTopNav';
+import { useFitToScreen } from '../../components/useFitToScreen';
 import SessionLogDialog from './SessionLogDialog';
 import './GameRoomPage.css';
 
@@ -37,6 +38,8 @@ export default function GameRoomLayout({
   dialogs,
   ended,
 }: Props) {
+  // 整頁依視窗大小等比例縮放成剛好一個畫面，不整頁捲動（和首頁、房間大廳同一套做法，#292）
+  const fitRef = useFitToScreen<HTMLElement>();
   const [isExporting, setIsExporting] = useState(false);
   const closeExport = useCallback(() => setIsExporting(false), []);
   // GM 能力值小視窗的底部停在聊天輸入列（＋那一列）上方：
@@ -49,9 +52,10 @@ export default function GameRoomLayout({
     if (!center || !composer) return;
     const measure = () => {
       const gap = 8;
-      setFlyoutBottom(
-        center.getBoundingClientRect().bottom - composer.getBoundingClientRect().top + gap,
-      );
+      // getBoundingClientRect 量到的是縮放後的大小，要換回縮放前的 px 才能放進 CSS 變數
+      const rect = center.getBoundingClientRect();
+      const scale = center.offsetHeight ? rect.height / center.offsetHeight : 1;
+      setFlyoutBottom((rect.bottom - composer.getBoundingClientRect().top) / scale + gap);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -60,7 +64,7 @@ export default function GameRoomLayout({
     return () => observer.disconnect();
   }, [ended]);
   return (
-    <main className="game-room">
+    <main className="game-room" ref={fitRef}>
       <RoomTopNav roomCode={roomCode} backLabel="返回首頁" onBack={onBack} />
       {ended ? (
         <p role="alert">房間已結束。</p>

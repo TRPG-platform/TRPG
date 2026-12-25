@@ -5,6 +5,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { ApiError } from '../errors.js';
+import { cookieSecurity } from './cookieSecurity.js';
 
 const DEFAULT_APP_URL = 'http://localhost:5173';
 const TIMEOUT_MS = 10_000; // 外部網站沒回應最多等 10 秒
@@ -46,12 +47,12 @@ export function readOAuthConfig(prefix: string, callbackPath: string): OAuthConf
  * 去登入頁前放一個隨機值在 cookie，回來時比對，防止別人偽造回呼網址讓你登進他的帳號。
  */
 export function oauthState(cookieName: string, path: string) {
-  const options = { httpOnly: true, sameSite: 'lax' as const, path };
+  const options = () => ({ httpOnly: true, sameSite: 'lax' as const, path, ...cookieSecurity() });
 
   /** 產生 state 並放進 cookie（httpOnly；SameSite=Lax：從外部網站轉回來的那一下會帶上） */
   function start(res: Response): string {
     const state = randomBytes(32).toString('base64url');
-    res.cookie(cookieName, state, { ...options, maxAge: STATE_MAX_AGE_MS });
+    res.cookie(cookieName, state, { ...options(), maxAge: STATE_MAX_AGE_MS });
     return state;
   }
 
@@ -68,7 +69,7 @@ export function oauthState(cookieName: string, path: string) {
   function check(req: Request, res: Response): boolean {
     const saved = read(req);
     const got = req.query.state;
-    res.clearCookie(cookieName, options);
+    res.clearCookie(cookieName, options());
     if (!saved || typeof got !== 'string') return false;
     const a = Buffer.from(saved);
     const b = Buffer.from(got);

@@ -1964,16 +1964,42 @@
   }
 }
 
-/* 寬螢幕時整頁至少撐滿視窗高度，三欄一起往下拉到底。
-   Safari 可視高度比 Chrome 高，內容不夠高時底部會留空；內容本來就夠高時不會有變化。 */
+/* 寬螢幕時整頁剛好一個視窗高、不整頁捲動（#292 的做法）：
+   useFitToScreen 依視窗大小等比例縮放整頁，高度要除以 --fit-scale（vh／dvh 不會跟著 zoom 調整）。
+   三欄撐滿剩下的高度；放不下的內容在各自的框內捲動（聊天紀錄、技能、素材庫等）。 */
 @media (width > 56rem) {
   .game-room {
     display: flex;
-    min-height: 100dvh;
+    height: calc(100dvh / var(--fit-scale, 1));
+    min-height: 0;
     flex-direction: column;
+    overflow: hidden;
   }
 
   .game-room__layout {
+    min-height: 0;
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  /* 視窗比 16:9 扁時中間欄變寬、場景圖跟著變高，會把聊天輸入列擠出畫面：
+     聊天區至少保留原本的高度，場景圖改成縮短（object-fit: cover 裁掉上下） */
+  .game-room__center > .game-room__scene-anchor,
+  .game-room__center .game-room__scene,
+  .game-room__center .game-room__scene-image {
+    display: flex;
+    min-height: 0;
+    flex: 0 1 auto;
+    flex-direction: column;
+  }
+
+  .game-room__center .game-room__scene-image > img {
+    min-height: 0;
+    flex: 0 1 auto;
+  }
+
+  .game-room__center > .game-room__gm-conversation,
+  .game-room__center > .game-room__pl-conversation {
     flex: 1 0 auto;
   }
 }

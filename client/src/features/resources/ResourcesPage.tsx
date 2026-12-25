@@ -30,7 +30,7 @@ export default function ResourcesPage() {
         <header className="resources__header">
           <h1 className="resources__title">教學與資源</h1>
           <p className="resources__lead">
-            第一次來嗎？跟著下面的圖文說明，從開房、建角色到擲骰，一步步熟悉章魚燒。
+            第一次來嗎？跟著下面的圖文說明，從登入、開房、建角色到跑團擲骰，一步步熟悉章魚燒。
           </p>
         </header>
 

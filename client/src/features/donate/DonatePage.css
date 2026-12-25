@@ -24,6 +24,12 @@
   color: var(--color-text-secondary);
 }
 
+/* 測試金流提示：緊接在副標題下面（往上拉回副標題的下方間距），只在 ECPAY_ENV=stage 時出現 */
+.donate__layout > .donate__test-mode {
+  margin-top: -28px;
+  color: var(--color-accent-gold);
+}
+
 /* 選擇金額的框：左邊是金額與付款按鈕，右邊是小豬撲滿；窄螢幕時小豬移到框內上方 */
 .donate__panel {
   display: grid;

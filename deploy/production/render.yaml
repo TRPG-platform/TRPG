@@ -1,0 +1,32 @@
+# 正式站的 Render Blueprint。建立時 Blueprint Path 填 deploy/production/render.yaml、分支選 main。
+# 步驟和環境變數說明見 README「正式站部署（Render）」。金鑰不要寫在這裡，到 Render 的 Environment 頁填。
+# 建立後不能改：region、databaseName。
+services:
+  - type: web
+    name: takoyaki-trpg # 會變成網址 <name>.onrender.com，建立前先跟組員確認
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    branch: main
+    # 不自動部署：合併到 main 後，到 Render 按 Manual Deploy 才更新
+    autoDeployTrigger: 'off'
+    dockerfilePath: ./deploy/production/Dockerfile
+    healthCheckPath: /api/health
+    # 頭像、立繪、劇本圖片、聊天附圖都存在這裡；沒有硬碟的話，每次部署圖片都會消失
+    disk:
+      name: uploads
+      mountPath: /app/server/uploads
+      sizeGB: 1
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: takoyaki-trpg-db
+          property: connectionString
+
+databases:
+  - name: takoyaki-trpg-db
+    databaseName: takoyaki
+    plan: 0.1c-256mb
+    region: singapore
+    diskSizeGB: 1
+    ipAllowList: [] # 只有同一區的 Render 服務能連，外面連不到
