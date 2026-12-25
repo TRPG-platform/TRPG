@@ -8,6 +8,7 @@ import type { listRoomScriptNpcs } from '../../data/scripts';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { CHAT_PAGE_SIZE, applyChange, insertMessage, loadLatest, mergeLatest, prependOlder, type ChatHistory } from './chatHistory';
 import { npcImageMessages } from './speakers';
+import { addUnread, clearUnread, removeUnread, type UnreadWhisper } from './unreadWhispers';
 
 /** 捲到離最上面這麼近（px）時，載入更早的訊息 */
 const LOAD_OLDER_DISTANCE = 40;
@@ -35,6 +36,13 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   const [channel, setChannel] = useState<'main' | 'ooc' | 'whisper' | 'clue'>('main');
   const [peer, setPeer] = useState('');
   const [peers, setPeers] = useState<string[]>([]);
+  /** 還沒看的私訊；有未讀的分頁邊框會閃爍 */
+  const [unread, setUnread] = useState<UnreadWhisper[]>([]);
+  /** 正在看的私訊分頁（對方的 id）；看別的頻道或劇本分頁時是空字串 */
+  const openPeer = !isScriptOpen && channel === 'whisper' ? peer : '';
+  const openPeerRef = useRef(openPeer);
+  openPeerRef.current = openPeer;
+  useEffect(() => { setUnread((items) => clearUnread(items, openPeer)); }, [openPeer]);
   const [history, setHistory] = useState<ChatHistory<RoomApiMessage> & { key: string }>({ key: '', items: [], hasOlder: false });
   const historyRef = useRef(history);
   historyRef.current = history;
@@ -231,6 +239,13 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       if (event.type === 'message.created' && event.payload?.channel === 'whisper') {
         const other = event.payload.senderId === state.currentUserId ? event.payload.recipientId : event.payload.senderId;
         if (other) setPeers((items) => items.includes(other) ? items : [...items, other]);
+        const whisper = event.payload as RoomApiMessage;
+        const reading = openPeerRef.current;
+        setUnread((items) => addUnread(items, whisper, state.currentUserId, reading));
+      }
+      if (event.type === 'message.deleted' && event.payload?.id) {
+        const deletedId = event.payload.id;
+        setUnread((items) => removeUnread(items, deletedId));
       }
       // isSameScene 只有主要頻道的新訊息才有
       if (event.type === 'message.created' && event.isSameScene && event.payload) {
@@ -348,10 +363,12 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
         {peers.map((id) => {
           const member = state.members.find((item) => item.userId === id);
           const name = member?.characterName ?? member?.displayName ?? '已離開的成員';
-          return <div className="game-room__chat-thread-tab" data-active={!isScriptOpen && channel === 'whisper' && peer === id} key={id}>
-            <button type="button" aria-pressed={!isScriptOpen && channel === 'whisper' && peer === id} onClick={() => { closeScript(); setPeer(id); setChannel('whisper'); setEditing(null); setError(''); }}>{name}</button>
+          const isUnread = unread.some((item) => item.peerId === id);
+          return <div className="game-room__chat-thread-tab" data-active={openPeer === id} data-unread={isUnread || undefined} key={id}>
+            <button type="button" aria-pressed={openPeer === id} aria-label={isUnread ? `${name}（有未讀私訊）` : undefined} onClick={() => { closeScript(); setPeer(id); setChannel('whisper'); setEditing(null); setError(''); }}>{name}</button>
             <button type="button" className="game-room__chat-close" aria-label={`關閉 ${name} 的私訊`} onClick={() => {
               setPeers((items) => items.filter((item) => item !== id));
+              setUnread((items) => clearUnread(items, id));
               if (channel === 'whisper' && peer === id) { setChannel('main'); setPeer(''); }
             }}><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
           </div>;

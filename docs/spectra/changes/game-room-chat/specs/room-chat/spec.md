@@ -56,6 +56,30 @@ A recipient selector next to the input SHALL default to 所有人 and list the o
 - **WHEN** 開放密語頻道（玩家→玩家） is off
 - **THEN** other players are not listed in a player's recipient selector and a forged request is rejected by the server
 
+### Requirement: Unread whisper tabs
+
+In the game room, for the GM and players alike, the tab of a member whose whisper arrives while that tab is not open SHALL show it as unread: only the tab's border SHALL pulse softly between its normal color and gold, and its text, background, and size SHALL NOT change. Opening the tab SHALL stop the pulse. Whispers the viewer sent and whispers arriving in the open tab SHALL NOT count as unread. When the device asks for reduced motion, the border SHALL stay gold without pulsing. Unread state SHALL last only until the page is reloaded.
+
+#### Scenario: Whisper arrives while another tab is open
+
+- **WHEN** 阿玲 whispers to the GM while the GM is on 主要 or 劇本
+- **THEN** the border of 阿玲's tab pulses until the GM opens that tab
+
+#### Scenario: Whisper arrives in the open tab
+
+- **WHEN** 阿玲 whispers to 小鈺 while 小鈺 has 阿玲's tab open
+- **THEN** the message appears and the tab does not pulse
+
+#### Scenario: Closed tab comes back
+
+- **WHEN** 小鈺 closes 阿玲's tab and 阿玲 whispers again
+- **THEN** 阿玲's tab reappears and its border pulses
+
+#### Scenario: Unread whisper deleted
+
+- **WHEN** 阿玲 deletes the only whisper the viewer has not read
+- **THEN** 阿玲's tab stops pulsing
+
 ### Requirement: Edit and delete messages
 
 A member SHALL edit or delete their own public or whisper messages from the message's menu. An edited message SHALL show （已編輯）. A deleted message SHALL be replaced by 此訊息已刪除 for everyone who could see it. The GM SHALL be able to delete any message in the room. Dice result messages SHALL NOT be editable by anyone.
