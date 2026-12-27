@@ -747,6 +747,8 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
+  /* 立繪多半是直式，從頂端開始取景，頭才不會被裁掉 */
+  object-position: top;
 }
 .game-room__npc span {
   display: block;
