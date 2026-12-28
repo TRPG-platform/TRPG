@@ -1,6 +1,6 @@
 import type { ScriptApiSummary, ScriptApiDetail, ScriptContent } from '@takoyaki/shared';
 import type { Script as StoredScript } from '../generated/prisma/client.js';
-import { validateScriptContent } from './script-validation.js';
+import { readImagePosition, validateScriptContent } from './script-validation.js';
 import { versionedImageUrl } from './script-image-url.js';
 
 function content(value: unknown): ScriptContent {
@@ -15,9 +15,13 @@ function content(value: unknown): ScriptContent {
       ...(typeof scene.imageUrl === 'string' ? { imageUrl: versionedImageUrl(scene.imageUrl) } : {}),
       ...(scene.actions ? { actions: scene.actions.map(action => ({ id: action.id, action: action.action, content: action.content })) } : {}),
     })),
-    npcs: source.npcs.map(npc => ({ ...entry(npc),
-      ...(typeof npc.imageUrl === 'string' ? { imageUrl: versionedImageUrl(npc.imageUrl) } : {}),
-    })),
+    npcs: source.npcs.map(npc => {
+      const imagePosition = readImagePosition(npc.imagePosition);
+      return { ...entry(npc),
+        ...(typeof npc.imageUrl === 'string' ? { imageUrl: versionedImageUrl(npc.imageUrl) } : {}),
+        ...(imagePosition ? { imagePosition } : {}),
+      };
+    }),
   };
 }
 

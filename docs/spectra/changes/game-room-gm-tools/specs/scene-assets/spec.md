@@ -115,6 +115,20 @@ The GM's 背景 list SHALL show at most 6 scenes (3 rows) at once; from the 7th 
 - **WHEN** the room's script has 40 NPCs and the GM opens the NPC tab
 - **THEN** 6 NPCs (3 rows) are shown and the rest scroll inside the tab; the page does not get longer
 
+### Requirement: NPC thumbnail position
+
+Each NPC thumbnail in the GM's NPC tab SHALL be 16:9 and SHALL show the part of the image that the GM chose in the script editor. When the GM has not chosen one, it SHALL show the part near the top of the image (50% 10%). The original image SHALL NOT be cropped, and portraits on the scene SHALL NOT change.
+
+#### Scenario: Position chosen in the script editor
+
+- **WHEN** the GM moves the frame to 葉奶奶's face, saves the script, and opens the NPC tab in the game room
+- **THEN** the thumbnail shows 葉奶奶's face
+
+#### Scenario: Script saved before this feature
+
+- **WHEN** an NPC has an image but no saved position
+- **THEN** the thumbnail shows the part near the top of the image
+
 ### Requirement: Players see only scenes opened to them
 
 The server SHALL send each player only the scene they are in, with its background, caption, portraits and prop, and the name and image of the scenes opened to them. A player SHALL NOT receive, and SHALL NOT be told about, any other scene, or which scenes other players can go to. The GM SHALL receive the scene each player is in and the scenes opened to each player.

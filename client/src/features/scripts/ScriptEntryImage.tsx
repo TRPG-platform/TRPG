@@ -10,10 +10,12 @@ interface ScriptEntryImageProps {
   invalid?: boolean;
   onChange: (image: string | undefined) => void;
   onBusyChange: (change: number) => void;
+  /** 有傳時多一顆「調整顯示位置」，按下時給目前圖片的網址 */
+  onAdjust?: (url: string) => void;
 }
 
 export default function ScriptEntryImage({
-  image, label, portrait = false, compact = false, required = false, invalid = false, onChange, onBusyChange,
+  image, label, portrait = false, compact = false, required = false, invalid = false, onChange, onBusyChange, onAdjust,
 }: ScriptEntryImageProps) {
   const input = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState('');
@@ -78,6 +80,7 @@ export default function ScriptEntryImage({
       <div className="script-editor__image-actions">
         <small>JPG、PNG、WebP，每張最多 2 MB</small>
         {image && <button type="button" disabled={isBusy} onClick={() => onChange(undefined)}>移除圖片</button>}
+        {onAdjust && url && !error && <button type="button" disabled={isBusy} onClick={() => onAdjust(url)}>調整顯示位置</button>}
       </div>
       {error && <p className="script-editor__entry-error" role="alert">{error}</p>}
     </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import type { ScriptNpc } from '../../data/scriptLibrary';
+import NpcImagePositionDialog from './NpcImagePositionDialog';
 import ScriptEntryImage from './ScriptEntryImage';
 
 interface ScriptNpcManagerProps {
@@ -12,6 +13,8 @@ interface ScriptNpcManagerProps {
 export default function ScriptNpcManager({ npcs, onChange, onBusyChange }: ScriptNpcManagerProps) {
   const [editingId, setEditingId] = useState('');
   const [deletingId, setDeletingId] = useState('');
+  const [adjusting, setAdjusting] = useState<{ id: string; url: string }>();
+  const adjustingNpc = npcs.find((npc) => npc.id === adjusting?.id);
   const deleting = npcs.find((npc) => npc.id === deletingId);
 
   function addNpc() {
@@ -40,7 +43,8 @@ export default function ScriptNpcManager({ npcs, onChange, onBusyChange }: Scrip
                   portrait
                   image={npc.image}
                   label={`${name}的立繪`}
-                  onChange={(image) => updateNpc(npc.id, { image })}
+                  onChange={(image) => updateNpc(npc.id, { image, imagePosition: undefined })}
+                  onAdjust={(url) => setAdjusting({ id: npc.id, url })}
                   onBusyChange={onBusyChange}
                 />
                   <small className="script-editor__npc-image-hint">建議使用去背的半身圖（PNG 或 WebP）</small>
@@ -106,6 +110,18 @@ export default function ScriptNpcManager({ npcs, onChange, onBusyChange }: Scrip
         })}
       </ul>
       <button type="button" className="script-editor__npc-add" onClick={addNpc}>＋ 新增 NPC</button>
+      {adjusting && adjustingNpc && (
+        <NpcImagePositionDialog
+          name={adjustingNpc.name || '未命名 NPC'}
+          url={adjusting.url}
+          position={adjustingNpc.imagePosition}
+          onCancel={() => setAdjusting(undefined)}
+          onApply={(imagePosition) => {
+            updateNpc(adjusting.id, { imagePosition });
+            setAdjusting(undefined);
+          }}
+        />
+      )}
       {deleting && (
         <ConfirmDialog
           title={`刪除「${deleting.name || '未命名 NPC'}」？`}

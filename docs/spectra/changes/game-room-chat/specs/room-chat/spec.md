@@ -17,12 +17,17 @@ The game room chat area SHALL have three tabs: 主要頻道, Dice, and GM公告.
 
 ### Requirement: Send public messages
 
-A member SHALL send a message by typing in the 輸入訊息… box and pressing Enter or the send button; Shift+Enter SHALL insert a line break. Messages SHALL be 1–1000 characters after trimming spaces, SHALL be shown as plain text (no HTML is rendered), and SHALL appear for every member through room-realtime. Each message SHALL show the sender's avatar, GM or PL badge, display name, and text. A message spoken as an NPC SHALL show the NPC's image as the avatar, or the blank avatar when the NPC has no image.
+A member SHALL send a message by typing in the 輸入訊息… box and pressing Enter or the send button; Shift+Enter SHALL insert a line break. Messages SHALL be 1–1000 characters after trimming spaces, SHALL be shown as plain text (no HTML is rendered), and SHALL appear for every member through room-realtime. Each message SHALL show the sender's avatar, GM or PL badge, display name, and text. A message spoken as an NPC SHALL show the NPC's image as the avatar, or the blank avatar when the NPC has no image. The avatar SHALL show the part of the image that the GM chose for that NPC in the script editor, or the default part near the top when the GM has not chosen one.
 
 #### Scenario: NPC avatar in the message list
 
 - **WHEN** the GM speaks as 圖書館員, who has an image
 - **THEN** every member sees 圖書館員's image as the avatar of that message
+
+#### Scenario: Chosen part of the NPC image
+
+- **WHEN** the GM has moved the frame to 圖書館員's face in the script editor, saved the script, and speaks as 圖書館員
+- **THEN** the avatar shows that part of the image for the GM and the players
 
 #### Scenario: Message reaches everyone
 
