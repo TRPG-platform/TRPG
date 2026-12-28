@@ -423,7 +423,7 @@
 }
 
 /* 場景圖兩種顯示方式，由 GM 的「場景寬版」切換（房間設定 isSceneFullscreen，全房間同步）：
-   未勾＝16:9，整張完整顯示；勾選＝700:294，畫面較寬，上下各裁約 12.5% */
+   未勾＝16:9，整張完整顯示；勾選＝700:300，畫面較寬，上下各裁約 12% */
 .game-room__scene-image {
   --scene-ratio: 16 / 9;
 
@@ -431,7 +431,7 @@
 }
 
 .game-room__scene-image[data-fullscreen='true'] {
-  --scene-ratio: 700 / 294;
+  --scene-ratio: 700 / 300;
 }
 
 .game-room__scene-image .game-room__san-static {
@@ -2032,12 +2032,21 @@
   }
 
   /* 視窗比 16:9 扁時中間欄變寬、場景圖跟著變高，會把聊天輸入列擠出畫面：
-     聊天區至少保留原本的高度，場景圖照目前的比例整張縮小、置中，不會再多裁。
+     聊天區至少保留約 3 則訊息的高度，場景圖照目前的比例整張縮小、置中，不會再多裁。
      --scene-reserve：中間欄扣掉場景圖以外要留的高度＝聊天區最小高度＋間距＋場景標題列 */
   .game-room__center {
-    --scene-reserve: 23.1rem;
+    --scene-reserve: 21rem;
 
     container-type: size;
+  }
+
+  /* 聊天紀錄的最小高度從 14rem 減到 11.9rem，讓出的高度給場景圖；要和 --scene-reserve 一起改 */
+  .game-room__center .game-room__chat {
+    min-height: 0;
+  }
+
+  .game-room__center .game-room__chat-history {
+    min-block-size: 11.9rem;
   }
 
   .game-room__center .game-room__scene-image {
