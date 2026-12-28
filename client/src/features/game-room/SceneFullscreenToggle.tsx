@@ -4,7 +4,7 @@ interface SceneFullscreenToggleProps {
   onChange: (isChecked: boolean) => void;
 }
 
-/** 場景標題列最右邊的「場景全螢幕」，只有 GM 看得到；存在房間設定，全房間一起變 */
+/** 場景標題列最右邊的「場景寬版」，只有 GM 看得到；存在房間設定，全房間一起變 */
 export default function SceneFullscreenToggle({ isChecked, isDisabled = false, onChange }: SceneFullscreenToggleProps) {
   return (
     <label className="game-room__scene-fullscreen" title="勾選後所有人的場景變寬，圖的上下會裁掉一點">
@@ -14,7 +14,7 @@ export default function SceneFullscreenToggle({ isChecked, isDisabled = false, o
         disabled={isDisabled}
         onChange={(event) => onChange(event.target.checked)}
       />
-      場景全螢幕
+      場景寬版
     </label>
   );
 }

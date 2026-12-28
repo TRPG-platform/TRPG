@@ -422,7 +422,7 @@
   opacity: 0.6;
 }
 
-/* 場景圖兩種顯示方式，由 GM 的「場景全螢幕」切換（房間設定 isSceneFullscreen，全房間同步）：
+/* 場景圖兩種顯示方式，由 GM 的「場景寬版」切換（房間設定 isSceneFullscreen，全房間同步）：
    未勾＝16:9，整張完整顯示；勾選＝700:294，畫面較寬，上下各裁約 12.5% */
 .game-room__scene-image {
   --scene-ratio: 16 / 9;
