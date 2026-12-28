@@ -3,7 +3,7 @@ import type { RoomMessage } from './roomChatPreview';
 
 type Settings = GameRoomPreview['room']['settings'];
 export type PlaySwitch =
-  'enableEffects' | 'allowGmToPlayerWhispers' | 'allowPlayerToPlayerWhispers';
+  'enableEffects' | 'allowGmToPlayerWhispers' | 'allowPlayerToPlayerWhispers' | 'isSceneFullscreen';
 const configPrefix = (room: string) => 'takoyaki.play-settings:' + room + ':';
 export function readPlaySettings(room: string, defaults: Settings) {
   const settings = { ...defaults };
@@ -12,6 +12,7 @@ export function readPlaySettings(room: string, defaults: Settings) {
     'disallowExistingCharacters',
     'allowGmToPlayerWhispers',
     'allowPlayerToPlayerWhispers',
+    'isSceneFullscreen',
   ] as const) {
     const stored = localStorage.getItem(configPrefix(room) + key);
     if (stored !== null) settings[key] = stored === 'true';

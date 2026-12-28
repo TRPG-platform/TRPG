@@ -400,8 +400,38 @@
   font-size: 0.875rem;
 }
 
+.game-room__scene-fullscreen {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.game-room__scene-fullscreen input {
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: inherit;
+}
+
+.game-room__scene-fullscreen:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* 場景圖兩種顯示方式，由 GM 的「場景寬版」切換（房間設定 isSceneFullscreen，全房間同步）：
+   未勾＝16:9，整張完整顯示；勾選＝700:294，畫面較寬，上下各裁約 12.5% */
 .game-room__scene-image {
+  --scene-ratio: 16 / 9;
+
   position: relative;
+}
+
+.game-room__scene-image[data-fullscreen='true'] {
+  --scene-ratio: 700 / 294;
 }
 
 .game-room__scene-image .game-room__san-static {
@@ -411,7 +441,7 @@
 .game-room__scene-image > img {
   display: block;
   width: 100%;
-  aspect-ratio: 700 / 294;
+  aspect-ratio: var(--scene-ratio);
   object-fit: cover;
 }
 
@@ -2004,19 +2034,17 @@
   }
 
   /* 視窗比 16:9 扁時中間欄變寬、場景圖跟著變高，會把聊天輸入列擠出畫面：
-     聊天區至少保留原本的高度，場景圖改成縮短（object-fit: cover 裁掉上下） */
-  .game-room__center > .game-room__scene-anchor,
-  .game-room__center .game-room__scene,
-  .game-room__center .game-room__scene-image {
-    display: flex;
-    min-height: 0;
-    flex: 0 1 auto;
-    flex-direction: column;
+     聊天區至少保留原本的高度，場景圖照目前的比例整張縮小、置中，不會再多裁。
+     --scene-reserve：中間欄扣掉場景圖以外要留的高度＝聊天區最小高度＋間距＋場景標題列 */
+  .game-room__center {
+    --scene-reserve: 23.1rem;
+
+    container-type: size;
   }
 
-  .game-room__center .game-room__scene-image > img {
-    min-height: 0;
-    flex: 0 1 auto;
+  .game-room__center .game-room__scene-image {
+    width: min(100%, (100cqh - var(--scene-reserve)) * var(--scene-ratio));
+    margin-inline: auto;
   }
 
   .game-room__center > .game-room__gm-conversation,

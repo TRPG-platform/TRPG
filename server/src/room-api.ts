@@ -37,7 +37,7 @@ class ApiError extends SharedApiError {
   }
 }
 type Room = { id: string; room_code: string; gm_id: string; script_id: string; rule_system: string; status: string; max_players: number; settings: Record<string, boolean>; hidden_at: Date | null; hidden_reason: string | null };
-const defaults = { disallowExistingCharacters: false, disallowPlayerUploads: true, allowGmToPlayerWhispers: true, allowPlayerToPlayerWhispers: true, enableEffects: true };
+const defaults = { disallowExistingCharacters: false, disallowPlayerUploads: true, allowGmToPlayerWhispers: true, allowPlayerToPlayerWhispers: true, enableEffects: true, isSceneFullscreen: false };
 const codePattern = /^[A-Z0-9]{6}$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validText = (v: unknown, max: number): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= max;

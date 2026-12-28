@@ -6,6 +6,7 @@ import {
   changeRoomScene, changeSceneAccess, goToScene, listRoomAssets, loadRoomScene, removeRoomAsset, roomAssetUrl,
   type RoomAsset, type RoomScene,
 } from '../../data/roomScenes';
+import type { PlaySwitch } from '../../data/roomWhispers';
 import SanStatic from './SanStatic';
 import LeaveGameDialog from './LeaveGameDialog';
 import { useRoomEffects } from './useRoomEffects';
@@ -14,6 +15,7 @@ import { listRoomScriptNpcs } from '../../data/scripts';
 import GameRoomPage from './GameRoomPage';
 import SceneSwitchGrid from './SceneSwitchGrid';
 import SceneMap from './SceneMap';
+import SceneFullscreenToggle from './SceneFullscreenToggle';
 import SpeakerPortraits from './SpeakerPortraits';
 import { addSpeaker, speakerOf, syncSpeakers, type Speaker } from './speakers';
 import { useSceneColors } from './sceneColors';
@@ -213,6 +215,11 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
     window.clearTimeout(closeTimer.current);
     setSelectedMember(id);
   }
+  function changeSetting(key: PlaySwitch, value: boolean) {
+    setSettingsError('');
+    void updateRoomSettings(roomCode, { [key]: value }).catch((error: unknown) => setSettingsError(error instanceof Error ? error.message : '更新設定失敗'));
+  }
+  const isSceneFullscreen = state.room.settings.isSceneFullscreen ?? false;
   const roster = <PlayerList
     damage={damage?.amounts}
     gmAvatar={gm?.avatarUrl}
@@ -253,10 +260,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       sidebar={<>
         {!isGm && <LiveCharacterPanel damage={ownDamage} code={roomCode} userId={state.currentUserId} characterId={state.members.find((member) => member.userId === state.currentUserId)?.characterId ?? null} isGm={false} version={state.version} />}
         {isGm && roster}
-        {state.currentUserId === state.room.gmId && <RoomSettings room={state.room} canChange={status === 'connected'} onSwitch={(key, value) => {
-          setSettingsError('');
-          void updateRoomSettings(roomCode, { [key]: value }).catch((error: unknown) => setSettingsError(error instanceof Error ? error.message : '更新設定失敗'));
-        }} />}
+        {state.currentUserId === state.room.gmId && <RoomSettings room={state.room} canChange={status === 'connected'} onSwitch={changeSetting} />}
         {settingsError && <p role="alert">{settingsError}</p>}
       </>}
       scene={<>
@@ -268,8 +272,13 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
                 isChecked={isRoomEffects && isPersonalEffects}
                 onChange={isRoomEffects ? setPersonalEffects : undefined}
               />}
+              {isGm && <SceneFullscreenToggle
+                isChecked={isSceneFullscreen}
+                isDisabled={status !== 'connected'}
+                onChange={(value) => changeSetting('isSceneFullscreen', value)}
+              />}
             </div>
-            <div className="game-room__scene-image">
+            <div className="game-room__scene-image" data-fullscreen={isSceneFullscreen}>
               {scene?.backgroundAssetId
                 ? <img src={roomAssetUrl(roomCode, scene.backgroundAssetId)} alt={scene.caption} />
                 : <p className="game-room__panel-body">尚未設定場景</p>}
