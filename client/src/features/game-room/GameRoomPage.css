@@ -2059,6 +2059,11 @@
     min-block-size: 7.4rem;
   }
 
+  /* 出現錯誤訊息時，也由聊天紀錄讓出那一行的高度。要放在附圖的規則後面，兩種情況同時發生才有效 */
+  .game-room__center .game-room__chat:has(> [role='alert']) .game-room__chat-history {
+    min-block-size: 0;
+  }
+
   .game-room__center .game-room__scene-image {
     width: min(100%, (100cqh - var(--scene-reserve)) * var(--scene-ratio));
     margin-inline: auto;
