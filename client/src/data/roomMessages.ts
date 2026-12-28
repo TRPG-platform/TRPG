@@ -1,4 +1,4 @@
-import type { Message } from '@takoyaki/shared';
+import type { ImagePosition, Message } from '@takoyaki/shared';
 
 /** 遊戲互動 API 的單一收件人格式，待團隊統一後與 shared 的訊息格式合併。 */
 export type RoomApiMessage = Omit<Message, 'channel' | 'recipientIds'> & {
@@ -6,6 +6,8 @@ export type RoomApiMessage = Omit<Message, 'channel' | 'recipientIds'> & {
   recipientId: string | null;
   speakerNpcId: string | null;
   speakerName: string | null;
+  /** 發言 NPC 的圖片要露出哪一部分；GM 沒調整過時沒有這個欄位 */
+  speakerImagePosition?: ImagePosition;
   /** 有沒有附圖；圖片網址用 roomMessageImageUrl 取得 */
   hasImage: boolean;
 };

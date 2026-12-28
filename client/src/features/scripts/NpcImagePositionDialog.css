@@ -1,0 +1,108 @@
+/* 調整 NPC 圖片顯示位置的視窗；標題和按鈕沿用 ConfirmDialog.css */
+.npc-position {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 20px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+}
+
+.npc-position::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.npc-position .npc-position__hint {
+  margin: 10px 0 14px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.npc-position__body {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.npc-position__stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-deepest);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.npc-position__stage:active {
+  cursor: grabbing;
+}
+
+.npc-position__stage[aria-disabled='true'] {
+  cursor: default;
+}
+
+.npc-position__stage:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.npc-position__stage > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 框外面用很大的陰影蓋暗 */
+.npc-position__frame {
+  position: absolute;
+  border: 3px solid var(--color-accent-gold);
+  border-radius: 4px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 60%);
+  pointer-events: none;
+}
+
+.npc-position__preview p {
+  margin: 0 0 6px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.npc-position__tile {
+  display: block;
+  width: min(100%, 12rem);
+  margin-bottom: 16px;
+  border: 2px solid var(--color-border);
+  border-radius: 4px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.npc-position__avatar {
+  display: block;
+  width: 2.6rem;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.npc-position__reset {
+  margin-inline-end: auto;
+}
+
+/* 視窗在 .script-editor 裡，按鈕底色會被編輯頁的樣式蓋掉 */
+.npc-position .confirm-dialog__button--primary {
+  border-color: var(--color-primary-button);
+  background: var(--color-primary-button);
+}
+
+@media (width <= 480px) {
+  .npc-position__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

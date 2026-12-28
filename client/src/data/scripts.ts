@@ -1,9 +1,9 @@
-import type { Script, ScriptApiList, ScriptApiSummary } from '@takoyaki/shared';
+import type { ImagePosition, Script, ScriptApiList, ScriptApiSummary } from '@takoyaki/shared';
 import { dataSource, readData } from './index';
 
 /** GM 讀取自己房間劇本中的 NPC，不向玩家公開劇本內容。 */
 export async function listRoomScriptNpcs(roomCode: string, signal?: AbortSignal) {
-  return readData<Array<{ id: string; name: string; imageUrl: string | null }>>(
+  return readData<Array<{ id: string; name: string; imageUrl: string | null; imagePosition: ImagePosition | null }>>(
     `/api/v1/rooms/${encodeURIComponent(roomCode)}/messages/speakers`,
     () => [],
     signal,

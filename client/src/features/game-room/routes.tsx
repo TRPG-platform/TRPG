@@ -17,6 +17,7 @@ import SceneSwitchGrid from './SceneSwitchGrid';
 import SceneMap from './SceneMap';
 import SceneFullscreenToggle from './SceneFullscreenToggle';
 import SpeakerPortraits from './SpeakerPortraits';
+import { npcObjectPosition } from '../../data/npcImagePosition';
 import { addSpeaker, speakerOf, syncSpeakers, type Speaker } from './speakers';
 import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
@@ -343,7 +344,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
             {npcs.map((npc) => <button key={npc.id} type="button" className="game-room__npc"
               aria-pressed={speaker === npc.id} onClick={() => chooseSidebarSpeaker(npc.id)}>
               {/* 沒有照片時放一塊一樣 16:9 的替代圖，每格才會一樣高、名字固定在下面 */}
-              {npc.imageUrl ? <img src={npc.imageUrl} alt="" /> : <span className="game-room__npc-empty" aria-hidden="true">
+              {npc.imageUrl ? <img src={npc.imageUrl} alt="" style={{ objectPosition: npcObjectPosition(npc.imagePosition) }} /> : <span className="game-room__npc-empty" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2" /><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z" /></svg>
               </span>}
               <span>{npc.name}</span>

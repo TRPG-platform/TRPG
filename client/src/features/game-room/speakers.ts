@@ -73,3 +73,8 @@ export function npcImageMessages(messages: readonly Pick<RoomApiMessage, 'id' | 
   }
   return result;
 }
+
+/** 每位 NPC 的頭像要露出圖片的哪一部分；GM 中途調整過時，以最新的發言為準 */
+export function npcImagePositions(messages: readonly Pick<RoomApiMessage, 'speakerNpcId' | 'speakerImagePosition'>[]) {
+  return new Map(messages.flatMap(({ speakerNpcId, speakerImagePosition }) => speakerNpcId ? [[speakerNpcId, speakerImagePosition] as const] : []));
+}

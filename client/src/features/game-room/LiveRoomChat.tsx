@@ -7,7 +7,8 @@ import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, deleteRoomMessage, editRoomMess
 import type { listRoomScriptNpcs } from '../../data/scripts';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { CHAT_PAGE_SIZE, applyChange, insertMessage, loadLatest, mergeLatest, prependOlder, type ChatHistory } from './chatHistory';
-import { npcImageMessages } from './speakers';
+import { npcImageMessages, npcImagePositions } from './speakers';
+import { npcObjectPosition } from '../../data/npcImagePosition';
 import { addUnread, clearUnread, removeUnread, type UnreadWhisper } from './unreadWhispers';
 
 /** 捲到離最上面這麼近（px）時，載入更早的訊息 */
@@ -98,6 +99,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   const canSend = !!text.trim() || !!image;
   const messages = history.key === draftKey ? history.items : [];
   const npcImages = npcImageMessages(messages);
+  const npcPositions = npcImagePositions(messages);
   // 切換分頁時回到最底部
   useEffect(() => {
     isAtBottom.current = true;
@@ -329,6 +331,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       portrait: message.speakerName
         ? npcImage && speakerImageUrl(code, npcImage)
         : sender?.characterPortraitUrl ?? sender?.avatarUrl ?? undefined,
+      portraitPosition: message.speakerNpcId ? npcObjectPosition(npcPositions.get(message.speakerNpcId)) : undefined,
       dataRole: gm ? 'GM' : 'PL',
       role: message.speakerName ? 'NPC' : gm ? 'GM' : 'PL',
       name: message.speakerName ?? sender?.characterName ?? senderDisplayName(state, message.senderId),
@@ -389,9 +392,9 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
         <ol>
           {messages.map((message) => {
             const owner = message.senderId === state.currentUserId;
-            const { portrait, dataRole, role, name } = describeSender(message);
+            const { portrait, portraitPosition, dataRole, role, name } = describeSender(message);
             return <li key={message.id} data-message={message.id}>
-              <ChatAvatar url={portrait} />
+              <ChatAvatar url={portrait} position={portraitPosition} />
               <div className="game-room__chat-message">
                 <strong><span className="game-room__role" data-role={dataRole}>{role}</span> {name}</strong>
                 {editing === message.id ? <form className="game-room__edit-message" onSubmit={(event) => { event.preventDefault(); void saveEdit(message); }}>
@@ -497,13 +500,13 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
 /** 確認視窗裡的訊息預覽：頭像、名稱、時間、文字、縮圖 */
 function MessagePreview({ message, sender, imageUrl }: {
   message: RoomApiMessage;
-  sender: { portrait?: string; dataRole: string; role: string; name: string };
+  sender: { portrait?: string; portraitPosition?: string; dataRole: string; role: string; name: string };
   imageUrl?: string;
 }) {
   const time = new Date(message.createdAt).toLocaleTimeString('zh-TW', { hour: 'numeric', minute: '2-digit' });
   return (
     <span className="game-room__chat-confirm-preview">
-      <ChatAvatar url={sender.portrait} />
+      <ChatAvatar url={sender.portrait} position={sender.portraitPosition} />
       <span className="game-room__chat-confirm-body">
         <span><strong><span className="game-room__role" data-role={sender.dataRole}>{sender.role}</span> {sender.name}</strong> <time dateTime={message.createdAt}>{time}</time></span>
         {message.body && <span className="game-room__chat-confirm-text">{message.body}</span>}

@@ -1207,6 +1207,8 @@ html:has(.script-editor-page) #root {
 .script-editor-page .script-editor__info {
   min-height: 0;
   overflow: hidden;
+  /* Safari：儲存訊息出現、面板變矮時，避免殘留舊畫面 */
+  will-change: transform;
 }
 
 .script-editor-page .script-editor__info > .script-editor__panel {
