@@ -8,7 +8,16 @@ export interface ScriptSceneContent extends ScriptChapterContent {
   imageUrl?: string;
   actions?: ScriptActionContent[];
 }
-export interface ScriptNpcContent extends ScriptChapterContent { imageUrl?: string }
+/**
+ * 圖片放進比較小的框時要露出哪一部分：x、y 都是 0–100 的百分比，意思和 CSS 的 object-position 一樣
+ * （0 = 最左／最上，100 = 最右／最下）。
+ */
+export interface ImagePosition { x: number; y: number }
+export interface ScriptNpcContent extends ScriptChapterContent {
+  imageUrl?: string;
+  /** 沒有調整過就沒有這個欄位，畫面用預設位置 */
+  imagePosition?: ImagePosition;
+}
 export interface ScriptContent {
   chapters: ScriptChapterContent[];
   scenes: ScriptSceneContent[];

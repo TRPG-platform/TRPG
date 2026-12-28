@@ -33,3 +33,7 @@
 ## 6. 未讀私訊提示
 
 - [x] 6.1 GM 和玩家收到私訊、又沒有開著對方的分頁時，分頁邊框柔和閃爍，點開後停止（Unread whisper tabs）；驗證：`npx tsx --test client/tests/unreadWhispers.test.mts`，並用 GM 和玩家兩個帳號互傳私訊
+
+## 7. NPC 頭像的顯示位置
+
+- [x] 7.1 NPC 發言的頭像依 GM 在劇本編輯選的位置顯示，沒選過時用預設位置（Send public messages 的 Chosen part of the NPC image；規則見 `script-scene-npc-management/npc-image-position.md`）；驗證：`node --import tsx --test server/tests/npc-image-position.test.mjs`，並用 GM 和玩家兩個帳號看聊天列表
