@@ -2049,6 +2049,16 @@
     min-block-size: 11.9rem;
   }
 
+  /* 選了圖還沒送出時，輸入列上方多一排預覽圖。場景圖不會讓位，所以由聊天紀錄讓出同樣的高度，
+     輸入列才不會被擠出畫面：11.9rem − 預覽圖 4rem − 間距 0.5rem */
+  .game-room__center .game-room__attachment img {
+    max-height: 4rem;
+  }
+
+  .game-room__center .game-room__chat:has(.game-room__attachment) .game-room__chat-history {
+    min-block-size: 7.4rem;
+  }
+
   .game-room__center .game-room__scene-image {
     width: min(100%, (100cqh - var(--scene-reserve)) * var(--scene-ratio));
     margin-inline: auto;
