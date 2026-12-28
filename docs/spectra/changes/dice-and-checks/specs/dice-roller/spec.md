@@ -42,7 +42,7 @@ All rolls SHALL be generated on the server with a cryptographically secure rando
 
 ### Requirement: Roll record
 
-Every roll SHALL be stored with roller, room, expression, each die's raw value, kept dice, total, visibility, purpose label (free roll, skill check, sanity check), and time. Each roll SHALL appear as a dice message in the chat's Dice tab and in the dice panel's 擲骰紀錄 list, newest first, showing the expression, the total, and the result label when there is one. In the game room, 擲骰紀錄 SHALL name the roller by the name of the character they are using; the GM, a member without a character, and a player who left the game SHALL be named by their nickname, and a deleted account by 已刪除的使用者. The result window 某某 的擲骰結果 and the notice 某某 正在擲骰… SHALL use the same name.
+Every roll SHALL be stored with roller, room, expression, each die's raw value, kept dice, total, visibility, purpose label (free roll, skill check, sanity check), and time. Each roll SHALL appear as a dice message in the chat's Dice tab and in the dice panel's 擲骰紀錄 list, newest first, showing the expression, the total, and the result label when there is one. In the game room, 擲骰紀錄 SHALL name the roller by the name of the character they are using; the GM SHALL always be named GM, never by nickname; a member without a character and a player who left the game SHALL be named by their nickname, and a deleted account by 已刪除的使用者. The result window 某某 的擲骰結果 and the notice 某某 正在擲骰… SHALL use the same name.
 
 #### Scenario: Roll appears in two places
 
@@ -52,7 +52,7 @@ Every roll SHALL be stored with roller, room, expression, each die's raw value, 
 #### Scenario: Roller named by character
 
 - **WHEN** a player whose nickname is 切裡 rolls 1D100 while using the character 艾德溫
-- **THEN** 擲骰紀錄 shows 艾德溫：1 次 · 1D100 → the total, and the GM's own rolls show the GM's nickname
+- **THEN** 擲骰紀錄 shows 艾德溫：1 次 · 1D100 → the total, and the GM's own rolls show GM：1 次 · 1D100 → the total for every member
 
 ### Requirement: Open and hidden rolls
 
