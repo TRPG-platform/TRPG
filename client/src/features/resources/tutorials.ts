@@ -26,10 +26,11 @@ import scriptsShare from './images/scripts-share.jpg';
 
 // 教學與資源頁的功能教學內容。
 // 截圖都是視窗 1280×800 的實際畫面；畫面改版後要重新截圖。
-// - 登入、帳號設定、首頁、大廳、加入房間、角色卡、劇本庫、贊助：mock 模式（VITE_DATA_SOURCE=mock）。
-//   劇本庫的「導入與分享需使用 API 模式」是 mock 才有的提示，截圖前拿掉；帳號選單拿掉只有管理員才有的「管理後台」。
-// - 劇本編輯、遊戲房、擲骰、結束頁：api 模式，用 docs/testing/test-script-seventh-passenger.md 的測試劇本開團，
-//   GM 和玩家各登入一次截圖。
+// - 登入、帳號設定、新增調查員、贊助：mock 模式（VITE_DATA_SOURCE=mock）。
+//   帳號選單拿掉只有管理員才有的「管理後台」。
+// - 首頁、大廳、加入房間、角色卡（新增調查員除外）、劇本庫、劇本編輯、遊戲房、擲骰：api 模式，
+//   用《末班站的失物招領》開團，劇本庫另外放《白雪之下》，GM 和玩家各登入一次截圖。
+// - 結束頁：api 模式，用 docs/testing/test-script-seventh-passenger.md 的測試劇本開團。
 
 /**
  * 截圖上要框起來的按鈕或區塊。座標是截圖原尺寸（1280×800）的像素，
@@ -124,7 +125,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: homeCreateRoom,
         imageAlt:
-          '登入後的首頁：主視覺左下方有「建立房間」和「搜尋團務」兩個按鈕，下方「近期開團」列出三間房間。',
+          '登入後的首頁：主視覺左下方有「建立房間」和「搜尋團務」兩個按鈕，下方「近期開團」列出兩間房間。',
       },
       {
         title: '選擇劇本和玩家人數',
@@ -135,7 +136,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         tips: ['玩家人數上限在房間建立後就不能修改。', '有玩家按下準備後，就不能再更換劇本。'],
         image: gmLobbyPickScript,
         imageAlt:
-          '「選擇劇本」視窗：六本劇本的封面、規則、人數與場景數，已選取「夜行的圖書館」，下方玩家人數上限為 5 人。',
+          '「選擇劇本」視窗：兩本劇本的封面、規則、人數與場景數，已選取「末班站的失物招領」，下方玩家人數上限為 6 人。',
       },
       {
         title: '調整跑團設定、邀請玩家',
@@ -146,7 +147,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         tips: ['所有玩家都按下準備後，GM 才能按右下角的「開始跑團」。'],
         image: gmLobby,
         imageAlt:
-          'GM 大廳：左側劇本欄、中間跑團設定與玩家列表、右側佈告欄與「編輯劇本」「場景管理」按鈕，右上角是房號 A7F3K9。',
+          'GM 大廳：左側劇本欄、中間跑團設定與玩家列表、右側佈告欄與「編輯劇本」「場景管理」按鈕，右上角是房號 KR7TH6。',
         highlights: [
           { label: '編輯佈告欄', x: 1172, y: 210, width: 34, height: 34 },
           { label: '複製房號', x: 1057, y: 99, width: 136, height: 31, labelSide: 'left' },
@@ -161,7 +162,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         tips: ['房號是 6 碼英文字母或數字，輸入時會自動轉成大寫。'],
         image: joinRoom,
-        imageAlt: '「加入劇本房間」頁，房號欄填入 A7F3K9，下方是「加入房間」按鈕。',
+        imageAlt: '「加入劇本房間」頁，房號欄填入 KR7TH6，下方是「加入房間」按鈕。',
       },
       {
         title: '選角色並按下準備',
@@ -175,7 +176,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: plLobby,
         imageAlt:
-          '玩家大廳的「角色庫」分頁：上方提示 GM 已禁止使用既有角色，下方的調查員都變暗，其中芭娜娜標著「使用中」與房號 L3W8N6。',
+          '玩家大廳的「角色庫」分頁：列出許知遙、江晨、宋雅文、何樂樂等調查員，其中江晨變暗，標著「使用中」與房號 67SZHG。',
         highlights: [
           { label: '離開房間', x: 6, y: 4, width: 40, height: 40 },
           { label: '準備按鈕', x: 985, y: 707, width: 224, height: 54 },
@@ -198,7 +199,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: charactersRoster,
         imageAlt:
-          '調查員檔案夾的總覽頁，左右兩頁排著調查員的拍立得照片，第一格是「新增」，斯卓貝瑞的照片標著「使用中」；右上方有排序按鈕、搜尋框和「新增調查員」。',
+          '調查員檔案夾的總覽頁，左右兩頁排著調查員的拍立得照片，第一格是「新增」，許知遙的照片標著「使用中」；右上方有排序按鈕、搜尋框和「新增調查員」。',
         highlights: [{ label: '排序', x: 717, y: 60, width: 79, height: 40 }],
       },
       {
@@ -221,7 +222,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         tips: ['還沒儲存就重新整理或關閉分頁時，會先跳出提醒。'],
         image: charactersIdentity,
         imageAlt:
-          '沈映月的「身分」分頁：左頁是肖像與姓名卡，右頁是職業、學歷、年齡與外表特徵等基本資料。',
+          '許知遙的「身分」分頁：左頁是肖像與姓名卡，右頁是職業、學歷、年齡與外表特徵等基本資料。',
         highlights: [{ label: '分頁', x: 1151, y: 213, width: 49, height: 433 }],
       },
     ],
@@ -241,7 +242,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: scriptsLibrary,
         imageAlt:
-          '劇本庫管理頁：上方是搜尋框、檢視切換與分類篩選，右側有「選取」「導入」「新增」按鈕，下方四張劇本卡片。',
+          '劇本庫管理頁：上方是搜尋框、檢視切換與分類篩選，右側有「選取」「導入」「新增」按鈕，下方兩張劇本卡片。',
         highlights: [
           { label: '切換檢視', x: 1142, y: 86, width: 82, height: 40 },
           { label: '收藏', x: 299, y: 469, width: 24, height: 35 },
@@ -259,7 +260,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: scriptsShare,
         imageAlt:
-          '劇本庫的選取模式：勾選了「夜行的圖書館」和「玻璃溫室的花」，右上方顯示「已選取 2 份」與「分享連結」「刪除」「完成」按鈕。',
+          '劇本庫的選取模式：勾選了「末班站的失物招領」和「白雪之下」，右上方顯示「已選取 2 份」與「分享連結」「刪除」「完成」按鈕。',
       },
       {
         title: '撰寫劇本',
@@ -270,7 +271,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         tips: ['還沒儲存就離開編輯頁時，會先跳出提醒。'],
         image: scriptsEditor,
         imageAlt:
-          '劇本「第七位乘客」的編輯頁：左側四個章節，中間是第一章的劇本文本，右側是劇本資訊、簡介與封面，右下角是刪除、儲存草稿與發布劇本按鈕。',
+          '劇本「末班站的失物招領」的編輯頁：左側是章節列表，中間是第一章的劇本文本，右側是劇本資訊、簡介與封面，右下角是刪除、儲存草稿與發布劇本按鈕。',
         highlights: [{ label: '刪除劇本', x: 992, y: 738, width: 42, height: 42 }],
       },
       {
@@ -281,7 +282,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: scriptsScenes,
         imageAlt:
-          '「場景設定」分頁：左側場景目錄列出霧嶼候船室（標著開場）與它的五個調查處，右側是場景名稱、場景圖片與場景敘述。',
+          '「場景設定」分頁：左側場景目錄列出候車大廳（標著開場）、站務室、失物室與各自的調查處，右側是場景名稱、場景圖片與場景敘述。',
       },
     ],
   },
@@ -302,7 +303,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: gameRoomGm,
         imageAlt:
-          'GM 的遊戲房：左側玩家列表與遊戲設定，中間是「霧嶼候船室」場景，場景上有葉婆婆、林晏、許心柔的立繪，下方聊天室有玩家和 NPC 的對話，右側是擲骰、背景素材與「匯出團錄」按鈕。',
+          'GM 的遊戲房：左側玩家列表與遊戲設定，中間是「候車大廳」場景，場景上有蘇晴、江晨、許知遙的立繪，下方聊天室有玩家和 NPC 的對話，右側是擲骰、背景素材與「匯出團錄」按鈕。',
         highlights: [
           { label: '擲骰工具', x: 1022, y: 108, width: 220, height: 131 },
           { label: '傳送圖片', x: 314, y: 734, width: 48, height: 48, labelSide: 'left' },
@@ -318,7 +319,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: gameRoomScript,
         imageAlt:
-          '聊天室的「劇本」分頁：左側是「跟隨場景」開關與章節目錄，右側顯示第一章「霧嶼候船室」的場景說明與調查處表格。',
+          '聊天室的「劇本」分頁：左側是「跟隨場景」開關與章節目錄，右側顯示第一章「候車大廳」的場景說明，標著「目前場景」。',
       },
       {
         title: '切換場景、開放給玩家',
@@ -328,7 +329,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: gameRoomScenes,
         imageAlt:
-          'GM 點了「渡輪客艙」縮圖：場景區換成渡輪客艙，縮圖旁跳出「誰可以去「渡輪客艙」？」選單，列出全部玩家、林晏、許心柔、周予安的勾選框。',
+          'GM 點了「站務室」縮圖：場景區換成站務室，縮圖旁跳出「誰可以去「站務室」？」選單，列出全部玩家、江晨、宋雅文、許知遙的勾選框。',
       },
       {
         title: '玩家的遊戲房',
@@ -338,7 +339,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: gameRoomPl,
         imageAlt:
-          '玩家林晏的遊戲房：左側是角色、屬性與技能清單，中間是場景與聊天室，右側是跑團列表、擲骰紀錄與場景地圖。',
+          '玩家許知遙的遊戲房：左側是角色、屬性與技能清單，中間是場景與聊天室，右側是跑團列表、擲骰紀錄與場景地圖。',
       },
       {
         title: '離開與結束跑團',
@@ -374,7 +375,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: diceSkill,
         imageAlt:
-          '擲骰工具的「技能判定」：判定項目選了「偵察」，技能成功率 25，判定難度「普通」，指令預覽顯示「CC 25 偵察」。',
+          '擲骰工具的「技能判定」：判定項目選了「偵察」，技能成功率 60，判定難度「普通」，指令預覽顯示「CC 60 偵察」。',
       },
       {
         title: '屬性判定與理智檢定',
