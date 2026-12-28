@@ -29,3 +29,7 @@
 - [x] 5.4 換場景時顯示新場景最後的發言者，重新連線時補上斷線期間的發言者（Speaker portraits on the scene 的 Moving between scenes、Reconnecting）；驗證：`npx tsx --test client/tests/speakers.test.mts`，並用兩個瀏覽器換場景、斷線重連 [after: 5.3]
 - [x] 5.5 組員回饋（2026-12-18）：有圖片的立繪下面也顯示名字（NPC 名稱、玩家的角色名），和剪影一樣（Speaker portraits on the scene 的 Names under portraits）；驗證：本機讓 GM 用有圖片的 NPC 發言，看名字是否出現 [after: 5.2]
 - [x] 5.6 正式站回饋（2026-12-24）：聊天列表的 NPC 發言也顯示 NPC 圖片當頭像，沒有圖片時維持空白圓圈（Send public messages 的 NPC avatar in the message list）；驗證：`npx tsx --test client/tests/speakers.test.mts`，並用 GM 和玩家兩個帳號看聊天列表 [after: 5.1]
+
+## 6. 未讀私訊提示
+
+- [x] 6.1 GM 和玩家收到私訊、又沒有開著對方的分頁時，分頁邊框柔和閃爍，點開後停止（Unread whisper tabs）；驗證：`npx tsx --test client/tests/unreadWhispers.test.mts`，並用 GM 和玩家兩個帳號互傳私訊
