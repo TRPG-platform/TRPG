@@ -147,6 +147,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     }
     setImage(draftKey, file);
     setError('');
+    // 焦點移到輸入框，按 Enter 才會送出；留在「＋」上的話會再打開選檔視窗
+    composer.current?.focus();
   }
   useEffect(() => {
     function closeMenus(event: PointerEvent) {
