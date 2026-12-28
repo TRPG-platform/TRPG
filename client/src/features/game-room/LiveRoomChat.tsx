@@ -147,6 +147,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     }
     setImage(draftKey, file);
     setError('');
+    // 焦點移到輸入框，按 Enter 才會送出；留在「＋」上的話會再打開選檔視窗
+    composer.current?.focus();
   }
   useEffect(() => {
     function closeMenus(event: PointerEvent) {
@@ -437,7 +439,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
       {error && <p role="alert">{error}</p>}
       {channel === 'clue' && !isGm ? <p className="game-room__clue-note">線索由 GM 發布，玩家可以在這裡閱讀。</p> : channel === 'whisper' && !canWhisper ? <p className="game-room__clue-note">目前無法傳送私訊，仍可閱讀先前對話。</p> : <form className="game-room__composer" onSubmit={(event) => void submit(event)}>
         {image && <div className="game-room__attachment">
-          <img src={image.preview} alt="待傳送的圖片" />
+          {/* 預覽圖出現後聊天紀錄會變矮，原本停在最底部的話要再捲到底 */}
+          <img src={image.preview} alt="待傳送的圖片" onLoad={scrollToBottom} />
           <button type="button" onClick={() => setImage(draftKey, null)}>移除圖片</button>
         </div>}
         <input ref={fileInput} type="file" accept={CHAT_IMAGE_TYPES.join(',')} hidden onChange={selectImage} />

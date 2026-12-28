@@ -44,7 +44,7 @@ interface RoomSettings {
   allowGmToPlayerWhispers: boolean;
   allowPlayerToPlayerWhispers: boolean;
   enableEffects: boolean;
-  /** Scene image uses the wide 700:294 frame (top and bottom cropped) instead of 16:9. Missing on rooms created before this setting. */
+  /** Scene image uses the wide 700:300 frame (top and bottom cropped) instead of 16:9. Missing on rooms created before this setting. */
   isSceneFullscreen?: boolean;
 }
 
