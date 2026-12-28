@@ -1,3 +1,5 @@
+import type { ImagePosition } from '@takoyaki/shared';
+
 // Database-independent rules; HTTP/authentication adapters are not wired yet.
 const statuses = ['draft', 'published', 'in-progress', 'completed'] as const;
 const labels: Record<string, string> = { chapters: '章節', scenes: '場景', npcs: 'NPC ', actions: '行動' };
@@ -16,6 +18,14 @@ export function resolveScriptStatus(current: unknown, publish: unknown) {
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** 圖片的顯示位置（0–100 的 x、y）；格式不對時回傳 null */
+export function readImagePosition(value: unknown): ImagePosition | null {
+  if (!object(value)) return null;
+  const { x, y } = value;
+  const isPercent = (part: unknown): part is number => typeof part === 'number' && part >= 0 && part <= 100;
+  return isPercent(x) && isPercent(y) ? { x, y } : null;
 }
 
 function entries(value: unknown, path: string): Record<string, unknown>[] {
@@ -45,6 +55,11 @@ export function validateScriptContent(value: unknown): void {
   const npcs = entries(value.npcs, 'npcs');
   for (const [path, list] of [['chapters', chapters], ['scenes', scenes], ['npcs', npcs]] as const) {
     for (const entry of list) text(entry, ['name', 'notes'], path);
+  }
+  for (const npc of npcs) {
+    if (npc.imagePosition !== undefined && !readImagePosition(npc.imagePosition)) {
+      throw new Error('NPC 圖片的顯示位置不正確，請重新調整。');
+    }
   }
   const chapterIds = new Set(chapters.map(chapter => chapter.id));
   const sceneById = new Map(scenes.map((scene) => [scene.id, scene]));

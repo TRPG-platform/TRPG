@@ -5,6 +5,8 @@
 //    改 shared 前要先問組員。
 // ============================================================
 
+import type { ImagePosition } from '@takoyaki/shared';
+
 // id 都是 UUID 字串；roomId 是房間的 UUID（網址上用的是房號）
 
 export interface Message {
@@ -17,6 +19,8 @@ export interface Message {
   recipientId: string | null;
   speakerNpcId: string | null;
   speakerName: string | null;
+  /** 發言 NPC 的圖片要露出哪一部分；GM 沒調整過時沒有這個欄位 */
+  speakerImagePosition?: ImagePosition;
   body: string;
   /** 有沒有附圖；圖片從 GET /messages/:id/image 讀取（已刪除的訊息是 false） */
   hasImage: boolean;
