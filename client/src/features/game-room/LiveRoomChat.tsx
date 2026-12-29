@@ -290,6 +290,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     event.preventDefault();
     if (!connected || pending || !canSend || !canWhisper || (channel === 'clue' && !isGm)) return;
     setPending(true);
+    // 先清掉上一次的錯誤，重新傳送成功後才不會留在畫面上
+    setError('');
     const sentKey = draftKey;
     const sentImage = image;
     try {
@@ -303,6 +305,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
 
   async function saveEdit(message: RoomApiMessage) {
     if (!editText.trim() && !message.hasImage) return;
+    setError('');
     try {
       changeMessage('message.updated', await editRoomMessage(code, message.id, editText.trim()));
       setEditing(null);
@@ -341,6 +344,7 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
   }
 
   async function deleteNow(message: RoomApiMessage) {
+    setError('');
     try {
       changeMessage('message.deleted', await deleteRoomMessage(code, message.id));
       if (editing === message.id) setEditing(null);

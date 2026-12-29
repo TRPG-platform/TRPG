@@ -16,7 +16,11 @@ export type RoomApiMessage = Omit<Message, 'channel' | 'recipientIds'> & {
 const base = (code: string) => `/api/v1/rooms/${encodeURIComponent(code)}`;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, init);
+  const response = await fetch(path, init).catch((error: unknown) => {
+    // 連不上伺服器時，瀏覽器丟的是英文的 TypeError（例如 Failed to fetch）；和登入頁顯示同一句
+    if (error instanceof TypeError) throw new Error('無法連線至伺服器，請檢查網路後再試。');
+    throw error;
+  });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { error?: { message?: string } } | null;
     throw new Error(body?.error?.message ?? '訊息操作失敗，請稍後再試。');

@@ -62,7 +62,7 @@ TRPG 慣例中 GM 需要掌握玩家間的私下交流，所以玩家互相密�
 
 - **行為**：如規格所述。
 - **API／事件**：`GET /api/rooms/:id/messages?before=<messageId>&limit=50`；即時請求 `message.send { body, recipientId?, imageId? }`（圖片先以 `POST /api/rooms/:id/chat-images` 上傳取得 imageId）、`message.edit { id, body }`、`message.delete { id }`；廣播 `message.created`、`message.updated`、`message.deleted`（依可見性逐人送出）。
-- **失敗模式**：超過 1000 字、空白、不允許的密語、編輯別人或擲骰訊息 → 錯誤事件 `{ type: "error", code }`，畫面保留輸入。
+- **失敗模式**：超過 1000 字、空白、不允許的密語、編輯別人或擲骰訊息 → 錯誤事件 `{ type: "error", code }`，畫面保留輸入。連不上伺服器時顯示「無法連線至伺服器，請檢查網路後再試。」；重新送出、編輯或刪除時先清掉上一次的錯誤訊息。
 - **驗收**：三個瀏覽器（GM、兩位玩家）手動走過每個情境；後端測試密語可見性矩陣與 message input 範例表。
 - **範圍內**：聊天區元件、訊息 API 與事件、密語過濾、公告分頁、圖片訊息。
 - **範圍外**：擲骰訊息的產生（dice-and-checks）、場景圖、團錄匯出。
