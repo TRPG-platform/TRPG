@@ -63,7 +63,7 @@ export default function GameSettingsPanel({
           <SettingSwitch
             key={key}
             label={label}
-            isChecked={settings[key]}
+            isChecked={settings[key] ?? false}
             onChange={isDisconnected ? undefined : (value) => onSettingChange(key, value)}
           />
         ))}
