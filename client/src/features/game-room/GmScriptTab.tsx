@@ -139,6 +139,7 @@ function Block({ block, isPasting, onPaste }: { block: ScriptBlock; isPasting: b
     <div><small>朗讀給玩家聽</small><p>{block.text}</p></div>
     <button type="button" disabled={isPasting} onClick={() => onPaste(block.text)}>{isPasting ? '貼上中…' : '貼到主要'}</button>
   </div>;
+  if (block.type === 'heading') return <h4 className="gm-script__heading">{block.text}</h4>;
   if (block.type === 'table') return <div className="gm-script__table-wrap">
     <table className="gm-script__table">
       <thead><tr>{block.head.map((cell, index) => <th key={index}>{cell}</th>)}</tr></thead>
@@ -146,6 +147,6 @@ function Block({ block, isPasting, onPaste }: { block: ScriptBlock; isPasting: b
     </table>
   </div>;
   return <p className={block.type === 'li' ? 'gm-script__li' : 'gm-script__p'}>
-    {block.type === 'li' && '・'}{block.label && <b>{block.label}：</b>}{block.text}
+    {block.type === 'li' && '・'}{block.label && <b>{block.label}{block.text && '：'}</b>}{block.text}
   </p>;
 }
