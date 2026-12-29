@@ -327,6 +327,12 @@ html:has(.script-editor) *::-webkit-scrollbar-button {
   border-color: transparent;
 }
 
+/* 選單本身是透明底，展開的清單要自己給底色，不然瀏覽器會用白底配淺色字。 */
+.script-editor__toolbar option {
+  background: var(--color-bg-panel-raised);
+  color: var(--color-text-primary);
+}
+
 .script-editor__toolbar button:hover {
   background: var(--color-bg-panel-raised);
 }
