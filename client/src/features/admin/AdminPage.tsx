@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import type { AdminLogEntry, AdminPage as Page, AdminRoom, AdminUser } from '@takoyaki/shared';
 import TopNav from '../../components/TopNav';
+import { useFitToScreen } from '../../components/useFitToScreen';
 import { loadMyAccount, useMyAccount } from '../../data/account';
 import {
   hideRoom,
@@ -62,12 +63,13 @@ export default function AdminPage() {
 }
 
 function AdminConsole() {
+  const fitRef = useFitToScreen<HTMLDivElement>();
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get('tab');
   const tab: TabId = TABS.some((item) => item.id === requested) ? (requested as TabId) : 'users';
 
   return (
-    <div className="admin">
+    <div ref={fitRef} className="admin">
       <TopNav current={null} />
       <main className="admin__layout">
         <h1>管理後台</h1>
@@ -188,21 +190,26 @@ function Pager({ data, onChange }: { data: Page<unknown> | null; onChange: (page
   );
 }
 
-/** 表格；窄螢幕時每一列變成一張小卡，用 data-label 顯示欄位名稱。 */
+/**
+ * 表格；放不下時只在表格區裡捲動，整頁不捲動。使用時用頁碼當 key，換頁後從第一筆開始看。
+ * 窄螢幕時每一列變成一張小卡，用 data-label 顯示欄位名稱。
+ */
 function Table({ headers, children }: { headers: string[]; children: ReactNode }) {
   return (
-    <table className="admin__table">
-      <thead>
-        <tr>
-          {headers.map((header) => (
-            <th key={header} scope="col">
-              {header}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>{children}</tbody>
-    </table>
+    <div className="admin__table-scroll" role="region" aria-label="列表" tabIndex={0}>
+      <table className="admin__table">
+        <thead>
+          <tr>
+            {headers.map((header) => (
+              <th key={header} scope="col">
+                {header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
   );
 }
 
@@ -246,7 +253,7 @@ function UsersTab() {
         emptyText={query ? '找不到符合的使用者。' : '還沒有使用者。'}
       />
       {users.length > 0 && !list.error && (
-        <Table headers={['顯示名稱', 'Email', '註冊時間', '最後活動', '狀態', '操作']}>
+        <Table key={list.page} headers={['顯示名稱', 'Email', '註冊時間', '最後活動', '狀態', '操作']}>
           {users.map((user) => (
             <tr key={user.id}>
               <td data-label="顯示名稱">{user.displayName}</td>
@@ -338,7 +345,7 @@ function RoomsTab() {
         emptyText={isInactiveOnly ? '沒有超過 30 天沒有活動的房間。' : '沒有等待中或跑團中的房間。'}
       />
       {rooms.length > 0 && !list.error && (
-        <Table headers={['房號', '劇本名稱', 'GM', '狀態', '人數', '建立時間', '最後活動', '操作']}>
+        <Table key={list.page} headers={['房號', '劇本名稱', 'GM', '狀態', '人數', '建立時間', '最後活動', '操作']}>
           {rooms.map((room) => (
             <tr key={room.roomCode}>
               <td data-label="房號" className="admin__code">
@@ -388,7 +395,7 @@ function LogsTab() {
     <>
       <ListStatus error={list.error} isEmpty={list.data ? logs.length === 0 : null} emptyText="還沒有操作紀錄。" />
       {logs.length > 0 && !list.error && (
-        <Table headers={['時間', '管理員', '動作', '對象', '原因']}>
+        <Table key={list.page} headers={['時間', '管理員', '動作', '對象', '原因']}>
           {logs.map((log) => (
             <tr key={log.id}>
               <td data-label="時間">{formatTime(log.createdAt)}</td>
