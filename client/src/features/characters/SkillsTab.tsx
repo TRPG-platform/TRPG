@@ -117,13 +117,13 @@ export default function SkillsTab({ page, draft, derived, update }: SkillsTabPro
           <div className={`points__box${occupationPoints.over ? ' points__box--over' : ''}`}>
             <small>職業點數</small>
             <b>
-              {occupationPoints.used} / {occupationPoints.available}
+              {occupationPoints.available - occupationPoints.used} / {occupationPoints.available}
             </b>
           </div>
           <div className={`points__box${interestPoints.over ? ' points__box--over' : ''}`}>
             <small>興趣點數</small>
             <b>
-              {interestPoints.used} / {interestPoints.available}
+              {interestPoints.available - interestPoints.used} / {interestPoints.available}
             </b>
           </div>
         </div>
