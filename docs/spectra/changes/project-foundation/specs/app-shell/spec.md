@@ -81,16 +81,21 @@ Pages inside a room (room lobby and game room) SHALL replace the top navigation 
 
 ### Requirement: Login redirect for protected pages
 
-Every page except the home page and the login/register page SHALL require a signed-in user. A visitor who is not signed in and opens a protected page SHALL be redirected to the login page, and after a successful login SHALL be sent back to the page they originally requested.
+Every page except the home page, the login/register page, the forgot-password page, the tutorials page (`/resources`), and shared script links SHALL require a signed-in user. A visitor who is not signed in and opens a protected page SHALL be redirected to the login page, and after a successful login SHALL be sent back to the page they originally requested.
 
 #### Scenario: Visitor opens a protected page
 
 - **WHEN** a visitor who is not signed in opens the my-characters page
 - **THEN** the login page is shown instead
 
+#### Scenario: Visitor opens the tutorials page
+
+- **WHEN** a visitor who is not signed in clicks 教學與資源 in the top bar, or opens `/resources` directly
+- **THEN** the tutorials page is shown, with the 登入 button at the right of the top bar
+
 #### Scenario: Return after login
 
-- **WHEN** that visitor then logs in successfully
+- **WHEN** a visitor who was redirected from the my-characters page then logs in successfully
 - **THEN** the my-characters page is shown
 
 ### Requirement: Shared design tokens
