@@ -5,7 +5,7 @@ import { SLOTS_PER_PAGE, SLOTS_PER_SPREAD, pageCount } from './roster';
 
 // 調查員分頁（總覽）：照桌面「調查員檔案」原型的拍立得照片牆。
 // 每頁 3 欄 × 2 列拍立得（上下置中），名字寫在照片下方的本子上，第一格是「新增」（character-sheet「My characters list」），
-// 上方有「使用範例角色」文字連結。
+// 左頁標題線的右端上方有「使用範例角色」文字連結。
 // 先擺左頁；超過 6 格時接著擺右頁；左右兩頁都滿了才翻到下一頁。
 // 不滿 6 格的頁面用看不見的空位補滿，每一頁都從左上排起，位置和滿頁時一樣，不會擠到中間。
 // 使用中的角色（character-sheet「Character in use」）在照片右上角斜貼灰色「使用中」緞帶。
@@ -44,22 +44,18 @@ export default function RosterTab({
 
   const renderSlot = (slot: Slot, index: number) =>
     slot === ADD_SLOT ? (
-      <div key="add" className="roster__add">
-        <button type="button" className="roster__example" onClick={onUseExample}>
-          使用範例角色
-        </button>
-        <button
-          type="button"
-          className="polaroid polaroid--add"
-          aria-label="新增調查員"
-          onClick={onCreate}
-        >
-          <span className="polaroid__frame">
-            <span className="polaroid__photo">＋</span>
-          </span>
-          <span className="polaroid__name">新增</span>
-        </button>
-      </div>
+      <button
+        key="add"
+        type="button"
+        className="polaroid polaroid--add"
+        aria-label="新增調查員"
+        onClick={onCreate}
+      >
+        <span className="polaroid__frame">
+          <span className="polaroid__photo">＋</span>
+        </span>
+        <span className="polaroid__name">新增</span>
+      </button>
     ) : (
       <button
         key={slot.id}
@@ -97,7 +93,12 @@ export default function RosterTab({
   return (
     <>
       <div className="sheet__page sheet__page--roster">
-        <PageHeading eyebrow="INVESTIGATOR" title="調查員" />
+        <div className="roster__heading">
+          <PageHeading eyebrow="INVESTIGATOR" title="調查員" />
+          <button type="button" className="roster__example" onClick={onUseExample}>
+            使用範例角色
+          </button>
+        </div>
         <div className="roster">
           {left.map((slot, index) => renderSlot(slot, index))}
           {renderEmptySlots(left.length)}
