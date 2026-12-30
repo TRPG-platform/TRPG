@@ -8,14 +8,16 @@ import {
   useSessionReady,
   useSignedIn,
 } from './session';
+import { clearReturnPath, readReturnPath } from './returnPath';
 import ConfirmDialog from '../components/ConfirmDialog';
 import LoadingPage from '../features/loading/LoadingPage';
 
-// 路由守衛（票 #10）：首頁、登入頁、忘記密碼頁以外都需要登入，
+// 路由守衛（票 #10）：首頁、登入頁、忘記密碼頁、教學與資源頁以外都需要登入，
 // 未登入導向登入頁，並記下原本要去的頁面，登入後回到那裡。
 
 // 忘記密碼頁（#42）給沒辦法登入的人用，所以也不用登入。
-const PUBLIC_PATHS = new Set(['/', '/login', '/forgot-password']);
+// 教學與資源頁給還沒註冊的人先了解怎麼玩，也不用登入。
+const PUBLIC_PATHS = new Set(['/', '/login', '/forgot-password', '/resources']);
 
 export default function RequireAuth() {
   const signedIn = useSignedIn();
@@ -28,6 +30,14 @@ export default function RequireAuth() {
   useEffect(() => {
     if (pathname === '/login') finishLapsedSession();
   }, [pathname]);
+
+  // Google、Discord 登入成功後會回到首頁：有記住原本要去的頁面（例如邀請連結）就帶過去，只用一次
+  useEffect(() => {
+    if (!ready || pathname !== '/') return;
+    const returnPath = readReturnPath();
+    clearReturnPath();
+    if (signedIn && returnPath) void navigate(returnPath, { replace: true });
+  }, [ready, signedIn, pathname, navigate]);
 
   if (!ready) return <LoadingPage />;
   if (!signedIn && !PUBLIC_PATHS.has(pathname) && !/^\/scripts\/shared\/[a-f0-9]{64}\/?$/.test(pathname)) {

@@ -98,7 +98,8 @@ export async function exportScriptPackage(prisma: PrismaClient, ownerId: string,
   return parseScriptPackage(result);
 }
 
-export async function importScriptPackage(prisma: PrismaClient, ownerId: string, value: unknown, root = defaultRoot) {
+/** status：匯入後的狀態。玩家自己匯入一律是草稿，範例劇本（#362）是已發布。 */
+export async function importScriptPackage(prisma: PrismaClient, ownerId: string, value: unknown, root = defaultRoot, status: 'draft' | 'published' = 'draft') {
   const pack = parseScriptPackage(value);
   const folder = directory(root, ownerId);
   const created: string[] = [];
@@ -123,7 +124,7 @@ export async function importScriptPackage(prisma: PrismaClient, ownerId: string,
     const records = await prisma.$transaction(async tx => {
       const result = [];
       for (const doc of pack.scripts) {
-        result.push(await tx.script.create({ data: { ...doc, ownerId, status: 'draft', content: doc.content as Prisma.InputJsonValue } as Prisma.ScriptCreateInput }));
+        result.push(await tx.script.create({ data: { ...doc, ownerId, status, content: doc.content as Prisma.InputJsonValue } as Prisma.ScriptCreateInput }));
       }
       return result;
     });

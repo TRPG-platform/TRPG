@@ -11,6 +11,7 @@
   border-radius: 4px;
   background: var(--color-text-secondary);
   object-fit: cover;
+  object-position: top; /* 半身立繪從上緣顯示，臉才不會被切掉 */
 }
 
 .character-summary__name {

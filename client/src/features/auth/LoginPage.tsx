@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { returnPathFrom } from '../../auth/returnPath';
+import { inviteRoomCode } from './inviteCode';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
 import './LoginPage.css';
@@ -9,6 +11,7 @@ export default function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [isRegistering, setIsRegistering] = useState(false);
+  const inviteCode = inviteRoomCode(returnPathFrom(location.search));
 
   // 關閉：站內有上一頁就返回；直接打開網址進來（沒有上一頁）就回首頁。
   function closeLoginPage() {
@@ -48,6 +51,13 @@ export default function LoginPage() {
 
       {/* 登入和註冊用同一張卡片切換（#61），不另開 /register 頁 */}
       <section className="login-page__panel" aria-label={isRegistering ? '註冊' : '登入'}>
+        {/* 從邀請連結（/join/房號）被帶來登入時，說明為什麼會到這一頁 */}
+        {inviteCode && (
+          <div className="login-page__invite">
+            <strong className="login-page__invite-title">你收到一份跑團邀請</strong>
+            <p className="login-page__invite-text">登入或註冊後，就能加入房間 {inviteCode}。</p>
+          </div>
+        )}
         {isRegistering ? (
           <RegisterForm onSwitchToLogin={() => setIsRegistering(false)} />
         ) : (

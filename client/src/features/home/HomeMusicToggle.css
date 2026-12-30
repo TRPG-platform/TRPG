@@ -1,0 +1,33 @@
+/* 首頁右上角的背景音樂開關：疊在導覽列上，未登入放在「登入」左邊，登入後放在贊助圖示左邊。
+   大小和導覽列圖示按鈕（.top-nav__icon）一致。導覽列 z-index 是 5，這裡要比它高。
+   right = 導覽列右側留白 14px + 登入按鈕寬 68px + 間距 8px；登入按鈕的大小改了要跟著調。 */
+.home-music-toggle {
+  position: absolute;
+  top: 4px;
+  right: 90px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.home-music-toggle:hover {
+  background: var(--color-bg-panel);
+  color: var(--color-primary-light);
+}
+
+.home-music-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 登入後：right = 導覽列右側留白 14px + 贊助、頭像各 40px + 圖示間距 2px × 2；右側圖示增減時要跟著調。 */
+.signed-in-home .home-music-toggle {
+  right: 98px;
+}

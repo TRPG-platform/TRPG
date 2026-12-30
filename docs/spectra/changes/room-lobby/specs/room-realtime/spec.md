@@ -11,7 +11,7 @@ When a member opens a room page, the browser SHALL open one live connection auth
 #### Scenario: Non-member is refused
 
 - **WHEN** a logged-in user who is not a member tries to connect to room A7F3K9
-- **THEN** the server refuses the connection and the page shows 你不是這個房間的成員
+- **THEN** the server refuses the connection and the page shows why the room cannot be opened (the lobby shows 你不是這個房間的成員, the game room shows 無法讀取房間，請確認登入與房間權限。) with a 返回首頁 button
 
 #### Scenario: One connection per page
 

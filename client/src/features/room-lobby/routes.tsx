@@ -36,7 +36,7 @@ function RoomLobbyRoute() {
     return () => controller.abort();
   }, [roomCode]);
 
-  if (!isMockData && error) return <p role="alert">{error}</p>;
+  if (!isMockData && error) return <HiddenRoomNotice message={error} />;
   if (!isMockData && hiddenMessage) return <HiddenRoomNotice message={hiddenMessage} />;
   if (!isMockData && !role) return <p role="status">讀取房間中…</p>;
 
