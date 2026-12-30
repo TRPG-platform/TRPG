@@ -138,7 +138,7 @@ The ＋ button at the left of the chat input SHALL let a member attach one image
 
 ### Requirement: Speaker portraits on the scene
 
-When a member speaks in 主要頻道, the speaker's half-body portrait SHALL appear at the bottom of the scene image, only after the message is sent. A player's portrait SHALL be on the right and an NPC's on the left. NPCs and players SHALL be counted separately: only the last NPC and the last two different players SHALL be shown, so at most three portraits. A new NPC SHALL replace the NPC shown, a third player SHALL replace the older player, and neither kind SHALL replace the other. A speaker who speaks again SHALL be counted once. Two players SHALL stand side by side on the right. Portraits SHALL stay until replaced. The server SHALL keep the last speakers of each scene separately. When the viewer moves to another scene, the portraits SHALL be replaced by the last speakers of that scene, or by none when nobody has spoken there. A member who enters or reloads the game room, or whose connection is restored, SHALL see the last speakers of the scene they are in, and SHALL NOT be told who spoke in other scenes. Each portrait SHALL be 45% of the scene height, bottom-aligned and not cropped. Every portrait SHALL show the speaker's name at its bottom: the NPC's name, or the player's character name. A speaker without a portrait SHALL be shown as a silhouette with their name. Messages in other channels, and messages the GM sends as GM, SHALL NOT change the portraits.
+When a member speaks in 主要頻道, the speaker's half-body portrait SHALL appear at the bottom of the scene image, only after the message is sent. A player's portrait SHALL be on the right and an NPC's on the left. NPCs and players SHALL be counted separately: only the last NPC and the last two different players SHALL be shown, so at most three portraits. A new NPC SHALL replace the NPC shown, a third player SHALL replace the older player, and neither kind SHALL replace the other. A speaker who speaks again SHALL be counted once. Two players SHALL stand side by side on the right. Portraits SHALL stay until replaced, or until that player goes to another scene. When a player goes to another scene, the members who stay SHALL no longer see that player's portrait, and SHALL see it again only after the player returns and speaks. They SHALL be told only that the player is not in their scene, not where the player is. An NPC's portrait SHALL stay when the GM views another scene. The server SHALL keep the last speakers of each scene separately. When the viewer moves to another scene, the portraits SHALL be replaced by the last speakers of that scene, or by none when nobody has spoken there. A member who enters or reloads the game room, or whose connection is restored, SHALL see the last speakers of the scene they are in, and SHALL NOT be told who spoke in other scenes. Each portrait SHALL be 45% of the scene height, bottom-aligned and not cropped. Every portrait SHALL show the speaker's name at its bottom: the NPC's name, or the player's character name. A speaker without a portrait SHALL be shown as a silhouette with their name. Messages in other channels, and messages the GM sends as GM, SHALL NOT change the portraits.
 
 #### Scenario: Third player
 
@@ -170,6 +170,16 @@ When a member speaks in 主要頻道, the speaker's half-body portrait SHALL app
 - **WHEN** the GM speaks as 管家 in 山丘上的古堡, views 夜晚的圖書館 and speaks as 圖書館員, then views 山丘上的古堡 again
 - **THEN** the GM sees 管家 again and not 圖書館員, without waiting for a new message
 
+#### Scenario: Player leaves the scene
+
+- **WHEN** 切裡 and 斯卓貝瑞 have spoken in 山丘上的古堡, and 切裡 goes to 夜晚的圖書館
+- **THEN** 斯卓貝瑞 no longer sees 切裡's portrait, without reloading the page, and receives nothing that names 夜晚的圖書館
+
+#### Scenario: Player comes back
+
+- **WHEN** 切裡 returns to 山丘上的古堡
+- **THEN** 斯卓貝瑞 sees 切裡's portrait only after 切裡 speaks again
+
 #### Scenario: Reconnecting
 
 - **WHEN** 斯卓貝瑞 loses the connection, 切裡 speaks in the same scene, and the connection of 斯卓貝瑞 is restored
@@ -192,6 +202,18 @@ Only members in the same scene as the speaker when the message is sent SHALL see
 ### Requirement: NPC portrait access
 
 A member SHALL be able to read an NPC's image only through a message that NPC has spoken and that the member may see. Other requests SHALL get the same answer as a missing image.
+
+The game room SHALL download the image of an NPC once and use it for both the chat avatar and the portrait on the scene. When the image cannot be read because of the connection or the server, the game room SHALL try again by itself, at most three times.
+
+#### Scenario: Two NPCs take turns
+
+- **WHEN** the GM speaks as 圖書館員, 老人, and 圖書館員 again
+- **THEN** a player downloads each NPC's image once
+
+#### Scenario: Connection drops while reading
+
+- **WHEN** the first request for the image of 圖書館員 fails and the connection comes back
+- **THEN** the avatar and the portrait appear without reloading the page
 
 #### Scenario: NPC who has not spoken
 

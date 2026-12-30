@@ -36,6 +36,15 @@ export function forgetSpeech(roomId: string, messageId: string) {
   }
 }
 
+/** 玩家去了別的場景：拿掉他在其他場景留下的立繪，回來後再發言才會出現 */
+export function forgetPlayer(roomId: string, userId: string, currentSceneId: string) {
+  const scenes = rooms.get(roomId);
+  for (const [scene, speakers] of scenes ?? []) {
+    if (scene === currentSceneId) continue;
+    scenes?.set(scene, speakers.filter((speaker) => speaker.speakerNpcId !== null || speaker.senderId !== userId));
+  }
+}
+
 /** 這個場景最後的發言者，由舊到新；呼叫端只能傳入讀取者自己所在的場景 */
 export function recentSpeakers(roomId: string, backgroundAssetId: string | null): SceneSpeaker[] {
   return rooms.get(roomId)?.get(backgroundAssetId) ?? [];

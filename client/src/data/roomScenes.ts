@@ -16,6 +16,8 @@ export interface RoomScene {
   openScenes?: OpenScene[];
   /** 這個場景最後發言的一位 NPC 和兩位玩家，由舊到新；進房間時用來補上立繪 */
   speakers: Pick<RoomApiMessage, 'id' | 'senderId' | 'speakerNpcId' | 'speakerName'>[];
+  /** 不在這個場景的玩家：拿掉他們留下的立繪。只說不在這裡，不說在哪裡 */
+  awayPlayerIds?: string[];
 }
 
 function path(code: string, resource: string) {
