@@ -64,6 +64,25 @@
   background: var(--color-bg-panel-raised);
 }
 
+/* 從邀請連結進來時的說明 */
+.login-page__invite {
+  margin-bottom: 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-accent-gold);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-page);
+  line-height: 1.6;
+}
+
+.login-page__invite-title {
+  color: var(--color-accent-gold);
+}
+
+.login-page__invite-text {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
 .login-form {
   display: flex;
   flex-direction: column;

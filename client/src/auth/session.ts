@@ -3,6 +3,7 @@ import { resolveDataSource } from '../data/config';
 import { clearMyAccount, loadMyAccount } from '../data/account';
 import { hasSession, logout } from '../data/auth';
 import { isTeamPreview } from '../features/team-preview/previewMode';
+import { clearReturnPath } from './returnPath';
 
 // 登入狀態（app-shell「Login redirect for protected pages」，票 #10）。
 // api 模式用 GET /api/v1/auth/me 確認登入；mock 模式是假的登入狀態。
@@ -124,6 +125,7 @@ if (isApi) {
 
 /** 登入成功後呼叫（#17 登入頁接上）。 */
 export function signIn(): void {
+  clearReturnPath(); // 改用 Email 登入時，不留下之前按 Google、Discord 記住的頁面
   setSignedIn(true);
 }
 
@@ -155,13 +157,4 @@ export function useSessionReady(): boolean {
 /** 登入頁網址；`from` 是登入後要回去的頁面。 */
 export function loginPath(from?: string): string {
   return from ? `/login?redirect=${encodeURIComponent(from)}` : '/login';
-}
-
-/**
- * 登入成功後要去的頁面：讀登入頁網址的 ?redirect=，沒有或不合法時回首頁。
- * 只接受站內路徑，避免被拿來導到外部網站。
- */
-export function redirectAfterLogin(search: string): string {
-  const target = new URLSearchParams(search).get('redirect');
-  return target && target.startsWith('/') && !target.startsWith('//') ? target : '/';
 }
