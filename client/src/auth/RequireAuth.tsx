@@ -12,11 +12,12 @@ import { clearReturnPath, readReturnPath } from './returnPath';
 import ConfirmDialog from '../components/ConfirmDialog';
 import LoadingPage from '../features/loading/LoadingPage';
 
-// 路由守衛（票 #10）：首頁、登入頁、忘記密碼頁以外都需要登入，
+// 路由守衛（票 #10）：首頁、登入頁、忘記密碼頁、教學與資源頁以外都需要登入，
 // 未登入導向登入頁，並記下原本要去的頁面，登入後回到那裡。
 
 // 忘記密碼頁（#42）給沒辦法登入的人用，所以也不用登入。
-const PUBLIC_PATHS = new Set(['/', '/login', '/forgot-password']);
+// 教學與資源頁給還沒註冊的人先了解怎麼玩，也不用登入。
+const PUBLIC_PATHS = new Set(['/', '/login', '/forgot-password', '/resources']);
 
 export default function RequireAuth() {
   const signedIn = useSignedIn();

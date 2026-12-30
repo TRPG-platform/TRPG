@@ -43,7 +43,7 @@ if (import.meta.env.DEV) {
   }
 }
 
-// 所有頁面都包在路由守衛裡（票 #10）：首頁與 /login 以外，未登入會被導向登入頁。
+// 所有頁面都包在路由守衛裡（票 #10）：除了 RequireAuth 列出的公開頁面，未登入會被導向登入頁。
 // 任何頁面（包括路由守衛本身）在顯示時出錯，都換成錯誤頁「大失敗」（features/error）。
 const router = createBrowserRouter([
   {
