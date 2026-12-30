@@ -201,7 +201,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   }
   if (!state || !viewState) {
     return status === 'error'
-      ? <p role="status">無法讀取房間，請確認登入與房間權限。</p>
+      ? <HiddenRoomNotice message="無法讀取房間，請確認登入與房間權限。" />
       : <LoadingPage />;
   }
   const manageableAssets = assets.filter((asset) => assetCategory === '背景'
