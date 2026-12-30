@@ -27,6 +27,11 @@ The lobby SHALL show 房號 with the room code and a copy button, and an invite-
 - **WHEN** a member clicks the invite-link button in room A7F3K9
 - **THEN** the clipboard contains the site address followed by /join/A7F3K9 and 已複製 appears
 
+#### Scenario: Invite link is pasted into a chat app
+
+- **WHEN** a member pastes the invite link into an app that shows link previews, such as Discord
+- **THEN** the preview shows the site title, a one-sentence description and the takoyaki picture, the same for every room
+
 ### Requirement: Lobby overview
 
 Every member SHALL see the script cover, title, rule label, play style (the script's type: 調查劇本, 冒險劇本 or 其他), synopsis, GM name, rule, player count as joined/max, expected duration (the script's estimated hours, for example 約 4–6 小時, hidden when the script has none), and tags on the left, and the member list with count (joined/max) in the middle. Each member row SHALL show avatar, GM or PL badge, display name, an online dot, and for players a 已準備 mark when ready. The bottom bar SHALL show 已準備 X / Y 位玩家 where Y counts players only.
