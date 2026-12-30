@@ -13,6 +13,7 @@ import {
   type RoomLobbyState,
 } from '../../data/roomLobby';
 import { subscribeRoomState, updateRoomCharacter, updateRoomReady } from '../../data/roomState';
+import ExampleCharacterDialog from '../characters/ExampleCharacterDialog';
 import AnnouncementPanel from './components/AnnouncementPanel';
 import GuideDialog from './components/GuideDialog';
 import LobbyNotice from './components/LobbyNotice';
@@ -29,6 +30,7 @@ import CharacterSummaryCard from './pl/CharacterSummaryCard';
 import CreateCharacterNotebook from './pl/CreateCharacterNotebook';
 import ExistingCharacterBlockedDialog from './pl/ExistingCharacterBlockedDialog';
 import ReadyButton from './pl/ReadyButton';
+import { toLobbyCharacter } from './pl/toLobbyCharacter';
 import './PlRoomLobbyPage.css';
 
 // PL 房間大廳（room-lobby，設計稿 p1_TV-05.png）。
@@ -47,6 +49,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
   const [activeTab, setActiveTab] = useState<CharacterTab>('mine');
   const [notice, setNotice] = useState<string | null>(null);
   const [isCreatingCharacter, setIsCreatingCharacter] = useState(false);
+  const [isPickingExample, setIsPickingExample] = useState(false);
   const [isPreviewingScript, setIsPreviewingScript] = useState(false);
   const [isViewingSheet, setIsViewingSheet] = useState(false);
   const [sheetCharacter, setSheetCharacter] = useState<Character | null>(null);
@@ -186,12 +189,13 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
     } catch (error) { setNotice(error instanceof Error ? error.message : '更新準備狀態失敗'); }
   }
 
-  function addCreatedCharacter(character: LobbyCharacter) {
+  function addCreatedCharacter(character: LobbyCharacter, warning?: string) {
     setCharacters((current) => [character, ...current]);
     setNewCharacterIds((current) => [...current, character.id]);
     setIsCreatingCharacter(false);
+    setIsPickingExample(false);
     void chooseCharacter(character.id);
-    setNotice(`已建立「${character.name || '未命名調查員'}」，並設為本次使用的角色`);
+    setNotice(warning ?? `已建立「${character.name || '未命名調查員'}」，並設為本次使用的角色`);
   }
 
   let statusMessage = '等待所有玩家準備';
@@ -232,6 +236,7 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
             activeTab={activeTab}
             onTabChange={setActiveTab}
             onCreateCharacter={() => { if (isMockData || connectionStatus === 'connected') setIsCreatingCharacter(true); }}
+            onUseExample={() => { if (isMockData || connectionStatus === 'connected') setIsPickingExample(true); }}
             isSelectionLocked={me?.isReady ?? false}
           >
             {activeTab === 'library' ? (
@@ -303,6 +308,15 @@ export default function PlRoomLobbyPage({ roomCode }: PlRoomLobbyPageProps) {
         <CreateCharacterNotebook
           onCreated={addCreatedCharacter}
           onClose={() => setIsCreatingCharacter(false)}
+        />
+      )}
+      {isPickingExample && (
+        <ExampleCharacterDialog
+          note="加入後會設為本次使用的角色。"
+          onCreated={(character, warning) =>
+            addCreatedCharacter(toLobbyCharacter(character), warning)
+          }
+          onClose={() => setIsPickingExample(false)}
         />
       )}
       {isExistingBlocked && <ExistingCharacterBlockedDialog onClose={closeExistingBlocked} />}

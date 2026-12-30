@@ -35,7 +35,7 @@ export default function CharacterLibraryList({
       {/* TODO：角色和成員都有建立／加入時間後，改用時間判斷哪些是加入房間後才建立的角色 */}
       {isExistingDisallowed && (
         <p className="character-library__notice">
-          GM 已禁止使用既有角色，請按「建立新角色」新增本次使用的角色
+          GM 已禁止使用既有角色，請按「建立新角色」或「使用範例角色」新增本次使用的角色
         </p>
       )}
 
@@ -44,7 +44,7 @@ export default function CharacterLibraryList({
       )}
 
       {characters.length === 0 ? (
-        <p className="character-library__empty">還沒有角色，請先建立新角色。</p>
+        <p className="character-library__empty">還沒有角色，請按「建立新角色」；第一次玩可以按「使用範例角色」。</p>
       ) : (
         <ul className="character-library">
           {characters.map((character) => {

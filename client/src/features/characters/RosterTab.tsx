@@ -4,7 +4,8 @@ import { PageHeading, Silhouette } from './fields';
 import { SLOTS_PER_PAGE, SLOTS_PER_SPREAD, pageCount } from './roster';
 
 // 調查員分頁（總覽）：照桌面「調查員檔案」原型的拍立得照片牆。
-// 每頁 3 欄 × 2 列拍立得（上下置中），名字寫在照片下方的本子上，第一格是「新增」（character-sheet「My characters list」）。
+// 每頁 3 欄 × 2 列拍立得（上下置中），名字寫在照片下方的本子上，第一格是「新增」（character-sheet「My characters list」），
+// 左頁標題線的右端上方有「使用範例角色」文字連結。
 // 先擺左頁；超過 6 格時接著擺右頁；左右兩頁都滿了才翻到下一頁。
 // 不滿 6 格的頁面用看不見的空位補滿，每一頁都從左上排起，位置和滿頁時一樣，不會擠到中間。
 // 使用中的角色（character-sheet「Character in use」）在照片右上角斜貼灰色「使用中」緞帶。
@@ -22,6 +23,8 @@ interface RosterTabProps {
   onPageChange: (page: number) => void;
   onPick: (id: string) => void;
   onCreate: () => void;
+  /** 打開選範例角色的視窗。 */
+  onUseExample: () => void;
 }
 
 export default function RosterTab({
@@ -31,6 +34,7 @@ export default function RosterTab({
   onPageChange,
   onPick,
   onCreate,
+  onUseExample,
 }: RosterTabProps) {
   const slots: Slot[] = [ADD_SLOT, ...characters];
   const total = pageCount(characters.length);
@@ -89,7 +93,12 @@ export default function RosterTab({
   return (
     <>
       <div className="sheet__page sheet__page--roster">
-        <PageHeading eyebrow="INVESTIGATOR" title="調查員" />
+        <div className="roster__heading">
+          <PageHeading eyebrow="INVESTIGATOR" title="調查員" />
+          <button type="button" className="roster__example" onClick={onUseExample}>
+            使用範例角色
+          </button>
+        </div>
         <div className="roster">
           {left.map((slot, index) => renderSlot(slot, index))}
           {renderEmptySlots(left.length)}
