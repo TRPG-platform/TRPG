@@ -19,6 +19,7 @@ import SceneFullscreenToggle from './SceneFullscreenToggle';
 import SpeakerPortraits from './SpeakerPortraits';
 import { npcObjectPosition } from '../../data/npcImagePosition';
 import { addSpeaker, speakerOf, syncSpeakers, type Speaker } from './speakers';
+import { clearNpcImages } from './npcImages';
 import { useSceneColors } from './sceneColors';
 import LiveRoomChat from './LiveRoomChat';
 import GmScriptTab from './GmScriptTab';
@@ -76,6 +77,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
   const [summaryMember, setSummaryMember] = useState<string | null>(null);
   const closeTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+  useEffect(() => clearNpcImages, []);
   useEffect(() => subscribeRoomState(roomCode, setState, setStatus), [roomCode]);
   const [npcList, setNpcList] = useState<{ scriptId: string; items: Awaited<ReturnType<typeof listRoomScriptNpcs>>; error?: string }>();
   const [selectedNpc, setSelectedNpc] = useState('');
@@ -109,7 +111,7 @@ function LiveGameRoom({ roomCode }: { roomCode: string }) {
       const hasMoved = speakersSceneId.current !== result.backgroundAssetId;
       speakersSceneId.current = result.backgroundAssetId;
       const newer = newerSpeakers.current;
-      setSpeakers((current) => syncSpeakers(result.speakers, hasMoved ? [] : current, newer, gmId));
+      setSpeakers((current) => syncSpeakers(result.speakers, hasMoved ? [] : current, newer, gmId, result.awayPlayerIds));
     }).catch(updateError);
     if (canManageAssets) {
       listRoomAssets(roomCode, controller.signal).then((result) => {

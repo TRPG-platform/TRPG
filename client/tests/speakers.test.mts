@@ -92,3 +92,13 @@ test('聊天頭像：同一位 NPC 共用最舊那一則的圖片網址，玩家
   const messages = [player('切裡'), npc('圖書館員', '第一則'), npc('老人', '第二則'), npc('圖書館員', '第三則')];
   assert.deepEqual([...npcImageMessages(messages)], [['圖書館員', '第一則'], ['老人', '第二則']]);
 });
+
+test('玩家去了別的場景：拿掉他的立繪，NPC 和其他玩家留在原位', () => {
+  const shownBefore = speakersOf(player('切裡'), npc('圖書館員'), player('斯卓貝瑞'));
+  const synced = syncSpeakers([npc('圖書館員'), player('斯卓貝瑞')], shownBefore, [], GM, ['切裡']);
+  assert.deepEqual(names(inDisplayOrder(synced)), ['圖書館員', '斯卓貝瑞']);
+});
+
+test('GM 去看別的場景時，GM 說過話的 NPC 不會被當成離開', () => {
+  assert.deepEqual(names(syncSpeakers([], speakersOf(npc('圖書館員')), [], GM, [GM])), ['圖書館員']);
+});

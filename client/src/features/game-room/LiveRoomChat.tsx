@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import ChatAvatar from './ChatAvatar';
+import type { NpcImageSource } from './npcImages';
 import ImageViewer from './ImageViewer';
 import { senderDisplayName, type RoomStateSnapshot } from '../../data/roomState';
 import { joinRoomSocket } from '../../data/roomSocket';
-import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, deleteRoomMessage, editRoomMessage, listRoomMessages, listWhisperPeers, roomMessageImageUrl, sendRoomMessage, speakerImageUrl, type RoomApiMessage } from '../../data/roomMessages';
+import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, deleteRoomMessage, editRoomMessage, listRoomMessages, listWhisperPeers, roomMessageImageUrl, sendRoomMessage, type RoomApiMessage } from '../../data/roomMessages';
 import type { listRoomScriptNpcs } from '../../data/scripts';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { CHAT_PAGE_SIZE, applyChange, insertMessage, loadLatest, mergeLatest, prependOlder, type ChatHistory } from './chatHistory';
@@ -333,9 +334,8 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
     const gm = message.senderId === state.room.gmId;
     const npcImage = message.speakerNpcId ? npcImages.get(message.speakerNpcId) : undefined;
     return {
-      portrait: message.speakerName
-        ? npcImage && speakerImageUrl(code, npcImage)
-        : sender?.characterPortraitUrl ?? sender?.avatarUrl ?? undefined,
+      portrait: message.speakerName ? undefined : sender?.characterPortraitUrl ?? sender?.avatarUrl ?? undefined,
+      npc: message.speakerNpcId && npcImage ? { code, npcId: message.speakerNpcId, messageId: npcImage } : undefined,
       portraitPosition: message.speakerNpcId ? npcObjectPosition(npcPositions.get(message.speakerNpcId)) : undefined,
       dataRole: gm ? 'GM' : 'PL',
       role: message.speakerName ? 'NPC' : gm ? 'GM' : 'PL',
@@ -398,9 +398,9 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
         <ol>
           {messages.map((message) => {
             const owner = message.senderId === state.currentUserId;
-            const { portrait, portraitPosition, dataRole, role, name } = describeSender(message);
+            const { portrait, npc, portraitPosition, dataRole, role, name } = describeSender(message);
             return <li key={message.id} data-message={message.id}>
-              <ChatAvatar url={portrait} position={portraitPosition} />
+              <ChatAvatar url={portrait} npc={npc} position={portraitPosition} />
               <div className="game-room__chat-message">
                 <strong><span className="game-room__role" data-role={dataRole}>{role}</span> {name}</strong>
                 {editing === message.id ? <form className="game-room__edit-message" onSubmit={(event) => { event.preventDefault(); void saveEdit(message); }}>
@@ -507,13 +507,13 @@ export default function LiveRoomChat({ code, state, npcs, speaker, setSpeaker, s
 /** 確認視窗裡的訊息預覽：頭像、名稱、時間、文字、縮圖 */
 function MessagePreview({ message, sender, imageUrl }: {
   message: RoomApiMessage;
-  sender: { portrait?: string; portraitPosition?: string; dataRole: string; role: string; name: string };
+  sender: { portrait?: string; npc?: NpcImageSource; portraitPosition?: string; dataRole: string; role: string; name: string };
   imageUrl?: string;
 }) {
   const time = new Date(message.createdAt).toLocaleTimeString('zh-TW', { hour: 'numeric', minute: '2-digit' });
   return (
     <span className="game-room__chat-confirm-preview">
-      <ChatAvatar url={sender.portrait} position={sender.portraitPosition} />
+      <ChatAvatar url={sender.portrait} npc={sender.npc} position={sender.portraitPosition} />
       <span className="game-room__chat-confirm-body">
         <span><strong><span className="game-room__role" data-role={sender.dataRole}>{sender.role}</span> {sender.name}</strong> <time dateTime={message.createdAt}>{time}</time></span>
         {message.body && <span className="game-room__chat-confirm-text">{message.body}</span>}
