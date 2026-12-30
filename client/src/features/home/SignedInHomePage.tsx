@@ -3,11 +3,12 @@ import { useLocation, useNavigate } from 'react-router';
 import TopNav from '../../components/TopNav';
 import { useFitToScreen } from '../../components/useFitToScreen';
 import LobbyNotice from '../room-lobby/components/LobbyNotice';
+import HomeMusicToggle from './HomeMusicToggle';
 import RecruitingSection from './RecruitingSection';
 import SignedInHero from './SignedInHero';
 import './SignedInHomePage.css';
 
-/** 登入後首頁（#19，Figma TV-2）：導覽列＋精簡主視覺＋近期開團。 */
+/** 登入後首頁（#19，Figma TV-2）：導覽列＋精簡主視覺＋近期開團；右上角贊助圖示左邊有背景音樂開關。 */
 export default function SignedInHomePage() {
   const navigate = useNavigate();
   const fitRef = useFitToScreen<HTMLDivElement>();
@@ -17,6 +18,7 @@ export default function SignedInHomePage() {
   return (
     <div ref={fitRef} className="signed-in-home">
       <TopNav current="home" />
+      <HomeMusicToggle />
       <main>
         <SignedInHero />
         <RecruitingSection />

@@ -5,6 +5,7 @@
  */
 
 .signed-in-home {
+  position: relative; /* 背景音樂開關（HomeMusicToggle）的定位基準 */
   min-height: 100vh;
 }
 
