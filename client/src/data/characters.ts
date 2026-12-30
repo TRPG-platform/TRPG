@@ -84,6 +84,19 @@ export async function saveCharacter(id: string, changes: CharacterChanges): Prom
   return saveCharacterToApi(id, changes);
 }
 
+/** 讀取網站內的圖片（例如範例角色的立繪），轉成 data URL，存檔時就會當成新肖像上傳。 */
+export async function readImageAsDataUrl(url: string): Promise<string> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`讀取圖片失敗（HTTP ${response.status}）。`);
+  const blob = await response.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error('讀取圖片失敗。'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 export async function deleteCharacter(id: string): Promise<void> {
   if (dataSource === 'mock') {
     const current = mockStore.find((item) => item.id === id);
