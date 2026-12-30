@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { redirectAfterLogin, signIn } from '../../auth/session';
+import { rememberReturnPath, returnPathFrom } from '../../auth/returnPath';
+import { signIn } from '../../auth/session';
 import { getEmailError } from './email';
 import { focusFirstError } from './focusFirstError';
 import { getPasswordError } from './password';
@@ -104,12 +105,23 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
     try {
       setIsSubmitting(true);
       if (dataSource === 'api') await login(email.trim(), password);
+      const returnPath = returnPathFrom(location.search);
       signIn();
-      navigate(redirectAfterLogin(location.search), { replace: true });
+      navigate(returnPath, { replace: true });
     } catch (error) {
       setServerError(error instanceof Error ? error.message : '登入失敗');
       setPassword('');
     } finally { setIsSubmitting(false); }
+  }
+
+  /** 整頁跳到後端，再轉去 Google 或 Discord；登入後會回到首頁，由 RequireAuth 帶去記住的頁面。 */
+  function startSocialLogin(provider: 'google' | 'discord') {
+    if (dataSource !== 'api') {
+      setIsSocialNoticeShown(true);
+      return;
+    }
+    rememberReturnPath(returnPathFrom(location.search));
+    window.location.assign(`/api/v1/auth/${provider}`);
   }
 
   return (
@@ -179,10 +191,7 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
         <button
           type="button"
           className="login-form__social-button"
-          onClick={() => {
-            if (dataSource === 'api') window.location.assign('/api/v1/auth/google');
-            else setIsSocialNoticeShown(true);
-          }}
+          onClick={() => startSocialLogin('google')}
         >
           <img className="login-form__social-logo" src={googleLogo} alt="" />
           使用 Google 帳號
@@ -190,10 +199,7 @@ export default function LoginForm({ onSwitchToRegister }: LoginFormProps) {
         <button
           type="button"
           className="login-form__social-button"
-          onClick={() => {
-            if (dataSource === 'api') window.location.assign('/api/v1/auth/discord');
-            else setIsSocialNoticeShown(true);
-          }}
+          onClick={() => startSocialLogin('discord')}
         >
           <img className="login-form__social-logo" src={discordLogo} alt="" />
           使用 Discord 帳號

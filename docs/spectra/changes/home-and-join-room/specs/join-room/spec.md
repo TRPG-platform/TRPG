@@ -47,11 +47,31 @@ If the user is already a member of the room (as player or GM), joining SHALL NOT
 
 ### Requirement: Join by invite link
 
-An invite link of the form /join/<roomCode> SHALL behave exactly like typing that code and clicking 加入房間. A visitor who is not logged in SHALL be sent to the login page and then complete the join automatically.
+An invite link of the form /join/<roomCode> SHALL behave exactly like typing that code and clicking 加入房間. A visitor who is not logged in SHALL be sent to the login page and then complete the join automatically. When the login page was reached this way, it SHALL show 你收到一份跑團邀請 with the room code above both the login form and the registration form. Logging in with Google or Discord SHALL lead back to the invite the same way, and SHALL keep the invite when that login is cancelled or fails.
 
 #### Scenario: Visitor opens an invite link
 
 - **WHEN** a visitor who is not logged in opens /join/A7F3K9 and then logs in
 - **THEN** the user joins room A7F3K9 without typing the code
+
+#### Scenario: Visitor sees why they need to log in
+
+- **WHEN** a visitor who is not logged in opens /join/A7F3K9
+- **THEN** the login page shows 你收到一份跑團邀請 and 登入或註冊後，就能加入房間 A7F3K9。, and the message stays after switching to the registration form
+
+#### Scenario: Visitor registers from an invite link
+
+- **WHEN** a visitor opens /join/A7F3K9, switches to the registration form, and finishes registering
+- **THEN** the user returns to the invite for room A7F3K9 instead of the home page
+
+#### Scenario: Visitor logs in with Google or Discord from an invite link
+
+- **WHEN** a visitor opens /join/A7F3K9 and logs in with Google or Discord
+- **THEN** the user returns to the invite for room A7F3K9 instead of staying on the home page
+
+#### Scenario: Google or Discord login is cancelled
+
+- **WHEN** a visitor opens /join/A7F3K9, chooses Google or Discord, and cancels there
+- **THEN** the login page still shows the invite for room A7F3K9, and logging in by any method leads back to it
 
 

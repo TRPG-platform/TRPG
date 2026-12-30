@@ -8,6 +8,7 @@ import {
   useSessionReady,
   useSignedIn,
 } from './session';
+import { clearReturnPath, readReturnPath } from './returnPath';
 import ConfirmDialog from '../components/ConfirmDialog';
 import LoadingPage from '../features/loading/LoadingPage';
 
@@ -28,6 +29,14 @@ export default function RequireAuth() {
   useEffect(() => {
     if (pathname === '/login') finishLapsedSession();
   }, [pathname]);
+
+  // Google、Discord 登入成功後會回到首頁：有記住原本要去的頁面（例如邀請連結）就帶過去，只用一次
+  useEffect(() => {
+    if (!ready || pathname !== '/') return;
+    const returnPath = readReturnPath();
+    clearReturnPath();
+    if (signedIn && returnPath) void navigate(returnPath, { replace: true });
+  }, [ready, signedIn, pathname, navigate]);
 
   if (!ready) return <LoadingPage />;
   if (!signedIn && !PUBLIC_PATHS.has(pathname) && !/^\/scripts\/shared\/[a-f0-9]{64}\/?$/.test(pathname)) {
