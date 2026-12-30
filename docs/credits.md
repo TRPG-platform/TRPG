@@ -60,6 +60,18 @@
 
 - [ ] 確認 OpenAI 使用條款目前對生成圖片的規定（能不能商業使用、要不要標示 AI 生成），把確認日期補在這裡。
 
+## 範例劇本
+
+新帳號的劇本庫會自動加入這兩本（#362）。
+
+| 劇本 | 文字 | 圖片 | 用在哪裡 | 檔案 |
+| --- | --- | --- | --- | --- |
+| 末班站的失物招領 | ChatGPT 產生 | ChatGPT 產生，9 張 | 新帳號的範例劇本 | `server/assets/sample-scripts.json` |
+| 白雪之下 | ChatGPT 產生 | ChatGPT 產生，8 張 | 新帳號的範例劇本 | `server/assets/sample-scripts.json` |
+
+- 2026-12-30 把圖片從約 13.2 MB 壓縮到約 2.7 MB，再把劇本包加進 repo。
+- 要更換內容時，用同樣格式的劇本包取代這個檔案；圖片合計不能超過 4 MB（有測試檢查），因為每個新帳號都會存一份。
+
 ## 其他
 
 - 遊戲規則內容（例如百分骰規則）的授權，見 [`docs/guidelines/trpg-web-development.md` 第 2 節](guidelines/trpg-web-development.md#2-規則系統與內容授權)。

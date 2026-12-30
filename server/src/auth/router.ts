@@ -7,6 +7,7 @@ import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import { teamEmails, teamOnly } from '../currentUser.js';
 import { db } from '../db.js';
 import { ApiError, validationError } from '../errors.js';
+import { addSampleScripts } from '../scripts/sample-scripts.js';
 import { discordRouter } from './discordRouter.js';
 import {
   appUrl,
@@ -333,6 +334,7 @@ authRouter.post('/register', async (req, res) => {
       const token = await createSession(tx, user.id, req);
       return { user, token };
     });
+    await addSampleScripts(db, user.id); // 帳號建好後才加入範例劇本（#362），失敗也照常註冊
     setSidCookie(res, token);
     res.status(201).json(toMe(user));
   } catch (err) {
@@ -505,6 +507,7 @@ async function findOrCreateSocialUser(
       },
       select: { id: true },
     });
+    await addSampleScripts(db, created.id); // 新帳號才加入範例劇本（#362），失敗也照常登入
     return { userId: created.id };
   } catch (err) {
     // 同一個人同時按兩次：另一邊剛好先建好 → 重找一次就會找到
