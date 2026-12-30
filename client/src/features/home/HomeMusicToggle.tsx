@@ -1,7 +1,8 @@
 import { setBackgroundMusicSetting, useBackgroundMusicSetting } from '../../data/musicPreference';
+import './HomeMusicToggle.css';
 
 /**
- * 未登入首頁右上角（「登入」左邊）的背景音樂開關。
+ * 首頁右上角的背景音樂開關：未登入在「登入」左邊，登入後在贊助圖示左邊。
  * 和帳號設定「背景音樂」是同一個設定（存在這台瀏覽器），按下去開／關，圖示在音量和靜音之間切換。
  */
 export default function HomeMusicToggle() {
@@ -10,7 +11,7 @@ export default function HomeMusicToggle() {
   return (
     <button
       type="button"
-      className="home-page__music"
+      className="home-music-toggle"
       aria-label={isMusicOn ? '關閉背景音樂' : '開啟背景音樂'}
       title={isMusicOn ? '關閉背景音樂' : '開啟背景音樂'}
       onClick={() => setBackgroundMusicSetting(!isMusicOn)}
