@@ -159,7 +159,8 @@ export default function TakoyakiVoid() {
     const timer = window.setInterval(() => {
       const action = nextAction({
         idleMs: performance.now() - lastActivity,
-        isVisible: document.visibilityState === 'visible',
+        // 玩「攻擊網站」時不跳出來
+        isVisible: document.visibilityState === 'visible' && !document.documentElement.classList.contains('is-attacking-site'),
         isPlaying,
         video: videoState,
       });

@@ -1,0 +1,158 @@
+/* 測試網站首頁的「攻擊網站」小遊戲（只在測試網站分支） */
+
+/* 放在右下角，底部預覽頁籤（登入後才有）的上面 */
+.site-attack-button {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 40;
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--color-accent-gold);
+  border-radius: var(--radius-button);
+  background: var(--color-bg-panel);
+  color: var(--color-accent-gold);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+}
+
+.has-team-preview-bar .site-attack-button {
+  bottom: calc(var(--team-preview-bar-height) + 1rem);
+}
+
+.site-attack-button:hover {
+  background: var(--color-bg-panel-raised);
+}
+
+.site-attack-button:focus-visible,
+.site-attack__bar button:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+.is-attacking-site {
+  overflow: hidden;
+}
+
+.site-attack {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  outline: none;
+  user-select: none;
+}
+
+.site-attack__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 手上的武器畫在畫布上，所以藏起原本的游標；手指拖曳時不要捲動網頁 */
+.site-attack__canvas--input {
+  cursor: none;
+  touch-action: none;
+}
+
+.site-attack__bar {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-deepest);
+  font-family: var(--font-body);
+  transform: translateX(-50%);
+}
+
+.has-team-preview-bar .site-attack__bar {
+  bottom: calc(var(--team-preview-bar-height) + 0.75rem);
+}
+
+.site-attack__weapons,
+.site-attack__actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.site-attack__bar button {
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.site-attack__bar button:hover {
+  background: var(--color-bg-panel);
+}
+
+.site-attack__weapon {
+  display: grid;
+  justify-items: center;
+  min-width: 3.75rem;
+  padding: 0.3rem 0.35rem;
+}
+
+.site-attack__bar .site-attack__weapon {
+  font-size: 0.75rem;
+}
+
+.site-attack__bar .site-attack__weapon[aria-pressed='true'] {
+  border-color: var(--color-accent-gold);
+  background: var(--color-bg-panel-raised);
+  color: var(--color-accent-gold);
+}
+
+.site-attack__actions {
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--color-border);
+}
+
+.site-attack__bar .site-attack__action {
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border-color: var(--color-border);
+  font-size: 0.875rem;
+}
+
+.site-attack__bar .site-attack__action--leave {
+  border-color: var(--color-accent-gold);
+  color: var(--color-accent-gold);
+}
+
+/* 手機和窄視窗：武器一排、按鈕一排 */
+@media (width <= 48rem) {
+  .site-attack__bar {
+    flex-direction: column;
+    gap: 0.4rem;
+    width: calc(100% - 1rem);
+    padding: 0.4rem;
+  }
+
+  .site-attack__weapons {
+    gap: 0;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .site-attack__weapon {
+    flex: 1;
+    min-width: 0;
+    padding: 0.25rem 0;
+  }
+
+  .site-attack__actions {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

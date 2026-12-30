@@ -7,6 +7,7 @@ import ErrorPage from './features/error/ErrorPage';
 import BackgroundMusicBoundary from './features/error/BackgroundMusicBoundary';
 import BackgroundMusic from './features/background-music/BackgroundMusic';
 import TeamPreviewBar from './features/team-preview/TeamPreviewBar';
+import SiteAttackButton from './features/site-attack/SiteAttackButton';
 import TakoyakiVoid from './features/takoyaki-void/TakoyakiVoid';
 
 // 全站路由（app-shell，票 #5）。
@@ -77,6 +78,8 @@ export default function App() {
       <TeamPreviewBar pathname={pathname} search={search} />
       {/* 測試網站彩蛋：閒置 10 秒，隨機出現「無量空處」「伏魔御廚子」「美人魚演唱會」或「章魚燒海賊團」（只在測試網站分支） */}
       <TakoyakiVoid />
+      {/* 測試網站首頁的「攻擊網站」小遊戲（只在測試網站分支） */}
+      {pathname === '/' && <SiteAttackButton />}
     </>
   );
 }
