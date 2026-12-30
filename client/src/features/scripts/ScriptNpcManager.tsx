@@ -3,6 +3,7 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import type { ScriptNpc } from '../../data/scriptLibrary';
 import NpcImagePositionDialog from './NpcImagePositionDialog';
 import ScriptEntryImage from './ScriptEntryImage';
+import { shrinkNpcImage } from './shrinkNpcImage';
 
 interface ScriptNpcManagerProps {
   npcs: ScriptNpc[];
@@ -44,6 +45,7 @@ export default function ScriptNpcManager({ npcs, onChange, onBusyChange }: Scrip
                   image={npc.image}
                   label={`${name}的立繪`}
                   onChange={(image) => updateNpc(npc.id, { image, imagePosition: undefined })}
+                  prepare={shrinkNpcImage}
                   onAdjust={(url) => setAdjusting({ id: npc.id, url })}
                   onBusyChange={onBusyChange}
                 />

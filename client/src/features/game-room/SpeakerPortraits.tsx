@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { speakerImageUrl } from '../../data/roomMessages';
 import { speakerDisplayName, type RoomStateMember, type RoomStateSnapshot } from '../../data/roomState';
 import { loadTrimmedImage } from '../characters/portraitBounds';
+import { useNpcImage, type NpcImageSource } from './npcImages';
 import { inDisplayOrder, type Speaker } from './speakers';
 import './SpeakerPortraits.css';
 
@@ -21,13 +21,18 @@ export default function SpeakerPortraits({ roomCode, speakers, members, departed
       {inDisplayOrder(speakers).map((speaker) => {
         const member = members.find((item) => item.userId === speaker.userId);
         const name = speaker.npcName ?? speakerDisplayName({ members, departedMembers }, speaker.userId);
-        const url = speaker.npcName === null
-          ? member?.characterPortraitUrl ?? null
-          : speakerImageUrl(roomCode, speaker.messageId);
-        return <Portrait key={speaker.key} side={speaker.side} name={name} url={url} />;
+        return speaker.npcId
+          ? <NpcPortrait key={speaker.key} code={roomCode} npcId={speaker.npcId} messageId={speaker.messageId} name={name} />
+          : <Portrait key={speaker.key} side="right" name={name} url={member?.characterPortraitUrl ?? null} />;
       })}
     </div>
   );
+}
+
+/** NPC 的圖片和聊天頭像共用同一份，不重複下載 */
+function NpcPortrait({ name, ...source }: NpcImageSource & { name: string }) {
+  const url = useNpcImage(source);
+  return url === undefined ? null : <Portrait side="left" name={name} url={url} />;
 }
 
 function Portrait({ side, name, url }: { side: Speaker['side']; name: string; url: string | null }) {

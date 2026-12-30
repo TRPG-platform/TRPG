@@ -51,6 +51,13 @@ async function withRoom(work) {
     await work({
       db,
       move: (userId, scene) => moveMember(db, roomId, userId, scene),
+      /** 玩家自己前往場景（走 API，和 move 不同） */
+      async go(userId, assetId) {
+        const access = await request(IDS.gm, '/scene/access', 'PATCH', { assetId, playerIds: [userId], isOpen: true });
+        assert.equal(access.status, 204);
+        assert.equal((await request(userId, '/scene/me', 'PATCH', { assetId })).status, 204);
+      },
+      sceneOf: async (userId) => (await request(userId, '/scene')).json(),
       async say(userId, extra = {}) {
         const response = await request(userId, '/messages', 'POST', { channel: 'main', body: '發言', ...extra });
         assert.equal(response.status, 201);
@@ -127,4 +134,30 @@ test('讀不到場景時訊息照常儲存', () => withRoom(async ({ db, say, se
   await say(IDS.cheli);
   db.roomMemberScene.findUnique = original;
   assert.deepEqual(await seenBy(IDS.potato), []);
+}));
+
+test('玩家去別的場景後，原本場景的人看不到他的立繪，NPC 和其他玩家照樣留著', () => withRoom(async ({ go, say, seenBy }) => {
+  await say(IDS.cheli);
+  await say(IDS.strawberry);
+  await say(IDS.gm, npc);
+  await go(IDS.cheli, IDS.castle);
+  assert.deepEqual(await seenBy(IDS.potato), [IDS.strawberry, '圖書館員']);
+  assert.deepEqual(await seenBy(IDS.gm), [IDS.strawberry, '圖書館員']);
+}));
+
+test('玩家回到原本的場景，再發言才會出現立繪', () => withRoom(async ({ go, say, seenBy }) => {
+  await say(IDS.cheli);
+  await go(IDS.cheli, IDS.castle);
+  await go(IDS.cheli, IDS.library);
+  assert.deepEqual(await seenBy(IDS.potato), []);
+  await say(IDS.cheli);
+  assert.deepEqual(await seenBy(IDS.potato), [IDS.cheli]);
+}));
+
+test('只告訴玩家誰不在這裡，不說他在哪個場景', () => withRoom(async ({ go, sceneOf }) => {
+  assert.deepEqual((await sceneOf(IDS.potato)).awayPlayerIds, []);
+  await go(IDS.cheli, IDS.castle);
+  const scene = await sceneOf(IDS.potato);
+  assert.deepEqual(scene.awayPlayerIds, [IDS.cheli]);
+  assert.doesNotMatch(JSON.stringify(scene), new RegExp(`${IDS.castle}|${castle.caption}`));
 }));

@@ -2,7 +2,7 @@
 
 沿用本機 API 開關及固定使用者模式，尚非正式登入。
 不新增套件，POST /api/v1/script-images/cover 或 /entry 接收 application/octet-stream 原始圖片位元組。
-封面 JPG/PNG 上限 5 MB；場景、調查處與 NPC JPG/PNG/WebP 上限 2 MB，沿用目前元件限制。
+封面 JPG/PNG 上限 5 MB；場景、調查處與 NPC JPG/PNG/WebP 上限 2 MB，沿用目前元件限制。NPC 圖片上傳前，前端會先等比例縮到最長邊 960px 並轉成 WebP（Safari 不能輸出 WebP，只縮小尺寸），減少玩家的下載量；轉完沒有比較小時用原檔。場景、調查處和封面不縮小。
 伺服器檢查實際檔頭與基本結構，不只信任檔名或 Content-Type；此檢查不是完整解碼或重新編碼。
 正式整合前仍需評估完整解碼、像素上限、配額與速率限制。
 
