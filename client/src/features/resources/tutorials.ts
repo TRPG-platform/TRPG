@@ -26,10 +26,12 @@ import scriptsShare from './images/scripts-share.jpg';
 
 // 教學與資源頁的功能教學內容。
 // 截圖都是視窗 1280×800 的實際畫面；畫面改版後要重新截圖。
-// - 登入、帳號設定、新增調查員、贊助：mock 模式（VITE_DATA_SOURCE=mock）。
+// - 登入、帳號設定、贊助：mock 模式（VITE_DATA_SOURCE=mock）。
 //   帳號選單拿掉只有管理員才有的「管理後台」。
-// - 首頁、大廳、加入房間、角色卡（新增調查員除外）、劇本庫、劇本編輯、遊戲房、擲骰：api 模式，
+// - 首頁、GM 大廳、加入房間、劇本庫、劇本編輯、遊戲房、擲骰：api 模式，
 //   用《末班站的失物招領》開團，劇本庫另外放《白雪之下》，GM 和玩家各登入一次截圖。
+// - 角色卡、玩家大廳：api 模式，角色用五張範例角色（features/characters/exampleCharacters.ts），
+//   房間用測試劇本《第七位乘客》開團。
 // - 結束頁：api 模式，用 docs/testing/test-script-seventh-passenger.md 的測試劇本開團。
 
 /**
@@ -176,7 +178,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: plLobby,
         imageAlt:
-          '玩家大廳的「角色庫」分頁：列出許知遙、江晨、宋雅文、何樂樂等調查員，其中江晨變暗，標著「使用中」與房號 67SZHG。',
+          '玩家大廳的「角色庫」分頁：列出溫書晴、江以恆、顧念安、石定遠等調查員，其中江以恆變暗，標著「使用中」與房號 ZUVKEB；清單上方有「使用範例角色」連結和「建立新角色」按鈕。',
         highlights: [
           { label: '離開房間', x: 6, y: 4, width: 40, height: 40 },
           { label: '準備按鈕', x: 985, y: 707, width: 224, height: 54 },
@@ -199,7 +201,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: charactersRoster,
         imageAlt:
-          '調查員檔案夾的總覽頁，左右兩頁排著調查員的拍立得照片，第一格是「新增」，許知遙的照片標著「使用中」；右上方有排序按鈕、搜尋框和「新增調查員」。',
+          '調查員檔案夾的總覽頁，左頁排著五位調查員的拍立得照片，第一格是「新增」，江以恆的照片標著「使用中」；左頁右上角有「使用範例角色」連結，畫面右上方有排序按鈕、搜尋框和「新增調查員」。',
         highlights: [{ label: '排序', x: 717, y: 60, width: 79, height: 40 }],
       },
       {
@@ -225,7 +227,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         tips: ['還沒儲存就重新整理或關閉分頁時，會先跳出提醒。'],
         image: charactersIdentity,
         imageAlt:
-          '許知遙的「身分」分頁：左頁是肖像與姓名卡，右頁是職業、學歷、年齡與外表特徵等基本資料。',
+          '溫書晴的「身分」分頁：左頁是肖像與姓名卡，右頁是職業、學歷、年齡與外表特徵等基本資料。',
         highlights: [{ label: '分頁', x: 1151, y: 213, width: 49, height: 433 }],
       },
     ],
