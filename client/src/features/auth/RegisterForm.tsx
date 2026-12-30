@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { returnPathFrom } from '../../auth/returnPath';
 import { signIn } from '../../auth/session';
 import { dataSource } from '../../data';
 import { registerAccount, requestVerificationCode } from '../../data/auth';
@@ -63,6 +64,7 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   const [isSending, setIsSending] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const isCodeSent = codeSentTo !== '' && codeSentTo === normalizeEmail(email);
   // 改了 Email 就不用等，可以馬上寄到新的 Email
@@ -154,8 +156,10 @@ export default function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
       if (dataSource === 'api') await registerAccount({ email: email.trim(), displayName: displayName.trim(), password,
         passwordConfirm: confirmPassword, verificationCode: code.trim() });
       else rememberRegisteredEmail(email);
+      // 和登入一樣，回到原本被擋下來的頁面（例如邀請連結）
+      const returnPath = returnPathFrom(location.search);
       signIn();
-      navigate('/', { replace: true });
+      navigate(returnPath, { replace: true });
     } catch (error) { setServerError(error instanceof Error ? error.message : '註冊失敗。'); }
     finally { setIsSubmitting(false); }
   }
