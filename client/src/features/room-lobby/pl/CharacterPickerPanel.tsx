@@ -2,7 +2,7 @@ import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import './CharacterPickerPanel.css';
 
 // PL 的角色選擇面板（room-lobby「Choose a character for this game」）：
-// 「我的角色」「角色庫」兩個分頁和「建立新角色」按鈕。分頁支援左右鍵切換。
+// 「我的角色」「角色庫」兩個分頁，以及「使用範例角色」文字連結和「建立新角色」按鈕。分頁支援左右鍵切換。
 
 export type CharacterTab = 'mine' | 'library';
 
@@ -15,6 +15,8 @@ interface CharacterPickerPanelProps {
   activeTab: CharacterTab;
   onTabChange: (tab: CharacterTab) => void;
   onCreateCharacter: () => void;
+  /** 打開選範例角色的視窗。 */
+  onUseExample: () => void;
   /** 已準備時不能換角色，也不能建立新角色（room-lobby「Ready state」）。 */
   isSelectionLocked?: boolean;
   /** 目前分頁的內容。 */
@@ -25,6 +27,7 @@ export default function CharacterPickerPanel({
   activeTab,
   onTabChange,
   onCreateCharacter,
+  onUseExample,
   isSelectionLocked = false,
   children,
 }: CharacterPickerPanelProps) {
@@ -70,6 +73,15 @@ export default function CharacterPickerPanel({
       </div>
 
       <div className="character-picker__toolbar">
+        <button
+          type="button"
+          className="character-picker__example"
+          disabled={isSelectionLocked}
+          title={isSelectionLocked ? '已準備，取消準備後才能使用範例角色' : undefined}
+          onClick={onUseExample}
+        >
+          使用範例角色
+        </button>
         <button
           type="button"
           className="character-picker__create"
