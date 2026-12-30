@@ -42,6 +42,7 @@ import SkillsTab from './SkillsTab';
 import StatsTab from './StatsTab';
 import { BackgroundTab, EquipmentTab, RecordTab } from './StoryTabs';
 import CharacterPrintSheet from './CharacterPrintSheet';
+import ExampleCharacterDialog from './ExampleCharacterDialog';
 import ExportMenu, { type ExportFormat } from './ExportMenu';
 import { downloadCharacterXlsx } from './characterWorkbook';
 import BookOpening from './BookOpening';
@@ -142,10 +143,12 @@ export default function CharactersPage() {
   const [confirmingEdit, setConfirmingEdit] = useState(false);
   // 有沒有還沒按確定的修改。
   const [dirty, setDirty] = useState(false);
-  // 匯出後的提示（#108），編輯或換角色時清掉。
+  // 匯出後的提示（#108）、範例角色立繪沒存成功的提醒，編輯或換角色時清掉。
   const [exportMessage, setExportMessage] = useState('');
   // 正在列印（匯出 PDF）的角色卡：已存檔的版本，列印視窗關掉後清掉。
   const [printing, setPrinting] = useState<Character | null>(null);
+  // 「使用範例角色」視窗
+  const [isPickingExample, setIsPickingExample] = useState(false);
   // 「確定離開？」確認框（返回鍵、調查員分頁）；導覽列連結被擋下時看 blocker.state。
   const [leaving, setLeaving] = useState<'roster' | null>(null);
   // 總覽以外的分頁在筆記本右側放擲骰工具（#65，沿用 #53 的創角骰子）。
@@ -236,6 +239,16 @@ export default function CharactersPage() {
     setQuery('');
     setRosterPage(0);
     open(createBlankDraft());
+  };
+
+  /** 範例角色已經存進資料庫：放進列表並直接打開，讓使用者看到領到的角色卡。 */
+  const addExample = (created: MyCharacter, warning = '') => {
+    setIsPickingExample(false);
+    setQuery('');
+    setRosterPage(0);
+    setCharacters((list) => [created, ...(list ?? [])]);
+    open(toDraft(created));
+    setExportMessage(warning);
   };
 
   // 編輯分頁的右上角按鈕：新增中的角色顯示「確定新增」、原有的角色顯示「確定修改」，
@@ -384,6 +397,7 @@ export default function CharactersPage() {
           onPageChange={setRosterPage}
           onPick={pick}
           onCreate={create}
+          onUseExample={() => setIsPickingExample(true)}
         />
       );
     }
@@ -578,6 +592,13 @@ export default function CharactersPage() {
               ? '新增的調查員還沒按「確定新增」，離開後不會保存。'
               : '這次的修改還沒按「確定修改」，離開後不會保存。'}
           </ConfirmDialog>
+        )}
+
+        {isPickingExample && (
+          <ExampleCharacterDialog
+            onCreated={addExample}
+            onClose={() => setIsPickingExample(false)}
+          />
         )}
 
         {confirmingEdit && draft && (

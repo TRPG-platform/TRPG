@@ -31,6 +31,7 @@
 }
 
 .character-picker__tab:focus-visible,
+.character-picker__example:focus-visible,
 .character-picker__create:focus-visible {
   outline: 2px solid var(--color-primary-light);
   outline-offset: 2px;
@@ -39,8 +40,32 @@
 .character-picker__toolbar {
   display: flex;
   flex: none;
+  gap: 14px;
+  align-items: center;
   justify-content: flex-end;
   margin-top: 12px;
+}
+
+/* 文字連結的樣子，和「我的角色」總覽的「使用範例角色」一致 */
+.character-picker__example {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.character-picker__example:hover:not(:disabled) {
+  color: var(--color-accent-gold);
+}
+
+.character-picker__example:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .character-picker__create {

@@ -47,6 +47,19 @@
 
 - [ ] **原始 mp3 在公開 repo 裡**：`TRPG-platform/TRPG` 是公開的，任何人都能直接下載這個 mp3。檔案沒有經過加工，可能被視為授權禁止的「單獨散布」。可以考慮把 repo 改成私有，或不把 mp3 放進 repo、部署時另外放上去。要怎麼處理【待討論】。
 
+## 圖片
+
+| 圖片 | 作者 | 來源 | 授權 | 用在哪裡 | 檔案 |
+| --- | --- | --- | --- | --- | --- |
+| 範例角色立繪（5 張） | Ling（用 AI 生成） | ChatGPT（OpenAI） | [OpenAI 使用條款](https://openai.com/policies/terms-of-use/) | 「使用範例角色」視窗、領取後的角色肖像 | `client/src/features/characters/example-portraits/` |
+
+- 這五張是 AI 生成的圖片，不是手繪，也不是素材網站的圖。
+- 2026-12-30 由 Ling 提供，縮成高 480px 後放進 repo。
+
+### 正式上線前要處理
+
+- [ ] 確認 OpenAI 使用條款目前對生成圖片的規定（能不能商業使用、要不要標示 AI 生成），把確認日期補在這裡。
+
 ## 其他
 
 - 遊戲規則內容（例如百分骰規則）的授權，見 [`docs/guidelines/trpg-web-development.md` 第 2 節](guidelines/trpg-web-development.md#2-規則系統與內容授權)。
