@@ -28,10 +28,10 @@ import scriptsShare from './images/scripts-share.jpg';
 // 截圖都是視窗 1280×800 的實際畫面；畫面改版後要重新截圖。
 // - 登入、帳號設定、贊助：mock 模式（VITE_DATA_SOURCE=mock）。
 //   帳號選單拿掉只有管理員才有的「管理後台」。
-// - 首頁、GM 大廳、加入房間、劇本庫、劇本編輯、遊戲房、擲骰：api 模式，
+// - 首頁、加入房間、劇本庫、劇本編輯：api 模式，
 //   用《末班站的失物招領》開團，劇本庫另外放《白雪之下》，GM 和玩家各登入一次截圖。
-// - 角色卡、玩家大廳：api 模式，角色用五張範例角色（features/characters/exampleCharacters.ts），
-//   房間用測試劇本《第七位乘客》開團。
+// - 角色卡、大廳、遊戲房、擲骰：api 模式，角色用五張範例角色（features/characters/exampleCharacters.ts），
+//   房間也用《末班站的失物招領》；封面和站務室、失物室、月台的圖取自舊的教學截圖。
 // - 結束頁：api 模式，用 docs/testing/test-script-seventh-passenger.md 的測試劇本開團。
 
 /**
@@ -178,7 +178,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: plLobby,
         imageAlt:
-          '玩家大廳的「角色庫」分頁：列出溫書晴、江以恆、顧念安、石定遠等調查員，其中江以恆變暗，標著「使用中」與房號 ZUVKEB；清單上方有「使用範例角色」連結和「建立新角色」按鈕。',
+          '玩家大廳的「角色庫」分頁：列出溫書晴、江以恆、顧念安、石定遠等調查員，其中江以恆變暗，標著「使用中」與房號 67SZHG；清單上方有「使用範例角色」連結和「建立新角色」按鈕。',
         highlights: [
           { label: '離開房間', x: 6, y: 4, width: 40, height: 40 },
           { label: '準備按鈕', x: 985, y: 707, width: 224, height: 54 },
@@ -308,7 +308,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: gameRoomGm,
         imageAlt:
-          'GM 的遊戲房：左側玩家列表與遊戲設定，中間是「候車大廳」場景，場景上有蘇晴、江晨、許知遙的立繪，下方聊天室有玩家和 NPC 的對話，右側是擲骰、背景素材與「匯出團錄」按鈕。',
+          'GM 的遊戲房：左側玩家列表與遊戲設定，中間是「候車大廳」場景，場景上有蘇晴、白星瀾、溫書晴的立繪，下方聊天室有玩家和 NPC 的對話，右側是擲骰、背景素材與「匯出團錄」按鈕。',
         highlights: [
           { label: '擲骰工具', x: 1022, y: 108, width: 220, height: 131 },
           { label: '傳送圖片', x: 314, y: 734, width: 48, height: 48, labelSide: 'left' },
@@ -334,7 +334,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: gameRoomScenes,
         imageAlt:
-          'GM 點了「站務室」縮圖：場景區換成站務室，縮圖旁跳出「誰可以去「站務室」？」選單，列出全部玩家、江晨、宋雅文、許知遙的勾選框。',
+          'GM 點了「站務室」縮圖：場景區換成站務室，縮圖旁跳出「誰可以去「站務室」？」選單，列出全部玩家、溫書晴、白星瀾、顧念安的勾選框。',
       },
       {
         title: '玩家的遊戲房',
@@ -344,7 +344,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: gameRoomPl,
         imageAlt:
-          '玩家許知遙的遊戲房：左側是角色、屬性與技能清單，中間是場景與聊天室，右側是跑團列表、擲骰紀錄與場景地圖。',
+          '玩家溫書晴的遊戲房：左側是角色、屬性與技能清單，中間是場景與聊天室，右側是跑團列表、擲骰紀錄與場景地圖。',
       },
       {
         title: '離開與結束跑團',
@@ -380,7 +380,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         ],
         image: diceSkill,
         imageAlt:
-          '擲骰工具的「技能判定」：判定項目選了「偵察」，技能成功率 60，判定難度「普通」，指令預覽顯示「CC 60 偵察」。',
+          '擲骰工具的「技能判定」：判定項目選了「偵察」，技能成功率 65，判定難度「普通」，指令預覽顯示「CC 65 偵察」。',
       },
       {
         title: '屬性判定與理智檢定',
@@ -390,7 +390,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         tips: ['不需要扣 SAN 時填 0。'],
         image: diceAttribute,
         imageAlt:
-          '擲骰工具的「屬性判定」：判定項目選「理智（SAN）」，屬性數值 65，調整值填 1 和 1D6。',
+          '擲骰工具的「屬性判定」：判定項目選「理智（SAN）」，屬性數值 60，調整值填 1 和 1D6。',
       },
       {
         title: '指令擲骰與暗骰',
