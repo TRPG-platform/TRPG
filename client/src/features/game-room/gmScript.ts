@@ -1,4 +1,4 @@
-import type { ScriptApiDetail, ScriptContent } from '@takoyaki/shared';
+import type { ScriptApiDetail, ScriptContent, ScriptSceneContent } from '@takoyaki/shared';
 
 // GM 劇本分頁：把劇本各章的 notes（Markdown）拆成目錄和一段一段的閱讀內容。
 // 只在 GM 自己的畫面用，玩家拿不到劇本內容（後端 GET /api/v1/scripts/:id 也只給劇本作者）。
@@ -6,6 +6,7 @@ import type { ScriptApiDetail, ScriptContent } from '@takoyaki/shared';
 export type ScriptBlock =
   | { type: 'p' | 'li'; label: string; text: string }
   | { type: 'quote'; text: string }
+  | { type: 'heading'; text: string }
   | { type: 'table'; head: string[]; rows: string[][] };
 
 export interface ScriptUnit {
@@ -62,6 +63,27 @@ export function parseNotes(markdown: string) {
   return blocks;
 }
 
+/** 去掉「① 」這種編號再比對名稱 */
+const plainName = (name: string) => name.replace(/^[①-⑳]\s*/, '').trim();
+
+/** 場景設定寫的內容：場景敘述、PL 行動、各調查處。章節文字的表格或粗體已經寫到的調查處和行動不重複列 */
+function sceneBlocks(scene: ScriptSceneContent, children: ScriptSceneContent[], unit: ScriptUnit, isInText: boolean): ScriptBlock[] {
+  const written = new Set(unit.blocks.flatMap((block) => block.type === 'table' ? block.rows.flat().map(plainName)
+    : 'label' in block && block.label ? [plainName(block.label)] : []));
+  const notes = (markdown: string) => parseNotes(markdown).map((block): ScriptBlock => block.type === 'h' ? { type: 'heading', text: block.text } : block);
+  const actions = (item: ScriptSceneContent) => (item.actions ?? [])
+    .filter(({ action, content }) => (action.trim() || content.trim()) && !written.has(plainName(action)))
+    .map(({ action, content }): ScriptBlock => ({ type: 'li', label: action.trim(), text: content.trim() }));
+  const own = actions(scene);
+  return [
+    ...(isInText ? [] : notes(scene.notes)),
+    ...(own.length ? [{ type: 'heading' as const, text: '玩家可能的行動' }, ...own] : []),
+    ...children.filter((child) => !written.has(plainName(child.name))).flatMap((child): ScriptBlock[] => [
+      { type: 'heading', text: `調查處：${child.name.trim() || '未命名調查處'}` }, ...notes(child.notes), ...actions(child),
+    ]),
+  ];
+}
+
 export function buildScriptBook(title: string, content: ScriptContent): ScriptBook {
   const sceneDesc = new Map(content.scenes.filter((scene) => !scene.parentId)
     .map((scene) => [scene.name, scene.notes.split('探索位置')[0].trim()]));
@@ -96,6 +118,25 @@ export function buildScriptBook(title: string, content: ScriptContent): ScriptBo
       current.blocks.push(block);
     }
   });
+  // 場景設定裡的場景：章節文字用 **場景** 寫過的，補進那一段；沒寫過的，自動加到所屬章節（在「章節最後」前面）
+  const merged = new Set<ScriptUnit>();
+  for (const scene of content.scenes.filter((item) => !item.parentId)) {
+    const chapter = Math.max(0, content.chapters.findIndex((item) => item.id === scene.chapterId));
+    const name = scene.name.trim();
+    const same = units.filter((unit) => unit.kind === 'scene' && name && unit.title === name);
+    const found = same.find((unit) => unit.chapter === chapter && !merged.has(unit)) ?? same.find((unit) => !merged.has(unit));
+    if (!found && !chapters[chapter]) continue;
+    const unit = found ?? add({ kind: 'scene', title: name || '未命名場景', chapter });
+    if (!found) {
+      const ids = chapters[chapter].units;
+      const end = ids.findIndex((id) => units.find((item) => item.id === id)?.kind === 'end');
+      if (end >= 0) ids.splice(end, 0, ids.pop() as string);
+    }
+    merged.add(unit);
+    // 房間背景用的是場景設定的名稱，照它比對才對得到目前場景
+    if (scene.name) unit.sceneName = scene.name;
+    unit.blocks.push(...sceneBlocks(scene, content.scenes.filter((item) => item.parentId === scene.id), unit, !!found));
+  }
   const npc: ScriptUnit = { id: 'npc', kind: 'npc', title: `NPC（${content.npcs.length}）`, chapter: null, blocks: [],
     npcList: content.npcs.map((item) => ({ name: item.name, note: item.notes })) };
   units.push(npc);

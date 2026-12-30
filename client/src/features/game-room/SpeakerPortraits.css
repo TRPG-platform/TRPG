@@ -1,11 +1,11 @@
-/* 和場景圖同樣的比例，疊在圖上；素材展示在圖的下面，不能用 bottom 對齊外框 */
+/* 和場景圖同樣的比例（--scene-ratio 由 .game-room__scene-image 設定），疊在圖上；素材展示在圖的下面，不能用 bottom 對齊外框 */
 .speaker-portraits {
   position: absolute;
   top: 0;
   left: 0;
   display: flex;
   width: 100%;
-  aspect-ratio: 700 / 294;
+  aspect-ratio: var(--scene-ratio);
   align-items: flex-end;
   gap: 1%;
   padding-inline: 2%;

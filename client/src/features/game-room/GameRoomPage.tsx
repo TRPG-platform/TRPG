@@ -21,11 +21,13 @@ import {
   sendWhisper,
   updateWhisper,
   whisperAllowed,
+  type PlaySwitch,
 } from '../../data/roomWhispers';
 import type { RoomMessage } from '../../data/roomChatPreview';
 import { flushSync } from 'react-dom';
 import { useRoomEffects } from './useRoomEffects';
 import SanStatic from './SanStatic';
+import SceneFullscreenToggle from './SceneFullscreenToggle';
 import libraryPreview from './library-preview.jpg';
 
 interface GameRoomPageProps {
@@ -75,6 +77,11 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
   const defaults = preview.room.settings;
   const me = isGm ? 'gm' : preview.character.id;
   const [settings, setSettings] = useState(() => readPlaySettings(code, defaults));
+  function changeSetting(key: PlaySwitch, value: boolean) {
+    setPlaySwitch(code, key, value);
+    setSettings(readPlaySettings(code, defaults));
+  }
+  const isSceneFullscreen = settings.isSceneFullscreen ?? false;
   const { damage, sanShock, ownDamage } = useRoomEffects(
     players,
     me,
@@ -177,10 +184,7 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
               />
               <RoomSettings
                 room={{ ...preview.room, settings }}
-                onSwitch={(key, value) => {
-                  setPlaySwitch(code, key, value);
-                  setSettings(readPlaySettings(code, defaults));
-                }}
+                onSwitch={changeSetting}
               />
             </>
           ) : (
@@ -203,8 +207,16 @@ export default function GameRoomPage({ role, preview }: GameRoomPageProps) {
             className={`game-room__panel game-room__scene${ownDamage ? ' game-room__scene--hit' : ''}`}
             aria-labelledby="scene-title"
           >
-            <h2 id="scene-title">場景：{preview.scene}</h2>
-            <div className="game-room__scene-image">
+            <div className="game-room__scene-bar">
+              <h2 id="scene-title">場景：{preview.scene}</h2>
+              {isGm && (
+                <SceneFullscreenToggle
+                  isChecked={isSceneFullscreen}
+                  onChange={(value) => changeSetting('isSceneFullscreen', value)}
+                />
+              )}
+            </div>
+            <div className="game-room__scene-image" data-fullscreen={isSceneFullscreen}>
               <img src={libraryPreview} alt={preview.scene} />
               {sanShock && isSceneStatic && <SanStatic key={sanShock} />}
             </div>

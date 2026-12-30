@@ -243,9 +243,18 @@
   font-size: 0.8125rem;
 }
 
+.gm-script__heading {
+  margin: 0.35rem 0 0;
+  color: var(--color-accent-gold);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* 場景設定的行動內容可能有換行 */
 .gm-script__p,
 .gm-script__li {
   margin: 0;
+  white-space: pre-line;
 }
 
 .gm-script__li {

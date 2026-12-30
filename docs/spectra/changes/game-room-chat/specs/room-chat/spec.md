@@ -17,12 +17,17 @@ The game room chat area SHALL have three tabs: 主要頻道, Dice, and GM公告.
 
 ### Requirement: Send public messages
 
-A member SHALL send a message by typing in the 輸入訊息… box and pressing Enter or the send button; Shift+Enter SHALL insert a line break. Messages SHALL be 1–1000 characters after trimming spaces, SHALL be shown as plain text (no HTML is rendered), and SHALL appear for every member through room-realtime. Each message SHALL show the sender's avatar, GM or PL badge, display name, and text. A message spoken as an NPC SHALL show the NPC's image as the avatar, or the blank avatar when the NPC has no image.
+A member SHALL send a message by typing in the 輸入訊息… box and pressing Enter or the send button; Shift+Enter SHALL insert a line break. Messages SHALL be 1–1000 characters after trimming spaces, SHALL be shown as plain text (no HTML is rendered), and SHALL appear for every member through room-realtime. Each message SHALL show the sender's avatar, GM or PL badge, display name, and text. A message spoken as an NPC SHALL show the NPC's image as the avatar, or the blank avatar when the NPC has no image. The avatar SHALL show the part of the image that the GM chose for that NPC in the script editor, or the default part near the top when the GM has not chosen one.
 
 #### Scenario: NPC avatar in the message list
 
 - **WHEN** the GM speaks as 圖書館員, who has an image
 - **THEN** every member sees 圖書館員's image as the avatar of that message
+
+#### Scenario: Chosen part of the NPC image
+
+- **WHEN** the GM has moved the frame to 圖書館員's face in the script editor, saved the script, and speaks as 圖書館員
+- **THEN** the avatar shows that part of the image for the GM and the players
 
 #### Scenario: Message reaches everyone
 
@@ -55,6 +60,30 @@ A recipient selector next to the input SHALL default to 所有人 and list the o
 
 - **WHEN** 開放密語頻道（玩家→玩家） is off
 - **THEN** other players are not listed in a player's recipient selector and a forged request is rejected by the server
+
+### Requirement: Unread whisper tabs
+
+In the game room, for the GM and players alike, the tab of a member whose whisper arrives while that tab is not open SHALL show it as unread: only the tab's border SHALL pulse softly between its normal color and gold, and its text, background, and size SHALL NOT change. Opening the tab SHALL stop the pulse. Whispers the viewer sent and whispers arriving in the open tab SHALL NOT count as unread. When the device asks for reduced motion, the border SHALL stay gold without pulsing. Unread state SHALL last only until the page is reloaded.
+
+#### Scenario: Whisper arrives while another tab is open
+
+- **WHEN** 阿玲 whispers to the GM while the GM is on 主要 or 劇本
+- **THEN** the border of 阿玲's tab pulses until the GM opens that tab
+
+#### Scenario: Whisper arrives in the open tab
+
+- **WHEN** 阿玲 whispers to 小鈺 while 小鈺 has 阿玲's tab open
+- **THEN** the message appears and the tab does not pulse
+
+#### Scenario: Closed tab comes back
+
+- **WHEN** 小鈺 closes 阿玲's tab and 阿玲 whispers again
+- **THEN** 阿玲's tab reappears and its border pulses
+
+#### Scenario: Unread whisper deleted
+
+- **WHEN** 阿玲 deletes the only whisper the viewer has not read
+- **THEN** 阿玲's tab stops pulsing
 
 ### Requirement: Edit and delete messages
 

@@ -220,6 +220,9 @@ test('打開禁止既有角色：只取消加入房間前建立的角色和準�
     reset();
     assert.equal(await change(oldPlayer, { disallowExistingCharacters: true }), 403);
     assert.equal(await change(gm, { enableEffects: true }), 200);
+    assert.equal(await change(oldPlayer, { isSceneFullscreen: true }), 403);
+    assert.equal(await change(gm, { isSceneFullscreen: true }), 200);
+    assert.equal(await change(gm, { isSceneFullscreen: 'yes' }), 400);
     assert.equal(await change(gm, { disallowExistingCharacters: false }), 200);
     assert.deepEqual(chosen(), untouched);
 

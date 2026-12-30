@@ -27,6 +27,7 @@ import { canDeleteMessage, canSeeMessage, canWhisper } from '../permissions.js';
 import { isRoomMember } from '../other-groups.js'; // 房間成員是 ④ 房間大廳的資料
 import type { Message, WhisperThread } from '../types.js';
 import { versionedImageUrl } from '../../scripts/script-image-url.js';
+import { readImagePosition } from '../../scripts/script-validation.js';
 import { scriptImageType } from '../../scripts/script-image-api.js';
 import { UPLOADS_DIR } from '../../uploads.js';
 import { publishMessage } from '../../realtime/socket.js';
@@ -130,10 +131,23 @@ export function messagesRouter(prisma: PrismaClient) {
     if (!content || typeof content !== 'object' || Array.isArray(content) || !Array.isArray(content.npcs)) return [];
     return content.npcs.flatMap((npc) => {
       if (!npc || typeof npc !== 'object' || Array.isArray(npc)) return [];
-      const { id, name, imageUrl } = npc;
+      const { id, name, imageUrl, imagePosition } = npc;
       if (typeof id !== 'string' || !id || id.length > 200 ||
           typeof name !== 'string' || !name.trim() || name.length > 200) return [];
-      return [{ id, name: name.trim(), imageUrl: typeof imageUrl === 'string' ? versionedImageUrl(imageUrl) : null }];
+      return [{
+        id, name: name.trim(), imageUrl: typeof imageUrl === 'string' ? versionedImageUrl(imageUrl) : null,
+        imagePosition: readImagePosition(imagePosition),
+      }];
+    });
+  }
+
+  /** NPC 的發言加上圖片的顯示位置；沒有 NPC 發言就不用查劇本 */
+  async function withImagePositions(roomId: string, messages: Message[]): Promise<Message[]> {
+    if (!messages.some((message) => message.speakerNpcId)) return messages;
+    const positions = new Map((await listNpcSpeakers(roomId)).map((npc) => [npc.id, npc.imagePosition]));
+    return messages.map((message) => {
+      const position = message.speakerNpcId ? positions.get(message.speakerNpcId) : null;
+      return position ? { ...message, speakerImagePosition: position } : message;
     });
   }
 
@@ -202,7 +216,7 @@ export function messagesRouter(prisma: PrismaClient) {
       take: limit,
     });
     // 資料庫由新到舊撈最新的 50 筆，回傳前反過來，讓舊的在上面
-    res.json(rows.reverse().map(toMessage));
+    res.json(await withImagePositions(ctx.roomId, rows.reverse().map(toMessage)));
   });
 
   // ---------- 讀附圖：跟讀訊息一樣的權限（私訊的圖只有對話雙方拿得到） ----------
@@ -264,6 +278,7 @@ export function messagesRouter(prisma: PrismaClient) {
     if (channel === 'clue' && !ctx.isGm) throw new ApiError(403, 'forbidden', '只有 GM 可以發布線索');
     let speakerNpcId: string | null = null;
     let speakerName: string | null = null;
+    let speakerImagePosition: Message['speakerImagePosition'];
     if (req.body?.speakerNpcId !== undefined && req.body?.speakerNpcId !== null) {
       if (!ctx.isGm || channel !== 'main') throw new ApiError(403, 'forbidden', '只有 GM 可以在主要頻道使用 NPC 發言');
       const requestedId = req.body.speakerNpcId;
@@ -272,6 +287,7 @@ export function messagesRouter(prisma: PrismaClient) {
       if (!npc) throw new ApiError(400, 'validation', 'NPC 不存在或名稱無效');
       speakerNpcId = requestedId;
       speakerName = npc.name;
+      speakerImagePosition = npc.imagePosition ?? undefined;
     }
     const body = checkBody(req.body?.body, Boolean(file));
 
@@ -319,7 +335,7 @@ export function messagesRouter(prisma: PrismaClient) {
       if (imagePath) await unlink(imagePath).catch(() => undefined);
       throw error;
     }
-    const message = toMessage(row);
+    const message: Message = { ...toMessage(row), ...(speakerImagePosition ? { speakerImagePosition } : {}) };
     // 記下場景的發言者，晚進房間的人才看得到立繪；GM 用自己的身分發言沒有立繪
     if (channel === 'main' && (speakerNpcId || !ctx.isGm)) {
       await locate(prisma, ctx.roomId, ctx.userId)
@@ -348,7 +364,7 @@ export function messagesRouter(prisma: PrismaClient) {
       data: { body, editedAt: new Date(), ...(removeImage ? { imageId: null, imageMimeType: null } : {}) },
     });
     if (before?.imageId) await unlink(join(IMAGE_STORAGE, before.imageId)).catch(() => undefined);
-    const updated = toMessage(row);
+    const [updated] = await withImagePositions(ctx.roomId, [toMessage(row)]);
     await notify(req, 'message.updated', updated);
     res.json(updated);
   });

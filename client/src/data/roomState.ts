@@ -58,6 +58,14 @@ export function speakerDisplayName(
   return state.departedMembers.find((item) => item.userId === userId)?.displayName ?? DELETED_USER_NAME;
 }
 
+/** 擲骰區（擲骰紀錄、同步動畫、「正在擲骰」提示）顯示的擲骰者：GM 一律顯示「GM」，其他人同場景立繪的名字。 */
+export function diceRollerName(
+  state: Parameters<typeof speakerDisplayName>[0] & { room: Pick<RoomStateSnapshot['room'], 'gmId'> },
+  userId: string,
+): string {
+  return userId === state.room.gmId ? 'GM' : speakerDisplayName(state, userId);
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options);
   if (!response.ok) {

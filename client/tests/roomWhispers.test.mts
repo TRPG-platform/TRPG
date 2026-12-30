@@ -29,6 +29,9 @@ test('room permissions, participants and locked lobby setting', () => {
   assert.equal(readPlaySettings('room', settings).enableEffects, false);
   setPlaySwitch('room', 'enableEffects', true);
   assert.equal(readPlaySettings('room', settings).enableEffects, true);
+  assert.equal(readPlaySettings('room', settings).isSceneFullscreen, undefined);
+  setPlaySwitch('room', 'isSceneFullscreen', true);
+  assert.equal(readPlaySettings('room', settings).isSceneFullscreen, true);
   const message = {
     role: 'PL' as const,
     name: 'A',

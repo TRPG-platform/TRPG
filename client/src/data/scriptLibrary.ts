@@ -1,3 +1,4 @@
+import type { ImagePosition } from '@takoyaki/shared';
 import { scriptSamples } from '../pages/scriptSamples';
 
 // 編輯表單使用字串保存數字輸入；不改動前後端共用的 Script 型別。
@@ -10,7 +11,7 @@ export type ScriptScene = ScriptEntry & {
   image?: string;
   actions?: ScriptSceneAction[];
 };
-export type ScriptNpc = ScriptEntry & { image?: string };
+export type ScriptNpc = ScriptEntry & { image?: string; imagePosition?: ImagePosition };
 export type ScriptAssetType = '背景' | '立繪' | '道具';
 export type ScriptAsset = ScriptEntry & { kind?: ScriptAssetType; image?: string };
 export type ScriptEditorDraft = {

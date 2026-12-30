@@ -214,6 +214,62 @@
   font-size: 14px;
 }
 
+/*
+ * ===== 整頁放進一個畫面 =====
+ * 搭配 useFitToScreen 等比例縮放；標題、分頁、搜尋列、換頁固定，只有表格區捲動。
+ * 761px 和 useFitToScreen 的窄版斷點一致，更窄時維持整頁捲動。
+ */
+@media (min-width: 761px) {
+  .admin {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh / var(--fit-scale, 1));
+    overflow: hidden;
+  }
+
+  .admin__layout {
+    flex: 1;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    min-height: 0;
+    padding: 24px 0;
+  }
+
+  /* 資料少時卡片跟著內容變矮，資料多時最高到畫面底部 */
+  .admin__card {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .admin__card > * {
+    flex: none;
+  }
+
+  .admin__card > .admin__table-scroll {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* 捲動時欄位名稱留在最上面 */
+  .admin__table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-bottom: 0;
+    background: var(--color-bg-panel-raised);
+    /* 合併框線的表格，框線不會跟著固定的欄位名稱走，改用陰影畫 */
+    box-shadow: inset 0 -1px var(--color-border);
+  }
+}
+
+.admin__table-scroll:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
 /* ===== 原因確認視窗（ReasonDialog），外框沿用 ConfirmDialog.css ===== */
 
 .admin-reason__field {
@@ -256,7 +312,7 @@
 }
 
 /* ===== 窄螢幕：表格每一列變成一張小卡，欄位名稱放在左邊 ===== */
-@media (max-width: 900px) {
+@media (max-width: 760px) {
   .admin__card {
     padding: 18px;
   }

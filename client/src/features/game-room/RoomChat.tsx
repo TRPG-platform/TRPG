@@ -135,6 +135,8 @@ export default function RoomChat({
     };
     reader.onerror = () => setError('讀取圖片失敗，請再試一次。');
     reader.readAsDataURL(file);
+    // 焦點移到輸入框，按 Enter 才會送出；留在「＋」上的話會再打開選檔視窗
+    composer.current?.focus();
   }
   function selectTab(tab: string) {
     onTabChange(tab);
