@@ -1,5 +1,5 @@
 # 正式站的 Render Blueprint。建立時 Blueprint Path 填 deploy/production/render.yaml、分支選 main。
-# 步驟和環境變數說明見 README「正式站部署（Render）」。金鑰不要寫在這裡，到 Render 的 Environment 頁填。
+# 步驟和環境變數說明見 docs/development.md「正式站部署（Render）」。金鑰不要寫在這裡，到 Render 的 Environment 頁填。
 # 建立後不能改：region、databaseName。
 services:
   - type: web
