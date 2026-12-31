@@ -25,7 +25,7 @@
 | 資料庫     | PostgreSQL + Prisma（`7.10.1`），規範見第 12 節                         |
 | 檔案上傳   | multer                                                                  |
 | 寄信       | Resend（沒設定金鑰時，驗證碼和連結印在後端終端機）                      |
-| 金流       | 綠界（開發一律用測試環境，本機用 ngrok 接付款通知），見 README          |
+| 金流       | 綠界（開發一律用測試環境，本機用 ngrok 接付款通知），見開發手冊         |
 | 測試       | Node 內建 `node --test`，規範見第 9 節                                  |
 | 部署       | Render                                                                  |
 
@@ -96,15 +96,15 @@ realtime/          Socket.IO 即時連線
 - 顏色、字型、圓角一律使用 `client/src/styles/tokens.css` 的設計變數；lint 會擋下十六進位色碼（例如 `#fff`）。
 - 需要新的顏色時，開 PR 修改 `tokens.css`，不要在自己的檔案另外定義。
 - 共用元件放在 `client/src/components/`，寫新元件前先查有沒有現成的：
-  - `ConfirmDialog`：刪除、確定離開、確定修改等要再按一次確認的地方一律用它，用法見 README。
+  - `ConfirmDialog`：刪除、確定離開、確定修改等要再按一次確認的地方一律用它，用法見 `docs/development.md`。
   - `InfoDialog`：單純提示訊息。
   - `CharacterSheetDialog`：角色卡內容視窗。
   - `TopNav`、`RoomTopNav`、`TopNavBackButton`、`HeaderAccountActions`：導覽列。
   - `UserAvatar`：使用者頭像。
   - `useFitToScreen`：依視窗大小縮放畫面。
 - 新增或修改共用元件前，先在 DC 說一聲並開 PR。
-- 確認視窗一律用 `ConfirmDialog`，不要用瀏覽器的 `window.confirm()`；文字照「標題問句＋一句後果說明＋動作按鈕」的格式，用法見 README。
-- 導覽列返回鍵：子畫面回到該區塊的總覽，總覽回到上一頁（沒有上一頁就回首頁），首頁不顯示返回鍵；用法見 README。
+- 確認視窗一律用 `ConfirmDialog`，不要用瀏覽器的 `window.confirm()`；文字照「標題問句＋一句後果說明＋動作按鈕」的格式，用法見 `docs/development.md`。
+- 導覽列返回鍵：子畫面回到該區塊的總覽，總覽回到上一頁（沒有上一頁就回首頁），首頁不顯示返回鍵；用法見 `docs/development.md`。
 - 頁面之間跳轉用 React Router 的 `<Link>` 或 `useNavigate()`，不要用 `<a href>`（會整頁重新載入）。
 
 ## 6. Git 分支命名與合併規範
@@ -167,7 +167,8 @@ AI 必須遵守：
 ## 11. 開發文件維護規範
 
 - 完成或修改功能後，要更新相關的開發文件：
-  - `README.md`：啟動、設定、共用元件用法
+  - `README.md`：專案介紹、本機啟動、測試指令
+  - `docs/development.md`：開發設定、資料庫、金流、部署、共用元件用法
   - `docs/guidelines/`：開發注意事項、即時連線
   - `docs/planning/`：後端共用規格、討論紀錄
   - `docs/testing/`：測試帳號、測試劇本
@@ -179,7 +180,7 @@ AI 必須遵守：
 
 ## 12. 資料庫與 Prisma 規範
 
-> 第一次設定和常用指令見 `README.md` 的「資料庫（PostgreSQL + Prisma）」。
+> 第一次設定和常用指令見 `docs/development.md` 的「資料庫（PostgreSQL + Prisma）」。
 
 ### 12.1 工具與共用檔案
 
