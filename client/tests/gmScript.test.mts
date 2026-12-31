@@ -42,26 +42,42 @@ test('GM 劇本分頁：notes 拆成朗讀、項目、表格', () => {
   ]);
 });
 
+test('GM 劇本分頁：圖片語法不會印成文字', () => {
+  assert.deepEqual(parseNotes('霧散開一點。\n\n![探索位置圖](backgrounds/stern.jpg)\n\n看得到![燈塔](a.png)燈塔。'), [
+    { type: 'p', label: '', text: '霧散開一點。' },
+    { type: 'p', label: '', text: '看得到燈塔。' },
+  ]);
+});
+
 test('GM 劇本分頁：每章都有目錄、場景對得到房間背景名稱', () => {
-  const chapters = book.toc.filter((entry) => 'chapter' in entry);
-  assert.equal(chapters.length, sample.chapters.length);
+  assert.equal(book.chapters.length, sample.chapters.length);
   for (const scene of sample.scenes.filter((item) => !item.parentId)) {
     assert.ok(findSceneUnit(book, scene.name), `找不到場景「${scene.name}」`);
   }
   assert.equal(findSceneUnit(book, '舊皮箱'), undefined);
   assert.equal(findSceneUnit(book, null), undefined);
   assert.equal(findSceneUnit(book, '失物招領處')?.npcs, '洪阿姨、安安');
-  assert.equal(findSceneUnit(book, '零號月台')?.desc, '很乾淨的月台。');
-  const first = book.toc[0];
-  assert.ok('unit' in first && book.units[first.unit].title.startsWith('故事真相'));
-  assert.equal(book.units.npc.npcList?.length, sample.npcs.length);
+  assert.deepEqual(findSceneUnit(book, '零號月台')?.blocks, [
+    { type: 'p', label: '', text: '很乾淨的月台。' },
+    { type: 'li', label: '檢定', text: '偵查' },
+  ]);
+  assert.deepEqual(book.npcs.map((id) => [book.units[id].title, book.units[id].blocks]), [
+    ['站長', [{ type: 'p', label: '', text: '笑咪咪' }]],
+    ['洪阿姨', [{ type: 'p', label: '', text: '很會找東西' }]],
+  ]);
   assert.ok(Object.values(book.units).some((unit) => unit.kind === 'end'));
   assert.ok(Object.values(book.units).some((unit) => unit.blocks.some((block) => block.type === 'quote')));
 });
 
 const sceneTitles = (result: ReturnType<typeof buildScriptBook>, chapter: number) => {
-  const entry = result.toc.find((item) => 'chapter' in item && item.chapter === chapter);
-  return entry && 'units' in entry ? entry.units.map((id) => result.units[id].title) : [];
+  const { story, scenes, ends } = result.chapters[chapter];
+  return [...(story ? [story] : []), ...scenes.map((scene) => scene.unit), ...ends].map((id) => result.units[id].title);
+};
+/** 場景底下的調查處 */
+const spotsOf = (result: ReturnType<typeof buildScriptBook>, sceneName: string) => {
+  const scene = findSceneUnit(result, sceneName);
+  const entry = result.chapters.flatMap((chapter) => chapter.scenes).find((item) => item.unit === scene?.id);
+  return (entry?.spots ?? []).map((id) => result.units[id]);
 };
 
 test('GM 劇本分頁：章節文字沒有寫 **場景**，也會自動列出場景設定裡的場景', () => {
@@ -80,21 +96,28 @@ test('GM 劇本分頁：章節文字沒有寫 **場景**，也會自動列出場
     ],
     npcs: [],
   });
-  assert.deepEqual(sceneTitles(result, 0), ['開場', '剪票大廳', '未命名場景']);
+  assert.deepEqual(sceneTitles(result, 0), ['本章劇情', '剪票大廳', '未命名場景']);
   assert.deepEqual(sceneTitles(result, 1), ['月台', '章節最後']);
   assert.deepEqual(findSceneUnit(result, '剪票大廳')?.blocks, [
     { type: 'p', label: '', text: '時鐘停在 23:58。' },
     { type: 'quote', text: '廣播響了。' },
     { type: 'heading', text: '玩家可能的行動' },
-    { type: 'li', label: '檢查時鐘', text: '背面刻著日期。' },
-    { type: 'heading', text: '調查處：售票窗口' },
+    { type: 'action', label: '檢查時鐘', text: '背面刻著日期。' },
+  ]);
+  const [spot, ...others] = spotsOf(result, '剪票大廳');
+  assert.equal(others.length, 0);
+  assert.equal(spot.title, '售票窗口');
+  assert.equal(spot.kind, 'spot');
+  assert.equal(spot.parent, findSceneUnit(result, '剪票大廳')?.id);
+  assert.deepEqual(spot.blocks, [
     { type: 'p', label: '', text: '玻璃後面沒有人。' },
-    { type: 'li', label: '敲玻璃', text: '有人回敲。' },
+    { type: 'heading', text: '玩家可能的行動' },
+    { type: 'action', label: '敲玻璃', text: '有人回敲。' },
   ]);
   assert.equal(findSceneUnit(result, '售票窗口'), undefined);
 });
 
-test('GM 劇本分頁：文字已經寫到的場景和調查處不重複', () => {
+test('GM 劇本分頁：文字已經寫到的場景不重複，調查處列在場景底下', () => {
   const result = buildScriptBook('範例劇本', {
     ...sample,
     scenes: [
@@ -102,12 +125,64 @@ test('GM 劇本分頁：文字已經寫到的場景和調查處不重複', () =>
       { id: 's2b', name: '① 路線圖', parentId: 's2', notes: '檢定：領航' },
     ],
   });
-  assert.deepEqual(sceneTitles(result, 0), ['開場', '零號月台', '章節最後']);
-  assert.deepEqual(sceneTitles(result, 1), ['開場', '失物招領處']);
+  assert.deepEqual(sceneTitles(result, 0), ['本章劇情', '零號月台', '章節最後']);
+  assert.deepEqual(sceneTitles(result, 1), ['本章劇情', '失物招領處']);
   const unit = findSceneUnit(result, '失物招領處');
-  assert.equal(unit?.desc, '架子高到看不見頂。');
-  assert.deepEqual(unit?.blocks.slice(1), [
-    { type: 'heading', text: '調查處：舊皮箱' },
-    { type: 'p', label: '', text: '子場景不算在目錄裡' },
+  assert.deepEqual(unit?.blocks, [
+    { type: 'p', label: '', text: '架子高到看不見頂。' },
+    { type: 'table', head: ['位置', '檢定'], rows: [['① 路線圖', '領航']] },
+  ]);
+  assert.deepEqual(spotsOf(result, '失物招領處').map((spot) => spot.title), ['舊皮箱', '① 路線圖']);
+});
+
+test('GM 劇本分頁：標題留在本章劇情，不會跑到章節外面', () => {
+  const result = buildScriptBook('標題測試', {
+    chapters: [{ id: 'c1', name: '第一章', notes: [
+      '第一行', '第二行', '', '## 給玩家的任務', '送底片下山。',
+      '**場景**：鐘架', '> 鐘響了。', '**GM 提示**', '先聽錄音。',
+      '### 結局', '大家平安。',
+    ].join('\n') }],
+    scenes: [
+      { id: 's0', name: '雪窗', chapterId: 'c1', notes: '' },
+      { id: 's1', name: '鐘架', chapterId: 'c1', notes: '繩子斷了。' },
+    ],
+    npcs: [],
+  });
+  // 只有鐘架寫在文字裡，順序還是照場景設定
+  assert.deepEqual(sceneTitles(result, 0), ['本章劇情', '雪窗', '鐘架']);
+  assert.deepEqual(result.units[result.chapters[0].story as string].blocks, [
+    { type: 'p', label: '', text: '第一行\n第二行' },
+    { type: 'heading', text: '給玩家的任務' },
+    { type: 'p', label: '', text: '送底片下山。' },
+    { type: 'heading', text: '結局' },
+    { type: 'p', label: '', text: '大家平安。' },
+  ]);
+  assert.deepEqual(findSceneUnit(result, '鐘架')?.blocks, [
+    { type: 'p', label: '', text: '繩子斷了。' },
+    { type: 'quote', text: '鐘響了。' },
+    { type: 'heading', text: 'GM 提示' },
+    { type: 'p', label: '', text: '先聽錄音。' },
+  ]);
+  assert.deepEqual(result.npcs, []);
+});
+
+test('GM 劇本分頁：場景設定沒有的場景不列進目錄，文字留在本章劇情', () => {
+  const result = buildScriptBook('名稱不一致', {
+    chapters: [{ id: 'c1', name: '第一章', notes: '**場景**：候船室（NPC：林阿滿）\n長椅是濕的。\n**場景**：碼頭\n風很大。\n**場景**：碼頭\n船來了。' }],
+    scenes: [
+      { id: 's1', name: '候船室改', chapterId: 'c1', notes: '' },
+      { id: 's2', name: '碼頭', chapterId: 'c1', notes: '' },
+    ],
+    npcs: [],
+  });
+  assert.deepEqual(sceneTitles(result, 0), ['本章劇情', '候船室改', '碼頭']);
+  assert.deepEqual(result.units[result.chapters[0].story as string].blocks, [
+    { type: 'heading', text: '場景：候船室' },
+    { type: 'p', label: 'NPC', text: '林阿滿' },
+    { type: 'p', label: '', text: '長椅是濕的。' },
+  ]);
+  assert.deepEqual(findSceneUnit(result, '碼頭')?.blocks, [
+    { type: 'p', label: '', text: '風很大。' },
+    { type: 'p', label: '', text: '船來了。' },
   ]);
 });
