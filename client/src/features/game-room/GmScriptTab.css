@@ -125,13 +125,13 @@
 .game-room .gm-script__toc button {
   display: block;
   inline-size: 100%;
-  min-block-size: 2.1rem;
-  padding: 0.4rem 0.6rem;
+  min-block-size: 1.7rem;
+  padding: 0.2rem 0.6rem;
   border: 0;
   border-radius: 6px;
   background: none;
   color: var(--color-text-secondary);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   text-align: left;
 }
 
@@ -139,13 +139,125 @@
   background: var(--color-bg-panel-raised);
 }
 
-.game-room .gm-script__toc .gm-script__chapter-title {
+/* 目錄的名稱固定一行，放不下才顯示「…」（滑鼠停著會浮出全名） */
+.gm-script__toc button,
+.gm-script__group-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 章節、NPC：只負責展開和收合 */
+.game-room .gm-script__toc .gm-script__group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-inline-start: 0.3rem;
   color: var(--color-text-primary);
   font-weight: 700;
 }
 
+.gm-script__group .gm-script__count {
+  margin-inline: auto -0.35rem;
+}
+
 .game-room .gm-script__toc .gm-script__sub {
-  padding-inline-start: 1.6rem;
+  inline-size: calc(100% - 1rem);
+  margin-inline-start: 1rem;
+}
+
+.game-room .gm-script__toc .gm-script__toc-label {
+  margin: 0.25rem 0 0 1.6rem;
+  color: var(--color-accent-gold);
+  font-size: 0.6875rem;
+}
+
+/* 場景一列：展開箭頭、名稱、目前場景的地標、調查處數量 */
+.gm-script__scene {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.2rem;
+  margin-inline-start: 0.5rem;
+  padding-inline-end: 0.25rem;
+}
+
+.game-room .gm-script__toc .gm-script__arrow {
+  grid-column: 1;
+  padding-inline: 0;
+  text-align: center;
+}
+
+.game-room .gm-script__toc .gm-script__scene-name {
+  grid-column: 2;
+  padding-inline: 0.25rem;
+}
+
+.gm-script__count {
+  grid-column: 4;
+  flex: none;
+  box-sizing: border-box;
+  min-inline-size: 1rem;
+  block-size: 1rem;
+  padding-inline: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg-panel);
+  color: var(--color-primary-light);
+  font-size: 0.625rem;
+  font-weight: 400;
+  line-height: 0.875rem;
+  text-align: center;
+}
+
+/* 調查處：用樹狀線接在場景底下，跟編輯頁的場景目錄一樣 */
+.game-room .gm-script__toc .gm-script__spots {
+  margin: 0 0 0.35rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.gm-script__spots li {
+  position: relative;
+  padding-inline-start: 1rem;
+}
+
+.gm-script__spots li::before,
+.gm-script__spots li::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+}
+
+.gm-script__spots li::before {
+  inset-block: 0;
+  border-inline-start: 1px solid var(--color-border);
+}
+
+.gm-script__spots li:last-child::before {
+  inset-block-end: 50%;
+}
+
+.gm-script__spots li::after {
+  inset-block-start: 50%;
+  inline-size: 0.75rem;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.gm-script__spots .gm-script__no-spot {
+  padding: 0.25rem 0.5rem 0.25rem 1.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+}
+
+.game-room .gm-script__toc .gm-script__spot {
+  padding-inline: 0.5rem;
+}
+
+.gm-script__npcs {
+  margin-block-start: 0.5rem;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--color-border);
 }
 
 .game-room .gm-script__toc button[aria-current='true'] {
@@ -183,19 +295,11 @@
   margin-inline-start: 0;
 }
 
-/* 目錄裡的目前場景：金色地標圖示（中間圓洞是透空的），固定在那一列的右側 */
-.game-room .gm-script__toc .gm-script__sub:has(.gm-script__here-pin) {
-  position: relative;
-  padding-inline-end: 1.8rem;
-}
-
+/* 目錄裡的目前場景：金色地標圖示（中間圓洞是透空的），放在調查處數量的左邊 */
 .gm-script__here-pin {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: 0.5rem;
+  grid-column: 3;
   inline-size: 0.95rem;
   block-size: 0.95rem;
-  transform: translateY(-50%);
 }
 
 .gm-script__here-pin path {
@@ -206,12 +310,12 @@
   display: flex;
   min-inline-size: 0;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.45rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.75rem 1rem 1.25rem;
-  font-size: 0.875rem;
-  line-height: 1.7;
+  font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
 .gm-script__head {
@@ -234,7 +338,11 @@
 
 .gm-script__head h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
+}
+
+.gm-script__kind {
+  color: var(--color-accent-gold);
 }
 
 .gm-script__desc {
@@ -250,7 +358,14 @@
   font-weight: 700;
 }
 
-/* 場景設定的行動內容可能有換行 */
+.gm-script__action {
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--color-bg-panel);
+}
+
+/* 段落和行動內容可能有換行 */
+.gm-script__action p,
 .gm-script__p,
 .gm-script__li {
   margin: 0;
@@ -288,7 +403,9 @@
   font-size: 0.8125rem;
 }
 
+/* flex: none：內容比閱讀區高時整頁往下捲，不要把表格壓扁 */
 .gm-script__table-wrap {
+  flex: none;
   overflow-x: auto;
 }
 
@@ -311,24 +428,6 @@
 .gm-script__table th {
   color: var(--color-text-secondary);
   font-weight: 400;
-}
-
-.gm-script__npcs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: 0.5rem;
-}
-
-.gm-script__npcs > div {
-  padding: 0.6rem 0.75rem;
-  border-radius: 8px;
-  background: var(--color-bg-panel-raised);
-  font-size: 0.8125rem;
-}
-
-.gm-script__npcs p {
-  margin: 0;
-  color: var(--color-text-secondary);
 }
 
 .gm-script__toast {
