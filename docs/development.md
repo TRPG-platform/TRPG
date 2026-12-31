@@ -42,7 +42,7 @@ npm run dev
 後端用 Prisma 讀寫 PostgreSQL。資料表定義在 `server/prisma/schema.prisma`，依「帳號、角色、劇本素材、房間大廳、遊戲互動、贊助、管理後台」分段，各組寫在自己的段落。完整規範見 [AGENTS.md 第 12 節](../AGENTS.md)。
 
 1. 在自己電腦裝 PostgreSQL，建一個空的資料庫（例如 `takoyaki`）。
-2. 把 `server/.env.example` 複製成 `server/.env`，填入自己的 `DATABASE_URL`。`.env` 不要 commit。
+2. 把 `server/.env.example` 複製成 `server/.env`，填入自己的 `DATABASE_URL`，並加上一行 `NODE_ENV="development"`（用途見下面「寄信」）。`.env` 不要 commit。
 3. 在 `server/` 執行 `npx prisma migrate deploy` 建立資料表。
 4. 需要測試資料時執行 `npm run db:seed -w server`。測試帳號見 [docs/testing/test-account.md](testing/test-account.md)。
 
@@ -60,7 +60,9 @@ Prisma 產生的型別只在 `server/` 內部使用，API 回傳前轉成 `share
 
 ## 寄信（Resend）
 
-`server/.env` 的 `RESEND_API_KEY` 留空時不會真的寄信，驗證碼和重設密碼連結會印在後端終端機，本機開發直接看終端機就好。
+`server/.env` 的 `RESEND_API_KEY` 留空，並設定 `NODE_ENV="development"` 時，不會真的寄信，驗證碼和重設密碼連結會印在後端終端機，本機開發直接看終端機就好。
+
+沒有設定 `NODE_ENV="development"` 時，註冊和忘記密碼會顯示「信件寄送服務尚未設定」，`npm run smoke -w server` 和 `npm run check:full -w server` 的寄信項目也會失敗。
 
 ## 贊助金流（綠界測試環境）
 
