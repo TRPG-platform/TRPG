@@ -12,8 +12,8 @@ import { scriptBackgrounds } from '../../scripts/script-backgrounds.js';
 import { scriptImageType } from '../../scripts/script-image-api.js';
 import { isUuid, requireGm, roomContext } from '../http.js';
 import { canGo, changeAccess, goToScene, memberScenes, openScenesOf } from '../scene-access.js';
-import { recentSpeakers } from '../scene-speakers.js';
-import { changeOverlay, forgetAsset, moveMember, sceneFor } from '../scene-state.js';
+import { forgetPlayer, recentSpeakers } from '../scene-speakers.js';
+import { awayPlayerIds, changeOverlay, forgetAsset, moveMember, sceneFor } from '../scene-state.js';
 
 const STORAGE = join(UPLOADS_DIR, '.room-assets');
 const CATEGORIES = ['background', 'portrait', 'prop'];
@@ -158,7 +158,11 @@ export function roomSceneRouter(prisma: PrismaClient) {
     // 玩家只拿到自己所在和可以去的場景；GM 拿到自己正在看的場景，另外加上每位玩家在哪、可以去哪
     const view = await sceneFor(prisma, ctx.roomId, ctx.userId);
     // speakers：這個場景最後發言的一位 NPC 和兩位玩家，進房間時補上立繪（#213）
-    const scene = { ...view, speakers: recentSpeakers(ctx.roomId, view.backgroundAssetId) };
+    // awayPlayerIds：不在這個場景的玩家，拿掉他們留下的立繪；只說不在這裡，不說在哪裡
+    const away = await awayPlayerIds(prisma, ctx.roomId, ctx.rules.gmId, view.backgroundAssetId);
+    const speakers = recentSpeakers(ctx.roomId, view.backgroundAssetId)
+      .filter((speaker) => speaker.speakerNpcId !== null || !away.includes(speaker.senderId));
+    const scene = { ...view, speakers, awayPlayerIds: away };
     res.json(ctx.isGm
       ? { ...scene, memberScenes: await memberScenes(prisma, ctx.roomId, ctx.userId) }
       : { ...scene, openScenes: await openScenesOf(prisma, ctx.roomId, ctx.userId) });
@@ -236,6 +240,7 @@ export function roomSceneRouter(prisma: PrismaClient) {
       await goToScene(tx, ctx.roomId, ctx.userId, assetId);
       await tx.room.update({ where: { id: ctx.roomId }, data: { version: { increment: 1 } } });
     });
+    forgetPlayer(ctx.roomId, ctx.userId, assetId);
     await notifyRoom(req, prisma);
     res.sendStatus(204);
   });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { readScriptImage, storeScriptImage, SCRIPT_IMAGE_PREFIX } from '../../data/scriptImages';
+import { readScriptImage, storeScriptImage, validateScriptImage, SCRIPT_IMAGE_PREFIX } from '../../data/scriptImages';
 
 interface ScriptEntryImageProps {
   image?: string;
@@ -10,12 +10,14 @@ interface ScriptEntryImageProps {
   invalid?: boolean;
   onChange: (image: string | undefined) => void;
   onBusyChange: (change: number) => void;
+  /** 上傳前先處理圖片（例如縮小） */
+  prepare?: (file: File) => Promise<File>;
   /** 有傳時多一顆「調整顯示位置」，按下時給目前圖片的網址 */
   onAdjust?: (url: string) => void;
 }
 
 export default function ScriptEntryImage({
-  image, label, portrait = false, compact = false, required = false, invalid = false, onChange, onBusyChange, onAdjust,
+  image, label, portrait = false, compact = false, required = false, invalid = false, onChange, onBusyChange, prepare, onAdjust,
 }: ScriptEntryImageProps) {
   const input = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState('');
@@ -50,7 +52,8 @@ export default function ScriptEntryImage({
     setError('');
     onBusyChange(1);
     try {
-      const imageId = await storeScriptImage(file);
+      validateScriptImage(file);
+      const imageId = await storeScriptImage(prepare ? await prepare(file) : file);
       onChange(imageId);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '圖片上傳失敗，請重新選擇。');

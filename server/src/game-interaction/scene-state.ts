@@ -72,6 +72,13 @@ export async function playerIdsOf(db: Db, roomId: string, gmId: string) {
   return members.map((member) => member.userId).filter((id) => id !== gmId);
 }
 
+/** 不在這個場景的玩家（不含 GM）；前端用來拿掉他們留下的立繪 */
+export async function awayPlayerIds(db: Db, roomId: string, gmId: string, backgroundAssetId: string | null) {
+  const players = await playerIdsOf(db, roomId, gmId);
+  const sceneOf = await locateBackgrounds(db, roomId, players);
+  return players.filter((id) => sceneOf(id) !== backgroundAssetId);
+}
+
 /** 把一位成員移到場景：GM 查看場景，或玩家自己前往；不影響其他人 */
 export async function moveMember(
   db: Db, roomId: string, userId: string, scene: { backgroundAssetId: string; caption: string },

@@ -11,6 +11,8 @@ export interface Speaker {
   key: string;
   side: 'left' | 'right';
   userId: string;
+  /** 哪一位 NPC；玩家是 null */
+  npcId: string | null;
   /** NPC 的名字；玩家是 null，名字和立繪從房間成員讀 */
   npcName: string | null;
   /** 第一次出現的那則訊息，用來讀 NPC 圖片 */
@@ -26,10 +28,10 @@ export function speakerOf(
 ): Speaker | null {
   const { id, senderId, speakerNpcId, speakerName } = message;
   if (speakerNpcId) {
-    return { key: `npc:${speakerNpcId}`, side: 'left', userId: senderId, npcName: speakerName ?? 'NPC', messageId: id, order: 0 };
+    return { key: `npc:${speakerNpcId}`, side: 'left', userId: senderId, npcId: speakerNpcId, npcName: speakerName ?? 'NPC', messageId: id, order: 0 };
   }
   if (senderId === gmId) return null;
-  return { key: `player:${senderId}`, side: 'right', userId: senderId, npcName: null, messageId: id, order: 0 };
+  return { key: `player:${senderId}`, side: 'right', userId: senderId, npcId: null, npcName: null, messageId: id, order: 0 };
 }
 
 /** 加入新的發言者，只留最後一位 NPC 和最後兩位玩家。陣列由舊到新排 */
@@ -46,15 +48,18 @@ export function addSpeaker(speakers: readonly Speaker[], next: Speaker): Speaker
  * 讀到場景時，照伺服器記下的最後發言者更新立繪。
  * shown：畫面上原本的人，沿用他們的位置；換了場景就傳空的，不把上一個場景的人帶過去。
  * newer：讀取期間收到的新發言，比伺服器回傳的還新。
+ * away：已經去別的場景的玩家，拿掉他們留下的立繪。
  */
 export function syncSpeakers(
   latest: readonly Parameters<typeof speakerOf>[0][],
   shown: readonly Speaker[],
   newer: readonly Speaker[],
   gmId: string,
+  away: readonly string[] = [],
 ): Speaker[] {
+  const stillHere = shown.filter((speaker) => speaker.npcId !== null || !away.includes(speaker.userId));
   const speakers = latest.flatMap((message) => speakerOf(message, gmId) ?? []);
-  return [...speakers, ...newer].reduce<Speaker[]>((current, next) => addSpeaker(current, next), [...shown]);
+  return [...speakers, ...newer].reduce<Speaker[]>((current, next) => addSpeaker(current, next), stillHere);
 }
 
 /** 畫面上由左到右的順序：NPC 在左、玩家在右，同一邊照出現的先後 */
