@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { sendRoomMessage } from '../../data/roomMessages';
 import { findSceneUnit, loadScriptBook, type ScriptBlock, type ScriptBook } from './gmScript';
 import './GmScriptTab.css';
@@ -20,7 +20,8 @@ interface GmScriptTabProps {
 export default function GmScriptTab({ code, scriptId, isOpen, currentSceneName, scenes, isSwitchDisabled, onSwitchScene }: GmScriptTabProps) {
   const [book, setBook] = useState<{ scriptId: string; data?: ScriptBook; error?: string }>();
   const [unitId, setUnitId] = useState<string | null>(null);
-  const [openChapters, setOpenChapters] = useState<Record<number, boolean>>({});
+  /** 目錄裡展開的項目：章節用 ch0、ch1…，場景用 unit id，NPC 用 npc */
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [isFollowing, setFollowing] = useState(true);
   const [toast, setToast] = useState('');
   const [pasting, setPasting] = useState<string | null>(null);
@@ -43,7 +44,10 @@ export default function GmScriptTab({ code, scriptId, isOpen, currentSceneName, 
   function show(id: string) {
     setUnitId(id);
     const unit = data?.units[id];
-    if (unit?.chapter != null) setOpenChapters((current) => ({ ...current, [unit.chapter as number]: true }));
+    if (unit) setOpenGroups((current) => ({
+      ...current, [unit.chapter === null ? 'npc' : `ch${unit.chapter}`]: true, ...(unit.kind === 'scene' ? { [id]: true } : {}),
+      ...(unit.parent ? { [unit.parent]: true } : {}),
+    }));
     reader.current?.scrollTo({ top: 0 });
   }
   // 第一次讀到劇本、或打開「跟隨場景」時 GM 換了背景：跳到房間目前的場景
@@ -52,11 +56,17 @@ export default function GmScriptTab({ code, scriptId, isOpen, currentSceneName, 
     if (!data || followKey === null) return;
     const target = findSceneUnit(data, currentSceneName);
     if (target) show(target.id);
-    else if (unitId === null) setUnitId(Object.keys(data.units)[0] ?? null);
+    else if (unitId === null) {
+      const first = data.chapters.flatMap((chapter) => [chapter.story, ...chapter.scenes.map((scene) => scene.unit)]).find(Boolean);
+      if (first) show(first);
+    }
     // show 只用到 data 和 setter，不必列進來
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, followKey]);
 
+  function toggle(key: string) {
+    setOpenGroups((current) => ({ ...current, [key]: !current[key] }));
+  }
   function say(text: string) {
     window.clearTimeout(toastTimer.current);
     setToast(text);
@@ -78,7 +88,11 @@ export default function GmScriptTab({ code, scriptId, isOpen, currentSceneName, 
   const unit = unitId ? data.units[unitId] : undefined;
   const sceneAsset = unit?.sceneName ? scenes.find((scene) => scene.name === unit.sceneName) : undefined;
   const isRoomHere = !!unit?.sceneName && unit.sceneName === currentSceneName;
-  const chapterLabel = unit?.chapter != null ? data.toc.find((entry) => 'chapter' in entry && entry.chapter === unit.chapter) : undefined;
+  const parent = unit?.parent ? data.units[unit.parent] : undefined;
+  const chapterLabel = unit && unit.chapter !== null ? data.chapters[unit.chapter].label : '整本共用';
+  const kindLabel = unit && { story: '', end: '', scene: '場景：', spot: '調查處：', npc: 'NPC：' }[unit.kind];
+  const tocButton = (id: string, className: string) => <button key={id} type="button" className={className}
+    aria-current={id === unitId || undefined} onMouseEnter={showFullName} onClick={() => show(id)}>{data.units[id].title}</button>;
 
   return (
     <div className="gm-script" hidden={!isOpen}>
@@ -87,51 +101,78 @@ export default function GmScriptTab({ code, scriptId, isOpen, currentSceneName, 
           <span>跟隨場景</span>
           <input type="checkbox" role="switch" checked={isFollowing} onChange={(event) => setFollowing(event.target.checked)} />
         </label>
-        {data.toc.map((entry) => {
-          if ('unit' in entry) {
-            const item = data.units[entry.unit];
-            return <button key={entry.unit} type="button" aria-current={entry.unit === unitId || undefined} onClick={() => show(entry.unit)}>{item.title}</button>;
-          }
-          const isChapterOpen = !!openChapters[entry.chapter];
-          return <div key={`ch${entry.chapter}`} className="gm-script__chapter">
-            <button type="button" className="gm-script__chapter-title" aria-expanded={isChapterOpen}
-              onClick={() => setOpenChapters((current) => ({ ...current, [entry.chapter]: !isChapterOpen }))}>
-              {isChapterOpen ? '▾' : '▸'} {entry.label}
+        {data.chapters.map((chapter, index) => {
+          const isChapterOpen = !!openGroups[`ch${index}`];
+          return <div key={`ch${index}`}>
+            <button type="button" className="gm-script__group" aria-expanded={isChapterOpen} onClick={() => toggle(`ch${index}`)}>
+              <span aria-hidden="true">{isChapterOpen ? '▾' : '▸'}</span><span className="gm-script__group-name" onMouseEnter={showFullName}>{chapter.label}</span>
             </button>
-            {isChapterOpen && entry.units.map((id) => {
-              const item = data.units[id];
-              const isHere = !!item.sceneName && item.sceneName === currentSceneName;
-              return <button key={id} type="button" className="gm-script__sub" aria-current={id === unitId || undefined} onClick={() => show(id)}>
-                {item.title}{isHere && <svg className="gm-script__here-pin" viewBox="0 0 24 24" role="img" aria-label="目前場景"><title>房間目前在這個場景</title>
-                  <path fillRule="evenodd" d="M12 1.5a8 8 0 0 0-8 8c0 5.6 6.6 12 7.3 12.6a1 1 0 0 0 1.4 0C13.4 21.5 20 15.1 20 9.5a8 8 0 0 0-8-8Zm0 4.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" />
-                </svg>}
-              </button>;
-            })}
+            {isChapterOpen && <>
+              {chapter.story && tocButton(chapter.story, 'gm-script__sub')}
+              {chapter.scenes.length > 0 && <p className="gm-script__toc-label">場景</p>}
+              {chapter.scenes.map(({ unit: id, spots }) => {
+                const item = data.units[id];
+                const isSceneOpen = !!openGroups[id];
+                const isHere = !!item.sceneName && item.sceneName === currentSceneName;
+                return <div key={id}>
+                  <div className="gm-script__scene">
+                    <button type="button" className="gm-script__arrow" aria-expanded={isSceneOpen}
+                      aria-label={`${isSceneOpen ? '收合' : '展開'}${item.title}的調查處`} onClick={() => toggle(id)}>{isSceneOpen ? '▾' : '▸'}</button>
+                    {tocButton(id, 'gm-script__scene-name')}
+                    {isHere && <svg className="gm-script__here-pin" viewBox="0 0 24 24" role="img" aria-label="目前場景"><title>房間目前在這個場景</title>
+                      <path fillRule="evenodd" d="M12 1.5a8 8 0 0 0-8 8c0 5.6 6.6 12 7.3 12.6a1 1 0 0 0 1.4 0C13.4 21.5 20 15.1 20 9.5a8 8 0 0 0-8-8Zm0 4.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" />
+                    </svg>}
+                    <span className="gm-script__count" title={`${spots.length} 個調查處`}>{spots.length}</span>
+                  </div>
+                  {isSceneOpen && <ul className="gm-script__spots" aria-label={`${item.title}的調查處`}>
+                    {spots.length === 0 && <li className="gm-script__no-spot">沒有調查處</li>}
+                    {spots.map((spot) => <li key={spot}>{tocButton(spot, 'gm-script__spot')}</li>)}
+                  </ul>}
+                </div>;
+              })}
+              {chapter.ends.map((id) => tocButton(id, 'gm-script__sub'))}
+            </>}
           </div>;
         })}
+        {data.npcs.length > 0 && <div className="gm-script__npcs">
+          <button type="button" className="gm-script__group" aria-expanded={!!openGroups.npc} onClick={() => toggle('npc')}>
+            <span aria-hidden="true">{openGroups.npc ? '▾' : '▸'}</span><span>NPC</span>
+            <span className="gm-script__count" title={`${data.npcs.length} 位 NPC`}>{data.npcs.length}</span>
+          </button>
+          {openGroups.npc && data.npcs.map((id) => tocButton(id, 'gm-script__sub'))}
+        </div>}
       </nav>
       <div className="gm-script__reader" ref={reader}>
         {unit && <>
           <div className="gm-script__head">
             <div>
-              <small>{chapterLabel && 'label' in chapterLabel ? chapterLabel.label : '整本劇本'}</small>
-              <h3>{unit.title}</h3>
+              <small>{chapterLabel}{parent && ` › ${parent.title}`}</small>
+              <h3>{kindLabel && <span className="gm-script__kind">{kindLabel}</span>}{unit.title}</h3>
             </div>
             {isRoomHere && <span className="gm-script__here" title="房間目前在這個場景"><span className="gm-script__here-dot" aria-hidden="true" />目前場景</span>}
             {unit.kind === 'scene' && sceneAsset && !isRoomHere && <button type="button" disabled={isSwitchDisabled}
               onClick={() => { onSwitchScene(sceneAsset.id); say(`房間場景換成「${sceneAsset.name}」`); }}>切換到這個場景</button>}
+            {parent && <button type="button" onClick={() => show(parent.id)}>‹ 回到場景</button>}
           </div>
-          {unit.kind === 'scene' && (unit.desc || unit.npcs) && <p className="gm-script__desc">{unit.desc}{unit.npcs && <span>{'　NPC：'}{unit.npcs}</span>}</p>}
+          {unit.npcs && <p className="gm-script__desc">NPC：{unit.npcs}</p>}
+          {unit.blocks.length === 0 && <p className="gm-script__desc">這裡還沒有寫內容。</p>}
           {unit.blocks.map((block, index) => <Block key={index} block={block} isPasting={pasting === `${unit.id}-${index}`}
             onPaste={(text) => void paste(`${unit.id}-${index}`, text)} />)}
-          {unit.npcList && <div className="gm-script__npcs">
-            {unit.npcList.map((npc) => <div key={npc.name}><b>{npc.name}</b><p>{npc.note}</p></div>)}
-          </div>}
         </>}
       </div>
       {toast && <p role="status" className="gm-script__toast">{toast}</p>}
     </div>
   );
+}
+
+/** 名稱被裁成「…」時，滑鼠停著才浮出全名 */
+function showFullName({ currentTarget }: MouseEvent<HTMLElement>) {
+  currentTarget.title = currentTarget.scrollWidth > currentTarget.clientWidth ? currentTarget.textContent ?? '' : '';
+}
+
+/** 每行開頭的「檢定、成功、失敗」加粗，帶團時比較好找 */
+function withResultBold(text: string) {
+  return text.split(/^(檢定|成功|失敗)(?=[｜|：:])/m).map((part, index) => index % 2 ? <b key={index}>{part}</b> : part);
 }
 
 function Block({ block, isPasting, onPaste }: { block: ScriptBlock; isPasting: boolean; onPaste: (text: string) => void }) {
@@ -140,6 +181,9 @@ function Block({ block, isPasting, onPaste }: { block: ScriptBlock; isPasting: b
     <button type="button" disabled={isPasting} onClick={() => onPaste(block.text)}>{isPasting ? '貼上中…' : '貼到主要'}</button>
   </div>;
   if (block.type === 'heading') return <h4 className="gm-script__heading">{block.text}</h4>;
+  if (block.type === 'action') return <div className="gm-script__action">
+    {block.label && <b>{block.label}</b>}{block.text && <p>{withResultBold(block.text)}</p>}
+  </div>;
   if (block.type === 'table') return <div className="gm-script__table-wrap">
     <table className="gm-script__table">
       <thead><tr>{block.head.map((cell, index) => <th key={index}>{cell}</th>)}</tr></thead>
@@ -147,6 +191,6 @@ function Block({ block, isPasting, onPaste }: { block: ScriptBlock; isPasting: b
     </table>
   </div>;
   return <p className={block.type === 'li' ? 'gm-script__li' : 'gm-script__p'}>
-    {block.type === 'li' && '・'}{block.label && <b>{block.label}{block.text && '：'}</b>}{block.text}
+    {block.type === 'li' && '・'}{block.label && <b>{block.label}{block.text && '：'}</b>}{withResultBold(block.text)}
   </p>;
 }
