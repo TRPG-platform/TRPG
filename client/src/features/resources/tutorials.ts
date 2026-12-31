@@ -123,7 +123,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         title: '在首頁建立房間',
         body: [
           '在首頁按「建立房間」，會進入還沒有房號的 GM 大廳。建立房間的人就是這個房間的 GM（主持人）。',
-          '下方「近期開團」列出你正在參加的房間，點卡片就能回到房間。',
+          '下方「近期開團」列出你正在參加的房間和開團時間，點卡片就能回到房間。',
         ],
         image: homeCreateRoom,
         imageAlt:

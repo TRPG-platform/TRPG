@@ -1608,12 +1608,12 @@
   background: var(--color-bg-panel);
 }
 
-/* 有未讀私訊的分頁：只有邊框在原色和金色之間柔和明暗，文字、背景和大小都不變 */
-.game-room__chat-thread-tab[data-unread] {
-  animation: game-room-unread-whisper 1.2s ease-in-out infinite;
+/* 有未讀訊息的分頁（主要、場外、線索、私訊）：只有邊框在原色和金色之間柔和明暗，文字、背景和大小都不變 */
+.game-room__chat-tabs > [data-unread] {
+  animation: game-room-unread 1.2s ease-in-out infinite;
 }
 
-@keyframes game-room-unread-whisper {
+@keyframes game-room-unread {
   50% {
     border-color: var(--color-accent-gold);
   }
@@ -1621,7 +1621,7 @@
 
 /* 系統設定「減少動畫」時不閃，改成固定的金色邊框 */
 @media (prefers-reduced-motion: reduce) {
-  .game-room__chat-thread-tab[data-unread] {
+  .game-room__chat-tabs > [data-unread] {
     border-color: var(--color-accent-gold);
     animation: none;
   }

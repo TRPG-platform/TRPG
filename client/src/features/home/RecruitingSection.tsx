@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getMyRooms, type MyRoom } from '../../data/recruiting';
+import { formatOpenedAt } from './openedAt';
 
 // 近期開團（home-page「Upcoming recruiting games」）：等待中或跑團中、我是 GM 或玩家的房間，不限張數，橫向捲動。
 // 關掉頁面或離開遊戲房後從這裡回去；最新建立的在前，篩選與排序由伺服器端做，這裡照回傳順序顯示。
@@ -19,12 +20,13 @@ function RecruitingCard({ room }: { room: MyRoom }) {
       : room.playerMin === room.playerMax
         ? `${room.playerMax} 人`
         : `${room.playerMin}–${room.playerMax} 人`;
+  const openedAt = formatOpenedAt(room.createdAt);
 
   return (
     <Link
       className="recruiting-card"
       to={roomHref(room)}
-      aria-label={`回到 ${room.title}（${ROLE_LABELS[room.role]}）`}
+      aria-label={`回到 ${room.title}（${ROLE_LABELS[room.role]}），開團時間 ${openedAt}`}
     >
       <span className="recruiting-card__cover" aria-hidden="true">
         {room.coverUrl && <img src={room.coverUrl} alt="" />}
@@ -44,6 +46,22 @@ function RecruitingCard({ room }: { room: MyRoom }) {
               <path d="M4 14c0-2.6 1.8-4.6 4-4.6s4 2 4 4.6zM.5 13.5c0-2 1.3-3.5 3-3.5.4 0 .8.1 1.1.3-.8.9-1.3 2-1.4 3.2zM15.5 13.5c0-2-1.3-3.5-3-3.5-.4 0-.8.1-1.1.3.8.9 1.3 2 1.4 3.2z" />
             </svg>
             {room.status === 'playing' ? '跑團中' : '等待中'}（{room.joinedCount}/{room.maxPlayers}）
+          </span>
+          <span className="recruiting-card__info">
+            <svg
+              viewBox="0 0 16 16"
+              width="12"
+              height="12"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            >
+              <circle cx="8" cy="8" r="6.2" />
+              <path d="M8 4.6V8l2.3 1.5" />
+            </svg>
+            <time dateTime={room.createdAt}>開團 {openedAt}</time>
           </span>
           <span className="recruiting-card__tag">{ROLE_LABELS[room.role]}</span>
         </span>
