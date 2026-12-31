@@ -1,4 +1,4 @@
-# Takoyaki（章魚燒）TRPG 平台
+# Takoyaki（章魚燒）TRPG 平台 桌上角色扮演遊戲（Tabletop Role-Playing Game）
 
 ## 資料夾
 
