@@ -61,14 +61,24 @@ A recipient selector next to the input SHALL default to 所有人 and list the o
 - **WHEN** 開放密語頻道（玩家→玩家） is off
 - **THEN** other players are not listed in a player's recipient selector and a forged request is rejected by the server
 
-### Requirement: Unread whisper tabs
+### Requirement: Unread chat tabs
 
-In the game room, for the GM and players alike, the tab of a member whose whisper arrives while that tab is not open SHALL show it as unread: only the tab's border SHALL pulse softly between its normal color and gold, and its text, background, and size SHALL NOT change. Opening the tab SHALL stop the pulse. Whispers the viewer sent and whispers arriving in the open tab SHALL NOT count as unread. When the device asks for reduced motion, the border SHALL stay gold without pulsing. Unread state SHALL last only until the page is reloaded.
+In the game room, for the GM and players alike, every chat tab (主要, 場外, 線索 and each member's whisper tab) that receives a message while it is not open SHALL show it as unread: only the tab's border SHALL pulse softly between its normal color and gold, and its text, background, and size SHALL NOT change. Opening the tab SHALL stop the pulse. Messages the viewer sent and messages arriving in the open tab SHALL NOT count as unread. While the GM is on 劇本, no chat tab is open. When the device asks for reduced motion, the border SHALL stay gold without pulsing. Unread state SHALL last only until the page is reloaded.
 
 #### Scenario: Whisper arrives while another tab is open
 
 - **WHEN** 阿玲 whispers to the GM while the GM is on 主要 or 劇本
 - **THEN** the border of 阿玲's tab pulses until the GM opens that tab
+
+#### Scenario: Clue arrives while the player is on another tab
+
+- **WHEN** the GM publishes a clue while a player is on 主要
+- **THEN** the border of the player's 線索 tab pulses until the player opens it, and the GM's own 線索 tab does not pulse
+
+#### Scenario: Public message arrives while the GM reads the script
+
+- **WHEN** a player sends a message in 主要 while the GM is on 劇本
+- **THEN** the border of the GM's 主要 tab pulses until the GM opens it
 
 #### Scenario: Whisper arrives in the open tab
 

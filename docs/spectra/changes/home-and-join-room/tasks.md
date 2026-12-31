@@ -23,3 +23,7 @@
 ## 5. 近期開團加入等待中的房間（2026-12-15）
 
 - [x] 5.1 `GET /api/v1/rooms/mine` 加入等待中的房間並回傳 `status`；首頁卡片顯示「等待中」或「跑團中」，等待中的卡片進大廳；驗證：`myPlayingRooms.test.mts`、`room-api.test.mjs`
+
+## 6. 近期開團顯示開團時間（2026-12-31）
+
+- [x] 6.1 卡片顯示系統記錄的開團時間，不是今年的加上年份（Upcoming recruiting games 的 Two rooms with the same script）；驗證：`npx tsx --test client/tests/openedAt.test.mts`，並用同一本劇本開兩團看首頁

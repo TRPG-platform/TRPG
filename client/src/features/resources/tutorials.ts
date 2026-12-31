@@ -123,7 +123,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
         title: '在首頁建立房間',
         body: [
           '在首頁按「建立房間」，會進入還沒有房號的 GM 大廳。建立房間的人就是這個房間的 GM（主持人）。',
-          '下方「近期開團」列出你正在參加的房間，點卡片就能回到房間。',
+          '下方「近期開團」列出你正在參加的房間和開團時間，點卡片就能回到房間。',
         ],
         image: homeCreateRoom,
         imageAlt:
@@ -319,7 +319,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       {
         title: '一邊看劇本一邊帶團',
         body: [
-          '聊天室的「劇本」分頁只有 GM 看得到。左側是章節和場景目錄，房間目前所在的場景會標上「目前場景」。',
+          '聊天室的「劇本」分頁只有 GM 看得到。左側目錄的「本章劇情」是劇本文本，下面是場景，展開場景可以看到它的調查處；最下面是 NPC。房間目前所在的場景會標上金色地標。',
           '打開「跟隨場景」後，房間換場景時，閱讀區會自動跳到那一段。',
         ],
         image: gameRoomScript,
