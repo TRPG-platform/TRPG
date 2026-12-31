@@ -114,7 +114,7 @@ try {
       .map((c) => c.column_name)
       .join(',');
   const want: Record<string, string> = {
-    users: 'id,email,display_name,password_hash,avatar_url,created_at,updated_at,deleted_at',
+    users: 'id,email,display_name,password_hash,avatar_url,created_at,updated_at,deleted_at,role,suspended_at',
     sessions: 'token_hash,id,user_id,user_agent,created_at,last_seen_at,expires_at',
     email_verification_codes: 'email,code_hash,attempts,sent_at,expires_at',
     password_resets: 'token_hash,user_id,created_at,expires_at,used_at',
@@ -122,7 +122,7 @@ try {
     verification_code_sends: 'id,ip,created_at',
     password_reset_requests: 'id,ip,created_at',
   };
-  for (const [t, c] of Object.entries(want)) check(`${t} 欄位名稱跟舊版一樣`, got(t) === c, got(t));
+  for (const [t, c] of Object.entries(want)) check(`${t} 欄位名稱跟預期一樣`, got(t) === c, got(t));
   const mustFail = async (name: string, sql: string, hint: string) => {
     try {
       await db.$executeRawUnsafe(sql);
@@ -244,9 +244,9 @@ try {
   );
   check('大寫＋空白登入 200', lok.status === 200, JSON.stringify(lok.body));
   check(
-    '回傳欄位剛好 5 個（沒有密碼雜湊）',
+    '回傳欄位剛好 6 個（沒有密碼雜湊）',
     JSON.stringify(Object.keys(lok.body ?? {}).sort()) ===
-      JSON.stringify(['avatarUrl', 'createdAt', 'displayName', 'email', 'id']),
+      JSON.stringify(['avatarUrl', 'createdAt', 'displayName', 'email', 'id', 'isAdmin']),
     JSON.stringify(lok.body),
   );
   check(
@@ -354,7 +354,7 @@ try {
   for (const [name, email] of [
     ['格式錯', 'abc'],
     ['@ 前面少於 6 字', 'abc@x.io'],
-    ['@ 前面多於 20 字', `${'a'.repeat(21)}@x.io`],
+    ['@ 前面多於 30 字', `${'a'.repeat(31)}@x.io`],
     ['不是字串', 123],
   ] as const) {
     expect(
