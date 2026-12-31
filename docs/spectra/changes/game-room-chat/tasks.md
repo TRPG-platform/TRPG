@@ -33,7 +33,8 @@
 
 ## 6. 未讀私訊提示
 
-- [x] 6.1 GM 和玩家收到私訊、又沒有開著對方的分頁時，分頁邊框柔和閃爍，點開後停止（Unread whisper tabs）；驗證：`npx tsx --test client/tests/unreadWhispers.test.mts`，並用 GM 和玩家兩個帳號互傳私訊
+- [x] 6.1 GM 和玩家收到私訊、又沒有開著對方的分頁時，分頁邊框柔和閃爍，點開後停止（Unread chat tabs）；驗證：`npx tsx --test client/tests/unreadWhispers.test.mts`，並用 GM 和玩家兩個帳號互傳私訊
+- [x] 6.2 主要、場外、線索分頁有未讀訊息時也一樣閃爍（Unread chat tabs）；驗證：`npx tsx --test client/tests/unreadWhispers.test.mts`，並用 GM 和玩家兩個帳號在各分頁互傳訊息 [after: 6.1]
 
 ## 7. NPC 頭像的顯示位置
 
